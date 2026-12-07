@@ -35,9 +35,10 @@ func build(profile: String) -> void:
 	road = RoadSpec.new()
 	tile.generator.set_road(road)
 	forest = ForestScatter.new()
-	forest.max_trees = 3000
 	add_child(forest)
-	forest.build(tile.generator, float(Profiles.PROFILES[profile]["vegetation_density"]))
+	var biome: ForestBiome = ForestBiome.dense_jungle()
+	biome.clearings = [Vector3(road.center_x(330.0), 330.0, 16.0)]  ## dégagement autour du poste de contrôle
+	forest.build(tile.generator, profile, biome)
 	checkpoint = Checkpoint.new()
 	add_child(checkpoint)
 	place_on_road(checkpoint, 330.0)

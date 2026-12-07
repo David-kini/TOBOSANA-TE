@@ -16,6 +16,7 @@ func setup(p: TerrainParams, profile: String) -> void:
 	params = p
 	generator = TerrainGenerator.new(p)
 	profile_name = profile
+	TerrainSector.textured = bool(Profiles.PROFILES[profile]["terrain_textured"])
 	name = "KIVUNDA_TILE_001"
 
 func profile() -> Dictionary:
@@ -99,6 +100,7 @@ func update_streaming(player_pos: Vector3) -> void:
 
 func set_profile(new_profile: String, player_pos: Vector3) -> void:
 	profile_name = new_profile
+	TerrainSector.textured = bool(Profiles.PROFILES[new_profile]["terrain_textured"])
 	for key in _sectors.keys():
 		unload_sector((key as Vector2i).x, (key as Vector2i).y)
 	for i in 20:

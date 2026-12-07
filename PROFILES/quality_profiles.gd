@@ -3,13 +3,13 @@ extends Node
 
 const PROFILES: Dictionary = {
 	"PC_ULTRA": {"shadow_distance": 200.0, "view_distance": 1500.0, "vegetation_density": 1.0, "max_npcs": 60, "texture_scale": 1.0,
-		"terrain_cells_per_sector": 64, "terrain_load_radius": 4, "terrain_collision_radius": 2, "terrain_lod_near_radius": 2, "terrain_max_loads_per_update": 4},
+		"terrain_cells_per_sector": 64, "terrain_load_radius": 4, "terrain_collision_radius": 2, "terrain_lod_near_radius": 2, "terrain_max_loads_per_update": 4, "forest_tree_lod": 0, "forest_understory": 1.0, "forest_deadfall": 1.0, "terrain_textured": true},
 	"PC_LIGHT": {"shadow_distance": 100.0, "view_distance": 800.0, "vegetation_density": 0.6, "max_npcs": 40, "texture_scale": 0.75,
-		"terrain_cells_per_sector": 32, "terrain_load_radius": 2, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 2},
+		"terrain_cells_per_sector": 32, "terrain_load_radius": 2, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 2, "forest_tree_lod": 0, "forest_understory": 0.5, "forest_deadfall": 0.6, "terrain_textured": true},
 	"ANDROID": {"shadow_distance": 40.0, "view_distance": 400.0, "vegetation_density": 0.3, "max_npcs": 20, "texture_scale": 0.5,
-		"terrain_cells_per_sector": 16, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 1},
+		"terrain_cells_per_sector": 16, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 1, "forest_tree_lod": 1, "forest_understory": 0.12, "forest_deadfall": 0.25, "terrain_textured": false},
 	"ANDROID_ULTRA_LIGHT": {"shadow_distance": 0.0, "view_distance": 200.0, "vegetation_density": 0.1, "max_npcs": 10, "texture_scale": 0.25,
-		"terrain_cells_per_sector": 8, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 0, "terrain_max_loads_per_update": 1},
+		"terrain_cells_per_sector": 8, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 0, "terrain_max_loads_per_update": 1, "forest_tree_lod": 1, "forest_understory": 0.0, "forest_deadfall": 0.08, "terrain_textured": false},
 }
 
 var _current: String = ""

@@ -1,30 +1,46 @@
 {
 	"metrics": {
 		"ANDROID": {
-			"arbres": 900,
-			"construction_zone_ms": 12.96,
+			"arbres": 1140,
+			"bois_mort": 1847,
+			"construction_zone_ms": 725.955,
 			"etapes_trajet": 2212,
-			"max_secteurs_charges": 9
+			"foret_ms": 719.57,
+			"max_secteurs_charges": 9,
+			"sous_bois": 2831,
+			"triangles_vegetation": 44750194
 		},
 		"ANDROID_ULTRA_LIGHT": {
-			"arbres": 300,
-			"construction_zone_ms": 8.342,
+			"arbres": 391,
+			"bois_mort": 591,
+			"construction_zone_ms": 433.99,
 			"etapes_trajet": 2212,
-			"max_secteurs_charges": 9
+			"foret_ms": 427.406,
+			"max_secteurs_charges": 9,
+			"sous_bois": 0,
+			"triangles_vegetation": 5604377
 		},
 		"PC_LIGHT": {
-			"arbres": 1800,
-			"construction_zone_ms": 20.129,
+			"arbres": 2298,
+			"bois_mort": 4435,
+			"construction_zone_ms": 896.176,
 			"etapes_trajet": 2212,
-			"max_secteurs_charges": 16
+			"foret_ms": 889.986,
+			"max_secteurs_charges": 16,
+			"sous_bois": 11796,
+			"triangles_vegetation": 159975868
 		},
 		"PC_ULTRA": {
-			"arbres": 3000,
-			"construction_zone_ms": 43.175,
+			"arbres": 3851,
+			"bois_mort": 7391,
+			"construction_zone_ms": 1065.956,
 			"etapes_trajet": 2212,
-			"max_secteurs_charges": 16
+			"foret_ms": 1058.782,
+			"max_secteurs_charges": 16,
+			"sous_bois": 23592,
+			"triangles_vegetation": 302805513
 		},
-		"construction_zone_PC_LIGHT_ms": 40.13,
+		"construction_zone_PC_LIGHT_ms": 855.959,
 		"route_ecart_travers_max_m": 0,
 		"route_pente_max_deg": 9.80515535405176
 	},
@@ -45,7 +61,7 @@
 			"ok": true
 		},
 		{
-			"detail": "3600 instances, 0 fautifs",
+			"detail": "2298 arbres, 0 fautifs",
 			"name": "aucun arbre sur la route",
 			"ok": true
 		},
@@ -65,8 +81,13 @@
 			"ok": true
 		},
 		{
-			"detail": "3000",
-			"name": "PC_ULTRA : arbres = 3000",
+			"detail": "3851",
+			"name": "PC_ULTRA : forêt non vide",
+			"ok": true
+		},
+		{
+			"detail": "3851",
+			"name": "PC_ULTRA : densité décroissante entre profils",
 			"ok": true
 		},
 		{
@@ -80,8 +101,13 @@
 			"ok": true
 		},
 		{
-			"detail": "1800",
-			"name": "PC_LIGHT : arbres = 1800",
+			"detail": "2298",
+			"name": "PC_LIGHT : forêt non vide",
+			"ok": true
+		},
+		{
+			"detail": "2298",
+			"name": "PC_LIGHT : densité décroissante entre profils",
 			"ok": true
 		},
 		{
@@ -95,8 +121,13 @@
 			"ok": true
 		},
 		{
-			"detail": "900",
-			"name": "ANDROID : arbres = 900",
+			"detail": "1140",
+			"name": "ANDROID : forêt non vide",
+			"ok": true
+		},
+		{
+			"detail": "1140",
+			"name": "ANDROID : densité décroissante entre profils",
 			"ok": true
 		},
 		{
@@ -110,8 +141,13 @@
 			"ok": true
 		},
 		{
-			"detail": "300",
-			"name": "ANDROID_ULTRA_LIGHT : arbres = 300",
+			"detail": "391",
+			"name": "ANDROID_ULTRA_LIGHT : forêt non vide",
+			"ok": true
+		},
+		{
+			"detail": "391",
+			"name": "ANDROID_ULTRA_LIGHT : densité décroissante entre profils",
 			"ok": true
 		},
 		{

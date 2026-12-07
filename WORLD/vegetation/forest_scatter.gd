@@ -1,61 +1,203 @@
 class_name ForestScatter
 extends Node3D
-## Forêt tropicale simplifiée en instances (MultiMesh) : troncs + houppiers, hors route, sur pente modérée.
-## Nombre d'arbres = max_trees * densité du profil. Modèles provisoires construits par code.
+## Forêt complète réutilisable : arbres procéduraux, sous-bois (modèles Poly Haven), branches tombées, troncs morts, souches.
+## Tout est en MultiMesh. Densités et niveau de détail pilotés par le profil graphique. Reproductible par graine.
 
-@export var max_trees: int = 1400
+const Profiles = preload("res://PROFILES/quality_profiles.gd")
+const VEG: String = "res://ASSETS/models/vegetation/"
+const UNDERSTORY: Array[Dictionary] = [
+	{"id": "fern_02", "weight": 0.35},
+	{"id": "shrub_03", "weight": 0.25},
+	{"id": "grass_medium_02", "weight": 0.25},
+	{"id": "shrub_04", "weight": 0.1},
+	{"id": "calathea_orbifolia_01", "weight": 0.05},
+]
+const SMALL_DEADFALL: Array[String] = ["dry_branches_medium_01"]
+const BIG_DEADFALL: Array[String] = ["dead_tree_trunk", "dead_tree_trunk_02", "tree_stump_01", "tree_stump_02"]
+
 @export var scatter_seed: int = 77
 @export var area: Rect2 = Rect2(0, 0, 512, 512)
-@export var road_clearance_m: float = 7.0
-@export var max_slope_deg: float = 30.0
+@export var variants_per_species: int = 2
 
+var biome: ForestBiome
 var tree_count: int = 0
+var understory_count: int = 0
+var deadfall_count: int = 0
+var cover_points: Array[Vector3] = []  ## troncs et souches : couvert pour les combats
+var triangle_estimate: int = 0
+var build_ms: float = 0.0
 
-func build(gen: TerrainGenerator, density: float) -> int:
-	var target: int = int(float(max_trees) * clampf(density, 0.0, 1.0))
+func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = null) -> int:
+	var t0: int = Time.get_ticks_usec()
+	biome = p_biome if p_biome != null else ForestBiome.dense_jungle()
+	var pr: Dictionary = Profiles.PROFILES[profile_name]
+	var dens: float = float(pr["vegetation_density"])
+	var tree_lod: int = int(pr["forest_tree_lod"])
+	var under_k: float = float(pr["forest_understory"])
+	var dead_k: float = float(pr["forest_deadfall"])
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = scatter_seed
-	var spots: Array[Transform3D] = []
-	var crowns: Array[Transform3D] = []
+	var mask: FastNoiseLite = FastNoiseLite.new()
+	mask.seed = scatter_seed + 5
+	mask.frequency = biome.canopy_noise_freq
+	mask.fractal_octaves = 3
+	var ha: float = area.size.x * area.size.y / 10000.0
+
+	# --- Arbres : grille jittérée, masque de clairières, pente, route, clairières explicites.
+	var n_species: int = 3
+	var variants: int = variants_per_species
+	var buckets: Array = []
+	for i in n_species * variants:
+		buckets.append([] as Array[Transform3D])
+	var step: float = biome.spacing_m
+	var gx: int = int(area.size.x / step)
+	var gz: int = int(area.size.y / step)
+	for j in gz:
+		for i in gx:
+			if rng.randf() > dens:
+				continue
+			var x: float = area.position.x + (float(i) + rng.randf()) * step
+			var z: float = area.position.y + (float(j) + rng.randf()) * step
+			if mask.get_noise_2d(x, z) < -biome.canopy_threshold:
+				continue
+			if not _site_ok(gen, x, z, biome.road_clearance_m):
+				continue
+			var sp: int = _pick(rng, biome.species_weights)
+			var vr: int = rng.randi_range(0, variants - 1)
+			var s: float = rng.randf_range(biome.scale_range.x, biome.scale_range.y)
+			var h: float = gen.height_at(x, z)
+			var b: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s, s, s))
+			(buckets[sp * variants + vr] as Array).append(Transform3D(b, Vector3(x, h - 0.15, z)))
+	for sp in n_species:
+		for vr in variants:
+			var arr: Array = buckets[sp * variants + vr]
+			if arr.is_empty():
+				continue
+			var mesh: ArrayMesh = TreeFactory.make(sp, vr, tree_lod)
+			add_child(_multimesh(mesh, arr, "Arbres_%d_%d" % [sp, vr]))
+			tree_count += arr.size()
+			triangle_estimate += arr.size() * _tris(mesh)
+
+	# --- Sous-bois : modèles Poly Haven (fougères, arbustes, herbes).
+	var want_under: int = int(biome.understory_per_ha * ha * under_k)
+	if want_under > 0:
+		understory_count = _scatter_models(gen, rng, UNDERSTORY, want_under, 0.0, 1.5, 0.0, false)
+
+	# --- Branches tombées : modèles + branches procédurales.
+	var want_small: int = int(biome.deadfall_per_ha * ha * dead_k)
+	if want_small > 0:
+		var small_models: Array[Dictionary] = []
+		for id in SMALL_DEADFALL:
+			small_models.append({"id": id, "weight": 1.0})
+		var n_models: int = int(want_small * 0.25)
+		deadfall_count += _scatter_models(gen, rng, small_models, n_models, 0.0, 1.2, 0.05, true)
+		deadfall_count += _scatter_branches(gen, rng, want_small - n_models)
+	var want_big: int = int(biome.big_deadfall_per_ha * ha * dead_k)
+	if want_big > 0:
+		var big_models: Array[Dictionary] = []
+		for id in BIG_DEADFALL:
+			big_models.append({"id": id, "weight": 1.0})
+		deadfall_count += _scatter_models(gen, rng, big_models, want_big, 0.0, 0.9, 0.1, true, true)
+	build_ms = float(Time.get_ticks_usec() - t0) / 1000.0
+	return tree_count
+
+func _site_ok(gen: TerrainGenerator, x: float, z: float, road_clear: float) -> bool:
+	if gen.road != null and gen.road.distance_to_road(x, z) < road_clear:
+		return false
+	for c in biome.clearings:
+		if Vector2(x - c.x, z - c.y).length() < c.z:
+			return false
+	var n: Vector3 = gen.normal_at(x, z)
+	return rad_to_deg(acos(clampf(n.y, 0.0, 1.0))) <= biome.max_slope_deg
+
+func _pick(rng: RandomNumberGenerator, weights: Array[float]) -> int:
+	var total: float = 0.0
+	for w in weights:
+		total += w
+	var r: float = rng.randf() * total
+	for i in weights.size():
+		r -= weights[i]
+		if r <= 0.0:
+			return i
+	return weights.size() - 1
+
+func _tris(m: Mesh) -> int:
+	var t: int = 0
+	for s in m.get_surface_count():
+		var idx: Variant = m.surface_get_arrays(s)[Mesh.ARRAY_INDEX]
+		if idx != null:
+			t += (idx as PackedInt32Array).size() / 3
+	return t
+
+## Place `count` instances répartis entre des modèles glTF ; une MultiMesh par partie de modèle.
+func _scatter_models(gen: TerrainGenerator, rng: RandomNumberGenerator, models: Array[Dictionary], count: int, min_scale_off: float, max_scale: float, sink: float, tilt: bool, cover: bool = false) -> int:
+	var per_model: Array = []
+	for m in models:
+		per_model.append([] as Array[Transform3D])
+	var weights: Array[float] = []
+	for m in models:
+		weights.append(float(m["weight"]))
+	var placed: int = 0
 	var tries: int = 0
-	while spots.size() < target and tries < target * 6 + 100:
+	while placed < count and tries < count * 6:
 		tries += 1
 		var x: float = rng.randf_range(area.position.x, area.end.x)
 		var z: float = rng.randf_range(area.position.y, area.end.y)
-		if gen.road != null and gen.road.distance_to_road(x, z) < road_clearance_m:
+		if not _site_ok(gen, x, z, 4.0):
+			continue
+		var k: int = _pick(rng, weights)
+		var s: float = rng.randf_range(0.7, 1.0) * max_scale
+		var n: Vector3 = gen.normal_at(x, z) if tilt else Vector3.UP
+		var up_b: Basis = Basis(Quaternion(Vector3.UP, n))
+		var b: Basis = up_b * Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s, s, s))
+		var pos: Vector3 = Vector3(x, gen.height_at(x, z) - sink, z)
+		(per_model[k] as Array).append(Transform3D(b, pos))
+		if cover:
+			cover_points.append(pos)
+		placed += 1
+	for k in models.size():
+		var arr: Array = per_model[k]
+		if arr.is_empty():
+			continue
+		var id: String = models[k]["id"]
+		var plist: Array[Dictionary] = ModelBatch.parts("%s%s/%s_1k.gltf" % [VEG, id, id])
+		for pi in plist.size():
+			var part: Dictionary = plist[pi]
+			var xf: Transform3D = part["xform"]
+			var final: Array = []
+			for t in arr:
+				final.append((t as Transform3D) * xf)
+			add_child(_multimesh(part["mesh"], final, "%s_%d" % [id, pi]))
+		triangle_estimate += arr.size() * ModelBatch.triangle_count(plist)
+	return placed
+
+func _scatter_branches(gen: TerrainGenerator, rng: RandomNumberGenerator, count: int) -> int:
+	var variants: int = 4
+	var buckets: Array = []
+	for i in variants:
+		buckets.append([] as Array[Transform3D])
+	var placed: int = 0
+	var tries: int = 0
+	while placed < count and tries < count * 4:
+		tries += 1
+		var x: float = rng.randf_range(area.position.x, area.end.x)
+		var z: float = rng.randf_range(area.position.y, area.end.y)
+		if not _site_ok(gen, x, z, 2.0):
 			continue
 		var n: Vector3 = gen.normal_at(x, z)
-		if rad_to_deg(acos(clampf(n.y, 0.0, 1.0))) > max_slope_deg:
+		var b: Basis = Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3.ONE * rng.randf_range(0.7, 1.3))
+		(buckets[rng.randi_range(0, variants - 1)] as Array).append(Transform3D(b, Vector3(x, gen.height_at(x, z) - 0.03, z)))
+		placed += 1
+	for v in variants:
+		var arr: Array = buckets[v]
+		if arr.is_empty():
 			continue
-		var h: float = gen.height_at(x, z)
-		var s: float = rng.randf_range(0.7, 1.5)
-		var yaw: float = rng.randf_range(0.0, TAU)
-		var b: Basis = Basis(Vector3.UP, yaw).scaled(Vector3(s, s, s))
-		spots.append(Transform3D(b, Vector3(x, h + 2.0 * s, z)))      # centre du tronc (hauteur 4 m)
-		crowns.append(Transform3D(b, Vector3(x, h + 5.2 * s, z)))     # centre du houppier
-	var trunk: CylinderMesh = CylinderMesh.new()
-	trunk.top_radius = 0.18
-	trunk.bottom_radius = 0.3
-	trunk.height = 4.0
-	trunk.radial_segments = 5
-	trunk.rings = 1
-	var crown: SphereMesh = SphereMesh.new()
-	crown.radius = 2.4
-	crown.height = 3.6
-	crown.radial_segments = 6
-	crown.rings = 3
-	var mt: StandardMaterial3D = StandardMaterial3D.new()
-	mt.albedo_color = Color(0.25, 0.17, 0.11)
-	mt.roughness = 1.0
-	var mc: StandardMaterial3D = StandardMaterial3D.new()
-	mc.albedo_color = Color(0.12, 0.3, 0.1)
-	mc.roughness = 1.0
-	add_child(_multimesh(trunk, mt, spots))
-	add_child(_multimesh(crown, mc, crowns))
-	tree_count = spots.size()
-	return tree_count
+		var mesh: ArrayMesh = TreeFactory.make_fallen_branch(v)
+		add_child(_multimesh(mesh, arr, "BranchesTombees_%d" % v))
+		triangle_estimate += arr.size() * _tris(mesh)
+	return placed
 
-func _multimesh(mesh: Mesh, mat: Material, transforms: Array[Transform3D]) -> MultiMeshInstance3D:
+func _multimesh(mesh: Mesh, transforms: Array, node_name: String) -> MultiMeshInstance3D:
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
@@ -64,5 +206,5 @@ func _multimesh(mesh: Mesh, mat: Material, transforms: Array[Transform3D]) -> Mu
 		mm.set_instance_transform(i, transforms[i])
 	var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	inst.multimesh = mm
-	inst.material_override = mat
+	inst.name = node_name
 	return inst

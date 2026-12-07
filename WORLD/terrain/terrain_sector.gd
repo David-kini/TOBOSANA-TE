@@ -15,8 +15,20 @@ var _mesh_instance: MeshInstance3D
 var _body: StaticBody3D
 
 static var _shared_material: StandardMaterial3D
+static var _ground_material: ShaderMaterial
+static var textured: bool = false  ## true : sol texturé (shader), false : couleurs de sommets (Android)
 
-static func get_material() -> StandardMaterial3D:
+const TEX_DIR: String = "res://ASSETS/textures/terrain/"
+
+static func get_material() -> Material:
+	if textured:
+		if _ground_material == null:
+			_ground_material = ShaderMaterial.new()
+			_ground_material.shader = load("res://WORLD/terrain/terrain_ground.gdshader")
+			_ground_material.set_shader_parameter("tex_forest", load(TEX_DIR + "forest_ground_06/forest_ground_06_Diffuse_1k.jpg"))
+			_ground_material.set_shader_parameter("tex_mud", load(TEX_DIR + "aerial_mud_1/aerial_mud_1_Diffuse_1k.jpg"))
+			_ground_material.set_shader_parameter("tex_dirt", load(TEX_DIR + "dirt_floor/dirt_floor_Diffuse_1k.jpg"))
+		return _ground_material
 	if _shared_material == null:
 		_shared_material = StandardMaterial3D.new()
 		_shared_material.vertex_color_use_as_albedo = true
@@ -107,7 +119,14 @@ func build(gen: TerrainGenerator, sx: int, sz: int, cells: int, with_collision: 
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = albedo
+	if textured:
+		var wext: PackedColorArray = PackedColorArray()
+		wext.resize(verts.size())
+		for k in verts.size():
+			wext[k] = colors[k] if k < n * n else colors[_edge_source(k - n * n, n, skirt_idx)]
+		arrays[Mesh.ARRAY_COLOR] = wext
+	else:
+		arrays[Mesh.ARRAY_COLOR] = albedo
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

@@ -1,7 +1,7 @@
 {
 	"metrics": {
 		"ANDROID": {
-			"build_max_secteur_ms": 1.437,
+			"build_max_secteur_ms": 2.66,
 			"cases_par_secteur": 16,
 			"heightmap_octets": 4624,
 			"max_secteurs_charges_pendant_trajet": 6,
@@ -9,10 +9,10 @@
 			"secteurs_charges_coin": 4,
 			"secteurs_traverses": 4,
 			"sommets": 1156,
-			"temps_chargement_ms": 5.931
+			"temps_chargement_ms": 7.27
 		},
 		"ANDROID_ULTRA_LIGHT": {
-			"build_max_secteur_ms": 0.723,
+			"build_max_secteur_ms": 0.718,
 			"cases_par_secteur": 8,
 			"heightmap_octets": 624,
 			"max_secteurs_charges_pendant_trajet": 6,
@@ -20,10 +20,10 @@
 			"secteurs_charges_coin": 4,
 			"secteurs_traverses": 4,
 			"sommets": 156,
-			"temps_chargement_ms": 2.088
+			"temps_chargement_ms": 2.073
 		},
 		"PC_LIGHT": {
-			"build_max_secteur_ms": 4.996,
+			"build_max_secteur_ms": 5.201,
 			"cases_par_secteur": 32,
 			"heightmap_octets": 23204,
 			"max_secteurs_charges_pendant_trajet": 12,
@@ -31,10 +31,10 @@
 			"secteurs_charges_coin": 9,
 			"secteurs_traverses": 4,
 			"sommets": 5801,
-			"temps_chargement_ms": 27.311
+			"temps_chargement_ms": 27.906
 		},
 		"PC_ULTRA": {
-			"build_max_secteur_ms": 19.264,
+			"build_max_secteur_ms": 19.424,
 			"cases_par_secteur": 64,
 			"heightmap_octets": 182592,
 			"max_secteurs_charges_pendant_trajet": 16,
@@ -42,7 +42,7 @@
 			"secteurs_charges_coin": 16,
 			"secteurs_traverses": 4,
 			"sommets": 45648,
-			"temps_chargement_ms": 208.786
+			"temps_chargement_ms": 211.637
 		},
 		"collision_err_max_PC_ULTRA_m": 0.231714725494385,
 		"hauteur_max_m": 46.5023273229599,

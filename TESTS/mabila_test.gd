@@ -5,6 +5,8 @@ extends SceneTree
 const Profiles = preload("res://PROFILES/quality_profiles.gd")
 var results: Dictionary = {"tests": [], "metrics": {}}
 var failures: int = 0
+var tree_hist: Array = []
+var prev_trees: int = 0
 
 func _initialize() -> void:
 	_run()
@@ -51,13 +53,15 @@ func _run() -> void:
 	var bad: int = 0
 	var total: int = 0
 	for c in zone.forest.get_children():
+		if not (c.name as String).begins_with("Arbres_"):
+			continue
 		var mm: MultiMesh = (c as MultiMeshInstance3D).multimesh
 		for i in mm.instance_count:
 			var o: Vector3 = mm.get_instance_transform(i).origin
 			total += 1
-			if road.distance_to_road(o.x, o.z) < zone.forest.road_clearance_m - 0.01:
+			if road.distance_to_road(o.x, o.z) < 6.9:
 				bad += 1
-	check("aucun arbre sur la route", bad == 0 and total > 0, "%d instances, %d fautifs" % [total, bad])
+	check("aucun arbre sur la route", bad == 0 and total > 0, "%d arbres, %d fautifs" % [total, bad])
 
 	# Véhicules et poste sur la route
 	var off: int = 0
@@ -91,9 +95,10 @@ func _test_profile(prof: String) -> void:
 	var t0: int = Time.get_ticks_usec()
 	zone.build(prof)
 	var build_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
-	var dens: float = float(Profiles.PROFILES[prof]["vegetation_density"])
-	var expected: int = int(float(zone.forest.max_trees) * dens)
-	check("%s : arbres = %d" % [prof, expected], zone.forest.tree_count >= int(expected * 0.95) and zone.forest.tree_count <= expected, str(zone.forest.tree_count))
+	prev_trees = zone.forest.tree_count
+	check("%s : forêt non vide" % prof, zone.forest.tree_count > 0, str(zone.forest.tree_count))
+	check("%s : densité décroissante entre profils" % prof, tree_hist.is_empty() or zone.forest.tree_count <= int(tree_hist.back()), str(zone.forest.tree_count))
+	tree_hist.append(zone.forest.tree_count)
 	var road: RoadSpec = zone.road
 	# Joueur : voie de gauche pour éviter le convoi, de z=6 à z=500
 	var start_z: float = 6.0
@@ -136,7 +141,7 @@ func _test_profile(prof: String) -> void:
 			break
 	check("%s : joueur parcourt la route sans tomber ni être bloqué" % prof, not fell and body.global_position.z >= 495.0, "z=%.1f étapes=%d" % [body.global_position.z, steps])
 	check("%s : joueur passe le poste de contrôle et dépasse le convoi" % prof, passed_checkpoint)
-	results["metrics"][prof] = {"construction_zone_ms": build_ms, "arbres": zone.forest.tree_count, "max_secteurs_charges": max_loaded, "etapes_trajet": steps}
+	results["metrics"][prof] = {"construction_zone_ms": build_ms, "arbres": zone.forest.tree_count, "sous_bois": zone.forest.understory_count, "bois_mort": zone.forest.deadfall_count, "triangles_vegetation": zone.forest.triangle_estimate, "foret_ms": zone.forest.build_ms, "max_secteurs_charges": max_loaded, "etapes_trajet": steps}
 	body.queue_free()
 	zone.queue_free()
 	await process_frame
