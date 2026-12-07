@@ -1,0 +1,10 @@
+# chemins d'API Poly Haven à interroger (métadonnées seulement)
+/assets?t=textures&c=brick
+/assets?t=textures&c=roofing
+/assets?t=textures&c=metal
+/assets?t=textures&c=plaster
+/assets?t=textures&c=concrete
+/assets?t=textures&c=terrain
+/assets?t=models&c=trees
+/assets?t=models&c=plants
+/assets?t=models&c=vegetation

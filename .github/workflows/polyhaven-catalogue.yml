@@ -1,0 +1,34 @@
+name: Lister le catalogue Poly Haven (métadonnées seulement)
+on:
+  push:
+    branches: [polyhaven-catalogue]
+    paths: [DOWNLOADS/polyhaven_requetes.txt]
+permissions:
+  contents: write
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Interroger l'API publique (aucun fichier d'asset téléchargé)
+        run: |
+          UA="MAKILA-catalogue-check/1.0 (GitHub Actions)"
+          : > DOWNLOADS/polyhaven_catalogue.txt
+          grep -v '^#' DOWNLOADS/polyhaven_requetes.txt | while read -r path; do
+            [ -z "$path" ] && continue
+            echo "### $path" >> DOWNLOADS/polyhaven_catalogue.txt
+            curl -fsSL --max-time 60 -A "$UA" "https://api.polyhaven.com$path" | python3 -c "
+          import sys, json
+          d = json.load(sys.stdin)
+          for k, v in list(d.items())[:60]:
+              print(k, '|', v.get('name'), '|', ','.join(v.get('categories', [])), '|', ','.join(v.get('tags', [])[:6]), '|', v.get('download_count'))
+          " >> DOWNLOADS/polyhaven_catalogue.txt || echo "ECHEC $path" >> DOWNLOADS/polyhaven_catalogue.txt
+          done
+          wc -l DOWNLOADS/polyhaven_catalogue.txt
+      - name: Enregistrer le résultat
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add DOWNLOADS/polyhaven_catalogue.txt
+          git commit -m "Catalogue Poly Haven (métadonnées)" || echo "rien"
+          git push
