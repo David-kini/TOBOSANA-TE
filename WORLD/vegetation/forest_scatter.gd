@@ -12,6 +12,13 @@ const UNDERSTORY: Array[Dictionary] = [
 	{"id": "shrub_04", "weight": 0.1},
 	{"id": "calathea_orbifolia_01", "weight": 0.05},
 ]
+## Vrais arbres Poly Haven (CC0) allégés par TOOLS/lighten_tree.py : "scale" = facteur pour atteindre ~15-20 m.
+const REAL_TREES: Array[Dictionary] = [
+	{"id": "island_tree_03", "scale": 5.5},
+	{"id": "island_tree_01", "scale": 4.2},
+]
+const REAL_CELL_M: float = 64.0
+const REAL_NEAR_M: float = 70.0
 const SMALL_DEADFALL: Array[String] = ["dry_branches_medium_01"]
 const BIG_DEADFALL: Array[String] = ["dead_tree_trunk", "dead_tree_trunk_02", "tree_stump_01", "tree_stump_02"]
 
@@ -46,6 +53,8 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 	# --- Arbres : grille jittérée, masque de clairières, pente, route, clairières explicites.
 	var n_species: int = 3
 	var variants: int = variants_per_species
+	var real_share: float = clampf(biome.real_tree_share * float(pr.get("forest_real", 0.0)), 0.0, 1.0)
+	var real_cells: Dictionary = {}  ## "ix,iz,type" -> Array[Transform3D]
 	var buckets: Array = []
 	for i in n_species * variants:
 		buckets.append([] as Array[Transform3D])
@@ -62,6 +71,17 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 				continue
 			if not _site_ok(gen, x, z, biome.road_clearance_m):
 				continue
+			if real_share > 0.0 and rng.randf() < real_share:
+				var rt: int = rng.randi_range(0, REAL_TREES.size() - 1)
+				var rs: float = rng.randf_range(biome.scale_range.x, biome.scale_range.y) * float(REAL_TREES[rt]["scale"])
+				var rh: float = gen.height_at(x, z)
+				var rb: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rs, rs, rs))
+				var key: String = "%d,%d,%d" % [int((x - area.position.x) / REAL_CELL_M), int((z - area.position.y) / REAL_CELL_M), rt]
+				if not real_cells.has(key):
+					real_cells[key] = []
+				(real_cells[key] as Array).append(Transform3D(rb, Vector3(x, rh - 0.1, z)))
+				cover_points.append(Vector3(x, rh, z))
+				continue
 			var sp: int = _pick(rng, biome.species_weights)
 			var vr: int = rng.randi_range(0, variants - 1)
 			var s: float = rng.randf_range(biome.scale_range.x, biome.scale_range.y)
@@ -77,6 +97,8 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 			add_child(_multimesh(mesh, arr, "Arbres_%d_%d" % [sp, vr]))
 			tree_count += arr.size()
 			triangle_estimate += arr.size() * _tris(mesh)
+
+	_build_real_trees(real_cells)
 
 	# --- Sous-bois : modèles Poly Haven (fougères, arbustes, herbes).
 	var want_under: int = int(biome.understory_per_ha * ha * under_k)
@@ -100,6 +122,42 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 		deadfall_count += _scatter_models(gen, rng, big_models, want_big, 0.0, 0.9, 0.1, true, true)
 	build_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 	return tree_count
+
+## Un MultiMesh par cellule de 64 m et par type d'arbre, en deux niveaux de détail (visibility_range sur le nœud).
+func _build_real_trees(cells: Dictionary) -> void:
+	for key in cells:
+		var parts_k: PackedStringArray = (key as String).split(",")
+		var rt: int = int(parts_k[2])
+		var arr: Array = cells[key]
+		var center: Vector3 = Vector3.ZERO
+		for t in arr:
+			center += (t as Transform3D).origin
+		center /= float(arr.size())
+		var local: Array = []
+		for t in arr:
+			var tt: Transform3D = t
+			tt.origin -= center
+			local.append(tt)
+		for lod in 2:
+			var path: String = "%s%s/%s_lod%d.arbre" % [VEG, REAL_TREES[rt]["id"], REAL_TREES[rt]["id"], lod]
+			var plist: Array[Dictionary] = ModelBatch.parts_runtime(path)
+			for k in plist.size():
+				var mmi: MultiMeshInstance3D = _multimesh(plist[k]["mesh"], _compose(local, plist[k]["xform"]), "ArbreReel_%s_%d_%d" % [key, lod, k])
+				mmi.position = center
+				if lod == 0:
+					mmi.visibility_range_end = REAL_NEAR_M
+				else:
+					mmi.visibility_range_begin = REAL_NEAR_M
+				add_child(mmi)
+			if lod == 1:
+				tree_count += arr.size()
+			triangle_estimate += arr.size() * ModelBatch.triangle_count(plist) / 2
+
+func _compose(list: Array, xf: Transform3D) -> Array:
+	var out: Array = []
+	for t in list:
+		out.append((t as Transform3D) * xf)
+	return out
 
 func _site_ok(gen: TerrainGenerator, x: float, z: float, road_clear: float) -> bool:
 	if gen.road != null and gen.road.distance_to_road(x, z) < road_clear:

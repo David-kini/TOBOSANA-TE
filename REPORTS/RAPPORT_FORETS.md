@@ -13,3 +13,7 @@ forest_test (3 biomes x 4 profils), terrain_test, mabila_test : 0 échec. Ex. de
 - Branches au sol présentes mais peu visibles sur les captures ; sol trop clair par endroits.
 - Pas de collision de troncs ni de physique de couverture.
 - Rendu logiciel (xvfb) : aucune mesure FPS GPU/Android. Seule la jungle dense a été rendue en capture (rendu très lent).
+
+## Mise à jour : vrais arbres 3D (Poly Haven CC0)
+- island_tree_01 / island_tree_03 téléchargés, allégés (TOOLS/lighten_tree.py) : proche ~66–86 k triangles, loin ~10–13 k. Chargés à l'exécution (.arbre), 2 niveaux de détail par cellules de 64 m, PC_ULTRA/PC_LIGHT seulement (profil forest_real). real_tree_share du biome = 0.6.
+- Défauts connus : un disque de sol blanc reste collé à la base des troncs ; les arbres procéduraux low-poly restent mélangés (jungle dense) ; couronnes éclaircies ; aucune mesure GPU. Poly Haven n'a pas d'arbre tropical : ces feuillus sont les plus réalistes disponibles en CC0.

@@ -23,3 +23,9 @@ Les fichiers du catalogue utilisent KHR_mesh_quantization, que Godot 4.3 et 4.4 
 
 ## Zone 2
 Arbres, poste de contrôle et route : construits par code, sans ressource importée. Convoi : camion+remorque et voiture de guerre ci-dessus.
+
+## Vrais arbres Poly Haven (CC0) — island_tree_01 et island_tree_03
+- Source : Poly Haven (CC0), téléchargés par GitHub Actions (branche polyhaven-arbres), originaux dans ASSETS/source/polyhaven/models/ (hors import Godot).
+- Version jeu : ASSETS/models/vegetation/island_tree_0X/*_lod0.arbre (proche, ~66–86 k triangles) et *_lod1.arbre (loin, ~10–13 k). Fabriquées par TOOLS/lighten_tree.py (une feuille sur N, agrandie ; branches éclaircies ; tronc simplifié).
+- Extension .arbre = glTF non importé, chargé à l'exécution par ModelBatch.parts_runtime (l'import Godot standard était trop lent). À inclure dans les exports (filtre « ressources non importées »).
+- Utilisés uniquement sur PC_ULTRA et PC_LIGHT (profil forest_real). Android garde les arbres procéduraux.

@@ -11,6 +11,7 @@ extends Resource
 @export var understory_per_ha: float = 900.0    ## fougères, arbustes, herbes (modèles Poly Haven)
 @export var deadfall_per_ha: float = 260.0      ## branches tombées, troncs, souches
 @export var big_deadfall_per_ha: float = 22.0   ## troncs morts et souches (servent de couvert)
+@export var real_tree_share: float = 0.6       ## part des arbres qui sont de vrais modèles Poly Haven (multipliée par le profil)
 @export var max_slope_deg: float = 32.0
 @export var road_clearance_m: float = 7.0
 @export var clearings: Array[Vector3] = []      ## (x, z, rayon) : zones dégagées pour les combats ou les camps

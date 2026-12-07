@@ -14,6 +14,34 @@ static func parts(scene_path: String) -> Array[Dictionary]:
 	root.free()
 	return out
 
+## Charge un glTF NON importé (ex. .arbre : même format que .gltf) avec GLTFDocument. Résultat mis en cache.
+## Les feuilles passent en découpe alpha (plus rapide et ombres correctes que le mélange).
+static var _runtime_cache: Dictionary = {}
+
+static func parts_runtime(file_path: String) -> Array[Dictionary]:
+	if _runtime_cache.has(file_path):
+		return _runtime_cache[file_path]
+	var out: Array[Dictionary] = []
+	var doc: GLTFDocument = GLTFDocument.new()
+	var st: GLTFState = GLTFState.new()
+	if doc.append_from_file(ProjectSettings.globalize_path(file_path), st) != OK:
+		push_warning("Modèle introuvable: " + file_path)
+		return out
+	var root: Node = doc.generate_scene(st)
+	_walk(root, Transform3D.IDENTITY, out)
+	for part in out:
+		var m: Mesh = part["mesh"]
+		for i in m.get_surface_count():
+			var mat: Material = m.surface_get_material(i)
+			if mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
+				var bm: BaseMaterial3D = mat
+				bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				bm.alpha_scissor_threshold = 0.5
+				bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	root.free()
+	_runtime_cache[file_path] = out
+	return out
+
 static func _walk(n: Node, parent_xf: Transform3D, out: Array[Dictionary]) -> void:
 	var xf: Transform3D = parent_xf
 	if n is Node3D:
