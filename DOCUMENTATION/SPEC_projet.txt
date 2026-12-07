@@ -1,0 +1,458 @@
+zone de comba # PROJET : L'EST N'OUBLIE PAS
+
+## 1. IDENTITÉ DU JEU
+
+Nom : L'EST N'OUBLIE PAS  
+Moteur : Godot 4  
+Langage : GDScript typé  
+Genre : FPS militaire cinématographique avec campagne scénarisée  
+Mode : Solo  
+Univers : République démocratique du Congo, principalement le Nord-Kivu et le Sud-Kivu.
+
+Créer un jeu vidéo militaire narratif, immersif et émotionnel qui raconte les souffrances des populations de l'Est de la RDC, les difficultés des soldats, les décisions politiques, les déplacements de population et les efforts de protection des civils.
+
+Le jeu doit être sérieux, réaliste, cinématographique et respectueux de la mémoire des victimes.
+
+## 2. VISION GÉNÉRALE
+
+Le joueur incarne Patrick Mbuyi, un jeune Congolais originaire d'un village fictif appelé Kivunda, situé dans une région inspirée du Nord-Kivu.
+
+Patrick grandit dans une famille modeste. Son père Emmanuel est enseignant et sa mère Marie travaille dans l'agriculture et le commerce.
+
+Il a deux sœurs et un petit frère.
+
+Son enfance est bouleversée par un conflit armé. Son village est attaqué, sa famille est détruite, sa maison est incendiée et ses proches subissent de graves violences.
+
+Les violences sexuelles subies par ses sœurs doivent uniquement être évoquées avec pudeur, sans représentation explicite, sans détails graphiques et sans mise en scène spectaculaire.
+
+Patrick survit et quitte son village.
+
+Devenu adulte, il décide de rejoindre les FARDC.
+
+Il ne rejoint pas l'armée uniquement pour combattre : il veut défendre son pays et empêcher d'autres familles de connaître la même souffrance.
+
+## 3. PERSONNAGE PRINCIPAL
+
+Nom : Patrick Mbuyi
+
+Origine : Kivunda, village fictif du Nord-Kivu.
+
+Personnalité :
+- Courageux.
+- Attaché à sa famille.
+- Sérieux et discipliné.
+- Marqué par son passé.
+- Sensible à la souffrance des civils.
+- Déterminé à protéger les populations.
+
+Son histoire doit évoluer progressivement.
+
+Il doit connaître des moments de courage, de doute, de tristesse, de fraternité et de responsabilité.
+
+Ne pas le présenter comme un héros invincible.
+
+## 4. PERSONNAGES À INTÉGRER
+
+Utiliser les dix prénoms suivants comme personnages importants et fictifs :
+
+1. Creole : conseiller politique et défenseur des populations.
+2. Djessi : responsable de coordination humanitaire.
+3. Merdi : officier militaire.
+4. Uvon : défenseur des droits des civils.
+5. Eve : infirmière et responsable médicale.
+6. Dola : représentante des familles déplacées.
+7. Brunella : sœur de Patrick.
+8. Joel : soldat et frère d'armes de Patrick.
+9. Cynthia : journaliste d'investigation.
+10. Fracine : conseillère chargée des affaires sociales.
+
+Tous ces personnages doivent avoir une personnalité, une histoire, des dialogues et une fonction réelle dans la campagne.
+
+IMPORTANT :
+- Ces dix personnages doivent rester vivants pendant la première version.
+- Certains peuvent être séparés, portés disparus ou capturés.
+- Leur situation doit créer une attente narrative pour la deuxième version.
+- Ne pas décider arbitrairement de leur mort.
+- Les personnages ne doivent pas être uniquement décoratifs.
+
+## 5. LES CINQ GRANDES ZONES DE JEU
+
+Créer cinq environnements originaux inspirés de l'Est de la RDC.
+
+Ne pas reconstruire une ville réelle existante.
+Ne pas copier directement des cartes de jeux commerciaux.
+Créer nos propres terrains, bâtiments, routes, quartiers et paysages.
+
+### ZONE 1 : KIVUNDA
+
+Village natal de Patrick.
+
+Éléments :
+- Maisons congolaises.
+- École primaire.
+- Marché local.
+- Église.
+- Champs agricoles.
+- Routes en terre rouge.
+- Végétation tropicale.
+- Collines verdoyantes.
+- Petits commerces.
+- Vie quotidienne des habitants.
+
+Missions :
+- Découverte de la famille de Patrick.
+- Introduction à son enfance.
+- Vie du village.
+- Événement tragique qui bouleverse sa vie.
+- Évacuation et déplacement des habitants.
+
+### ZONE 2 : LA ROUTE DES DISPARUS
+
+Environnement rural et montagneux.
+
+Éléments :
+- Routes rouges.
+- Forêts tropicales.
+- Collines.
+- Petits villages.
+- Ponts.
+- Postes de contrôle fictifs.
+- Véhicules civils.
+- Paysages naturels.
+
+Missions :
+- Première expérience militaire de Patrick.
+- Protection des civils.
+- Escorte humanitaire.
+- Recherche de personnes disparues.
+- Coopération avec son unité.
+
+### ZONE 3 : LE CAMP DES OUBLIÉS
+
+Zone humanitaire fictive.
+
+Éléments :
+- Tentes.
+- Centre médical.
+- Point d'eau.
+- École provisoire.
+- Centre de distribution alimentaire.
+- Familles déplacées.
+- Bâtiments administratifs.
+
+Missions :
+- Sécurisation de la zone.
+- Protection des familles.
+- Assistance aux blessés.
+- Recherche des proches disparus.
+- Gestion de situations difficiles.
+
+### ZONE 4 : LA VILLE SOUS TENSION
+
+Ville fictive inspirée des villes de l'Est du Congo.
+
+Éléments :
+- Quartiers urbains.
+- Marché.
+- Hôpital.
+- Écoles.
+- Bâtiments administratifs.
+- Routes asphaltées et non asphaltées.
+- Commerces.
+- Habitations.
+- Circulation civile.
+
+Missions :
+- Opérations militaires scénarisées.
+- Protection des infrastructures civiles.
+- Coordination avec les autorités.
+- Gestion des conséquences des décisions politiques.
+- Aide aux populations.
+
+### ZONE 5 : LE DERNIER ESPOIR
+
+Zone montagneuse et isolée.
+
+Éléments :
+- Village fictif.
+- Routes difficiles.
+- Collines.
+- Forêts.
+- Bâtiments abandonnés.
+- École détruite.
+- Points de rassemblement civils.
+
+Missions :
+- Dernière grande campagne de la première version.
+- Protection des habitants.
+- Séparation de plusieurs personnages.
+- Découverte d'informations importantes.
+- Préparation de la fin tragique.
+
+## 6. DIMENSION MILITAIRE
+
+Le gameplay doit être principalement militaire.
+
+Créer :
+- Déplacements FPS.
+- Course et marche.
+- Système de caméra.
+- Animations des personnages.
+- Interactions.
+- Équipement militaire fictif ou documenté.
+- Missions scénarisées.
+- Dialogues entre soldats.
+- Coopération entre personnages non-joueurs.
+- Système d'objectifs.
+- Sauvegarde de progression.
+- Cinématiques de transition.
+
+Les missions militaires doivent rester fictives et centrées sur les objectifs de jeu, la protection des personnes et les conséquences humaines. Ne pas transformer les missions en guides opérationnels de combat réel.
+
+Ne pas oublier les missions de protection des civils, qui doivent faire partie intégrante de la campagne.
+
+## 7. LES DÉCISIONS POLITIQUES À KINSHASA
+
+Créer une partie narrative importante à Kinshasa.
+
+Les personnages Creole, Djessi, Uvon et Fracine peuvent participer à différentes réunions et discussions.
+
+Créer :
+- Réunions d'urgence.
+- Discussions gouvernementales fictives.
+- Débats sur les renforts militaires.
+- Problèmes de financement.
+- Coordination entre autorités civiles et militaires.
+- Questions humanitaires.
+- Gestion des déplacés.
+- Communication avec les populations.
+- Décisions qui influencent la campagne militaire.
+
+Les décisions politiques doivent avoir des conséquences visibles sur les missions de Patrick.
+
+Ne pas inventer de déclarations attribuées à de vrais dirigeants politiques.
+
+Les personnages et institutions fictifs doivent être clairement identifiés comme tels.
+
+## 8. STRUCTURE DE LA CAMPAGNE
+
+PROLOGUE : LA VIE À KIVUNDA
+
+Présenter Patrick enfant, sa famille, son village et son quotidien.
+
+CHAPITRE 1 : LA TERRE OUBLIÉE
+
+Raconter la tragédie familiale et la destruction de son village.
+
+CHAPITRE 2 : LE DÉPART
+
+Présenter la vie de Patrick après la tragédie, son déplacement et sa décision de rejoindre les FARDC devenu adulte.
+
+CHAPITRE 3 : SOUS LE DRAPEAU
+
+Présenter son engagement militaire, sa formation narrative, son unité et ses premiers camarades.
+
+CHAPITRE 4 : LES ORDRES DE KINSHASA
+
+Montrer les décisions politiques, les discussions militaires et les renforts attendus.
+
+CHAPITRE 5 : LA VILLE SOUS TENSION
+
+Présenter la situation dans la ville fictive, les missions militaires et les difficultés rencontrées par les civils.
+
+CHAPITRE 6 : LE DERNIER ESPOIR
+
+Dernière partie de la campagne, événements tragiques, séparations et disparition de plusieurs personnages.
+
+## 9. CINÉMATIQUES ET DIALOGUES
+
+Créer des cinématiques de qualité cinématographique.
+
+Prévoir :
+- Introduction du personnage principal.
+- Présentation de la famille.
+- Souvenirs de Patrick.
+- Destruction de Kivunda.
+- Décision de rejoindre l'armée.
+- Présentation de son unité.
+- Réunions politiques à Kinshasa.
+- Annonce des renforts.
+- Témoignages des civils.
+- Dernière cinématique.
+
+Les dialogues doivent être naturels et crédibles.
+
+Utiliser le français comme langue principale. Prévoir des expressions locales en swahili et dans d'autres langues de la région lorsque cela est pertinent, avec sous-titres.
+
+Les dialogues doivent être écrits intégralement, personnage par personnage.
+
+## 10. LA FIN DE LA PREMIÈRE VERSION
+
+La fin doit être profondément triste.
+
+Elle doit rappeler les victimes des conflits dans l'Est de la RDC et laisser une forte émotion au joueur.
+
+Les dix personnages cités doivent cependant rester vivants dans cette première version.
+
+À la fin :
+- Plusieurs personnages sont séparés.
+- Certains sont capturés.
+- Patrick ne sait pas où ils se trouvent.
+- Les familles attendent des nouvelles.
+- Les informations restent incomplètes.
+- Patrick retrouve le cahier de son père.
+
+Dernière phrase proposée :
+
+« J'ai déjà perdu ma famille. Je ne laisserai pas leurs noms disparaître. Cette fois, je reviendrai les chercher. »
+
+Écran noir.
+
+Titre :
+L'EST N'OUBLIE PAS.
+
+Puis afficher :
+FIN DE LA PREMIÈRE VERSION.
+
+## 11. PRÉPARATION DE LA DEUXIÈME VERSION
+
+Titre provisoire :
+
+L'EST N'OUBLIE PAS II — OPÉRATION SAUVER LES NÔTRES
+
+La deuxième version commencera par une mission nocturne.
+
+Objectif narratif :
+Retrouver les personnes capturées et découvrir leur situation.
+
+La deuxième campagne devra approfondir :
+- Le sort des personnages disparus.
+- Les conséquences de la première campagne.
+- Les décisions politiques.
+- Les relations entre les membres de l'unité.
+- La recherche des personnes capturées.
+- Les conséquences humaines du conflit.
+
+La deuxième version ne doit pas être développée maintenant. Préparer uniquement les éléments narratifs nécessaires à sa continuité.
+
+## 12. DIRECTION ARTISTIQUE
+
+Créer un univers visuel original et crédible.
+
+Inspirations :
+- Paysages du Nord-Kivu.
+- Paysages du Sud-Kivu.
+- Végétation tropicale.
+- Routes en terre rouge.
+- Montagnes.
+- Villages congolais.
+- Architecture locale.
+- Marchés.
+- Écoles.
+- Centres de santé.
+- Camps de déplacés.
+
+Utiliser :
+- Éclairage cinématographique.
+- Météo dynamique.
+- Brouillard naturel.
+- Cycle jour/nuit.
+- Sons d'ambiance.
+- Animations réalistes.
+- Décors détaillés mais optimisés.
+
+Ne pas utiliser des images stéréotypées de l'Afrique. Construire un environnement congolais vivant, diversifié et respectueux.
+
+## 13. ARCHITECTURE TECHNIQUE GODOT 4
+
+Utiliser GDScript typé.
+
+Prévoir une architecture modulaire :
+- Player
+- FPS Camera
+- Input
+- Gameplay
+- Civilian
+- NPC
+- Mission
+- Dialogue
+- Cinematic
+- World
+- Environment
+- Audio
+- UI
+- Save
+- Settings
+- Performance
+
+Créer des systèmes réutilisables.
+
+Prévoir quatre profils graphiques :
+- PC_ULTRA
+- PC_LIGHT
+- ANDROID
+- ANDROID_ULTRA_LIGHT
+
+Optimiser les modèles 3D, textures, éclairages, animations et effets.
+
+Ne pas sacrifier inutilement la qualité visuelle.
+
+## 14. MÉTHODE DE DÉVELOPPEMENT
+
+Travailler étape par étape.
+
+Ne pas construire les cinq zones simultanément.
+
+Ordre demandé :
+
+1. Définir complètement l'histoire.
+2. Définir les personnages.
+3. Écrire les dialogues.
+4. Définir les cinq zones.
+5. Construire la zone 1.
+6. Développer le personnage FPS.
+7. Développer les personnages non-joueurs.
+8. Développer les missions.
+9. Ajouter les cinématiques.
+10. Ajouter les systèmes de sauvegarde.
+11. Tester et optimiser.
+12. Passer progressivement aux autres zones.
+
+Ne jamais déclarer une étape terminée sans tests.
+
+Ne pas supprimer les ressources originales du projet.
+
+Ne pas modifier un autre jeu ou projet existant.
+
+Documenter chaque modification.
+
+## 15. LIVRABLES ATTENDUS
+
+Produire :
+- Document complet de scénario.
+- Fiches des personnages.
+- Dialogues complets.
+- Découpage des cinématiques.
+- Liste des missions.
+- Description des cinq zones.
+- Architecture Godot.
+- Scripts GDScript typés.
+- Liste des ressources 3D nécessaires.
+- Plan de production.
+- Rapports de tests.
+
+## 16. CONSIGNE FINALE À L'AGENT IA
+
+Tu es chargé de participer au développement de L'EST N'OUBLIE PAS comme un véritable projet de jeu vidéo professionnel.
+
+Respecte les choix narratifs et techniques de ce document.
+
+Ne prends pas de décisions irréversibles sans validation.
+
+Commence par produire le scénario détaillé de la première version, puis les fiches des dix personnages et enfin la conception complète de la première zone : Kivunda.
+
+Ne commence pas la deuxième version avant que la première campagne soit conçue et validée.
+
+L'objectif est de créer un jeu qui raconte une histoire congolaise forte, qui respecte la mémoire des victimes et qui montre que derrière chaque conflit, il y a des familles, des enfants, des soldats et des populations qui espèrent retrouver la paix.
+
+**L'EST N'OUBLIE PAS.**

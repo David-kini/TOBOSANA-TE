@@ -1,0 +1,28 @@
+extends Node
+## Quatre profils graphiques. Les valeurs sont des points de départ, à mesurer avant toute annonce.
+
+const PROFILES: Dictionary = {
+	"PC_ULTRA": {"shadow_distance": 200.0, "view_distance": 1500.0, "vegetation_density": 1.0, "max_npcs": 60, "texture_scale": 1.0},
+	"PC_LIGHT": {"shadow_distance": 100.0, "view_distance": 800.0, "vegetation_density": 0.6, "max_npcs": 40, "texture_scale": 0.75},
+	"ANDROID": {"shadow_distance": 40.0, "view_distance": 400.0, "vegetation_density": 0.3, "max_npcs": 20, "texture_scale": 0.5},
+	"ANDROID_ULTRA_LIGHT": {"shadow_distance": 0.0, "view_distance": 200.0, "vegetation_density": 0.1, "max_npcs": 10, "texture_scale": 0.25},
+}
+
+var _current: String = ""
+
+func detect_auto() -> String:
+	if OS.has_feature("android"):
+		return "ANDROID"
+	return "PC_LIGHT"
+
+func apply_profile(profile_name: String) -> void:
+	if not PROFILES.has(profile_name):
+		push_warning("Profil inconnu: %s" % profile_name)
+		return
+	_current = profile_name
+
+func current_name() -> String:
+	return _current
+
+func get_value(key: String) -> Variant:
+	return PROFILES[_current][key]
