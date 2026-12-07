@@ -2,6 +2,6 @@
 
 | Étape | Statut |
 |---|---|
-| 01 Fondations | Fichiers créés, NON testés dans Godot (moteur absent de l'environnement de création) |
-| 02 Conception du monde | WORLD_DESIGN.md rédigé, attend validation de dev |
-| 03 Terrain 3D | À faire |
+| 01 Fondations | Chargé et exécuté sans erreur dans Godot 4.3 pendant les tests du terrain |
+| 02 Conception du monde | Validé par dev (Kivunda-Nord, 5 régions). Tailles de tuile à confirmer par le rapport technique |
+| 03 Terrain 3D | Prototype KIVUNDA_TILE_001 testé dans Godot 4.3 (voir REPORTS/RAPPORT_KIVUNDA_TILE_001.md). EN ATTENTE de validation de dev. Android et GPU PC non testés. |

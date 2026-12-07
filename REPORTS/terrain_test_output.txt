@@ -1,0 +1,57 @@
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+PASS dimension tuile 512x512
+PASS 16 secteurs
+PASS secteur 128 m
+PASS limites exactes des 16 secteurs (AABB mesh)
+PASS aire totale = 262144 m2 | 262144
+PASS couture entre secteurs (hauteurs identiques) | erreur max 0.000000 m
+PASS même graine = même terrain
+PASS graine différente = terrain différent
+PASS graine enregistrée/relue
+PASS relief varié (écart > 30 m) | min -9.0 max 46.5
+PASS collisions : aucun trou (200 rayons) | 0 manqués
+PASS collisions : erreur de hauteur < 1.0 m (PC_ULTRA, case 2 m) | erreur max 0.232 m
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+PASS PC_ULTRA : secteurs chargés au coin = 16 | 16
+PASS PC_ULTRA : tous les secteurs ne sont pas forcément chargés
+PASS PC_ULTRA : secteurs lointains déchargés
+PASS PC_ULTRA : secteurs proches chargés
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+PASS PC_ULTRA : joueur traverse la tuile sans tomber dans le sol | x=500.0 étapes=1511
+PASS PC_ULTRA : joueur passe par 4 secteurs en X | 4
+PASS PC_ULTRA : jamais plus de 16 secteurs chargés | 16
+PASS PC_ULTRA : changement de profil sans erreur
+PASS PC_LIGHT : secteurs chargés au coin = 9 | 9
+PASS PC_LIGHT : tous les secteurs ne sont pas forcément chargés
+PASS PC_LIGHT : secteurs lointains déchargés
+PASS PC_LIGHT : secteurs proches chargés
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+PASS PC_LIGHT : joueur traverse la tuile sans tomber dans le sol | x=500.2 étapes=1507
+PASS PC_LIGHT : joueur passe par 4 secteurs en X | 4
+PASS PC_LIGHT : jamais plus de 16 secteurs chargés | 12
+PASS PC_LIGHT : changement de profil sans erreur
+PASS ANDROID : secteurs chargés au coin = 4 | 4
+PASS ANDROID : tous les secteurs ne sont pas forcément chargés
+PASS ANDROID : secteurs lointains déchargés
+PASS ANDROID : secteurs proches chargés
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+PASS ANDROID : joueur traverse la tuile sans tomber dans le sol | x=500.0 étapes=1500
+PASS ANDROID : joueur passe par 4 secteurs en X | 4
+PASS ANDROID : jamais plus de 9 secteurs chargés | 6
+PASS ANDROID : changement de profil sans erreur
+PASS ANDROID_ULTRA_LIGHT : secteurs chargés au coin = 4 | 4
+PASS ANDROID_ULTRA_LIGHT : tous les secteurs ne sont pas forcément chargés
+PASS ANDROID_ULTRA_LIGHT : secteurs lointains déchargés
+PASS ANDROID_ULTRA_LIGHT : secteurs proches chargés
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+PASS ANDROID_ULTRA_LIGHT : joueur traverse la tuile sans tomber dans le sol | x=500.3 étapes=1490
+PASS ANDROID_ULTRA_LIGHT : joueur passe par 4 secteurs en X | 4
+PASS ANDROID_ULTRA_LIGHT : jamais plus de 9 secteurs chargés | 6
+PASS ANDROID_ULTRA_LIGHT : changement de profil sans erreur
+ÉCHECS: 0

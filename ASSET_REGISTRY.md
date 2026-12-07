@@ -1,2 +1,3 @@
 # ASSET_REGISTRY
-Aucune ressource importée pour l'instant.
+Ressources importées : aucune. Terrain entièrement procédural (code), couleurs de sommets.
+Captures de validation : REPORTS/screens/ (4 profils).

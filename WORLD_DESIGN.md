@@ -30,3 +30,6 @@ Secteurs indépendants en tuiles, un secteur par région, heightmap procédurale
 1. Les noms fictifs ci-dessus.
 2. L'ordre de construction : Kivunda (zone 1) en premier.
 3. Taille de la première tuile de terrain (proposition : 512 m x 512 m).
+
+## Statut (7 décembre 2026)
+Validation de dev reçue : monde Kivunda-Nord, 5 régions, rivière Luhoma, Kivunda en premier. Tuile 512 m x 512 m en 16 secteurs de 128 m testée en prototype (KIVUNDA_TILE_001). Dimension non validée définitivement avant mesures sur Android et GPU PC.

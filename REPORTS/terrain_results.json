@@ -1,0 +1,273 @@
+{
+	"metrics": {
+		"ANDROID": {
+			"build_max_secteur_ms": 1.283,
+			"cases_par_secteur": 16,
+			"heightmap_octets": 4624,
+			"max_secteurs_charges_pendant_trajet": 6,
+			"memoire_statique_delta_Mo": 0.12481689453125,
+			"secteurs_charges_coin": 4,
+			"secteurs_traverses": 4,
+			"sommets": 1156,
+			"temps_chargement_ms": 5.369
+		},
+		"ANDROID_ULTRA_LIGHT": {
+			"build_max_secteur_ms": 0.394,
+			"cases_par_secteur": 8,
+			"heightmap_octets": 624,
+			"max_secteurs_charges_pendant_trajet": 6,
+			"memoire_statique_delta_Mo": 0.07476806640625,
+			"secteurs_charges_coin": 4,
+			"secteurs_traverses": 4,
+			"sommets": 156,
+			"temps_chargement_ms": 1.252
+		},
+		"PC_LIGHT": {
+			"build_max_secteur_ms": 6.104,
+			"cases_par_secteur": 32,
+			"heightmap_octets": 23204,
+			"max_secteurs_charges_pendant_trajet": 12,
+			"memoire_statique_delta_Mo": 0.416664123535156,
+			"secteurs_charges_coin": 9,
+			"secteurs_traverses": 4,
+			"sommets": 5801,
+			"temps_chargement_ms": 27.97
+		},
+		"PC_ULTRA": {
+			"build_max_secteur_ms": 18.321,
+			"cases_par_secteur": 64,
+			"heightmap_octets": 182592,
+			"max_secteurs_charges_pendant_trajet": 16,
+			"memoire_statique_delta_Mo": 2.81498718261719,
+			"secteurs_charges_coin": 16,
+			"secteurs_traverses": 4,
+			"sommets": 45648,
+			"temps_chargement_ms": 185.261
+		},
+		"collision_err_max_PC_ULTRA_m": 0.231714725494385,
+		"hauteur_max_m": 46.5023273229599,
+		"hauteur_min_m": -8.9748777449131
+	},
+	"tests": [
+		{
+			"detail": "",
+			"name": "dimension tuile 512x512",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "16 secteurs",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "secteur 128 m",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "limites exactes des 16 secteurs (AABB mesh)",
+			"ok": true
+		},
+		{
+			"detail": "262144",
+			"name": "aire totale = 262144 m2",
+			"ok": true
+		},
+		{
+			"detail": "erreur max 0.000000 m",
+			"name": "couture entre secteurs (hauteurs identiques)",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "même graine = même terrain",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "graine différente = terrain différent",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "graine enregistrée/relue",
+			"ok": true
+		},
+		{
+			"detail": "min -9.0 max 46.5",
+			"name": "relief varié (écart > 30 m)",
+			"ok": true
+		},
+		{
+			"detail": "0 manqués",
+			"name": "collisions : aucun trou (200 rayons)",
+			"ok": true
+		},
+		{
+			"detail": "erreur max 0.232 m",
+			"name": "collisions : erreur de hauteur < 1.0 m (PC_ULTRA, case 2 m)",
+			"ok": true
+		},
+		{
+			"detail": "16",
+			"name": "PC_ULTRA : secteurs chargés au coin = 16",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "PC_ULTRA : tous les secteurs ne sont pas forcément chargés",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "PC_ULTRA : secteurs lointains déchargés",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "PC_ULTRA : secteurs proches chargés",
+			"ok": true
+		},
+		{
+			"detail": "x=500.0 étapes=1511",
+			"name": "PC_ULTRA : joueur traverse la tuile sans tomber dans le sol",
+			"ok": true
+		},
+		{
+			"detail": "4",
+			"name": "PC_ULTRA : joueur passe par 4 secteurs en X",
+			"ok": true
+		},
+		{
+			"detail": "16",
+			"name": "PC_ULTRA : jamais plus de 16 secteurs chargés",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "PC_ULTRA : changement de profil sans erreur",
+			"ok": true
+		},
+		{
+			"detail": "9",
+			"name": "PC_LIGHT : secteurs chargés au coin = 9",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "PC_LIGHT : tous les secteurs ne sont pas forcément chargés",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "PC_LIGHT : secteurs lointains déchargés",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "PC_LIGHT : secteurs proches chargés",
+			"ok": true
+		},
+		{
+			"detail": "x=500.2 étapes=1507",
+			"name": "PC_LIGHT : joueur traverse la tuile sans tomber dans le sol",
+			"ok": true
+		},
+		{
+			"detail": "4",
+			"name": "PC_LIGHT : joueur passe par 4 secteurs en X",
+			"ok": true
+		},
+		{
+			"detail": "12",
+			"name": "PC_LIGHT : jamais plus de 16 secteurs chargés",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "PC_LIGHT : changement de profil sans erreur",
+			"ok": true
+		},
+		{
+			"detail": "4",
+			"name": "ANDROID : secteurs chargés au coin = 4",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "ANDROID : tous les secteurs ne sont pas forcément chargés",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "ANDROID : secteurs lointains déchargés",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "ANDROID : secteurs proches chargés",
+			"ok": true
+		},
+		{
+			"detail": "x=500.0 étapes=1500",
+			"name": "ANDROID : joueur traverse la tuile sans tomber dans le sol",
+			"ok": true
+		},
+		{
+			"detail": "4",
+			"name": "ANDROID : joueur passe par 4 secteurs en X",
+			"ok": true
+		},
+		{
+			"detail": "6",
+			"name": "ANDROID : jamais plus de 9 secteurs chargés",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "ANDROID : changement de profil sans erreur",
+			"ok": true
+		},
+		{
+			"detail": "4",
+			"name": "ANDROID_ULTRA_LIGHT : secteurs chargés au coin = 4",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "ANDROID_ULTRA_LIGHT : tous les secteurs ne sont pas forcément chargés",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "ANDROID_ULTRA_LIGHT : secteurs lointains déchargés",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "ANDROID_ULTRA_LIGHT : secteurs proches chargés",
+			"ok": true
+		},
+		{
+			"detail": "x=500.3 étapes=1490",
+			"name": "ANDROID_ULTRA_LIGHT : joueur traverse la tuile sans tomber dans le sol",
+			"ok": true
+		},
+		{
+			"detail": "4",
+			"name": "ANDROID_ULTRA_LIGHT : joueur passe par 4 secteurs en X",
+			"ok": true
+		},
+		{
+			"detail": "6",
+			"name": "ANDROID_ULTRA_LIGHT : jamais plus de 9 secteurs chargés",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "ANDROID_ULTRA_LIGHT : changement de profil sans erreur",
+			"ok": true
+		}
+	]
+}

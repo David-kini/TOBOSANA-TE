@@ -1,0 +1,8 @@
+chargement initial ms: 258.526
+RESULT profile=PC_ULTRA fps=9.0 static_mem_mb=27.1 vram_mb=15.5 draw_calls=34 primitives=295936 sectors=16
+chargement initial ms: 48.44
+RESULT profile=PC_LIGHT fps=15.9 static_mem_mb=26.6 vram_mb=13.5 draw_calls=34 primitives=63360 sectors=16
+chargement initial ms: 12.034
+RESULT profile=ANDROID fps=22.3 static_mem_mb=26.5 vram_mb=13.2 draw_calls=25 primitives=16000 sectors=9
+chargement initial ms: 2.662
+RESULT profile=ANDROID_ULTRA_LIGHT fps=66.3 static_mem_mb=26.3 vram_mb=13.1 draw_calls=6 primitives=512 sectors=9
