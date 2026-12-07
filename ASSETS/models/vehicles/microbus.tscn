@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://ASSETS/models/vehicles/microbus.glb" id="1"]
+
+[sub_resource type="BoxShape3D" id="shape"]
+size = Vector3(2.3, 2.7, 5.3)
+
+[node name="Microbus" type="StaticBody3D"]
+
+[node name="Modele" parent="." instance=ExtResource("1")]
+transform = Transform3D(2.8, 0, 0, 0, 2.8, 0, 0, 0, 2.8, 0, 1.36, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+shape = SubResource("shape")
