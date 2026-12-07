@@ -1,1 +1,5 @@
 korean-hanok-village-and-street-market-stall-with-awni-064ed223 | https://cdn.3dassets.dev/assets/38080/v1/model.glb | CC0 1.0 Universal | 35388 octets
+korean-hanok-village-and-street-market-stall-with-awni-064ed223 | https://cdn.3dassets.dev/assets/38080/v1/model.glb | CC0 1.0 Universal | 35388 octets
+armoured-column-and-field-camp-supply-truck-a0414d94 | https://cdn.3dassets.dev/assets/23674/v1/model.glb | CC0 1.0 Universal | 41352 octets
+armoured-column-and-field-camp-armoured-car-152ca19b | https://cdn.3dassets.dev/assets/23669/v1/model.glb | CC0 1.0 Universal | 30080 octets
+armoured-column-and-field-camp-wheeled-apc-10bee541 | https://cdn.3dassets.dev/assets/23672/v1/model.glb | CC0 1.0 Universal | 39192 octets
