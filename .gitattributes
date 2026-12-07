@@ -12,3 +12,4 @@
 REPORTS/screens/*.png -filter -diff -merge binary
 ASSETS/**/*.glb -filter -diff -merge binary
 REPORTS/screens/*.png -filter -diff -merge binary
+ASSETS/source/polyhaven/** -filter -diff -merge binary

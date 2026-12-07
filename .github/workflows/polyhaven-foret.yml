@@ -1,7 +1,7 @@
 name: Télécharger les assets de forêt Poly Haven (CC0)
 on:
   push:
-    branches: [polyhaven-foret]
+    branches: [polyhaven-foret2]
     paths: [DOWNLOADS/polyhaven_foret.txt]
 permissions:
   contents: write

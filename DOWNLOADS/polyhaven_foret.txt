@@ -1,8 +1,5 @@
 # id|type (model ou texture). Poly Haven, CC0. Arbres, bois mort, sous-bois, sols de forêt. Pas de jacaranda (fleurs violettes), pas de conifères.
-island_tree_01|model
-island_tree_02|model
-island_tree_03|model
-tree_small_02|model
+# Les arbres Poly Haven (island_tree_*, tree_small_02) pèsent 40 à 90 Mo chacun : exclus, inutilisables en forêt.
 dead_tree_trunk|model
 dead_tree_trunk_02|model
 dry_branches_medium_01|model
