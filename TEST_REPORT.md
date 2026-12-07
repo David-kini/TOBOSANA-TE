@@ -9,3 +9,7 @@
 ## Maison de village (Godot 4.3, rendu logiciel)
 - Import GLB OK. 12 maisons placées sur sol plat (écart de hauteur < 1 m sous l'emprise), 355 ms de placement, 56 appels de dessin, 30,8 Mo mémoire statique.
 - Non effectué : intérieur (le modèle n'en a pas), LOD manuel, mesure GPU et Android, licence des modèles.
+
+## Véhicules militaires (Godot 4.3, rendu logiciel)
+- Import OK après conversion. Aperçus : REPORTS/screens/camion_soldats_remorque_v1.png, voiture_guerre_v1.png.
+- Constaté : modèles très simples (500 à 850 triangles), bâche du camion plate et surélevée. Aucune physique de véhicule, aucune collision testée en mouvement, aucune mesure GPU/Android.

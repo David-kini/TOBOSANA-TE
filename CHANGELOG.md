@@ -9,3 +9,6 @@
 ## Maison de village (zone 1)
 - Import de maison_village et microbus, scènes avec pivot au sol, collision simplifiée, plinthe, BuildingStyle (teinte non destructive).
 - WORLD/buildings/village_layout.gd : placement reproductible sur sol plat. Tests : TESTS/village_render_test, asset_preview.
+
+## Véhicules militaires
+- Workflow de téléchargement 3dassets, convertisseur TOOLS/dequantize_glb.py, scènes camion, voiture de guerre, remorque par code, camion+remorque.

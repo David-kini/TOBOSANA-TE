@@ -9,3 +9,14 @@ Terrain : entièrement procédural (code), couleurs de sommets.
 
 Les deux fichiers : 1 maillage, 1 matériau PBR (diffuse, orm, normal en JPEG), pas d'animation, taille d'origine ~2 m, redimensionnés dans les scènes (maison x3,3, microbus x2,8).
 Le fichier source n'est jamais modifié : le style (teinte, plinthe, collision) est ajouté dans la scène.
+
+## Véhicules militaires (catalogue 3dassets.dev, CC0 1.0 Universal selon le catalogue, générés par IA)
+| Ressource | Source (intacte, non lisible par Godot 4.3) | Fichier converti | Triangles | Scène |
+|---|---|---|---|---|
+| Camion de ravitaillement 6x6 à bâche | ASSETS/source/downloads/armoured-column-and-field-camp-supply-truck-a0414d94.glb | ASSETS/models/vehicles/camion_ravitaillement.glb | 744 | camion_ravitaillement.tscn |
+| Voiture blindée (voiture de guerre) | ...armoured-car-152ca19b.glb | voiture_blindee.glb | 536 | voiture_guerre.tscn |
+| Transport blindé à 6 roues | ...wheeled-apc-10bee541.glb | transport_blinde.glb | 736 | (pas encore de scène) |
+| Remorque | aucune : construite par code (TrailerBuilder) | n/a | environ 150 | camion_soldats_remorque.tscn |
+| Étal de marché | ...market-stall-with-awni-064ed223.glb | non converti | 892 | aucune |
+
+Les fichiers du catalogue utilisent KHR_mesh_quantization, que Godot 4.3 et 4.4 refusent : TOOLS/dequantize_glb.py les convertit en flottants (le fichier source n'est pas modifié). Les couleurs sont repeintes par VehicleStyle (olive générique, sans insigne ni identité d'armée réelle). Téléchargement : workflow GitHub .github/workflows/telecharger-3dassets.yml (le réseau de la session bloque cdn.3dassets.dev).
