@@ -1,0 +1,36 @@
+ASSETS/source/polyhaven/models/island_tree_01/island_tree_01_1k.gltf | 8576 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_nor_gl_1k.jpg | 1207134 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_diff_1k.jpg | 791327 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_arm_1k.jpg | 727403 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_leaves_nor_gl_1k.jpg | 379443 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_leaves_diff_1k.jpg | 191886 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_leaves_arm_1k.jpg | 489476 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_branches_nor_gl_1k.jpg | 819101 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_branches_diff_1k.jpg | 528304 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_branches_arm_1k.jpg | 484806 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_01/island_tree_01.bin | 60709812 octets | md5 OK
+# island_tree_01 | Island Tree 01 | auteurs Rob Tuytel,Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/models/island_tree_02/island_tree_02_1k.gltf | 8545 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_nor_gl_1k.jpg | 1157226 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_diff_1k.jpg | 738738 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_arm_1k.jpg | 688305 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_leaves_nor_gl_1k.jpg | 379443 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_leaves_diff_1k.jpg | 191886 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_leaves_arm_1k.jpg | 489476 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_branches_nor_gl_1k.jpg | 819101 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_branches_diff_1k.jpg | 528304 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_branches_arm_1k.jpg | 484806 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_02/island_tree_02.bin | 40686576 octets | md5 OK
+# island_tree_02 | Island Tree 02 | auteurs Rob Tuytel,Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/models/island_tree_03/island_tree_03_1k.gltf | 8557 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_nor_gl_1k.jpg | 1051809 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_diff_1k.jpg | 757828 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_arm_1k.jpg | 611708 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_leaves_nor_gl_1k.jpg | 379443 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_leaves_diff_1k.jpg | 191886 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_leaves_arm_1k.jpg | 489476 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_branches_nor_gl_1k.jpg | 819101 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_branches_diff_1k.jpg | 528304 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_branches_arm_1k.jpg | 484806 octets | md5 OK
+ASSETS/source/polyhaven/models/island_tree_03/island_tree_03.bin | 79562548 octets | md5 OK
+# island_tree_03 | Island Tree 03 | auteurs Rob Tuytel,Rico Cilliers | licence CC0
