@@ -1,0 +1,24 @@
+name: Télécharger les arbres Poly Haven (CC0)
+on:
+  push:
+    branches: [polyhaven-arbres]
+    paths: [DOWNLOADS/arbres_liste.txt]
+permissions:
+  contents: write
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Télécharger et vérifier les MD5
+        run: |
+          mkdir -p ASSETS/source/polyhaven
+          python3 scripts/polyhaven_download.py DOWNLOADS/arbres_liste.txt ASSETS/source/polyhaven
+          du -sh ASSETS/source/polyhaven
+      - name: Enregistrer dans la branche
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ASSETS/source/polyhaven
+          git commit -m "Assets Poly Haven (forêt), CC0" || echo rien
+          git push

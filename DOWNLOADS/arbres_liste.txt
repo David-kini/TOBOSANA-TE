@@ -1,0 +1,4 @@
+# Vrais arbres Poly Haven (CC0), feuillus
+island_tree_01|model
+island_tree_02|model
+island_tree_03|model
