@@ -1,0 +1,13 @@
+# requête|licence (cc0 ou by) ; recherche de métadonnées seulement, modèles téléchargeables
+banana tree|cc0
+banana tree|by
+banana plant|cc0
+banana plant|by
+palm tree|cc0
+palm tree|by
+tropical tree|cc0
+tropical tree|by
+african village house|cc0
+african village house|by
+church village africa|cc0
+school building africa|cc0
