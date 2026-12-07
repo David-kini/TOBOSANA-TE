@@ -1,0 +1,127 @@
+ASSETS/source/polyhaven/models/dead_tree_trunk/dead_tree_trunk_1k.gltf | 2812 octets | md5 OK
+ASSETS/source/polyhaven/models/dead_tree_trunk/textures/dead_tree_trunk_arm_1k.jpg | 724384 octets | md5 OK
+ASSETS/source/polyhaven/models/dead_tree_trunk/textures/dead_tree_trunk_nor_gl_1k.jpg | 1053075 octets | md5 OK
+ASSETS/source/polyhaven/models/dead_tree_trunk/textures/dead_tree_trunk_diff_1k.jpg | 713480 octets | md5 OK
+ASSETS/source/polyhaven/models/dead_tree_trunk/dead_tree_trunk.bin | 2293788 octets | md5 OK
+# dead_tree_trunk | Dead Tree Trunk | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/models/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf | 2849 octets | md5 OK
+ASSETS/source/polyhaven/models/dead_tree_trunk_02/textures/dead_tree_trunk_02_diff_1k.jpg | 932059 octets | md5 OK
+ASSETS/source/polyhaven/models/dead_tree_trunk_02/textures/dead_tree_trunk_02_arm_1k.jpg | 805609 octets | md5 OK
+ASSETS/source/polyhaven/models/dead_tree_trunk_02/textures/dead_tree_trunk_02_nor_gl_1k.jpg | 1192056 octets | md5 OK
+ASSETS/source/polyhaven/models/dead_tree_trunk_02/dead_tree_trunk_02.bin | 1974352 octets | md5 OK
+# dead_tree_trunk_02 | Dead Tree Trunk 02 | auteurs Jenelle van Heerden,Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/models/dry_branches_medium_01/dry_branches_medium_01_1k.gltf | 5844 octets | md5 OK
+ASSETS/source/polyhaven/models/dry_branches_medium_01/textures/dry_branches_medium_01_arm_1k.jpg | 831180 octets | md5 OK
+ASSETS/source/polyhaven/models/dry_branches_medium_01/textures/dry_branches_medium_01_diff_1k.jpg | 778799 octets | md5 OK
+ASSETS/source/polyhaven/models/dry_branches_medium_01/textures/dry_branches_medium_01_nor_gl_1k.jpg | 1170647 octets | md5 OK
+ASSETS/source/polyhaven/models/dry_branches_medium_01/dry_branches_medium_01.bin | 465172 octets | md5 OK
+# dry_branches_medium_01 | Dry Branches Medium 01 | auteurs Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/models/tree_stump_01/tree_stump_01_1k.gltf | 2793 octets | md5 OK
+ASSETS/source/polyhaven/models/tree_stump_01/tree_stump_01.bin | 965380 octets | md5 OK
+ASSETS/source/polyhaven/models/tree_stump_01/textures/tree_stump_01_diff_1k.jpg | 907451 octets | md5 OK
+ASSETS/source/polyhaven/models/tree_stump_01/textures/tree_stump_01_nor_gl_1k.jpg | 1238404 octets | md5 OK
+ASSETS/source/polyhaven/models/tree_stump_01/textures/tree_stump_01_arm_1k.jpg | 825646 octets | md5 OK
+# tree_stump_01 | Tree Stump 01 | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/models/tree_stump_02/tree_stump_02_1k.gltf | 2802 octets | md5 OK
+ASSETS/source/polyhaven/models/tree_stump_02/textures/tree_stump_02_nor_gl_1k.jpg | 1334839 octets | md5 OK
+ASSETS/source/polyhaven/models/tree_stump_02/tree_stump_02.bin | 1433880 octets | md5 OK
+ASSETS/source/polyhaven/models/tree_stump_02/textures/tree_stump_02_diff_1k.jpg | 901605 octets | md5 OK
+ASSETS/source/polyhaven/models/tree_stump_02/textures/tree_stump_02_arm_1k.jpg | 796214 octets | md5 OK
+# tree_stump_02 | Tree Stump 02 | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/models/root_cluster_01/root_cluster_01_1k.gltf | 2827 octets | md5 OK
+ASSETS/source/polyhaven/models/root_cluster_01/textures/root_cluster_01_arm_1k.jpg | 875276 octets | md5 OK
+ASSETS/source/polyhaven/models/root_cluster_01/textures/root_cluster_01_nor_gl_1k.jpg | 1340361 octets | md5 OK
+ASSETS/source/polyhaven/models/root_cluster_01/textures/root_cluster_01_diff_1k.jpg | 769880 octets | md5 OK
+ASSETS/source/polyhaven/models/root_cluster_01/root_cluster_01.bin | 6464764 octets | md5 OK
+# root_cluster_01 | Root Cluster 01 | auteurs Jenelle van Heerden,Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/models/single_root/single_root_1k.gltf | 3023 octets | md5 OK
+ASSETS/source/polyhaven/models/single_root/textures/single_root_diff_1k.jpg | 542448 octets | md5 OK
+ASSETS/source/polyhaven/models/single_root/textures/single_root_arm_1k.jpg | 551456 octets | md5 OK
+ASSETS/source/polyhaven/models/single_root/single_root.bin | 1911860 octets | md5 OK
+ASSETS/source/polyhaven/models/single_root/textures/single_root_nor_gl_1k.jpg | 836549 octets | md5 OK
+# single_root | Single Root | auteurs Jenelle van Heerden | licence CC0
+ASSETS/source/polyhaven/models/fern_02/fern_02_1k.gltf | 6899 octets | md5 OK
+ASSETS/source/polyhaven/models/fern_02/textures/fern_02_arm_1k.jpg | 280359 octets | md5 OK
+ASSETS/source/polyhaven/models/fern_02/textures/fern_02_diff_1k.jpg | 315705 octets | md5 OK
+ASSETS/source/polyhaven/models/fern_02/textures/fern_02_nor_gl_1k.jpg | 367222 octets | md5 OK
+ASSETS/source/polyhaven/models/fern_02/fern_02.bin | 176176 octets | md5 OK
+# fern_02 | Fern 02 | auteurs Rob Tuytel,Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/models/shrub_01/shrub_01_1k.gltf | 2895 octets | md5 OK
+ASSETS/source/polyhaven/models/shrub_01/textures/shrub_01_nor_gl_1k.jpg | 746497 octets | md5 OK
+ASSETS/source/polyhaven/models/shrub_01/shrub_01.bin | 5239664 octets | md5 OK
+ASSETS/source/polyhaven/models/shrub_01/textures/shrub_01_arm_1k.jpg | 386309 octets | md5 OK
+ASSETS/source/polyhaven/models/shrub_01/textures/shrub_01_diff_1k.jpg | 502162 octets | md5 OK
+# shrub_01 | Shrub 01 | auteurs Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/models/shrub_03/shrub_03_1k.gltf | 7296 octets | md5 OK
+ASSETS/source/polyhaven/models/shrub_03/shrub_03.bin | 238684 octets | md5 OK
+ASSETS/source/polyhaven/models/shrub_03/textures/shrub_03_arm_1k.jpg | 396238 octets | md5 OK
+ASSETS/source/polyhaven/models/shrub_03/textures/shrub_03_diff_1k.jpg | 481841 octets | md5 OK
+ASSETS/source/polyhaven/models/shrub_03/textures/shrub_03_nor_gl_1k.jpg | 504734 octets | md5 OK
+# shrub_03 | Shrub 03 | auteurs Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/models/shrub_04/shrub_04_1k.gltf | 2882 octets | md5 OK
+ASSETS/source/polyhaven/models/shrub_04/textures/shrub_04_nor_gl_1k.jpg | 449241 octets | md5 OK
+ASSETS/source/polyhaven/models/shrub_04/textures/shrub_04_diff_1k.jpg | 373350 octets | md5 OK
+ASSETS/source/polyhaven/models/shrub_04/textures/shrub_04_arm_1k.jpg | 332957 octets | md5 OK
+ASSETS/source/polyhaven/models/shrub_04/shrub_04.bin | 749084 octets | md5 OK
+# shrub_04 | Shrub 04 | auteurs Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/models/grass_medium_02/grass_medium_02_1k.gltf | 8864 octets | md5 OK
+ASSETS/source/polyhaven/models/grass_medium_02/textures/grass_medium_02_nor_gl_1k.jpg | 118146 octets | md5 OK
+ASSETS/source/polyhaven/models/grass_medium_02/textures/grass_medium_02_diff_1k.jpg | 161235 octets | md5 OK
+ASSETS/source/polyhaven/models/grass_medium_02/textures/grass_medium_02_arm_1k.jpg | 241181 octets | md5 OK
+ASSETS/source/polyhaven/models/grass_medium_02/grass_medium_02.bin | 272048 octets | md5 OK
+# grass_medium_02 | Grass Medium 02 | auteurs Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/models/moss_01/moss_01_1k.gltf | 18481 octets | md5 OK
+ASSETS/source/polyhaven/models/moss_01/textures/moss_01_nor_gl_1k.jpg | 388925 octets | md5 OK
+ASSETS/source/polyhaven/models/moss_01/textures/moss_01_diff_1k.jpg | 170297 octets | md5 OK
+ASSETS/source/polyhaven/models/moss_01/textures/moss_01_arm_1k.jpg | 336140 octets | md5 OK
+ASSETS/source/polyhaven/models/moss_01/moss_01.bin | 7260 octets | md5 OK
+# moss_01 | Moss 01 | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/models/pachira_aquatica_01/pachira_aquatica_01_1k.gltf | 13730 octets | md5 OK
+ASSETS/source/polyhaven/models/pachira_aquatica_01/textures/pachira_aquatica_01_bark_nor_gl_1k.jpg | 723624 octets | md5 OK
+ASSETS/source/polyhaven/models/pachira_aquatica_01/textures/pachira_aquatica_01_leaves_nor_gl_1k.jpg | 490166 octets | md5 OK
+ASSETS/source/polyhaven/models/pachira_aquatica_01/textures/pachira_aquatica_01_leaves_diff_1k.jpg | 320484 octets | md5 OK
+ASSETS/source/polyhaven/models/pachira_aquatica_01/textures/pachira_aquatica_01_bark_arm_1k.jpg | 588614 octets | md5 OK
+ASSETS/source/polyhaven/models/pachira_aquatica_01/textures/pachira_aquatica_01_bark_diff_1k.jpg | 592488 octets | md5 OK
+ASSETS/source/polyhaven/models/pachira_aquatica_01/textures/pachira_aquatica_01_leaves_arm_1k.jpg | 372937 octets | md5 OK
+ASSETS/source/polyhaven/models/pachira_aquatica_01/pachira_aquatica_01.bin | 2036788 octets | md5 OK
+# pachira_aquatica_01 | Pachira Aquatica 01 | auteurs Rob Tuytel,Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/models/anthurium_botany_01/anthurium_botany_01_1k.gltf | 10675 octets | md5 OK
+ASSETS/source/polyhaven/models/anthurium_botany_01/textures/anthurium_botany_01_nor_gl_1k.jpg | 494107 octets | md5 OK
+ASSETS/source/polyhaven/models/anthurium_botany_01/textures/anthurium_botany_01_arm_1k.jpg | 542795 octets | md5 OK
+ASSETS/source/polyhaven/models/anthurium_botany_01/anthurium_botany_01.bin | 1744256 octets | md5 OK
+ASSETS/source/polyhaven/models/anthurium_botany_01/textures/anthurium_botany_01_diff_1k.jpg | 448508 octets | md5 OK
+# anthurium_botany_01 | Anthurium Botany 01 | auteurs Rob Tuytel,Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/models/calathea_orbifolia_01/calathea_orbifolia_01_1k.gltf | 9309 octets | md5 OK
+ASSETS/source/polyhaven/models/calathea_orbifolia_01/textures/calathea_orbifolia_01_arm_1k.jpg | 421555 octets | md5 OK
+ASSETS/source/polyhaven/models/calathea_orbifolia_01/textures/calathea_orbifolia_01_diff_1k.jpg | 455819 octets | md5 OK
+ASSETS/source/polyhaven/models/calathea_orbifolia_01/calathea_orbifolia_01.bin | 407968 octets | md5 OK
+ASSETS/source/polyhaven/models/calathea_orbifolia_01/textures/calathea_orbifolia_01_nor_gl_1k.jpg | 581558 octets | md5 OK
+# calathea_orbifolia_01 | Calathea Orbifolia 01 | auteurs Rob Tuytel,Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/textures/forest_ground_06/forest_ground_06_Diffuse_1k.jpg | 851532 octets | md5 OK
+ASSETS/source/polyhaven/textures/forest_ground_06/forest_ground_06_nor_gl_1k.jpg | 1392106 octets | md5 OK
+ASSETS/source/polyhaven/textures/forest_ground_06/forest_ground_06_arm_1k.jpg | 1075693 octets | md5 OK
+# forest_ground_06 | Forest Ground 06 | auteurs Charlotte Baglioni | licence CC0
+ASSETS/source/polyhaven/textures/forest_ground_05/forest_ground_05_Diffuse_1k.jpg | 655934 octets | md5 OK
+ASSETS/source/polyhaven/textures/forest_ground_05/forest_ground_05_nor_gl_1k.jpg | 1167042 octets | md5 OK
+ASSETS/source/polyhaven/textures/forest_ground_05/forest_ground_05_arm_1k.jpg | 812641 octets | md5 OK
+# forest_ground_05 | Forest Ground 05 | auteurs Charlotte Baglioni | licence CC0
+ASSETS/source/polyhaven/textures/brown_mud_leaves_01/brown_mud_leaves_01_Diffuse_1k.jpg | 1206953 octets | md5 OK
+ASSETS/source/polyhaven/textures/brown_mud_leaves_01/brown_mud_leaves_01_nor_gl_1k.jpg | 1486072 octets | md5 OK
+ASSETS/source/polyhaven/textures/brown_mud_leaves_01/brown_mud_leaves_01_arm_1k.jpg | 953367 octets | md5 OK
+# brown_mud_leaves_01 | Brown Mud Leaves 01 | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/textures/dirt_floor/dirt_floor_Diffuse_1k.jpg | 903417 octets | md5 OK
+ASSETS/source/polyhaven/textures/dirt_floor/dirt_floor_nor_gl_1k.jpg | 1167485 octets | md5 OK
+ASSETS/source/polyhaven/textures/dirt_floor/dirt_floor_arm_1k.jpg | 652716 octets | md5 OK
+# dirt_floor | Dirt Floor | auteurs eye-candy.xyz | licence CC0
+ASSETS/source/polyhaven/textures/dry_decay_leaves/dry_decay_leaves_Diffuse_1k.jpg | 756437 octets | md5 OK
+ASSETS/source/polyhaven/textures/dry_decay_leaves/dry_decay_leaves_nor_gl_1k.jpg | 1072874 octets | md5 OK
+ASSETS/source/polyhaven/textures/dry_decay_leaves/dry_decay_leaves_arm_1k.jpg | 841918 octets | md5 OK
+# dry_decay_leaves | Dry Decay Leaves | auteurs Amal Kumar | licence CC0
+ASSETS/source/polyhaven/textures/aerial_mud_1/aerial_mud_1_Diffuse_1k.jpg | 486547 octets | md5 OK
+ASSETS/source/polyhaven/textures/aerial_mud_1/aerial_mud_1_nor_gl_1k.jpg | 871742 octets | md5 OK
+ASSETS/source/polyhaven/textures/aerial_mud_1/aerial_mud_1_arm_1k.jpg | 189991 octets | md5 OK
+# aerial_mud_1 | Aerial Mud 1 | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/textures/dry_mud_field_001/dry_mud_field_001_Diffuse_1k.jpg | 339575 octets | md5 OK
+ASSETS/source/polyhaven/textures/dry_mud_field_001/dry_mud_field_001_nor_gl_1k.jpg | 587518 octets | md5 OK
+ASSETS/source/polyhaven/textures/dry_mud_field_001/dry_mud_field_001_arm_1k.jpg | 214494 octets | md5 OK
+# dry_mud_field_001 | Dry Mud Field 001 | auteurs Rob Tuytel,Rico Cilliers | licence CC0
