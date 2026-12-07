@@ -1,0 +1,30 @@
+name: Télécharger des modèles 3dassets
+on:
+  push:
+    branches: [telechargement-3dassets]
+    paths: [DOWNLOADS/3dassets_list.txt]
+permissions:
+  contents: write
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Télécharger les modèles de la liste
+        run: |
+          mkdir -p ASSETS/source/downloads
+          grep -v '^#' DOWNLOADS/3dassets_list.txt | while IFS='|' read -r slug url licence; do
+            [ -z "$slug" ] && continue
+            case "$url" in https://cdn.3dassets.dev/*) ;; *) echo "URL refusée: $url"; continue;; esac
+            curl -fsSL --max-time 120 -o "ASSETS/source/downloads/$slug.glb" "$url"
+            echo "$slug | $url | $licence | $(stat -c %s ASSETS/source/downloads/$slug.glb) octets" >> ASSETS/source/downloads/SOURCES.txt
+            head -c 4 "ASSETS/source/downloads/$slug.glb" | od -c | head -1
+          done
+          ls -la ASSETS/source/downloads
+      - name: Enregistrer les fichiers dans la branche
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ASSETS/source/downloads
+          git commit -m "Modèles téléchargés depuis 3dassets.dev" || echo "rien à enregistrer"
+          git push
