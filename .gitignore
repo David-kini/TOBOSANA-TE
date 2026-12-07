@@ -4,3 +4,7 @@ export_presets.cfg
 *.import~
 .mono/
 user://
+REPORTS/screens/*.import
+ASSETS/**/*_diffuse.jpg*
+ASSETS/**/*_orm.jpg*
+ASSETS/**/*_normal.jpg*

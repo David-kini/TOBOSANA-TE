@@ -10,3 +10,5 @@
 *.wav filter=lfs diff=lfs merge=lfs -text
 *.mp3 filter=lfs diff=lfs merge=lfs -text
 REPORTS/screens/*.png -filter -diff -merge binary
+ASSETS/**/*.glb -filter -diff -merge binary
+REPORTS/screens/*.png -filter -diff -merge binary
