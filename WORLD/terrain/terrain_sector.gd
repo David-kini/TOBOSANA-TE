@@ -24,7 +24,7 @@ static func get_material() -> StandardMaterial3D:
 	return _shared_material
 
 ## cells = nombre de cases par côté du secteur (le secteur a cells+1 sommets par côté).
-func build(gen: TerrainGenerator, sx: int, sz: int, cells: int, with_collision: bool, lod: int) -> void:
+func build(gen: TerrainGenerator, sx: int, sz: int, cells: int, with_collision: bool, lod: int, collision_cells: int = 0) -> void:
 	var t0: int = Time.get_ticks_usec()
 	ix = sx
 	iz = sz
@@ -122,10 +122,21 @@ func build(gen: TerrainGenerator, sx: int, sz: int, cells: int, with_collision: 
 	if with_collision:
 		_body = StaticBody3D.new()
 		_body.name = "Collision"
+		var cc: int = cells if collision_cells <= 0 else collision_cells
+		var cn: int = cc + 1
+		var cheights: PackedFloat32Array = heights
+		if cc != cells:
+			cheights = PackedFloat32Array()
+			cheights.resize(cn * cn)
+			var cstep: float = size / float(cc)
+			for j in cn:
+				for i in cn:
+					cheights[j * cn + i] = gen.height_at(x0 + float(i) * cstep, z0 + float(j) * cstep)
+		step = size / float(cc)
 		var shape: HeightMapShape3D = HeightMapShape3D.new()
-		shape.map_width = n
-		shape.map_depth = n
-		shape.map_data = heights
+		shape.map_width = cn
+		shape.map_depth = cn
+		shape.map_data = cheights
 		var cs: CollisionShape3D = CollisionShape3D.new()
 		cs.shape = shape
 		# La forme est centrée et d'unité 1 m par case : on met à l'échelle sur X/Z.

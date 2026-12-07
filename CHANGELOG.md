@@ -12,3 +12,7 @@
 
 ## Véhicules militaires
 - Workflow de téléchargement 3dassets, convertisseur TOOLS/dequantize_glb.py, scènes camion, voiture de guerre, remorque par code, camion+remorque.
+
+## Zone 2 : Forêt de Mabila
+- WORLD/roads/road_spec.gd, WORLD/vegetation/forest_scatter.gd, WORLD/zones/{mabila_zone,checkpoint}.gd. Terrain : route facultative, planchers de résolution par zone (min_cells_per_sector, min_collision_cells).
+- Tests : TESTS/mabila_test.gd, mabila_render_test. Rapport REPORTS/RAPPORT_ZONE2_MABILA.md.

@@ -13,3 +13,7 @@
 ## Véhicules militaires (Godot 4.3, rendu logiciel)
 - Import OK après conversion. Aperçus : REPORTS/screens/camion_soldats_remorque_v1.png, voiture_guerre_v1.png.
 - Constaté : modèles très simples (500 à 850 triangles), bâche du camion plate et surélevée. Aucune physique de véhicule, aucune collision testée en mouvement, aucune mesure GPU/Android.
+
+## Zone 2 : Forêt de Mabila (Godot 4.3)
+- 19 tests réussis, 0 échec ; terrain 001 : 44 réussis (non-régression). Voir REPORTS/RAPPORT_ZONE2_MABILA.md.
+- Non effectués : GPU, Android, FPS, missions, IA du convoi.

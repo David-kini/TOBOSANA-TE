@@ -1,0 +1,12 @@
+== PC_ULTRA
+construction ms: 503.257 arbres: 3000 secteurs: 16
+static_mem_mb=28.9 draw_calls=169
+== PC_LIGHT
+construction ms: 111.182 arbres: 1800 secteurs: 16
+static_mem_mb=28.3 draw_calls=169
+== ANDROID
+construction ms: 58.985 arbres: 900 secteurs: 9
+static_mem_mb=28.1 draw_calls=162
+== ANDROID_ULTRA_LIGHT
+construction ms: 45.02 arbres: 300 secteurs: 9
+static_mem_mb=27.8 draw_calls=48

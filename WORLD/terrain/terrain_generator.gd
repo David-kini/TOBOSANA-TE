@@ -7,6 +7,7 @@ var params: TerrainParams
 var _hills: FastNoiseLite
 var _detail: FastNoiseLite
 var _valley: FastNoiseLite
+var road: RoadSpec = null  ## route facultative qui aplatit le terrain
 
 func _init(p: TerrainParams) -> void:
 	params = p
@@ -27,7 +28,19 @@ func _init(p: TerrainParams) -> void:
 	_valley.fractal_octaves = 2
 	_valley.frequency = p.valley_frequency
 
+func set_road(r: RoadSpec) -> void:
+	road = r
+	r.attach(self)
+
 func height_at(x: float, z: float) -> float:
+	var h: float = natural_height_at(x, z)
+	if road != null:
+		var w: float = road.weight(x, z)
+		if w > 0.0:
+			h = lerpf(h, road.road_height(z), w)
+	return h
+
+func natural_height_at(x: float, z: float) -> float:
 	var h: float = params.base_height_m
 	h += _hills.get_noise_2d(x, z) * params.hill_amplitude_m
 	# Petites vallées : le bruit "ridged" creuse des lignes d'écoulement.
@@ -51,6 +64,12 @@ func material_weights(x: float, z: float, h: float, n: Vector3) -> Color:
 	var red: float = flat * low * (0.45 + 0.55 * (1.0 - patch)) * (1.0 - smoothstep(params.red_earth_max_slope_deg - 5.0, params.red_earth_max_slope_deg + 5.0, slope_deg) * 0.4)
 	var brown: float = flat * low * patch * 0.35
 	var grass: float = flat * (1.0 - low) * 0.9 + flat * low * 0.15
+	if road != null:
+		var rw: float = road.weight(x, z)
+		red *= (1.0 - rw)
+		grass *= (1.0 - rw)
+		rock *= (1.0 - rw * 0.8)
+		brown = brown * (1.0 - rw) + rw * 1.4
 	var total: float = red + brown + grass + rock
 	if total <= 0.0001:
 		return Color(0, 0, 1, 0)

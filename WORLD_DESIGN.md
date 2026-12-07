@@ -33,3 +33,6 @@ Secteurs indépendants en tuiles, un secteur par région, heightmap procédurale
 
 ## Statut (7 décembre 2026)
 Validation de dev reçue : monde Kivunda-Nord, 5 régions, rivière Luhoma, Kivunda en premier. Tuile 512 m x 512 m en 16 secteurs de 128 m testée en prototype (KIVUNDA_TILE_001). Dimension non validée définitivement avant mesures sur Android et GPU PC.
+
+## Zone 2 : Forêt de Mabila (prototype 7 décembre 2026)
+Tuile MABILA 512 m en 16 secteurs, route de terre sinueuse (7 m), forêt, poste de contrôle fictif, convoi. Rapport : REPORTS/RAPPORT_ZONE2_MABILA.md. En attente de validation de dev.

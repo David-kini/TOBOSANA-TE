@@ -43,11 +43,11 @@ func load_sector(ix: int, iz: int, center: Vector2i) -> TerrainSector:
 	var pr: Dictionary = profile()
 	var ring: int = maxi(absi(ix - center.x), absi(iz - center.y))
 	var lod: int = 0 if ring <= int(pr["terrain_lod_near_radius"]) else 1
-	var cells: int = maxi(int(pr["terrain_cells_per_sector"]) >> lod, 2)
+	var cells: int = maxi(maxi(int(pr["terrain_cells_per_sector"]) >> lod, 2), params.min_cells_per_sector)
 	var with_col: bool = ring <= int(pr["terrain_collision_radius"])
 	var s: TerrainSector = TerrainSector.new()
 	add_child(s)
-	s.build(generator, ix, iz, cells, with_col, lod)
+	s.build(generator, ix, iz, cells, with_col, lod, params.min_collision_cells)
 	_sectors[key] = s
 	sector_loaded.emit(ix, iz)
 	return s

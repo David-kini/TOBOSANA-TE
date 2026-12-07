@@ -1,0 +1,128 @@
+{
+	"metrics": {
+		"ANDROID": {
+			"arbres": 900,
+			"construction_zone_ms": 12.96,
+			"etapes_trajet": 2212,
+			"max_secteurs_charges": 9
+		},
+		"ANDROID_ULTRA_LIGHT": {
+			"arbres": 300,
+			"construction_zone_ms": 8.342,
+			"etapes_trajet": 2212,
+			"max_secteurs_charges": 9
+		},
+		"PC_LIGHT": {
+			"arbres": 1800,
+			"construction_zone_ms": 20.129,
+			"etapes_trajet": 2212,
+			"max_secteurs_charges": 16
+		},
+		"PC_ULTRA": {
+			"arbres": 3000,
+			"construction_zone_ms": 43.175,
+			"etapes_trajet": 2212,
+			"max_secteurs_charges": 16
+		},
+		"construction_zone_PC_LIGHT_ms": 40.13,
+		"route_ecart_travers_max_m": 0,
+		"route_pente_max_deg": 9.80515535405176
+	},
+	"tests": [
+		{
+			"detail": "",
+			"name": "route entièrement dans la tuile",
+			"ok": true
+		},
+		{
+			"detail": "0.000 m",
+			"name": "route plate en travers (< 0,5 m d'écart sur la chaussée)",
+			"ok": true
+		},
+		{
+			"detail": "9.8 deg",
+			"name": "pente longitudinale de la route < 12 degrés",
+			"ok": true
+		},
+		{
+			"detail": "3600 instances, 0 fautifs",
+			"name": "aucun arbre sur la route",
+			"ok": true
+		},
+		{
+			"detail": "0 hors route",
+			"name": "véhicules posés sur la route",
+			"ok": true
+		},
+		{
+			"detail": "0.00 m",
+			"name": "poste de contrôle centré sur la route",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "véhicules au niveau du sol",
+			"ok": true
+		},
+		{
+			"detail": "3000",
+			"name": "PC_ULTRA : arbres = 3000",
+			"ok": true
+		},
+		{
+			"detail": "z=495.1 étapes=2212",
+			"name": "PC_ULTRA : joueur parcourt la route sans tomber ni être bloqué",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "PC_ULTRA : joueur passe le poste de contrôle et dépasse le convoi",
+			"ok": true
+		},
+		{
+			"detail": "1800",
+			"name": "PC_LIGHT : arbres = 1800",
+			"ok": true
+		},
+		{
+			"detail": "z=495.1 étapes=2212",
+			"name": "PC_LIGHT : joueur parcourt la route sans tomber ni être bloqué",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "PC_LIGHT : joueur passe le poste de contrôle et dépasse le convoi",
+			"ok": true
+		},
+		{
+			"detail": "900",
+			"name": "ANDROID : arbres = 900",
+			"ok": true
+		},
+		{
+			"detail": "z=495.1 étapes=2212",
+			"name": "ANDROID : joueur parcourt la route sans tomber ni être bloqué",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "ANDROID : joueur passe le poste de contrôle et dépasse le convoi",
+			"ok": true
+		},
+		{
+			"detail": "300",
+			"name": "ANDROID_ULTRA_LIGHT : arbres = 300",
+			"ok": true
+		},
+		{
+			"detail": "z=495.1 étapes=2212",
+			"name": "ANDROID_ULTRA_LIGHT : joueur parcourt la route sans tomber ni être bloqué",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "ANDROID_ULTRA_LIGHT : joueur passe le poste de contrôle et dépasse le convoi",
+			"ok": true
+		}
+	]
+}

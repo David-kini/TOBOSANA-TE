@@ -8,6 +8,9 @@ extends Resource
 @export var sectors_per_side: int = 4  ## 4 x 4 = 16 secteurs de 128 m pour une tuile de 512 m
 @export var origin: Vector2 = Vector2.ZERO  ## coin (x, z) de la tuile dans le monde
 
+@export var min_cells_per_sector: int = 0  ## plancher de résolution du maillage (zones avec route fine)
+@export var min_collision_cells: int = 0  ## plancher de résolution des collisions
+
 # Relief
 @export var hill_amplitude_m: float = 38.0
 @export var hill_frequency: float = 0.0025

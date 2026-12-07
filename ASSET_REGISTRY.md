@@ -20,3 +20,6 @@ Le fichier source n'est jamais modifié : le style (teinte, plinthe, collision) 
 | Étal de marché | ...market-stall-with-awni-064ed223.glb | non converti | 892 | aucune |
 
 Les fichiers du catalogue utilisent KHR_mesh_quantization, que Godot 4.3 et 4.4 refusent : TOOLS/dequantize_glb.py les convertit en flottants (le fichier source n'est pas modifié). Les couleurs sont repeintes par VehicleStyle (olive générique, sans insigne ni identité d'armée réelle). Téléchargement : workflow GitHub .github/workflows/telecharger-3dassets.yml (le réseau de la session bloque cdn.3dassets.dev).
+
+## Zone 2
+Arbres, poste de contrôle et route : construits par code, sans ressource importée. Convoi : camion+remorque et voiture de guerre ci-dessus.
