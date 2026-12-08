@@ -86,3 +86,39 @@ ASSETS/source/polyhaven/textures/rust_coarse_01/rust_coarse_01_Diffuse_1k.jpg | 
 ASSETS/source/polyhaven/textures/rust_coarse_01/rust_coarse_01_nor_gl_1k.jpg | 763053 octets | md5 OK
 ASSETS/source/polyhaven/textures/rust_coarse_01/rust_coarse_01_arm_1k.jpg | 833378 octets | md5 OK
 # rust_coarse_01 | Rust Coarse 01 | auteurs Dimitrios Savva,Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/textures/asphalt_02/asphalt_02_Diffuse_1k.jpg | 731707 octets | md5 OK
+ASSETS/source/polyhaven/textures/asphalt_02/asphalt_02_nor_gl_1k.jpg | 1240122 octets | md5 OK
+ASSETS/source/polyhaven/textures/asphalt_02/asphalt_02_arm_1k.jpg | 296770 octets | md5 OK
+# asphalt_02 | Asphalt 02 | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/textures/asphalt_track/asphalt_track_Diffuse_1k.jpg | 858925 octets | md5 OK
+ASSETS/source/polyhaven/textures/asphalt_track/asphalt_track_nor_gl_1k.jpg | 832851 octets | md5 OK
+ASSETS/source/polyhaven/textures/asphalt_track/asphalt_track_arm_1k.jpg | 529896 octets | md5 OK
+# asphalt_track | Asphalt Track | auteurs Dimitrios Savva | licence CC0
+ASSETS/source/polyhaven/textures/concrete_wall_008/concrete_wall_008_Diffuse_1k.jpg | 623051 octets | md5 OK
+ASSETS/source/polyhaven/textures/concrete_wall_008/concrete_wall_008_nor_gl_1k.jpg | 511519 octets | md5 OK
+ASSETS/source/polyhaven/textures/concrete_wall_008/concrete_wall_008_arm_1k.jpg | 667023 octets | md5 OK
+# concrete_wall_008 | Concrete Wall 008 | auteurs Dario Barresi,Charlotte Baglioni | licence CC0
+ASSETS/source/polyhaven/textures/concrete_wall_006/concrete_wall_006_Diffuse_1k.jpg | 769415 octets | md5 OK
+ASSETS/source/polyhaven/textures/concrete_wall_006/concrete_wall_006_nor_gl_1k.jpg | 1195078 octets | md5 OK
+ASSETS/source/polyhaven/textures/concrete_wall_006/concrete_wall_006_arm_1k.jpg | 963446 octets | md5 OK
+# concrete_wall_006 | Concrete Wall 006 | auteurs Dario Barresi,Charlotte Baglioni | licence CC0
+ASSETS/source/polyhaven/textures/concrete_pavers/concrete_pavers_Diffuse_1k.jpg | 757968 octets | md5 OK
+ASSETS/source/polyhaven/textures/concrete_pavers/concrete_pavers_nor_gl_1k.jpg | 918300 octets | md5 OK
+ASSETS/source/polyhaven/textures/concrete_pavers/concrete_pavers_arm_1k.jpg | 697269 octets | md5 OK
+# concrete_pavers | Concrete Pavers | auteurs Amal Kumar | licence CC0
+ASSETS/source/polyhaven/textures/painted_concrete/painted_concrete_Diffuse_1k.jpg | 995059 octets | md5 OK
+ASSETS/source/polyhaven/textures/painted_concrete/painted_concrete_nor_gl_1k.jpg | 553139 octets | md5 OK
+ASSETS/source/polyhaven/textures/painted_concrete/painted_concrete_arm_1k.jpg | 869423 octets | md5 OK
+# painted_concrete | Painted Concrete | auteurs Dario Barresi,Dimitrios Savva | licence CC0
+ASSETS/source/polyhaven/textures/concrete_floor_02/concrete_floor_02_Diffuse_1k.jpg | 776097 octets | md5 OK
+ASSETS/source/polyhaven/textures/concrete_floor_02/concrete_floor_02_nor_gl_1k.jpg | 192757 octets | md5 OK
+ASSETS/source/polyhaven/textures/concrete_floor_02/concrete_floor_02_arm_1k.jpg | 146483 octets | md5 OK
+# concrete_floor_02 | Concrete Floor 02 | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/textures/beige_wall_001/beige_wall_001_Diffuse_1k.jpg | 33074 octets | md5 OK
+ASSETS/source/polyhaven/textures/beige_wall_001/beige_wall_001_nor_gl_1k.jpg | 153434 octets | md5 OK
+ASSETS/source/polyhaven/textures/beige_wall_001/beige_wall_001_arm_1k.jpg | 87358 octets | md5 OK
+# beige_wall_001 | Beige Wall 001 | auteurs Dimitrios Savva,Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/textures/plastered_wall_04/plastered_wall_04_Diffuse_1k.jpg | 299230 octets | md5 OK
+ASSETS/source/polyhaven/textures/plastered_wall_04/plastered_wall_04_nor_gl_1k.jpg | 427268 octets | md5 OK
+ASSETS/source/polyhaven/textures/plastered_wall_04/plastered_wall_04_arm_1k.jpg | 212525 octets | md5 OK
+# plastered_wall_04 | Plastered Wall 04 | auteurs Rob Tuytel | licence CC0
