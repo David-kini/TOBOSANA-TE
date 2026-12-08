@@ -39,6 +39,9 @@ func road_height(z: float) -> float:
 	_smooth_h[key] = h
 	return h
 
+func road_height_at(_x: float, z: float) -> float:
+	return road_height(z)
+
 func distance_to_road(x: float, z: float) -> float:
 	return absf(x - center_x(z))
 

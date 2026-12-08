@@ -8,6 +8,8 @@ var _hills: FastNoiseLite
 var _detail: FastNoiseLite
 var _valley: FastNoiseLite
 var road: RoadSpec = null  ## route facultative qui aplatit le terrain
+var river: RiverSpec = null  ## rivière facultative qui creuse le terrain
+var pads: Array[Dictionary] = []  ## plateformes plates (village, poste) : x, z, r, blend, h
 
 func _init(p: TerrainParams) -> void:
 	params = p
@@ -32,12 +34,34 @@ func set_road(r: RoadSpec) -> void:
 	road = r
 	r.attach(self)
 
-func height_at(x: float, z: float) -> float:
+func set_river(r: RiverSpec) -> void:
+	river = r
+	r.attach(self)
+
+## Aplatit une zone circulaire à l'altitude actuelle de son centre (route et rivière comprises).
+func add_pad(x: float, z: float, r: float, blend: float = 16.0) -> void:
+	var hb: float = base_height_at(x, z)
+	if road != null and road.distance_to_road(x, z) < r + blend:
+		hb = road.road_height_at(x, z)
+	pads.append({"x": x, "z": z, "r": r, "blend": blend, "h": hb})
+
+func base_height_at(x: float, z: float) -> float:
 	var h: float = natural_height_at(x, z)
 	if road != null:
 		var w: float = road.weight(x, z)
 		if w > 0.0:
-			h = lerpf(h, road.road_height(z), w)
+			h = lerpf(h, road.road_height_at(x, z), w)
+	if river != null:
+		h = river.apply(h, x, z)
+	return h
+
+func height_at(x: float, z: float) -> float:
+	var h: float = base_height_at(x, z)
+	for p in pads:
+		var d: float = Vector2(x - float(p["x"]), z - float(p["z"])).length()
+		var w: float = 1.0 - smoothstep(float(p["r"]), float(p["r"]) + float(p["blend"]), d)
+		if w > 0.0:
+			h = lerpf(h, float(p["h"]), w)
 	return h
 
 func natural_height_at(x: float, z: float) -> float:
@@ -76,6 +100,12 @@ func material_weights(x: float, z: float, h: float, n: Vector3) -> Color:
 		red = red * (1.0 - fb * 0.90)
 		brown = brown * (1.0 - fb * 0.55) + fb * 0.08
 		grass = grass + (1.0 - grass - rock) * fb * 0.88
+	if river != null:
+		var wr: float = river.weight(x, z)
+		if wr > 0.0:
+			red *= 1.0 - wr
+			grass *= 1.0 - wr
+			brown = brown * (1.0 - wr) + wr * 1.2
 	var total: float = red + brown + grass + rock
 	if total <= 0.0001:
 		return Color(0, 0, 1, 0)

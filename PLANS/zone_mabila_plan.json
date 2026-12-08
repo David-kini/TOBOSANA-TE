@@ -175,89 +175,105 @@
   },
   {
    "type": "maison",
-   "name": "Maison côté ouest 1",
-   "x": 528,
-   "z": 700,
-   "yaw": 95,
+   "name": "Maison 1",
+   "x": 513,
+   "z": 632,
+   "yaw": -59,
    "model": "maison_01_pise_chaume"
   },
   {
    "type": "maison",
-   "name": "Maison côté ouest 2",
-   "x": 535,
-   "z": 745,
-   "yaw": 90,
+   "name": "Maison 2",
+   "x": 498,
+   "z": 674,
+   "yaw": 121,
    "model": "maison_02_case_ronde"
   },
   {
    "type": "maison",
-   "name": "Maison côté ouest 3",
-   "x": 525,
-   "z": 790,
-   "yaw": 100,
-   "model": "maison_03_briques_tole"
+   "name": "Maison 3",
+   "x": 549,
+   "z": 676,
+   "yaw": -59,
+   "model": "maison_11_etage_balcon"
   },
   {
    "type": "maison",
-   "name": "Maison côté ouest 4",
-   "x": 545,
-   "z": 835,
-   "yaw": 85,
+   "name": "Maison 4",
+   "x": 531,
+   "z": 720,
+   "yaw": 121,
    "model": "maison_04_crepie_veranda"
   },
   {
    "type": "maison",
-   "name": "Maison côté est 1",
-   "x": 598,
-   "z": 690,
-   "yaw": -80,
+   "name": "Maison 5",
+   "x": 574,
+   "z": 727,
+   "yaw": -59,
    "model": "maison_05_planches_appentis"
   },
   {
    "type": "maison",
-   "name": "Maison côté est 2",
-   "x": 608,
-   "z": 735,
-   "yaw": -95,
+   "name": "Maison 6",
+   "x": 556,
+   "z": 773,
+   "yaw": 126,
    "model": "maison_06_boutique"
   },
   {
    "type": "maison",
-   "name": "Maison côté est 3",
-   "x": 620,
-   "z": 780,
-   "yaw": -85,
+   "name": "Maison 7",
+   "x": 603,
+   "z": 773,
+   "yaw": -54,
    "model": "maison_07_longue_adobe"
   },
   {
    "type": "maison",
-   "name": "Maison côté est 4",
-   "x": 660,
-   "z": 820,
-   "yaw": -90,
-   "model": "maison_08_cuisine_exterieure"
+   "name": "Maison 8",
+   "x": 592,
+   "z": 816,
+   "yaw": 126,
+   "model": "maison_12_boutique_etage"
   },
   {
    "type": "maison",
-   "name": "Maison côté est 5",
-   "x": 690,
-   "z": 865,
-   "yaw": -100,
+   "name": "Maison 9",
+   "x": 642,
+   "z": 814,
+   "yaw": -54,
    "model": "maison_09_peinte_barreaux"
   },
   {
    "type": "maison",
-   "name": "Maison côté est 6",
-   "x": 585,
-   "z": 640,
-   "yaw": -70,
+   "name": "Maison 10",
+   "x": 627,
+   "z": 858,
+   "yaw": 119,
+   "model": "maison_03_briques_tole"
+  },
+  {
+   "type": "maison",
+   "name": "Maison 11",
+   "x": 670,
+   "z": 866,
+   "yaw": -61,
+   "model": "maison_08_cuisine_exterieure"
+  },
+  {
+   "type": "maison",
+   "name": "Maison 12",
+   "x": 647,
+   "z": 911,
+   "yaw": 119,
    "model": "maison_10_endommagee"
   },
   {
    "type": "place",
    "name": "Place du village (étal de marché)",
-   "x": 575,
-   "z": 760,
+   "x": 614,
+   "z": 771,
    "yaw": 0,
    "rayon_degage": 22
   },
@@ -301,8 +317,8 @@
   {
    "type": "civils",
    "name": "Groupe de civils à protéger A",
-   "x": 590,
-   "z": 770,
+   "x": 610,
+   "z": 777,
    "yaw": 0,
    "nombre": 5
   },
@@ -337,9 +353,69 @@
    "r": 28
   },
   {
-   "x": 575,
-   "z": 760,
+   "x": 614,
+   "z": 771,
    "r": 22
+  },
+  {
+   "x": 513,
+   "z": 632,
+   "r": 13
+  },
+  {
+   "x": 498,
+   "z": 674,
+   "r": 13
+  },
+  {
+   "x": 549,
+   "z": 676,
+   "r": 13
+  },
+  {
+   "x": 531,
+   "z": 720,
+   "r": 13
+  },
+  {
+   "x": 574,
+   "z": 727,
+   "r": 13
+  },
+  {
+   "x": 556,
+   "z": 773,
+   "r": 13
+  },
+  {
+   "x": 603,
+   "z": 773,
+   "r": 13
+  },
+  {
+   "x": 592,
+   "z": 816,
+   "r": 13
+  },
+  {
+   "x": 642,
+   "z": 814,
+   "r": 13
+  },
+  {
+   "x": 627,
+   "z": 858,
+   "r": 13
+  },
+  {
+   "x": 670,
+   "z": 866,
+   "r": 13
+  },
+  {
+   "x": 647,
+   "z": 911,
+   "r": 13
   },
   {
    "x": 452,
@@ -352,8 +428,8 @@
    "r": 60
   },
   {
-   "x": 600,
-   "z": 760,
+   "x": 592,
+   "z": 771,
    "r": 85
   }
  ]

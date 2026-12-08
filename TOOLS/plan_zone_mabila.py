@@ -32,25 +32,39 @@ add("poste", "Poste de contrôle fictif", 350, 300, 0, contient=["barrière", "s
 add("mirador", "Mirador (drapeau RDC)", 395, 312, 0, hauteur_m=9)
 add("pont", "Pont en bois sur la rivière Luhoma", 452, 538, 25, longueur_m=18, largeur_m=5, hauteur_tablier_m=2.5)
 add("mirador", "Mirador du pont", 498, 575, 0, hauteur_m=7)
-for i, (x, z, yaw) in enumerate([(528,700,95),(535,745,90),(525,790,100),(545,835,85)]):
-    add("maison", "Maison côté ouest %d" % (i+1), x, z, yaw)
-for i, (x, z, yaw) in enumerate([(598,690,-80),(608,735,-95),(620,780,-85),(660,820,-90),(690,865,-100),(585,640,-70)]):
-    add("maison", "Maison côté est %d" % (i+1), x, z, yaw)
-# attribue les 10 modèles aux 10 maisons
-names = ["maison_01_pise_chaume","maison_02_case_ronde","maison_03_briques_tole","maison_04_crepie_veranda","maison_05_planches_appentis",
-         "maison_06_boutique","maison_07_longue_adobe","maison_08_cuisine_exterieure","maison_09_peinte_barreaux","maison_10_endommagee"]
+def station_for_z(zt):
+    lo, hi = 0.0, 1.0
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        if on_road(mid)[0][1] < zt: lo = mid
+        else: hi = mid
+    return hi
+t0, t1 = station_for_z(640), station_for_z(900)
+N_HOUSES = 12
+for i in range(N_HOUSES):
+    t = t0 + (t1 - t0) * i / (N_HOUSES - 1)
+    (px, pz), phi = on_road(t)
+    side = 1 if i % 2 == 0 else -1            # 1 = droite de la route (est), -1 = gauche
+    lat = side * (15 + 4 * ((i * 7) % 3))
+    r = math.radians(phi)
+    x, z = px + math.cos(r) * lat, pz - math.sin(r) * lat
+    add("maison", "Maison %d" % (i + 1), x, z, phi - 90 * side)
+names = ["maison_01_pise_chaume","maison_02_case_ronde","maison_11_etage_balcon","maison_04_crepie_veranda","maison_05_planches_appentis",
+         "maison_06_boutique","maison_07_longue_adobe","maison_12_boutique_etage","maison_09_peinte_balcon" if False else "maison_09_peinte_barreaux","maison_03_briques_tole","maison_08_cuisine_exterieure","maison_10_endommagee"]
 for o, m in zip([o for o in objects if o["type"] == "maison"], names):
     o["model"] = m
-add("place", "Place du village (étal de marché)", 575, 760, 0, rayon_degage=22)
+(mx, mz), mphi = on_road((t0 + t1) / 2)
+add("place", "Place du village (étal de marché)", mx + 32, mz, 0, rayon_degage=22)
 add("champ", "Plantation de bananiers (à venir)", 740, 800, 0, taille=[90, 70], note="bananiers mis de côté : espace réservé")
 add("sentier", "Sentier du village à la rivière", 560, 640, 0, points=trail)
-add("civils", "Groupe de civils à protéger A", 590, 770, 0, nombre=5)
+add("civils", "Groupe de civils à protéger A", mx + 28, mz + 6, 0, nombre=5)
 add("civils", "Groupe de civils à protéger B", 540, 655, 0, nombre=3)
 add("civils", "Famille près du pont", 470, 600, 0, nombre=4)
 add("fin", "Sortie de zone (carrefour nord)", 718, 1005, 0)
 
 clearings = [{"x": o["x"], "z": o["z"], "r": o.get("rayon_degage", 0)} for o in objects if o.get("rayon_degage")]
-clearings += [{"x": 452, "z": 538, "r": 24}, {"x": 740, "z": 800, "r": 60}, {"x": 600, "z": 760, "r": 85}]
+clearings += [{"x": o["x"], "z": o["z"], "r": 13} for o in objects if o["type"] == "maison"]
+clearings += [{"x": 452, "z": 538, "r": 24}, {"x": 740, "z": 800, "r": 60}, {"x": round(mx + 10), "z": round(mz), "r": 85}]
 
 plan = {"zone": "Forêt de Mabila - Zone 2", "taille_m": SIZE, "tuiles_512": [[0,0],[1,0],[0,1],[1,1]], "cellule_streaming_m": 128,
         "route": {"largeur_m": 7, "points": road}, "riviere": {"nom": "Luhoma", "largeur_m": 14, "profondeur_m": 2.5, "points": river},
@@ -107,12 +121,12 @@ for n, (dx, dy) in labels.items():
             x, y = P(o["x"], o["z"]); d.text((x+dx, y+dy), n, fill=(255, 255, 255), font=FS, stroke_width=3, stroke_fill=(0, 0, 0))
 d.text(P(40, 440), "Rivière Luhoma (14 m)", fill=(190, 225, 255), font=F, stroke_width=3, stroke_fill=(0, 0, 0))
 d.text(P(470, 150), "Route de terre rouge (7 m)", fill=(255, 210, 180), font=F, stroke_width=3, stroke_fill=(0, 0, 0))
-d.text(P(470, 905), "VILLAGE (10 maisons)", fill=(255, 255, 255), font=FB, stroke_width=3, stroke_fill=(0, 0, 0))
+d.text(P(470, 905), "VILLAGE (12 maisons)", fill=(255, 255, 255), font=FB, stroke_width=3, stroke_fill=(0, 0, 0))
 d.text((20, 14), "Forêt de Mabila - Zone 2 : plan 1 km x 1 km (grille 128 m, trait épais = tuiles 512 m)", fill=(255, 255, 255), font=FB, stroke_width=3, stroke_fill=(0, 0, 0))
 x0 = W + 24
 d.text((x0, 20), "LÉGENDE", fill=(255, 255, 255), font=FB)
 leg = [("depart", "Départ du joueur"), ("vehicule", "Véhicules du convoi"), ("poste", "Poste de contrôle"), ("mirador", "Mirador"), ("pont", "Pont en bois"),
-       ("maison", "Maison (10 modèles)"), ("civils", "Civils à protéger"), ("champ", "Plantation (réservée)"), ("fin", "Sortie de zone")]
+       ("maison", "Maison (12 modèles)"), ("civils", "Civils à protéger"), ("champ", "Plantation (réservée)"), ("fin", "Sortie de zone")]
 for i, (k, t) in enumerate(leg):
     y = 80 + i * 44
     d.rectangle((x0, y, x0 + 26, y + 26), fill=col[k], outline=(255, 255, 255))

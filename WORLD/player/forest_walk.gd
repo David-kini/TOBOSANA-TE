@@ -6,7 +6,9 @@ const RUN: float = 8.5
 const GRAVITY: float = 20.0
 const BIOMES: Array[String] = ["dense_jungle", "light_forest", "mountain_forest"]
 
+@export var zone_mode: bool = false
 var streamer: WorldStreamer
+var zone: MabilaPlanZone
 var env: ForestEnvironment
 var body: CharacterBody3D
 var cam: Camera3D
@@ -34,15 +36,27 @@ func _start() -> void:
 		env.queue_free()
 	if body != null:
 		body.queue_free()
-	streamer = WorldStreamer.new()
-	add_child(streamer)
-	streamer.setup(profile, BIOMES[biome_i], 4242)
+	if zone != null:
+		zone.queue_free()
+		zone = null
+	var start: Vector3 = Vector3(64.0, 0.0, 64.0)
+	if zone_mode:
+		zone = MabilaPlanZone.new()
+		add_child(zone)
+		zone.setup(profile)
+		streamer = zone.streamer
+		start = zone.start_pos
+	else:
+		streamer = WorldStreamer.new()
+		add_child(streamer)
+		streamer.setup(profile, BIOMES[biome_i], 4242)
 	env = ForestEnvironment.new()
 	add_child(env)
 	env.setup(profile, 10.5)
-	var start: Vector3 = Vector3(64.0, 0.0, 64.0)
 	for i in 300:
 		streamer.update_streaming(start)
+	if zone != null:
+		zone.build_objects()
 	start.y = streamer.generator.height_at(start.x, start.z) + 1.5
 	body = CharacterBody3D.new()
 	var cs: CollisionShape3D = CollisionShape3D.new()

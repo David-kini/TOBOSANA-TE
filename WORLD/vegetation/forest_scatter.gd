@@ -181,6 +181,8 @@ func _compose(list: Array, xf: Transform3D) -> Array:
 func _site_ok(gen: TerrainGenerator, x: float, z: float, road_clear: float) -> bool:
 	if gen.road != null and gen.road.distance_to_road(x, z) < road_clear:
 		return false
+	if gen.river != null and gen.river.distance_to(x, z) < gen.river.width * 0.5 + 3.0:
+		return false
 	for c in biome.clearings:
 		if Vector2(x - c.x, z - c.y).length() < c.z:
 			return false
