@@ -23,6 +23,7 @@ const SMALL_DEADFALL: Array[String] = ["dry_branches_medium_01"]
 const BIG_DEADFALL: Array[String] = ["dead_tree_trunk", "dead_tree_trunk_02", "tree_stump_01", "tree_stump_02"]
 
 @export var scatter_seed: int = 77
+@export var mask_seed: int = -1  ## graine du masque de clairières ; -1 = scatter_seed. Mettre la graine du MONDE pour que le masque soit continu entre cellules.
 @export var area: Rect2 = Rect2(0, 0, 512, 512)
 @export var variants_per_species: int = 2
 
@@ -45,7 +46,7 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = scatter_seed
 	var mask: FastNoiseLite = FastNoiseLite.new()
-	mask.seed = scatter_seed + 5
+	mask.seed = (scatter_seed if mask_seed < 0 else mask_seed) + 5
 	mask.frequency = biome.canopy_noise_freq
 	mask.fractal_octaves = 3
 	var ha: float = area.size.x * area.size.y / 10000.0

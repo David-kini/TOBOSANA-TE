@@ -22,7 +22,18 @@ static func get_material() -> StandardMaterial3D:
 		_material.cull_mode = BaseMaterial3D.CULL_BACK
 	return _material
 
+static var _cache: Dictionary = {}
+
+## Maillages mis en cache : un même arbre n'est construit qu'une fois (important pour le streaming par cellules).
 static func make(species: int, variant: int, lod: int) -> ArrayMesh:
+	var ck: String = "%d/%d/%d" % [species, variant, lod]
+	if _cache.has(ck):
+		return _cache[ck]
+	var m: ArrayMesh = _make_uncached(species, variant, lod)
+	_cache[ck] = m
+	return m
+
+static func _make_uncached(species: int, variant: int, lod: int) -> ArrayMesh:
 	var f: TreeFactory = TreeFactory.new()
 	return f._build(species, variant, lod)
 
