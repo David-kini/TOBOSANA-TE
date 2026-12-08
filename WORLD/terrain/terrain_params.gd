@@ -24,6 +24,8 @@ extends Resource
 @export var rock_slope_deg: float = 40.0
 @export var red_earth_max_slope_deg: float = 30.0
 @export var farm_height_max_m: float = 38.0
+## 0 = terrain nu (latérite domine) ; 1 = sous-bois dense (litière forestière domine).
+@export var forest_weight_bias: float = 0.0
 
 func sector_size_m() -> float:
 	return tile_size_m / float(sectors_per_side)

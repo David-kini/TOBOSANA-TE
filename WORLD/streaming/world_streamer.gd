@@ -34,9 +34,10 @@ func setup(profile: String, p_biome_name: String = "dense_jungle", p_seed: int =
 	biome_name = p_biome_name
 	world_seed = p_seed
 	params = ForestMap.terrain_params(biome_name, world_seed)
+	biome = ForestBiome.by_name(biome_name)
+	params.forest_weight_bias = biome.terrain_forest_bias
 	cell_m = params.sector_size_m()
 	generator = TerrainGenerator.new(params)
-	biome = ForestBiome.by_name(biome_name)
 	TerrainSector.textured = bool(Profiles.PROFILES[profile]["terrain_textured"])
 	name = "WorldStreamer"
 

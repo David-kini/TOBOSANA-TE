@@ -25,9 +25,19 @@ static func get_material() -> Material:
 		if _ground_material == null:
 			_ground_material = ShaderMaterial.new()
 			_ground_material.shader = load("res://WORLD/terrain/terrain_ground.gdshader")
-			_ground_material.set_shader_parameter("tex_forest", load(TEX_DIR + "forest_ground_06/forest_ground_06_Diffuse_1k.jpg"))
-			_ground_material.set_shader_parameter("tex_mud", load(TEX_DIR + "aerial_mud_1/aerial_mud_1_Diffuse_1k.jpg"))
-			_ground_material.set_shader_parameter("tex_dirt", load(TEX_DIR + "dirt_floor/dirt_floor_Diffuse_1k.jpg"))
+			for pair in [["tex_forest", "forest_ground_06"], ["tex_leaves", "dry_decay_leaves"], ["tex_mudleaves", "brown_mud_leaves_01"], ["tex_mud", "aerial_mud_1"], ["tex_dirt", "dirt_floor"]]:
+				_ground_material.set_shader_parameter(pair[0], load(TEX_DIR + "%s/%s_Diffuse_1k.jpg" % [pair[1], pair[1]]))
+				_ground_material.set_shader_parameter(pair[0] + "_n", load(TEX_DIR + "%s/%s_nor_gl_1k.jpg" % [pair[1], pair[1]]))
+			var nt: NoiseTexture2D = NoiseTexture2D.new()
+			nt.width = 512
+			nt.height = 512
+			nt.seamless = true
+			nt.generate_mipmaps = true
+			var fnl: FastNoiseLite = FastNoiseLite.new()
+			fnl.frequency = 0.012
+			fnl.fractal_octaves = 4
+			nt.noise = fnl
+			_ground_material.set_shader_parameter("tex_noise", nt)
 		return _ground_material
 	if _shared_material == null:
 		_shared_material = StandardMaterial3D.new()
@@ -125,6 +135,17 @@ func build(gen: TerrainGenerator, sx: int, sz: int, cells: int, with_collision: 
 		for k in verts.size():
 			wext[k] = colors[k] if k < n * n else colors[_edge_source(k - n * n, n, skirt_idx)]
 		arrays[Mesh.ARRAY_COLOR] = wext
+		# tangentes pour les normal maps projetées en XZ monde : T = +X projeté sur la surface, binormale = +Z
+		var tang: PackedFloat32Array = PackedFloat32Array()
+		tang.resize(verts.size() * 4)
+		for k in verts.size():
+			var nn: Vector3 = normals[k]
+			var t: Vector3 = (Vector3.RIGHT - nn * nn.x).normalized()
+			tang[k * 4] = t.x
+			tang[k * 4 + 1] = t.y
+			tang[k * 4 + 2] = t.z
+			tang[k * 4 + 3] = -1.0
+		arrays[Mesh.ARRAY_TANGENT] = tang
 	else:
 		arrays[Mesh.ARRAY_COLOR] = albedo
 	arrays[Mesh.ARRAY_INDEX] = indices

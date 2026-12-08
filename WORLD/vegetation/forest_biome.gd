@@ -11,14 +11,22 @@ extends Resource
 @export var understory_per_ha: float = 900.0    ## fougères, arbustes, herbes (modèles Poly Haven)
 @export var deadfall_per_ha: float = 260.0      ## branches tombées, troncs, souches
 @export var big_deadfall_per_ha: float = 22.0   ## troncs morts et souches (servent de couvert)
-@export var real_tree_share: float = 0.6       ## part des arbres qui sont de vrais modèles Poly Haven (multipliée par le profil)
+@export var real_tree_share: float = 1.0
+@export var real_keep: float = 0.55             ## les vrais arbres sont grands : on garde une partie des emplacements (sous-bois visible)
 @export var max_slope_deg: float = 32.0
+## transmis au TerrainGenerator pour pousser le sol vers la litière (0 = latérite nue, 1 = forêt dense)
+@export var terrain_forest_bias: float = 0.0
 @export var road_clearance_m: float = 7.0
 @export var clearings: Array[Vector3] = []      ## (x, z, rayon) : zones dégagées pour les combats ou les camps
 
 static func dense_jungle() -> ForestBiome:
 	var b: ForestBiome = ForestBiome.new()
 	b.biome_name = "dense_jungle"
+	b.spacing_m = 4.5
+	b.real_keep = 0.88
+	b.terrain_forest_bias = 0.78
+	b.understory_per_ha = 1200.0
+	b.deadfall_per_ha = 320.0
 	return b
 
 static func light_forest() -> ForestBiome:

@@ -70,6 +70,12 @@ func material_weights(x: float, z: float, h: float, n: Vector3) -> Color:
 		grass *= (1.0 - rw)
 		rock *= (1.0 - rw * 0.8)
 		brown = brown * (1.0 - rw) + rw * 1.4
+	# biais forestier : litière (grass=B) domine dans les forêts denses ; latérite recule
+	var fb: float = params.forest_weight_bias
+	if fb > 0.0:
+		red = red * (1.0 - fb * 0.90)
+		brown = brown * (1.0 - fb * 0.55) + fb * 0.08
+		grass = grass + (1.0 - grass - rock) * fb * 0.88
 	var total: float = red + brown + grass + rock
 	if total <= 0.0001:
 		return Color(0, 0, 1, 0)

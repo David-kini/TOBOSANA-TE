@@ -178,7 +178,7 @@ static func make_fallen_branch(variant: int) -> ArrayMesh:
 	f._rng.seed = 5000 + variant
 	var len: float = f._rng.randf_range(1.6, 3.4)
 	var r: float = f._rng.randf_range(0.04, 0.09)
-	var bark: Color = Color(0.3, 0.22, 0.15).lerp(Color(0.4, 0.34, 0.28), f._rng.randf())
+	var bark: Color = Color(0.10, 0.07, 0.04).lerp(Color(0.20, 0.14, 0.08), f._rng.randf())
 	f._tube(Vector3(0, r, 0), Vector3(len, r * 1.2, f._rng.randf_range(-0.2, 0.2)), r, r * 0.35, 5, bark)
 	var fork_at: float = f._rng.randf_range(0.3, 0.6) * len
 	f._tube(Vector3(fork_at, r * 1.1, 0), Vector3(fork_at + len * 0.35, r * 1.5, f._rng.randf_range(0.4, 0.9)), r * 0.55, r * 0.18, 4, bark)

@@ -70,7 +70,12 @@ def main():
         idx = read(g, b, pr['indices'])
         if mat.endswith('leaves'): P, N, U, I, nc = thin_leaves(pos, nrm, uv, idx, lk, ls); print('feuilles: %d composantes, gardées %d tris' % (nc, len(I) // 3))
         elif mat.endswith('branches'): P, N, U, I, nc = thin_leaves(pos, nrm, uv, idx, bk, 1.0, 7); print('branches: %d composantes' % nc)
-        else: P, N, U, I = simplify(pos, nrm, uv, idx, tk)
+        else:
+            # tronc : on retire le fond plat (disque clair visible au pied de l'arbre) avant de simplifier
+            tri = idx.reshape(-1, 3)
+            keep = pos[tri][:, :, 1].max(axis=1) > 0.03
+            idx = tri[keep].reshape(-1)
+            P, N, U, I = simplify(pos, nrm, uv, idx, tk)
         print(mat, len(idx) // 3, '->', len(I) // 3); tris.append(len(I) // 3)
         ai = add(P, 34962, 'VEC3', 5126, P.min(0).tolist(), P.max(0).tolist())
         an = add(N.astype(np.float32), 34962, 'VEC3', 5126)

@@ -14,12 +14,14 @@ const UNDERSTORY: Array[Dictionary] = [
 ]
 ## Vrais arbres Poly Haven (CC0) allégés par TOOLS/lighten_tree.py : "scale" = facteur pour atteindre ~15-20 m.
 const REAL_TREES: Array[Dictionary] = [
-	{"lod0": VEG + "island_tree_03/island_tree_03_lod0.arbre", "lod1": VEG + "island_tree_03/island_tree_03_lod1.arbre", "scale": 5.5, "weight": 1.0},
-	{"lod0": VEG + "island_tree_01/island_tree_01_lod0.arbre", "lod1": VEG + "island_tree_01/island_tree_01_lod1.arbre", "scale": 4.2, "weight": 1.0},
-	{"lod0": VEG + "boma/searsia_burchellii/PC_1K/searsia_burchellii_T1.arbre", "lod1": VEG + "boma/searsia_burchellii/PC_1K/searsia_burchellii_T2.arbre", "scale": 1.3, "weight": 0.7},
-	{"lod0": VEG + "boma/pachira_aquatica_01/PC_1K/pachira_aquatica_01_T1.arbre", "lod1": VEG + "boma/pachira_aquatica_01/PC_1K/pachira_aquatica_01_T2.arbre", "scale": 1.0, "weight": 0.5},
-	{"lod0": VEG + "boma/shrub_02/PC_1K/shrub_02_T1.arbre", "lod1": VEG + "boma/shrub_02/PC_1K/shrub_02_T2.arbre", "scale": 1.0, "weight": 0.8},
+	{"lods": [VEG + "island_tree_03/island_tree_03_lod0.arbre", VEG + "island_tree_03/island_tree_03_lod1.arbre", VEG + "island_tree_03/island_tree_03_lod2.arbre"], "scale": 8.0, "weight": 1.0},
+	{"lods": [VEG + "island_tree_01/island_tree_01_lod0.arbre", VEG + "island_tree_01/island_tree_01_lod1.arbre", VEG + "island_tree_01/island_tree_01_lod2.arbre"], "scale": 6.5, "weight": 1.0},
+	{"lods": [VEG + "boma/searsia_burchellii/PC_1K/searsia_burchellii_T1.arbre", VEG + "boma/searsia_burchellii/PC_1K/searsia_burchellii_T2.arbre", VEG + "boma/searsia_burchellii/PC_1K/searsia_burchellii_T2.arbre"], "scale": 1.3, "weight": 0.5},
+	{"lods": [VEG + "boma/pachira_aquatica_01/PC_1K/pachira_aquatica_01_T1.arbre", VEG + "boma/pachira_aquatica_01/PC_1K/pachira_aquatica_01_T2.arbre", ""], "scale": 1.0, "weight": 0.4},
+	{"lods": [VEG + "boma/shrub_02/PC_1K/shrub_02_T1.arbre", VEG + "boma/shrub_02/PC_1K/shrub_02_T2.arbre", ""], "scale": 1.0, "weight": 0.9},
 ]
+## distances de changement de niveau de détail des vrais arbres (m) : proche < 60 < moyen < 170 < loin. "" = rien au loin (petites plantes).
+const REAL_LOD_RANGES: Array[float] = [0.0, 60.0, 170.0, 100000.0]
 const REAL_CELL_M: float = 64.0
 const REAL_NEAR_M: float = 70.0
 const SMALL_DEADFALL: Array[String] = ["dry_branches_medium_01"]
@@ -76,6 +78,8 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 			if not _site_ok(gen, x, z, biome.road_clearance_m):
 				continue
 			if real_share > 0.0 and rng.randf() < real_share:
+				if rng.randf() > biome.real_keep:
+					continue
 				var rt: int = _pick_real(rng)
 				var rs: float = rng.randf_range(biome.scale_range.x, biome.scale_range.y) * float(REAL_TREES[rt]["scale"])
 				var rh: float = gen.height_at(x, z)
@@ -142,20 +146,25 @@ func _build_real_trees(cells: Dictionary) -> void:
 			var tt: Transform3D = t
 			tt.origin -= center
 			local.append(tt)
-		for lod in 2:
-			var path: String = REAL_TREES[rt]["lod%d" % lod]
+		for lod in 3:
+			var path: String = REAL_TREES[rt]["lods"][lod]
+			if path == "":
+				continue
 			var plist: Array[Dictionary] = ModelBatch.parts_runtime(path)
 			for k in plist.size():
 				var mmi: MultiMeshInstance3D = _multimesh(plist[k]["mesh"], _compose(local, plist[k]["xform"]), "ArbreReel_%s_%d_%d" % [key, lod, k])
 				mmi.position = center
+				mmi.visibility_range_begin = REAL_LOD_RANGES[lod]
+				mmi.visibility_range_end = REAL_LOD_RANGES[lod + 1] if (lod < 2 and REAL_TREES[rt]["lods"][lod + 1] != "") or lod == 2 else 260.0
 				if lod == 0:
-					mmi.visibility_range_end = REAL_NEAR_M
-				else:
-					mmi.visibility_range_begin = REAL_NEAR_M
+					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				elif lod == 2:
+					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(mmi)
 			if lod == 1:
 				tree_count += arr.size()
-			triangle_estimate += arr.size() * ModelBatch.triangle_count(plist) / 2
+			if lod == 2:
+				triangle_estimate += arr.size() * ModelBatch.triangle_count(plist)
 
 func _pick_real(rng: RandomNumberGenerator) -> int:
 	var w: Array[float] = []
