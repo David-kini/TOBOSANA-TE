@@ -1,6 +1,20 @@
 # Scénario de la zone de combat : Zone 4, « La ville sous tension » (chapitre 4)
 Sources : projet.txt (zone 4, dimension militaire, décisions politiques, dix personnages) ; le .md fait foi pour les chapitres (4e chapitre : « La ville sous tension »). Tout est fictif. Proposition à valider : rien n'est décidé sans le dev.
 
+## Où le combat est prévu dans les documents du projet
+| Zone / chapitre | Lieu de combat | Ce que disent les documents |
+|---|---|---|
+| Zone 1, Kivunda (prologue, chap. 1 « La terre oubliée ») | village natal | un événement tragique et l'évacuation des habitants ; pas de combat classique |
+| Zone 2, route (chap. 2-3) | petits villages, ponts, postes de contrôle fictifs | première expérience militaire de Patrick, protection des civils, escorte humanitaire (c'est le plan de Mabila déjà fait) |
+| Zone 4, ville (chap. 4 « La ville sous tension ») | quartiers urbains, marché, hôpital, écoles, administration | opérations scénarisées, protection des infrastructures civiles, coordination avec les autorités, conséquences des décisions politiques |
+| Zone 5, village isolé (chap. 6 « L'espoir ») | village fictif, école détruite | dernière grande campagne, protection des habitants, séparations |
+
+## Règles imposées par le .md (prompts 02, 10, 11, 12)
+- Monde entièrement original : aucune ville réelle (Goma, Bukavu, Beni, Butembo...) ni plan réel copié.
+- Affrontements fictifs, équilibrés et **non graphiques** ; protection des civils et progression narrative sont les mécaniques centrales.
+- Dialogues en français, lingala et swahili avec sous-titres ; témoignages fictifs jamais présentés comme réels.
+- Ce document de conception doit être **validé avant toute construction**.
+
 ## La ville fictive : Mulinga (nom provisoire, à vérifier qu'il ne désigne aucun lieu réel)
 Ville moyenne de l'Est, inspirée des villes du Kivu sans en copier le plan. Quartiers :
 - **Marché central** : étals, commerces, foule. Cœur de la vie civile.
@@ -26,7 +40,7 @@ La ville n'est pas un champ de bataille vide : chaque tir peut toucher un march�
 
 ## Les missions de la zone (non liées à un guide de combat réel)
 1. **Arrivée par le pont sud** : Patrick et Joel rejoignent la ville, voient le marché, parlent à Merdi, Djessi et Uvon. Tension dans les rues, pas encore de combat.
-2. **Protéger le marché** : des hommes armés s'infiltrent à l'heure d'affluence. Objectif : mettre les civils à l'abri et empêcher que le marché soit touché. Peu de tirs permis près des étals (pénalité de réputation).
+2. **Protéger le marché** : des hommes armés s'infiltrent à l'heure d'affluence. Objectif : mettre les civils à l'abri et empêcher que le marché soit touché. Affrontement non graphique ; tirer près des étals fait perdre des points de protection des civils.
 3. **L'hôpital** : escorter un convoi de médicaments vers Eve et tenir l'accès. Le choix d'Eve (évacuer ou rester) dépend de la décision de Creole.
 4. **L'école des déplacés** : évacuer les familles de Dola vers le point de rassemblement, par rues secondaires. Un couloir humanitaire n'existe que si Fracine/Creole l'ont ouvert.
 5. **La nuit de la mairie** : défendre les bâtiments administratifs pendant la réunion d'urgence ; Cynthia filme. Fin du chapitre : plusieurs civils et un personnage clé séparés dans la confusion.
