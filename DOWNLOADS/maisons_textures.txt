@@ -21,3 +21,13 @@ painted_metal_shutter|texture
 rusted_shutter|texture
 concrete_floor_painted|texture
 rust_coarse_01|texture
+# Ville (immeubles, rues) : essais, les absents échouent sans bloquer
+asphalt_02|texture
+asphalt_track|texture
+concrete_wall_008|texture
+concrete_wall_006|texture
+concrete_pavers|texture
+painted_concrete|texture
+concrete_floor_02|texture
+beige_wall_001|texture
+plastered_wall_04|texture
