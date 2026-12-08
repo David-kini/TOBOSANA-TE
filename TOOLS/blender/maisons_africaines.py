@@ -816,6 +816,73 @@ def maison_10():
     return parts
 
 
+def upper_floor(w, d, h1, h2, t, wall_key, ops, style):
+    """Étage : plancher en béton, murs de h1 à h1+h2, ouvertures (sill absolu), cadres et volets."""
+    parts = [box("plancher", (w - 0.05, d - 0.05, 0.22), (0, 0, h1 - 0.11), "ciment")]
+    wall = walls_rect(w, d, h1 + h2, t, wall_key, z0=h1 - 0.05)
+    parts.append(cut_openings(wall, ops, w, d, t))
+    parts += opening_details(ops, w, d, t, style)
+    return parts
+
+
+def balcony(w, d, depth, h1, posts=4):
+    """Balcon filant en façade (y-) : dalle, garde-corps en fer rouillé, deux poteaux jusqu'au sol."""
+    parts = []
+    bw = w - 0.6
+    y = -d / 2 - depth / 2
+    parts.append(box("dalle_balcon", (bw, depth, 0.16), (0, y, h1 - 0.08), "ciment"))
+    y1 = -d / 2 - depth + 0.05
+    n = max(2, int(bw / 0.14))
+    for i in range(n):
+        x = -bw / 2 + 0.03 + i * (bw - 0.06) / (n - 1)
+        parts.append(cyl("barreau", 0.012, 1.0, (x, y1, h1 + 0.5), "rouille", seg=6))
+    parts.append(box("main_courante", (bw, 0.05, 0.05), (0, y1, h1 + 1.0), "rouille"))
+    for sx in (-1, 1):
+        parts.append(box("main_courante", (0.05, depth, 0.05), (sx * (bw / 2 - 0.03), y, h1 + 1.0), "rouille"))
+        parts.append(box("poteau_balcon", (0.14, 0.14, h1 + 0.5), (sx * (bw / 2 - 0.15), y1 + 0.1, (h1 - 0.5) / 2), "bois_brut"))
+    return parts
+
+
+def outer_stair(x, y_start, y_end, h1, width=1.0):
+    """Escalier extérieur en béton monté du sud vers le nord, palier au sommet."""
+    parts = []
+    n = 11
+    run = (y_end - y_start) / n
+    for i in range(n):
+        hh = h1 * (i + 1) / n
+        parts.append(box("marche", (width, run + 0.02, hh + 0.6), (x, y_start + run * (i + 0.5), -0.6 + (hh + 0.6) / 2), "ciment"))
+    parts.append(box("palier", (width + 0.2, 1.1, 0.2), (x, y_end + 0.5, h1 - 0.1), "ciment"))
+    return parts
+
+
+def maison_11():
+    """Maison à étage : crépi ocre, balcon filant et escalier extérieur, tôle rouillée."""
+    w, d, h1, h2, t = 8.0, 6.0, 2.8, 2.6, 0.25
+    ops = [Opening("S", 0.0, 1.0, 2.1, 0.0, "porte"), Opening("S", -2.4, 1.1, 1.1, 0.9, "fenetre"), Opening("S", 2.4, 1.1, 1.1, 0.9, "fenetre"), Opening("O", 0.0, 1.0, 1.0, 0.95, "fenetre")]
+    p = house_rect(w, d, h1, t, "crepi_ocre", ops, {"porte": "bois_peint_vert", "volets": "bois_peint_vert", "barreaux": True, "appui_ciment": True}, plinth_key="soubassement")
+    up = [Opening("S", 0.0, 1.0, 2.0, h1 + 0.05, "fenetre"), Opening("S", -2.4, 1.1, 1.1, h1 + 0.9, "fenetre"), Opening("S", 2.4, 1.1, 1.1, h1 + 0.9, "fenetre"), Opening("E", 0.6, 0.9, 2.0, h1 + 0.05, "fenetre"), Opening("O", 0.0, 1.0, 1.0, h1 + 0.95, "fenetre")]
+    p += upper_floor(w, d, h1, h2, t, "crepi_ocre", up, {"volets": "bois_peint_vert", "appui_ciment": True})
+    p += roof_hip(w, d, h1 + h2, 1.4, 0.5, "tole_rouille", rocks=5)
+    p += balcony(w, d, 1.3, h1)
+    p += outer_stair(w / 2 + 0.7, -d / 2 + 0.3, 0.1, h1)
+    p += bench((-2.0, -d / 2 - 0.5, 0)) + jerrycan((3.3, -d / 2 - 1.0, 0), 0.4)
+    return p
+
+
+def maison_12():
+    """Immeuble-boutique à étage : commerce au rez, logement à l'étage, façade bleue, toit presque plat en tôle."""
+    w, d, h1, h2, t = 7.0, 6.0, 3.0, 2.7, 0.25
+    ops = [Opening("S", -0.9, 2.6, 2.2, 0.0, "rideau"), Opening("S", 2.2, 0.9, 2.1, 0.0, "porte"), Opening("E", 0.5, 0.8, 0.8, 1.1, "fenetre")]
+    p = house_rect(w, d, h1, t, "crepi_blanc", ops, {"porte": "porte_metal", "barreaux": True, "appui_ciment": True, "rideau_ouvert": 0.55}, plinth_key="soubassement")
+    up = [Opening("S", -2.2, 1.0, 1.2, h1 + 0.8, "fenetre"), Opening("S", 0.0, 1.0, 1.2, h1 + 0.8, "fenetre"), Opening("S", 2.2, 1.0, 2.0, h1 + 0.05, "fenetre"), Opening("E", -0.8, 0.9, 1.1, h1 + 0.9, "fenetre"), Opening("N", 0.0, 1.0, 1.1, h1 + 0.9, "fenetre")]
+    p += upper_floor(w, d, h1, h2, t, "crepi_bleu", up, {"volets": "planches", "barreaux": True, "appui_ciment": True})
+    p += roof_lean_to(w, d, h1 + h2 + 0.55, h1 + h2 + 0.1, 0.4, "tole", rocks=6)
+    p += balcony(w, d, 1.1, h1)
+    p.append(box("bande", (w + 0.02, 0.02, 0.5), (0, -d / 2 - 0.01, h1 - 0.35), "crepi_bleu"))
+    p += barrel((-3.0, -d / 2 - 0.4, 0)) + jerrycan((-2.3, -d / 2 - 0.3, 0), 0.0)
+    return p
+
+
 HOUSES = [
     ("maison_01_pise_chaume", maison_01),
     ("maison_02_case_ronde", maison_02),
@@ -827,6 +894,8 @@ HOUSES = [
     ("maison_08_cuisine_exterieure", maison_08),
     ("maison_09_peinte_barreaux", maison_09),
     ("maison_10_endommagee", maison_10),
+    ("maison_11_etage_balcon", maison_11),
+    ("maison_12_boutique_etage", maison_12),
 ]
 
 
@@ -947,7 +1016,7 @@ def main():
     ap.add_argument("--textures", default=TEXTURES_DIR)
     ap.add_argument("--out", default=OUT_DIR or os.path.join(os.getcwd(), "maisons_export"))
     ap.add_argument("--render", default="", help="dossier des rendus de contrôle (vide = pas de rendu)")
-    ap.add_argument("--only", type=int, default=0, help="numéro d'une seule maison (1-10)")
+    ap.add_argument("--only", type=int, default=0, help="numéro d'une seule maison (1-12)")
     ap.add_argument("--samples", type=int, default=48)
     a, _ = ap.parse_known_args(argv)
     Ctx.tex_dir = os.path.abspath(a.textures) if a.textures else ""
