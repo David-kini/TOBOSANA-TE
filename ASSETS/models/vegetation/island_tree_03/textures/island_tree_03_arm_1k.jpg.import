@@ -3,25 +3,26 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://clv4qsgk1r7p7"
-path="res://.godot/imported/island_tree_03_arm_1k.jpg-a34fbf36565a1d09cda9ad1703429329.ctex"
+path.s3tc="res://.godot/imported/island_tree_03_arm_1k.jpg-a34fbf36565a1d09cda9ad1703429329.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://ASSETS/models/vegetation/island_tree_03/textures/island_tree_03_arm_1k.jpg"
-dest_files=["res://.godot/imported/island_tree_03_arm_1k.jpg-a34fbf36565a1d09cda9ad1703429329.ctex"]
+dest_files=["res://.godot/imported/island_tree_03_arm_1k.jpg-a34fbf36565a1d09cda9ad1703429329.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

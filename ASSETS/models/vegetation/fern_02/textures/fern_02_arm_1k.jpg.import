@@ -3,25 +3,26 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b63mos6r2emw4"
-path="res://.godot/imported/fern_02_arm_1k.jpg-682575e1c31b7d2f31fd431b1d7c7867.ctex"
+path.s3tc="res://.godot/imported/fern_02_arm_1k.jpg-682575e1c31b7d2f31fd431b1d7c7867.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://ASSETS/models/vegetation/fern_02/textures/fern_02_arm_1k.jpg"
-dest_files=["res://.godot/imported/fern_02_arm_1k.jpg-682575e1c31b7d2f31fd431b1d7c7867.ctex"]
+dest_files=["res://.godot/imported/fern_02_arm_1k.jpg-682575e1c31b7d2f31fd431b1d7c7867.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
