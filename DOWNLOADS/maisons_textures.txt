@@ -1,0 +1,23 @@
+# Textures Poly Haven (CC0) pour les maisons africaines (script TOOLS/blender/maisons_africaines.py)
+large_red_bricks|texture
+brown_brick_02|texture
+red_plaster_weathered|texture
+yellow_plaster_02|texture
+blue_plaster_weathered|texture
+worn_plaster_wall|texture
+plastered_wall_02|texture
+painted_worn_brick|texture
+damaged_plaster|texture
+white_stucco_02|texture
+corrugated_iron|texture
+rusty_corrugated_iron|texture
+worn_corrugated_iron|texture
+thatch_roof_angled|texture
+reed_roof_04|texture
+weathered_planks|texture
+rough_wood|texture
+wood_planks|texture
+painted_metal_shutter|texture
+rusted_shutter|texture
+concrete_floor_painted|texture
+rust_coarse_01|texture
