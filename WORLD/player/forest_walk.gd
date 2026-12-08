@@ -1,0 +1,104 @@
+extends Node3D
+## Scène jouable : marche à la première personne dans la forêt en monde ouvert (chargement par zones, sans écran de chargement).
+## ZQSD/WASD marcher, Maj courir, Espace sauter, souris regarder, F1 changer de profil (PC_LIGHT/PC_ULTRA), F2 changer de biome, Échap libérer la souris.
+const WALK: float = 4.5
+const RUN: float = 8.5
+const GRAVITY: float = 20.0
+const BIOMES: Array[String] = ["dense_jungle", "light_forest", "mountain_forest"]
+
+var streamer: WorldStreamer
+var env: ForestEnvironment
+var body: CharacterBody3D
+var cam: Camera3D
+var label: Label
+var profile: String = "PC_LIGHT"
+var biome_i: int = 0
+var yaw: float = 0.0
+var pitch: float = 0.0
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--profile="): profile = a.substr(10)
+	var l: CanvasLayer = CanvasLayer.new()
+	label = Label.new()
+	label.position = Vector2(12, 8)
+	l.add_child(label)
+	add_child(l)
+	_start()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _start() -> void:
+	if streamer != null:
+		streamer.queue_free()
+	if env != null:
+		env.queue_free()
+	if body != null:
+		body.queue_free()
+	streamer = WorldStreamer.new()
+	add_child(streamer)
+	streamer.setup(profile, BIOMES[biome_i], 4242)
+	env = ForestEnvironment.new()
+	add_child(env)
+	env.setup(profile, 10.5)
+	var start: Vector3 = Vector3(64.0, 0.0, 64.0)
+	for i in 300:
+		streamer.update_streaming(start)
+	start.y = streamer.generator.height_at(start.x, start.z) + 1.5
+	body = CharacterBody3D.new()
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var cap: CapsuleShape3D = CapsuleShape3D.new()
+	cap.radius = 0.35
+	cap.height = 1.8
+	cs.shape = cap
+	cs.position.y = 0.9
+	body.add_child(cs)
+	cam = Camera3D.new()
+	cam.position.y = 1.65
+	cam.fov = 80.0
+	cam.far = 900.0
+	body.add_child(cam)
+	add_child(body)
+	body.global_position = start
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		yaw -= e.relative.x * 0.0022
+		pitch = clampf(pitch - e.relative.y * 0.0022, -1.45, 1.45)
+	elif e is InputEventMouseButton and e.pressed:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif e is InputEventKey and e.pressed:
+		if e.keycode == KEY_ESCAPE:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		elif e.keycode == KEY_F1:
+			profile = "PC_ULTRA" if profile == "PC_LIGHT" else "PC_LIGHT"
+			_start()
+		elif e.keycode == KEY_F2:
+			biome_i = (biome_i + 1) % BIOMES.size()
+			_start()
+
+func _physics_process(dt: float) -> void:
+	body.rotation.y = yaw
+	cam.rotation.x = pitch
+	var d: Vector2 = Vector2.ZERO
+	if Input.is_physical_key_pressed(KEY_W): d.y -= 1.0
+	if Input.is_physical_key_pressed(KEY_S): d.y += 1.0
+	if Input.is_physical_key_pressed(KEY_A): d.x -= 1.0
+	if Input.is_physical_key_pressed(KEY_D): d.x += 1.0
+	d = d.normalized()
+	var spd: float = RUN if Input.is_physical_key_pressed(KEY_SHIFT) else WALK
+	var dir: Vector3 = body.global_transform.basis * Vector3(d.x, 0.0, d.y)
+	body.velocity.x = dir.x * spd
+	body.velocity.z = dir.z * spd
+	if body.is_on_floor():
+		body.velocity.y = 6.0 if Input.is_physical_key_pressed(KEY_SPACE) else 0.0
+	else:
+		body.velocity.y -= GRAVITY * dt
+	body.move_and_slide()
+	var g: float = streamer.generator.height_at(body.global_position.x, body.global_position.z)
+	if body.global_position.y < g - 3.0:
+		body.global_position.y = g + 1.5
+		body.velocity = Vector3.ZERO
+	streamer.update_streaming(body.global_position)
+
+func _process(_dt: float) -> void:
+	label.text = "%d FPS | %s | %s | cellules %d | pos %d, %d\nF1 profil  F2 biome  Maj courir  Espace sauter  Échap souris" % [Engine.get_frames_per_second(), profile, BIOMES[biome_i], streamer.loaded_count(), int(body.global_position.x), int(body.global_position.z)]
