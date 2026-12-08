@@ -8,6 +8,9 @@ var total_length: float = 0.0
 var _cum: PackedFloat32Array = PackedFloat32Array()
 var _hs: PackedFloat32Array = PackedFloat32Array()
 var river_ref: RiverSpec = null  ## la route descend vers la rivière pour atteindre le pont
+var bridge_s: float = -1.0       ## pont haut : abscisse du milieu du pont (-1 = aucun)
+var bridge_h: float = 0.0        ## altitude du tablier
+var bridge_half: float = 30.0    ## demi-longueur du tablier ; rampes de 70 m de chaque côté
 
 func set_points(p: PackedVector2Array) -> void:
 	points = p
@@ -86,4 +89,7 @@ func road_height_at(x: float, z: float) -> float:
 		var hw: float = river_ref.width * 0.5
 		var w: float = 1.0 - smoothstep(hw + 2.0, hw + 34.0, rn.x)
 		h = lerpf(h, river_ref.level_at_s(rn.y) + 2.0, w)
+	if bridge_s >= 0.0:
+		var wb: float = 1.0 - smoothstep(bridge_half, bridge_half + 70.0, absf(s - bridge_s))
+		h = lerpf(h, bridge_h, wb)
 	return h

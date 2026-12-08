@@ -10,6 +10,12 @@ var _valley: FastNoiseLite
 var road: RoadSpec = null  ## route facultative qui aplatit le terrain
 var river: RiverSpec = null  ## rivière facultative qui creuse le terrain
 var pads: Array[Dictionary] = []  ## plateformes plates (village, poste) : x, z, r, blend, h
+const PAD_CELL: float = 32.0
+var _pad_grid: Dictionary = {}  ## Vector2i -> indices des plateformes qui touchent la cellule
+var relief: RefCounted = null  ## relief dessiné facultatif (vallée, colline) : doit offrir extra(x, z) -> float
+var streets: StreetNet = null  ## rues secondaires (terre battue)
+var road_laterite: bool = false  ## routes et rues en latérite rouge (village, ville) au lieu de la boue grise
+var urban: Array[Vector3] = []  ## zones bâties (x, z, rayon) : latérite et herbe rase au lieu de la litière forestière
 
 func _init(p: TerrainParams) -> void:
 	params = p
@@ -40,10 +46,28 @@ func set_river(r: RiverSpec) -> void:
 
 ## Aplatit une zone circulaire à l'altitude actuelle de son centre (route et rivière comprises).
 func add_pad(x: float, z: float, r: float, blend: float = 16.0) -> void:
-	var hb: float = base_height_at(x, z)
+	var hb: float = height_at(x, z) if not pads.is_empty() else base_height_at(x, z)
 	if road != null and road.distance_to_road(x, z) < r + blend:
 		hb = road.road_height_at(x, z)
 	pads.append({"x": x, "z": z, "r": r, "blend": blend, "h": hb})
+	var idx: int = pads.size() - 1
+	var ext: float = r + blend
+	for gx in range(int(floor((x - ext) / PAD_CELL)), int(floor((x + ext) / PAD_CELL)) + 1):
+		for gz in range(int(floor((z - ext) / PAD_CELL)), int(floor((z + ext) / PAD_CELL)) + 1):
+			var k: Vector2i = Vector2i(gx, gz)
+			if not _pad_grid.has(k):
+				_pad_grid[k] = []
+			(_pad_grid[k] as Array).append(idx)
+
+## Plateforme de maison : comme add_pad mais à l'altitude moyenne du terrain sous l'emprise (terrasse creusée et remblayée).
+func add_house_pad(x: float, z: float, r: float, blend: float = 6.0) -> void:
+	var acc: float = 0.0
+	for p in [Vector2(0, 0), Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r)]:
+		acc += height_at(x + p.x, z + p.y)
+	var before: int = pads.size()
+	add_pad(x, z, r, blend)
+	if pads.size() > before and not (road != null and road.distance_to_road(x, z) < r + blend):
+		pads[pads.size() - 1]["h"] = acc / 5.0
 
 func base_height_at(x: float, z: float) -> float:
 	var h: float = natural_height_at(x, z)
@@ -57,7 +81,11 @@ func base_height_at(x: float, z: float) -> float:
 
 func height_at(x: float, z: float) -> float:
 	var h: float = base_height_at(x, z)
-	for p in pads:
+	var k: Vector2i = Vector2i(int(floor(x / PAD_CELL)), int(floor(z / PAD_CELL)))
+	if not _pad_grid.has(k):
+		return h
+	for i in _pad_grid[k]:
+		var p: Dictionary = pads[i]
 		var d: float = Vector2(x - float(p["x"]), z - float(p["z"])).length()
 		var w: float = 1.0 - smoothstep(float(p["r"]), float(p["r"]) + float(p["blend"]), d)
 		if w > 0.0:
@@ -70,6 +98,8 @@ func natural_height_at(x: float, z: float) -> float:
 	# Petites vallées : le bruit "ridged" creuse des lignes d'écoulement.
 	h -= (1.0 - absf(_valley.get_noise_2d(x, z))) * params.valley_depth_m * 0.5
 	h += _detail.get_noise_2d(x, z) * params.detail_amplitude_m
+	if relief != null:
+		h += relief.extra(x, z)
 	return h
 
 func normal_at(x: float, z: float) -> Vector3:
@@ -90,12 +120,27 @@ func material_weights(x: float, z: float, h: float, n: Vector3) -> Color:
 	var grass: float = flat * (1.0 - low) * 0.9 + flat * low * 0.15
 	if road != null:
 		var rw: float = road.weight(x, z)
-		red *= (1.0 - rw)
 		grass *= (1.0 - rw)
 		rock *= (1.0 - rw * 0.8)
-		brown = brown * (1.0 - rw) + rw * 1.4
+		if road_laterite:
+			red = red * (1.0 - rw) + rw * 1.4
+			brown *= (1.0 - rw)
+		else:
+			red *= (1.0 - rw)
+			brown = brown * (1.0 - rw) + rw * 1.4
 	# biais forestier : litière (grass=B) domine dans les forêts denses ; latérite recule
 	var fb: float = params.forest_weight_bias
+	for u in urban:
+		var du: float = Vector2(x - u.x, z - u.y).length()
+		if du < u.z + 30.0:
+			fb *= smoothstep(u.z - 10.0, u.z + 30.0, du)
+	if streets != null:
+		var sw: float = streets.weight(x, z)
+		if sw > 0.0:
+			grass *= 1.0 - sw
+			rock *= 1.0 - sw * 0.8
+			red = red * (1.0 - sw) + sw * 1.4
+			brown *= 1.0 - sw
 	if fb > 0.0:
 		red = red * (1.0 - fb * 0.90)
 		brown = brown * (1.0 - fb * 0.55) + fb * 0.08

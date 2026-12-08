@@ -40,6 +40,8 @@ var cover_points: Array[Vector3] = []  ## troncs et souches : couvert pour les c
 var triangle_estimate: int = 0
 var build_ms: float = 0.0
 
+var _local_clearings: Array[Vector3] = []  ## clairières qui touchent cette cellule (accélère _site_ok)
+
 func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = null) -> int:
 	var t0: int = Time.get_ticks_usec()
 	biome = p_biome if p_biome != null else ForestBiome.dense_jungle()
@@ -55,6 +57,10 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 	mask.frequency = biome.canopy_noise_freq
 	mask.fractal_octaves = 3
 	var ha: float = area.size.x * area.size.y / 10000.0
+	_local_clearings.clear()
+	for c in biome.clearings:
+		if area.grow(c.z).has_point(Vector2(c.x, c.y)):
+			_local_clearings.append(c)
 
 	# --- Arbres : grille jittérée, masque de clairières, pente, route, clairières explicites.
 	var n_species: int = 3
@@ -184,7 +190,9 @@ func _site_ok(gen: TerrainGenerator, x: float, z: float, road_clear: float) -> b
 		return false
 	if gen.river != null and gen.river.distance_to(x, z) < gen.river.width * 0.5 + 3.0:
 		return false
-	for c in biome.clearings:
+	if gen.streets != null and gen.streets.edge_distance(x, z) < road_clear * 0.5:
+		return false
+	for c in _local_clearings:
 		if Vector2(x - c.x, z - c.y).length() < c.z:
 			return false
 	var n: Vector3 = gen.normal_at(x, z)

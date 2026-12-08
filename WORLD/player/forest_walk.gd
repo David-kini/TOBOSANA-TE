@@ -7,8 +7,9 @@ const GRAVITY: float = 20.0
 const BIOMES: Array[String] = ["dense_jungle", "light_forest", "mountain_forest"]
 
 @export var zone_mode: bool = false
+@export var zone_name: String = "mabila"   ## "mabila" ou "kivunda" (village + ville)
 var streamer: WorldStreamer
-var zone: MabilaPlanZone
+var zone: Node3D
 var env: ForestEnvironment
 var body: CharacterBody3D
 var cam: Camera3D
@@ -42,7 +43,7 @@ func _start() -> void:
 		zone = null
 	var start: Vector3 = Vector3(64.0, 0.0, 64.0)
 	if zone_mode:
-		zone = MabilaPlanZone.new()
+		zone = KivundaZone.new() if zone_name == "kivunda" else MabilaPlanZone.new()
 		add_child(zone)
 		zone.setup(profile)
 		streamer = zone.streamer
@@ -52,6 +53,7 @@ func _start() -> void:
 		add_child(streamer)
 		streamer.setup(profile, BIOMES[biome_i], 4242)
 	env = ForestEnvironment.new()
+	env.open_land = zone_mode and zone_name == "kivunda"
 	add_child(env)
 	env.setup(profile, 10.5)
 	for i in 300:

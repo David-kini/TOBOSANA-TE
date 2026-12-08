@@ -1,0 +1,9783 @@
+{
+ "nom": "Kivunda et la ville (Zone 1 + pont + Zone 4)",
+ "taille_m": [
+  1024,
+  1024
+ ],
+ "note": "Monde fictif. Reconstitution des images de référence du développeur. Nom de la ville à confirmer (Kasenga existe en RDC).",
+ "relief": {
+  "riviere": "river_x(z) = 505 + 28 sin(0.0065 z + 0.5) + 10 sin(0.017 z)",
+  "colline_village": [
+   240,
+   660,
+   24.0,
+   230.0
+  ],
+  "vallee_profondeur_m": 14.0,
+  "vallee_largeur_m": 150.0,
+  "plateau_ville": [
+   840,
+   510,
+   200.0,
+   45.0
+  ]
+ },
+ "route": {
+  "points": [
+   [
+    -30,
+    585
+   ],
+   [
+    60,
+    580
+   ],
+   [
+    150,
+    568
+   ],
+   [
+    250.0,
+    560.0
+   ],
+   [
+    310,
+    548
+   ],
+   [
+    380,
+    530
+   ],
+   [
+    440,
+    512
+   ],
+   [
+    455.7,
+    507.0
+   ],
+   [
+    495.7,
+    505.0
+   ],
+   [
+    535.7,
+    503.0
+   ],
+   [
+    630,
+    500
+   ],
+   [
+    690,
+    500
+   ],
+   [
+    1060,
+    500
+   ]
+  ],
+  "largeur_m": 9.0
+ },
+ "rues": [
+  {
+   "name": "Rue de l'église",
+   "points": [
+    [
+     250.0,
+     560.0
+    ],
+    [
+     252,
+     610
+    ],
+    [
+     250,
+     668
+    ]
+   ],
+   "largeur_m": 8.0,
+   "revetement": "terre"
+  },
+  {
+   "name": "Rue du sud",
+   "points": [
+    [
+     250.0,
+     560.0
+    ],
+    [
+     246,
+     500
+    ],
+    [
+     238,
+     430
+    ],
+    [
+     226,
+     360
+    ]
+   ],
+   "largeur_m": 7.0,
+   "revetement": "terre"
+  },
+  {
+   "name": "Chemin du marché",
+   "points": [
+    [
+     250.0,
+     560.0
+    ],
+    [
+     205,
+     600
+    ],
+    [
+     170,
+     640
+    ]
+   ],
+   "largeur_m": 5.5,
+   "revetement": "terre"
+  },
+  {
+   "name": "Chemin des collines",
+   "points": [
+    [
+     252,
+     610
+    ],
+    [
+     300,
+     640
+    ],
+    [
+     350,
+     690
+    ]
+   ],
+   "largeur_m": 5.0,
+   "revetement": "terre"
+  },
+  {
+   "name": "Chemin ouest",
+   "points": [
+    [
+     246,
+     500
+    ],
+    [
+     180,
+     490
+    ],
+    [
+     120,
+     470
+    ]
+   ],
+   "largeur_m": 5.0,
+   "revetement": "terre"
+  },
+  {
+   "name": "Sentier de la rivière",
+   "points": [
+    [
+     380,
+     530
+    ],
+    [
+     420,
+     600
+    ],
+    [
+     470,
+     640
+    ]
+   ],
+   "largeur_m": 3.5,
+   "revetement": "terre"
+  },
+  {
+   "name": "Rue 680",
+   "points": [
+    [
+     680,
+     330
+    ],
+    [
+     680,
+     720
+    ]
+   ],
+   "largeur_m": 9.0,
+   "revetement": "terre"
+  },
+  {
+   "name": "Rue 740",
+   "points": [
+    [
+     740,
+     330
+    ],
+    [
+     740,
+     720
+    ]
+   ],
+   "largeur_m": 9.0,
+   "revetement": "terre"
+  },
+  {
+   "name": "Rue 800",
+   "points": [
+    [
+     800,
+     330
+    ],
+    [
+     800,
+     720
+    ]
+   ],
+   "largeur_m": 12.0,
+   "revetement": "goudron"
+  },
+  {
+   "name": "Rue 860",
+   "points": [
+    [
+     860,
+     330
+    ],
+    [
+     860,
+     720
+    ]
+   ],
+   "largeur_m": 9.0,
+   "revetement": "terre"
+  },
+  {
+   "name": "Rue 920",
+   "points": [
+    [
+     920,
+     330
+    ],
+    [
+     920,
+     720
+    ]
+   ],
+   "largeur_m": 9.0,
+   "revetement": "terre"
+  },
+  {
+   "name": "Rue 980",
+   "points": [
+    [
+     980,
+     330
+    ],
+    [
+     980,
+     720
+    ]
+   ],
+   "largeur_m": 9.0,
+   "revetement": "terre"
+  },
+  {
+   "name": "Rue z380",
+   "points": [
+    [
+     650,
+     380
+    ],
+    [
+     1010,
+     380
+    ]
+   ],
+   "largeur_m": 9.0,
+   "revetement": "terre"
+  },
+  {
+   "name": "Rue z440",
+   "points": [
+    [
+     650,
+     440
+    ],
+    [
+     1010,
+     440
+    ]
+   ],
+   "largeur_m": 9.0,
+   "revetement": "terre"
+  },
+  {
+   "name": "Rue z560",
+   "points": [
+    [
+     650,
+     560
+    ],
+    [
+     1010,
+     560
+    ]
+   ],
+   "largeur_m": 9.0,
+   "revetement": "terre"
+  },
+  {
+   "name": "Rue z620",
+   "points": [
+    [
+     650,
+     620
+    ],
+    [
+     1010,
+     620
+    ]
+   ],
+   "largeur_m": 9.0,
+   "revetement": "terre"
+  },
+  {
+   "name": "Rue z680",
+   "points": [
+    [
+     650,
+     680
+    ],
+    [
+     1010,
+     680
+    ]
+   ],
+   "largeur_m": 9.0,
+   "revetement": "terre"
+  },
+  {
+   "name": "Route de Mulenge",
+   "points": [
+    [
+     980,
+     720
+    ],
+    [
+     990,
+     820
+    ],
+    [
+     1010,
+     920
+    ],
+    [
+     1040,
+     1040
+    ]
+   ],
+   "largeur_m": 8.0,
+   "revetement": "terre"
+  },
+  {
+   "name": "Route de Nyabisa",
+   "points": [
+    [
+     680,
+     380
+    ],
+    [
+     650,
+     330
+    ],
+    [
+     630,
+     250
+    ],
+    [
+     620,
+     150
+    ]
+   ],
+   "largeur_m": 8.0,
+   "revetement": "terre"
+  }
+ ],
+ "riviere": {
+  "points": [
+   [
+    505.4,
+    -40
+   ],
+   [
+    510.5,
+    -24
+   ],
+   [
+    515.8,
+    -8
+   ],
+   [
+    521.0,
+    8
+   ],
+   [
+    526.0,
+    24
+   ],
+   [
+    530.6,
+    40
+   ],
+   [
+    534.4,
+    56
+   ],
+   [
+    537.5,
+    72
+   ],
+   [
+    539.6,
+    88
+   ],
+   [
+    540.7,
+    104
+   ],
+   [
+    540.7,
+    120
+   ],
+   [
+    539.9,
+    136
+   ],
+   [
+    538.2,
+    152
+   ],
+   [
+    535.8,
+    168
+   ],
+   [
+    532.9,
+    184
+   ],
+   [
+    529.7,
+    200
+   ],
+   [
+    526.4,
+    216
+   ],
+   [
+    523.2,
+    232
+   ],
+   [
+    520.2,
+    248
+   ],
+   [
+    517.6,
+    264
+   ],
+   [
+    515.5,
+    280
+   ],
+   [
+    513.9,
+    296
+   ],
+   [
+    512.8,
+    312
+   ],
+   [
+    512.2,
+    328
+   ],
+   [
+    511.8,
+    344
+   ],
+   [
+    511.7,
+    360
+   ],
+   [
+    511.6,
+    376
+   ],
+   [
+    511.3,
+    392
+   ],
+   [
+    510.8,
+    408
+   ],
+   [
+    509.8,
+    424
+   ],
+   [
+    508.2,
+    440
+   ],
+   [
+    506.1,
+    456
+   ],
+   [
+    503.3,
+    472
+   ],
+   [
+    499.9,
+    488
+   ],
+   [
+    496.0,
+    504
+   ],
+   [
+    491.7,
+    520
+   ],
+   [
+    487.2,
+    536
+   ],
+   [
+    482.7,
+    552
+   ],
+   [
+    478.4,
+    568
+   ],
+   [
+    474.6,
+    584
+   ],
+   [
+    471.4,
+    600
+   ],
+   [
+    468.9,
+    616
+   ],
+   [
+    467.5,
+    632
+   ],
+   [
+    467.0,
+    648
+   ],
+   [
+    467.6,
+    664
+   ],
+   [
+    469.2,
+    680
+   ],
+   [
+    471.6,
+    696
+   ],
+   [
+    474.9,
+    712
+   ],
+   [
+    478.8,
+    728
+   ],
+   [
+    483.1,
+    744
+   ],
+   [
+    487.6,
+    760
+   ],
+   [
+    492.0,
+    776
+   ],
+   [
+    496.2,
+    792
+   ],
+   [
+    500.0,
+    808
+   ],
+   [
+    503.3,
+    824
+   ],
+   [
+    506.0,
+    840
+   ],
+   [
+    508.1,
+    856
+   ],
+   [
+    509.5,
+    872
+   ],
+   [
+    510.4,
+    888
+   ],
+   [
+    510.9,
+    904
+   ],
+   [
+    511.2,
+    920
+   ],
+   [
+    511.3,
+    936
+   ],
+   [
+    511.4,
+    952
+   ],
+   [
+    511.8,
+    968
+   ],
+   [
+    512.6,
+    984
+   ],
+   [
+    513.8,
+    1000
+   ],
+   [
+    515.5,
+    1016
+   ],
+   [
+    517.7,
+    1032
+   ],
+   [
+    520.4,
+    1048
+   ],
+   [
+    523.5,
+    1064
+   ]
+  ],
+  "largeur_m": 30.0,
+  "profondeur_m": 2.8
+ },
+ "objets": [
+  {
+   "type": "depart",
+   "x": 247,
+   "z": 492,
+   "yaw": 0.0,
+   "note": "sur la rue du sud, regard vers le nord (carrefour, marché, église)"
+  },
+  {
+   "type": "batiment",
+   "x": 250,
+   "z": 690,
+   "yaw": 180.0,
+   "model": "ville/eglise_clocher",
+   "nom": "Église de Kivunda",
+   "emprise": [
+    17.0,
+    27.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 282,
+   "z": 712,
+   "yaw": 0.0,
+   "model": "ville/chateau_eau",
+   "nom": "Château d'eau du village",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 290,
+   "z": 600,
+   "yaw": -90.0,
+   "model": "ville/ecole_primaire",
+   "nom": "École primaire de Kivunda (2 niveaux)",
+   "emprise": [
+    35.0,
+    13.0
+   ]
+  },
+  {
+   "type": "place",
+   "x": 216,
+   "z": 586,
+   "yaw": 0.0,
+   "rayon": 24,
+   "nom": "Place du marché"
+  },
+  {
+   "type": "place",
+   "x": 250,
+   "z": 690,
+   "yaw": 0.0,
+   "rayon": 26,
+   "nom": "Parvis de l'église"
+  },
+  {
+   "type": "place",
+   "x": 300,
+   "z": 600,
+   "yaw": 0.0,
+   "rayon": 26,
+   "nom": "Cour de l'école"
+  },
+  {
+   "type": "etal",
+   "x": 200.0,
+   "z": 574.0,
+   "yaw": -90.0,
+   "variante": 0
+  },
+  {
+   "type": "etal",
+   "x": 207.5,
+   "z": 574.0,
+   "yaw": -90.0,
+   "variante": 1
+  },
+  {
+   "type": "etal",
+   "x": 215.0,
+   "z": 574.0,
+   "yaw": -90.0,
+   "variante": 2
+  },
+  {
+   "type": "etal",
+   "x": 222.5,
+   "z": 574.0,
+   "yaw": -90.0,
+   "variante": 3
+  },
+  {
+   "type": "etal",
+   "x": 202.0,
+   "z": 583.0,
+   "yaw": 90.0,
+   "variante": 4
+  },
+  {
+   "type": "etal",
+   "x": 209.5,
+   "z": 583.0,
+   "yaw": 90.0,
+   "variante": 5
+  },
+  {
+   "type": "etal",
+   "x": 217.0,
+   "z": 583.0,
+   "yaw": 90.0,
+   "variante": 6
+  },
+  {
+   "type": "etal",
+   "x": 224.5,
+   "z": 583.0,
+   "yaw": 90.0,
+   "variante": 7
+  },
+  {
+   "type": "etal",
+   "x": 200.0,
+   "z": 592.0,
+   "yaw": -90.0,
+   "variante": 0
+  },
+  {
+   "type": "etal",
+   "x": 207.5,
+   "z": 592.0,
+   "yaw": -90.0,
+   "variante": 1
+  },
+  {
+   "type": "etal",
+   "x": 215.0,
+   "z": 592.0,
+   "yaw": -90.0,
+   "variante": 2
+  },
+  {
+   "type": "etal",
+   "x": 222.5,
+   "z": 592.0,
+   "yaw": -90.0,
+   "variante": 3
+  },
+  {
+   "type": "arbre_isole",
+   "x": 228,
+   "z": 612,
+   "yaw": 0.0,
+   "espece": "island_tree_03",
+   "echelle": 7.5,
+   "nom": "Grand jacaranda de la place (feuillage teinté)"
+  },
+  {
+   "type": "batiment",
+   "x": 261.54,
+   "z": 545.2,
+   "yaw": -86.2,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 260.88,
+   "z": 535.3,
+   "yaw": -86.2,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 260.16,
+   "z": 524.49,
+   "yaw": -86.2,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 259.47,
+   "z": 514.1,
+   "yaw": -86.2,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 237.33,
+   "z": 542.8,
+   "yaw": 93.8,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 235.7,
+   "z": 529.63,
+   "yaw": 93.8,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    8.5,
+    8.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 234.93,
+   "z": 518.16,
+   "yaw": 93.8,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    8.5,
+    8.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 258.28,
+   "z": 488.53,
+   "yaw": -83.5,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 257.43,
+   "z": 470.14,
+   "yaw": -83.5,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 254.28,
+   "z": 453.54,
+   "yaw": -83.5,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 252.86,
+   "z": 441.17,
+   "yaw": -83.5,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 231.11,
+   "z": 488.62,
+   "yaw": 96.5,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 229.36,
+   "z": 473.27,
+   "yaw": 96.5,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 226.82,
+   "z": 459.89,
+   "yaw": 96.5,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 225.1,
+   "z": 444.82,
+   "yaw": 96.5,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 249.7,
+   "z": 418.36,
+   "yaw": -80.3,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 246.96,
+   "z": 402.35,
+   "yaw": -80.3,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 244.0,
+   "z": 385.08,
+   "yaw": -80.3,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 241.61,
+   "z": 371.19,
+   "yaw": -80.3,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 221.56,
+   "z": 421.4,
+   "yaw": 99.7,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 219.87,
+   "z": 404.12,
+   "yaw": 99.7,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 217.08,
+   "z": 387.84,
+   "yaw": 99.7,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 189.01,
+   "z": 599.29,
+   "yaw": 48.8,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 180.26,
+   "z": 609.29,
+   "yaw": 48.8,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 169.32,
+   "z": 622.55,
+   "yaw": 48.8,
+   "model": "maison_02_case_ronde",
+   "emprise": [
+    6.0,
+    6.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 207.82,
+   "z": 615.76,
+   "yaw": -131.2,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 197.97,
+   "z": 628.53,
+   "yaw": -131.2,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 188.85,
+   "z": 639.33,
+   "yaw": -131.2,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 261.49,
+   "z": 630.67,
+   "yaw": 148.0,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 277.3,
+   "z": 641.73,
+   "yaw": 148.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 299.65,
+   "z": 657.32,
+   "yaw": 135.0,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 314.06,
+   "z": 673.15,
+   "yaw": 135.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 326.21,
+   "z": 685.3,
+   "yaw": 135.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 315.91,
+   "z": 638.23,
+   "yaw": -45.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 325.95,
+   "z": 648.27,
+   "yaw": -45.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 335.59,
+   "z": 657.91,
+   "yaw": -45.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 348.91,
+   "z": 671.23,
+   "yaw": -45.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 220.19,
+   "z": 483.45,
+   "yaw": -8.6,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 202.32,
+   "z": 479.47,
+   "yaw": -8.6,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 228.31,
+   "z": 509.96,
+   "yaw": 171.4,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 214.76,
+   "z": 507.91,
+   "yaw": 171.4,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 198.65,
+   "z": 504.96,
+   "yaw": 171.4,
+   "model": "maison_02_case_ronde",
+   "emprise": [
+    6.0,
+    6.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 174.47,
+   "z": 474.98,
+   "yaw": -18.4,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 157.0,
+   "z": 469.16,
+   "yaw": -18.4,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 142.07,
+   "z": 464.18,
+   "yaw": -18.4,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 166.56,
+   "z": 498.7,
+   "yaw": 161.6,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 150.37,
+   "z": 493.3,
+   "yaw": 161.6,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 133.1,
+   "z": 487.54,
+   "yaw": 161.6,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 374.11,
+   "z": 544.88,
+   "yaw": 119.7,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 381.47,
+   "z": 557.77,
+   "yaw": 119.7,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 390.0,
+   "z": 572.69,
+   "yaw": 119.7,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 399.1,
+   "z": 588.61,
+   "yaw": 119.7,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 397.3,
+   "z": 535.09,
+   "yaw": -60.3,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 405.02,
+   "z": 546.58,
+   "yaw": -60.3,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 414.08,
+   "z": 561.92,
+   "yaw": -60.3,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 421.96,
+   "z": 578.24,
+   "yaw": -60.3,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 421.56,
+   "z": 617.26,
+   "yaw": 141.3,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 435.62,
+   "z": 596.49,
+   "yaw": -38.7,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 0.02,
+   "z": 598.1,
+   "yaw": -176.8,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 18.0,
+   "z": 595.85,
+   "yaw": -176.8,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 32.55,
+   "z": 595.05,
+   "yaw": -176.8,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 49.27,
+   "z": 594.87,
+   "yaw": -176.8,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    8.5,
+    8.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 2.2,
+   "z": 569.69,
+   "yaw": 3.2,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 22.48,
+   "z": 567.31,
+   "yaw": 3.2,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 41.87,
+   "z": 567.49,
+   "yaw": 3.2,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 71.7,
+   "z": 592.06,
+   "yaw": -172.4,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 85.72,
+   "z": 591.45,
+   "yaw": -172.4,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 103.22,
+   "z": 587.86,
+   "yaw": -172.4,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 122.36,
+   "z": 585.3,
+   "yaw": -172.4,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 136.11,
+   "z": 584.73,
+   "yaw": -172.4,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 68.13,
+   "z": 565.3,
+   "yaw": 7.6,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 86.29,
+   "z": 562.88,
+   "yaw": 7.6,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 107.8,
+   "z": 560.01,
+   "yaw": 7.6,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 126.11,
+   "z": 557.57,
+   "yaw": 7.6,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 161.35,
+   "z": 581.39,
+   "yaw": -175.4,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    8.5,
+    8.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 177.2,
+   "z": 579.62,
+   "yaw": -175.4,
+   "model": "maison_01_pise_chaume",
+   "emprise": [
+    7.0,
+    7.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 158.89,
+   "z": 553.75,
+   "yaw": 4.6,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 177.96,
+   "z": 552.22,
+   "yaw": 4.6,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 197.92,
+   "z": 549.37,
+   "yaw": 4.6,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 216.44,
+   "z": 549.14,
+   "yaw": 4.6,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 325.23,
+   "z": 559.05,
+   "yaw": -165.6,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 348.04,
+   "z": 554.48,
+   "yaw": -165.6,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 318.18,
+   "z": 529.63,
+   "yaw": 14.4,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 337.71,
+   "z": 525.9,
+   "yaw": 14.4,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 359.35,
+   "z": 519.05,
+   "yaw": 14.4,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 406.05,
+   "z": 536.8,
+   "yaw": -163.3,
+   "model": "maison_02_case_ronde",
+   "emprise": [
+    6.0,
+    6.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 427.84,
+   "z": 532.09,
+   "yaw": -163.3,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 386.85,
+   "z": 512.81,
+   "yaw": 16.7,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 402.09,
+   "z": 508.23,
+   "yaw": 16.7,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 309.27,
+   "z": 693.65,
+   "yaw": 98.6,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 374.9,
+   "z": 697.44,
+   "yaw": 189.4,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 392.53,
+   "z": 423.14,
+   "yaw": 170.0,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 289.08,
+   "z": 570.05,
+   "yaw": -100.8,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 239.14,
+   "z": 775.38,
+   "yaw": -88.2,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 341.17,
+   "z": 420.04,
+   "yaw": 173.4,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 201.3,
+   "z": 424.21,
+   "yaw": 185.2,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 374.38,
+   "z": 589.02,
+   "yaw": 86.5,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 337.15,
+   "z": 483.5,
+   "yaw": 86.2,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 365.09,
+   "z": 776.52,
+   "yaw": -3.5,
+   "model": "maison_02_case_ronde",
+   "emprise": [
+    6.0,
+    6.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 360.24,
+   "z": 582.58,
+   "yaw": 191.6,
+   "model": "maison_02_case_ronde",
+   "emprise": [
+    6.0,
+    6.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 194.11,
+   "z": 704.37,
+   "yaw": -2.9,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 318.42,
+   "z": 698.85,
+   "yaw": -86.9,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 350.62,
+   "z": 446.5,
+   "yaw": -10.9,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    8.5,
+    8.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 280.53,
+   "z": 458.1,
+   "yaw": -5.7,
+   "model": "maison_02_case_ronde",
+   "emprise": [
+    6.0,
+    6.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 230.48,
+   "z": 734.69,
+   "yaw": 101.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 120.08,
+   "z": 407.29,
+   "yaw": 10.8,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 130.83,
+   "z": 761.3,
+   "yaw": 100.9,
+   "model": "maison_02_case_ronde",
+   "emprise": [
+    6.0,
+    6.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 315.39,
+   "z": 488.84,
+   "yaw": 96.2,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 347.49,
+   "z": 434.63,
+   "yaw": -89.4,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 224.26,
+   "z": 719.62,
+   "yaw": 183.1,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 129.4,
+   "z": 453.7,
+   "yaw": 100.2,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 137.53,
+   "z": 405.56,
+   "yaw": -94.8,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 173.8,
+   "z": 408.07,
+   "yaw": -9.5,
+   "model": "maison_02_case_ronde",
+   "emprise": [
+    6.0,
+    6.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 279.54,
+   "z": 670.97,
+   "yaw": 101.1,
+   "model": "maison_02_case_ronde",
+   "emprise": [
+    6.0,
+    6.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 267.58,
+   "z": 507.63,
+   "yaw": -85.6,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 350.56,
+   "z": 630.76,
+   "yaw": 3.2,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 179.42,
+   "z": 720.3,
+   "yaw": -1.3,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 300.51,
+   "z": 752.06,
+   "yaw": 92.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 384.08,
+   "z": 743.19,
+   "yaw": -97.7,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 342.69,
+   "z": 393.73,
+   "yaw": 179.1,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 366.52,
+   "z": 456.94,
+   "yaw": 7.1,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    8.5,
+    8.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 226.31,
+   "z": 625.06,
+   "yaw": -79.2,
+   "model": "maison_01_pise_chaume",
+   "emprise": [
+    7.0,
+    7.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 393.51,
+   "z": 669.69,
+   "yaw": -90.2,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 182.06,
+   "z": 733.47,
+   "yaw": 190.2,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 327.85,
+   "z": 402.34,
+   "yaw": 84.4,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 330.67,
+   "z": 515.29,
+   "yaw": 91.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "cloture",
+   "x": 0,
+   "z": 0,
+   "yaw": 0,
+   "points": [
+    [
+     238.4,
+     470.1
+    ],
+    [
+     240.4,
+     548.1
+    ]
+   ],
+   "ouvertures": [
+    0.35,
+    0.72
+   ]
+  },
+  {
+   "type": "cloture",
+   "x": 0,
+   "z": 0,
+   "yaw": 0,
+   "points": [
+    [
+     266.6,
+     574.8
+    ],
+    [
+     268.6,
+     624.8
+    ]
+   ],
+   "ouvertures": [
+    0.35,
+    0.72
+   ]
+  },
+  {
+   "type": "cloture",
+   "x": 0,
+   "z": 0,
+   "yaw": 0,
+   "points": [
+    [
+     199.8,
+     524.6
+    ],
+    [
+     242.8,
+     526.6
+    ]
+   ],
+   "ouvertures": [
+    0.35,
+    0.72
+   ]
+  },
+  {
+   "type": "champ",
+   "x": 180,
+   "z": 420,
+   "yaw": 0.0,
+   "taille": [
+    60,
+    40
+   ],
+   "culture": "manioc"
+  },
+  {
+   "type": "champ",
+   "x": 300,
+   "z": 440,
+   "yaw": 15.0,
+   "taille": [
+    50,
+    35
+   ],
+   "culture": "haricots"
+  },
+  {
+   "type": "champ",
+   "x": 330,
+   "z": 380,
+   "yaw": -10.0,
+   "taille": [
+    70,
+    45
+   ],
+   "culture": "maïs"
+  },
+  {
+   "type": "terrain_foot",
+   "x": 150,
+   "z": 640,
+   "yaw": 10.0,
+   "taille": [
+    60,
+    38
+   ],
+   "nom": "Terrain de football"
+  },
+  {
+   "type": "pont_arc",
+   "x": 495.7,
+   "z": 505.0,
+   "yaw": 92.9,
+   "longueur_m": 60.0,
+   "largeur_m": 9.5,
+   "arches": 3,
+   "nom": "Pont de la Luhoma (béton, arches)"
+  },
+  {
+   "type": "place",
+   "x": 830,
+   "z": 510,
+   "yaw": 0.0,
+   "rayon": 0,
+   "nom": "Centre-ville"
+  },
+  {
+   "type": "batiment",
+   "x": 662,
+   "z": 478,
+   "yaw": 0.0,
+   "model": "ville/station_service",
+   "nom": "Station-service (fictive)",
+   "emprise": [
+    16.5,
+    12.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 890,
+   "z": 590,
+   "yaw": 180.0,
+   "model": "ville/centre_sante",
+   "nom": "Hôpital / centre de santé",
+   "emprise": [
+    23.0,
+    11.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 950,
+   "z": 650,
+   "yaw": 0.0,
+   "model": "ville/chateau_eau",
+   "nom": "Château d'eau de la ville",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 710,
+   "z": 590,
+   "yaw": 180.0,
+   "model": "ville/ecole_primaire",
+   "nom": "École de la ville (même modèle)",
+   "emprise": [
+    35.0,
+    13.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 950,
+   "z": 410,
+   "yaw": 0.0,
+   "model": "ville/eglise_clocher",
+   "nom": "Église de la ville",
+   "emprise": [
+    17.0,
+    27.0
+   ]
+  },
+  {
+   "type": "place",
+   "x": 830,
+   "z": 410,
+   "yaw": 0.0,
+   "rayon": 22,
+   "nom": "Marché central"
+  },
+  {
+   "type": "etal",
+   "x": 814.0,
+   "z": 397.0,
+   "yaw": 0.0,
+   "variante": 0
+  },
+  {
+   "type": "etal",
+   "x": 821.5,
+   "z": 397.0,
+   "yaw": 0.0,
+   "variante": 1
+  },
+  {
+   "type": "etal",
+   "x": 829.0,
+   "z": 397.0,
+   "yaw": 0.0,
+   "variante": 2
+  },
+  {
+   "type": "etal",
+   "x": 836.5,
+   "z": 397.0,
+   "yaw": 0.0,
+   "variante": 3
+  },
+  {
+   "type": "etal",
+   "x": 844.0,
+   "z": 397.0,
+   "yaw": 0.0,
+   "variante": 4
+  },
+  {
+   "type": "etal",
+   "x": 814.0,
+   "z": 405.5,
+   "yaw": 180.0,
+   "variante": 5
+  },
+  {
+   "type": "etal",
+   "x": 821.5,
+   "z": 405.5,
+   "yaw": 180.0,
+   "variante": 6
+  },
+  {
+   "type": "etal",
+   "x": 829.0,
+   "z": 405.5,
+   "yaw": 180.0,
+   "variante": 7
+  },
+  {
+   "type": "etal",
+   "x": 836.5,
+   "z": 405.5,
+   "yaw": 180.0,
+   "variante": 0
+  },
+  {
+   "type": "etal",
+   "x": 844.0,
+   "z": 405.5,
+   "yaw": 180.0,
+   "variante": 1
+  },
+  {
+   "type": "etal",
+   "x": 814.0,
+   "z": 414.0,
+   "yaw": 0.0,
+   "variante": 2
+  },
+  {
+   "type": "etal",
+   "x": 821.5,
+   "z": 414.0,
+   "yaw": 0.0,
+   "variante": 3
+  },
+  {
+   "type": "etal",
+   "x": 829.0,
+   "z": 414.0,
+   "yaw": 0.0,
+   "variante": 4
+  },
+  {
+   "type": "etal",
+   "x": 836.5,
+   "z": 414.0,
+   "yaw": 0.0,
+   "variante": 5
+  },
+  {
+   "type": "etal",
+   "x": 844.0,
+   "z": 414.0,
+   "yaw": 0.0,
+   "variante": 6
+  },
+  {
+   "type": "etal",
+   "x": 814.0,
+   "z": 422.5,
+   "yaw": 180.0,
+   "variante": 7
+  },
+  {
+   "type": "etal",
+   "x": 821.5,
+   "z": 422.5,
+   "yaw": 180.0,
+   "variante": 0
+  },
+  {
+   "type": "etal",
+   "x": 829.0,
+   "z": 422.5,
+   "yaw": 180.0,
+   "variante": 1
+  },
+  {
+   "type": "etal",
+   "x": 836.5,
+   "z": 422.5,
+   "yaw": 180.0,
+   "variante": 2
+  },
+  {
+   "type": "etal",
+   "x": 844.0,
+   "z": 422.5,
+   "yaw": 180.0,
+   "variante": 3
+  },
+  {
+   "type": "batiment",
+   "x": 692.25,
+   "z": 512.75,
+   "yaw": 180.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 706.08,
+   "z": 512.25,
+   "yaw": 180.0,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    8.5,
+    8.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 718.55,
+   "z": 512.5,
+   "yaw": 180.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 728.5,
+   "z": 487.5,
+   "yaw": 0.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 713.75,
+   "z": 488.5,
+   "yaw": 0.0,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 702.22,
+   "z": 488.5,
+   "yaw": 0.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 753.25,
+   "z": 513.75,
+   "yaw": 180.0,
+   "model": "ville/immeuble_r2_ocre",
+   "emprise": [
+    12.5,
+    11.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 768.67,
+   "z": 512.25,
+   "yaw": 180.0,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    8.5,
+    8.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 783.13,
+   "z": 513.25,
+   "yaw": 180.0,
+   "model": "ville/immeuble_r2_blanc",
+   "emprise": [
+    11.0,
+    10.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 785.75,
+   "z": 485.75,
+   "yaw": 0.0,
+   "model": "ville/immeuble_r3_jaune",
+   "emprise": [
+    14.5,
+    12.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 768.34,
+   "z": 486.25,
+   "yaw": 0.0,
+   "model": "ville/immeuble_r2_ocre",
+   "emprise": [
+    12.5,
+    11.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 812.5,
+   "z": 513.25,
+   "yaw": 180.0,
+   "model": "ville/immeuble_r2_blanc",
+   "emprise": [
+    11.0,
+    10.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 828.27,
+   "z": 513.0,
+   "yaw": 180.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 846.75,
+   "z": 486.25,
+   "yaw": 0.0,
+   "model": "ville/immeuble_r2_ocre",
+   "emprise": [
+    12.5,
+    11.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 832.16,
+   "z": 487.75,
+   "yaw": 0.0,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    8.5,
+    8.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 817.72,
+   "z": 487.0,
+   "yaw": 0.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 872.5,
+   "z": 513.25,
+   "yaw": 180.0,
+   "model": "ville/immeuble_r2_blanc",
+   "emprise": [
+    11.0,
+    10.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 888.01,
+   "z": 513.0,
+   "yaw": 180.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 904.36,
+   "z": 513.75,
+   "yaw": 180.0,
+   "model": "ville/immeuble_r2_ocre",
+   "emprise": [
+    12.5,
+    11.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 907.0,
+   "z": 487.0,
+   "yaw": 0.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 891.41,
+   "z": 486.75,
+   "yaw": 0.0,
+   "model": "ville/immeuble_r2_blanc",
+   "emprise": [
+    11.0,
+    10.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 876.13,
+   "z": 486.75,
+   "yaw": 0.0,
+   "model": "ville/immeuble_r2_blanc",
+   "emprise": [
+    11.0,
+    10.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 932.25,
+   "z": 512.75,
+   "yaw": 180.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 946.92,
+   "z": 512.75,
+   "yaw": 180.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 962.41,
+   "z": 511.5,
+   "yaw": 180.0,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 967.0,
+   "z": 487.0,
+   "yaw": 0.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 950.51,
+   "z": 487.0,
+   "yaw": 0.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 935.67,
+   "z": 487.75,
+   "yaw": 0.0,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    8.5,
+    8.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 785.75,
+   "z": 393.0,
+   "yaw": 90.0,
+   "model": "ville/immeuble_r2_blanc",
+   "emprise": [
+    11.0,
+    10.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 785.75,
+   "z": 408.74,
+   "yaw": 90.0,
+   "model": "ville/immeuble_r2_blanc",
+   "emprise": [
+    11.0,
+    10.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 784.75,
+   "z": 454.75,
+   "yaw": 90.0,
+   "model": "ville/immeuble_r3_jaune",
+   "emprise": [
+    14.5,
+    12.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 815.25,
+   "z": 470.25,
+   "yaw": -90.0,
+   "model": "ville/immeuble_r3_jaune",
+   "emprise": [
+    14.5,
+    12.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 786.0,
+   "z": 528.5,
+   "yaw": 90.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 786.0,
+   "z": 544.4,
+   "yaw": 90.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 814.0,
+   "z": 546.5,
+   "yaw": -90.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 814.75,
+   "z": 529.55,
+   "yaw": -90.0,
+   "model": "ville/immeuble_r2_ocre",
+   "emprise": [
+    12.5,
+    11.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 786.0,
+   "z": 573.5,
+   "yaw": 90.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 785.75,
+   "z": 589.49,
+   "yaw": 90.0,
+   "model": "ville/immeuble_r2_blanc",
+   "emprise": [
+    11.0,
+    10.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 786.0,
+   "z": 605.69,
+   "yaw": 90.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 815.25,
+   "z": 605.25,
+   "yaw": -90.0,
+   "model": "ville/immeuble_r3_jaune",
+   "emprise": [
+    14.5,
+    12.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 813.25,
+   "z": 589.66,
+   "yaw": -90.0,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    8.5,
+    8.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 814.25,
+   "z": 574.98,
+   "yaw": -90.0,
+   "model": "ville/immeuble_r2_blanc",
+   "emprise": [
+    11.0,
+    10.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 694.25,
+   "z": 393.75,
+   "yaw": 180.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 694.25,
+   "z": 392.75,
+   "yaw": 180.0,
+   "largeur": 13.5,
+   "profondeur": 14.5,
+   "portail": 0.94,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 713.26,
+   "z": 392.5,
+   "yaw": 180.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 713.26,
+   "z": 391.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.53,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 725.75,
+   "z": 366.25,
+   "yaw": 0.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 725.75,
+   "z": 367.25,
+   "yaw": 0.0,
+   "largeur": 13.5,
+   "profondeur": 14.5,
+   "portail": -0.78,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 706.17,
+   "z": 367.0,
+   "yaw": 0.0,
+   "model": "maison_10_endommagee",
+   "emprise": [
+    9.0,
+    8.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 706.17,
+   "z": 368.0,
+   "yaw": 0.0,
+   "largeur": 12.0,
+   "profondeur": 13.0,
+   "portail": -2.51,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 752.5,
+   "z": 392.5,
+   "yaw": 180.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 752.5,
+   "z": 391.5,
+   "yaw": 180.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": 1.41,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 787.0,
+   "z": 367.5,
+   "yaw": 0.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 787.0,
+   "z": 368.5,
+   "yaw": 0.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -0.39,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 771.66,
+   "z": 367.0,
+   "yaw": 0.0,
+   "model": "maison_10_endommagee",
+   "emprise": [
+    9.0,
+    8.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 771.66,
+   "z": 368.0,
+   "yaw": 0.0,
+   "largeur": 12.0,
+   "profondeur": 13.0,
+   "portail": -0.29,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 847.5,
+   "z": 367.5,
+   "yaw": 0.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 847.5,
+   "z": 368.5,
+   "yaw": 0.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": -0.44,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 830.17,
+   "z": 366.5,
+   "yaw": 0.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 830.17,
+   "z": 367.5,
+   "yaw": 0.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": -2.37,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 873.0,
+   "z": 392.5,
+   "yaw": 180.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 873.0,
+   "z": 391.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.31,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 890.62,
+   "z": 392.5,
+   "yaw": 180.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 890.62,
+   "z": 391.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -0.91,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 905.75,
+   "z": 366.25,
+   "yaw": 0.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 905.75,
+   "z": 367.25,
+   "yaw": 0.0,
+   "largeur": 13.5,
+   "profondeur": 14.5,
+   "portail": 1.81,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 887.13,
+   "z": 367.5,
+   "yaw": 0.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 887.13,
+   "z": 368.5,
+   "yaw": 0.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 1.95,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 933.0,
+   "z": 392.5,
+   "yaw": 180.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 933.0,
+   "z": 391.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 0.64,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 965.33,
+   "z": 392.5,
+   "yaw": 180.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 965.33,
+   "z": 391.5,
+   "yaw": 180.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": -1.81,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 965.75,
+   "z": 366.25,
+   "yaw": 0.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 965.75,
+   "z": 367.25,
+   "yaw": 0.0,
+   "largeur": 13.5,
+   "profondeur": 14.5,
+   "portail": 0.67,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 947.56,
+   "z": 367.5,
+   "yaw": 0.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 947.56,
+   "z": 368.5,
+   "yaw": 0.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": -0.02,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 693.0,
+   "z": 452.5,
+   "yaw": 180.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 693.0,
+   "z": 451.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.28,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 710.47,
+   "z": 452.5,
+   "yaw": 180.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 710.47,
+   "z": 451.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 1.45,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 725.16,
+   "z": 452.5,
+   "yaw": 180.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 725.16,
+   "z": 451.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 1.7,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 727.0,
+   "z": 427.5,
+   "yaw": 0.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 727.0,
+   "z": 428.5,
+   "yaw": 0.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 1.12,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 712.28,
+   "z": 427.5,
+   "yaw": 0.0,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 712.28,
+   "z": 428.5,
+   "yaw": 0.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -2.15,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 694.49,
+   "z": 427.5,
+   "yaw": 0.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 694.49,
+   "z": 428.5,
+   "yaw": 0.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 1.33,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 753.5,
+   "z": 451.5,
+   "yaw": 180.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 767.46,
+   "z": 450.0,
+   "yaw": 180.0,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 788.25,
+   "z": 429.25,
+   "yaw": 0.0,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    8.5,
+    8.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 773.76,
+   "z": 428.5,
+   "yaw": 0.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 758.09,
+   "z": 429.0,
+   "yaw": 0.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 812.75,
+   "z": 451.25,
+   "yaw": 180.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 826.46,
+   "z": 450.75,
+   "yaw": 180.0,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    8.5,
+    8.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 839.57,
+   "z": 450.0,
+   "yaw": 180.0,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 872.75,
+   "z": 451.25,
+   "yaw": 180.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 887.37,
+   "z": 451.25,
+   "yaw": 180.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 901.62,
+   "z": 451.0,
+   "yaw": 180.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 908.5,
+   "z": 430.0,
+   "yaw": 0.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 897.16,
+   "z": 430.0,
+   "yaw": 0.0,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 884.02,
+   "z": 429.25,
+   "yaw": 0.0,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    8.5,
+    8.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 933.5,
+   "z": 453.0,
+   "yaw": 180.0,
+   "model": "maison_10_endommagee",
+   "emprise": [
+    9.0,
+    8.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 933.5,
+   "z": 452.0,
+   "yaw": 180.0,
+   "largeur": 12.0,
+   "profondeur": 13.0,
+   "portail": -2.25,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 952.01,
+   "z": 453.5,
+   "yaw": 180.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 952.01,
+   "z": 452.5,
+   "yaw": 180.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": -0.96,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 966.5,
+   "z": 426.5,
+   "yaw": 0.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 966.5,
+   "z": 427.5,
+   "yaw": 0.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": -1.25,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 726.5,
+   "z": 546.5,
+   "yaw": 0.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 726.5,
+   "z": 547.5,
+   "yaw": 0.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": 0.95,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 707.9,
+   "z": 546.5,
+   "yaw": 0.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 707.9,
+   "z": 547.5,
+   "yaw": 0.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": 2.82,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 752.75,
+   "z": 571.25,
+   "yaw": 180.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 766.48,
+   "z": 571.5,
+   "yaw": 180.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 771.5,
+   "z": 548.5,
+   "yaw": 0.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 759.17,
+   "z": 550.0,
+   "yaw": 0.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 827.75,
+   "z": 571.25,
+   "yaw": 180.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 840.82,
+   "z": 571.25,
+   "yaw": 180.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 846.5,
+   "z": 550.0,
+   "yaw": 0.0,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 832.26,
+   "z": 550.0,
+   "yaw": 0.0,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 871.5,
+   "z": 570.0,
+   "yaw": 180.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 882.38,
+   "z": 570.75,
+   "yaw": 180.0,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    8.5,
+    8.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 894.47,
+   "z": 570.0,
+   "yaw": 180.0,
+   "model": "maison_06_boutique",
+   "emprise": [
+    12.0,
+    7.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 907.83,
+   "z": 571.0,
+   "yaw": 180.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 907.25,
+   "z": 548.75,
+   "yaw": 0.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 893.93,
+   "z": 548.75,
+   "yaw": 0.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 878.4,
+   "z": 548.5,
+   "yaw": 0.0,
+   "model": "ville/immeuble_r2_inacheve",
+   "emprise": [
+    12.0,
+    10.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 933.0,
+   "z": 572.5,
+   "yaw": 180.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 933.0,
+   "z": 571.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 0.31,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 951.19,
+   "z": 573.5,
+   "yaw": 180.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 951.19,
+   "z": 572.5,
+   "yaw": 180.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": -1.44,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 966.5,
+   "z": 546.25,
+   "yaw": 0.0,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 966.5,
+   "z": 547.25,
+   "yaw": 0.0,
+   "largeur": 12.0,
+   "profondeur": 14.5,
+   "portail": 0.97,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 948.13,
+   "z": 546.5,
+   "yaw": 0.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 948.13,
+   "z": 547.5,
+   "yaw": 0.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": -1.68,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 693.5,
+   "z": 633.5,
+   "yaw": 180.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 693.5,
+   "z": 632.5,
+   "yaw": 180.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": -1.85,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 711.62,
+   "z": 632.5,
+   "yaw": 180.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 711.62,
+   "z": 631.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.14,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 753.0,
+   "z": 632.5,
+   "yaw": 180.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 753.0,
+   "z": 631.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 0.21,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 768.39,
+   "z": 633.0,
+   "yaw": 180.0,
+   "model": "maison_10_endommagee",
+   "emprise": [
+    9.0,
+    8.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 768.39,
+   "z": 632.0,
+   "yaw": 180.0,
+   "largeur": 12.0,
+   "profondeur": 13.0,
+   "portail": 2.24,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 786.0,
+   "z": 632.5,
+   "yaw": 180.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 786.0,
+   "z": 631.5,
+   "yaw": 180.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": 0.13,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 768.5,
+   "z": 606.5,
+   "yaw": 0.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 768.5,
+   "z": 607.5,
+   "yaw": 0.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": -0.53,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 813.0,
+   "z": 632.5,
+   "yaw": 180.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 813.0,
+   "z": 631.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.12,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 827.68,
+   "z": 632.5,
+   "yaw": 180.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 827.68,
+   "z": 631.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.19,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 845.77,
+   "z": 633.5,
+   "yaw": 180.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 845.77,
+   "z": 632.5,
+   "yaw": 180.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": -2.85,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 845.75,
+   "z": 606.25,
+   "yaw": 0.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 845.75,
+   "z": 607.25,
+   "yaw": 0.0,
+   "largeur": 13.5,
+   "profondeur": 14.5,
+   "portail": -2.89,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 873.0,
+   "z": 632.5,
+   "yaw": 180.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 873.0,
+   "z": 631.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -0.24,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 890.62,
+   "z": 632.5,
+   "yaw": 180.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 890.62,
+   "z": 631.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.51,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 905.35,
+   "z": 632.5,
+   "yaw": 180.0,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 905.35,
+   "z": 631.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.45,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 907.0,
+   "z": 607.5,
+   "yaw": 0.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 907.0,
+   "z": 608.5,
+   "yaw": 0.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -0.11,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 880.18,
+   "z": 607.5,
+   "yaw": 0.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 880.18,
+   "z": 608.5,
+   "yaw": 0.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -0.52,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 933.0,
+   "z": 632.5,
+   "yaw": 180.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 933.0,
+   "z": 631.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 1.46,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 949.81,
+   "z": 632.5,
+   "yaw": 180.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 949.81,
+   "z": 631.5,
+   "yaw": 180.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": 0.16,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 965.75,
+   "z": 606.25,
+   "yaw": 0.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 965.75,
+   "z": 607.25,
+   "yaw": 0.0,
+   "largeur": 13.5,
+   "profondeur": 14.5,
+   "portail": -1.74,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 946.67,
+   "z": 607.5,
+   "yaw": 0.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 946.67,
+   "z": 608.5,
+   "yaw": 0.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -0.06,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 693.0,
+   "z": 692.5,
+   "yaw": 180.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 693.0,
+   "z": 691.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -2.07,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 710.62,
+   "z": 692.5,
+   "yaw": 180.0,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 710.62,
+   "z": 691.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.0,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 727.0,
+   "z": 667.5,
+   "yaw": 0.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 727.0,
+   "z": 668.5,
+   "yaw": 0.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.18,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 709.94,
+   "z": 667.5,
+   "yaw": 0.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 709.94,
+   "z": 668.5,
+   "yaw": 0.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": -0.54,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 693.09,
+   "z": 667.5,
+   "yaw": 0.0,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 693.09,
+   "z": 668.5,
+   "yaw": 0.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.0,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 753.5,
+   "z": 693.5,
+   "yaw": 180.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 753.5,
+   "z": 692.5,
+   "yaw": 180.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": 1.0,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 772.0,
+   "z": 693.5,
+   "yaw": 180.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 772.0,
+   "z": 692.5,
+   "yaw": 180.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": -2.5,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 787.0,
+   "z": 667.5,
+   "yaw": 0.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 787.0,
+   "z": 668.5,
+   "yaw": 0.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 0.07,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 771.62,
+   "z": 667.0,
+   "yaw": 0.0,
+   "model": "maison_10_endommagee",
+   "emprise": [
+    9.0,
+    8.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 771.62,
+   "z": 668.0,
+   "yaw": 0.0,
+   "largeur": 12.0,
+   "profondeur": 13.0,
+   "portail": 1.99,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 813.5,
+   "z": 693.0,
+   "yaw": 180.0,
+   "model": "maison_10_endommagee",
+   "emprise": [
+    9.0,
+    8.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 813.5,
+   "z": 692.0,
+   "yaw": 180.0,
+   "largeur": 12.0,
+   "profondeur": 13.0,
+   "portail": 1.15,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 832.17,
+   "z": 693.5,
+   "yaw": 180.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 832.17,
+   "z": 692.5,
+   "yaw": 180.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": 2.89,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 846.5,
+   "z": 666.5,
+   "yaw": 0.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 846.5,
+   "z": 667.5,
+   "yaw": 0.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": 2.92,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 826.97,
+   "z": 666.25,
+   "yaw": 0.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 826.97,
+   "z": 667.25,
+   "yaw": 0.0,
+   "largeur": 13.5,
+   "profondeur": 14.5,
+   "portail": -1.51,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 873.5,
+   "z": 693.5,
+   "yaw": 180.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 873.5,
+   "z": 692.5,
+   "yaw": 180.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": -2.4,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 891.11,
+   "z": 692.5,
+   "yaw": 180.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 891.11,
+   "z": 691.5,
+   "yaw": 180.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": 0.75,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 906.5,
+   "z": 666.5,
+   "yaw": 0.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 906.5,
+   "z": 667.5,
+   "yaw": 0.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": 2.46,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 888.47,
+   "z": 667.5,
+   "yaw": 0.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 888.47,
+   "z": 668.5,
+   "yaw": 0.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 1.33,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 933.0,
+   "z": 692.5,
+   "yaw": 180.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 933.0,
+   "z": 691.5,
+   "yaw": 180.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.51,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 951.16,
+   "z": 693.5,
+   "yaw": 180.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 951.16,
+   "z": 692.5,
+   "yaw": 180.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": 2.89,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 965.75,
+   "z": 666.25,
+   "yaw": 0.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 965.75,
+   "z": 667.25,
+   "yaw": 0.0,
+   "largeur": 13.5,
+   "profondeur": 14.5,
+   "portail": 0.64,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 946.76,
+   "z": 667.5,
+   "yaw": 0.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 946.76,
+   "z": 668.5,
+   "yaw": 0.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -0.16,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 692.5,
+   "z": 360.5,
+   "yaw": -90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 691.5,
+   "z": 360.5,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 1.77,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 667.5,
+   "z": 393.0,
+   "yaw": 90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 668.5,
+   "z": 393.0,
+   "yaw": 90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": 0.42,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 667.5,
+   "z": 410.03,
+   "yaw": 90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 668.5,
+   "z": 410.03,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 1.32,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 692.5,
+   "z": 412.0,
+   "yaw": -90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 691.5,
+   "z": 412.0,
+   "yaw": -90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": -1.75,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 666.25,
+   "z": 454.0,
+   "yaw": 90.0,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 667.25,
+   "z": 454.0,
+   "yaw": 90.0,
+   "largeur": 12.0,
+   "profondeur": 14.5,
+   "portail": 1.3,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 692.5,
+   "z": 481.0,
+   "yaw": -90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 691.5,
+   "z": 481.0,
+   "yaw": -90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": -1.55,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 666.5,
+   "z": 514.0,
+   "yaw": 90.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 667.5,
+   "z": 514.0,
+   "yaw": 90.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": -1.17,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 667.5,
+   "z": 531.85,
+   "yaw": 90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 668.5,
+   "z": 531.85,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.19,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 692.5,
+   "z": 547.0,
+   "yaw": -90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 691.5,
+   "z": 547.0,
+   "yaw": -90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": -2.44,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 692.5,
+   "z": 529.81,
+   "yaw": -90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 691.5,
+   "z": 529.81,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -2.51,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 667.5,
+   "z": 573.5,
+   "yaw": 90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 668.5,
+   "z": 573.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.08,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 666.5,
+   "z": 591.86,
+   "yaw": 90.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 667.5,
+   "z": 591.86,
+   "yaw": 90.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": -1.33,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 692.5,
+   "z": 606.5,
+   "yaw": -90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 691.5,
+   "z": 606.5,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.62,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 667.0,
+   "z": 634.0,
+   "yaw": 90.0,
+   "model": "maison_10_endommagee",
+   "emprise": [
+    9.0,
+    8.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 668.0,
+   "z": 634.0,
+   "yaw": 90.0,
+   "largeur": 12.0,
+   "profondeur": 13.0,
+   "portail": -2.0,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 667.5,
+   "z": 651.95,
+   "yaw": 90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 668.5,
+   "z": 651.95,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -0.66,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 693.5,
+   "z": 651.0,
+   "yaw": -90.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 692.5,
+   "z": 651.0,
+   "yaw": -90.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": -1.6,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 667.5,
+   "z": 693.0,
+   "yaw": 90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 668.5,
+   "z": 693.0,
+   "yaw": 90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": 0.61,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 692.5,
+   "z": 706.5,
+   "yaw": -90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 691.5,
+   "z": 706.5,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -2.54,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 727.5,
+   "z": 343.5,
+   "yaw": 90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 728.5,
+   "z": 343.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 0.16,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 752.5,
+   "z": 367.0,
+   "yaw": -90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 751.5,
+   "z": 367.0,
+   "yaw": -90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": 2.23,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 753.75,
+   "z": 348.69,
+   "yaw": -90.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 752.75,
+   "z": 348.69,
+   "yaw": -90.0,
+   "largeur": 13.5,
+   "profondeur": 14.5,
+   "portail": 1.31,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 727.5,
+   "z": 393.5,
+   "yaw": 90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 728.5,
+   "z": 393.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.45,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 727.5,
+   "z": 410.42,
+   "yaw": 90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 728.5,
+   "z": 410.42,
+   "yaw": 90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": 0.33,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 752.5,
+   "z": 417.5,
+   "yaw": -90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 751.5,
+   "z": 417.5,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.74,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 726.5,
+   "z": 469.0,
+   "yaw": 90.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 727.5,
+   "z": 469.0,
+   "yaw": 90.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": -0.74,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 752.5,
+   "z": 486.5,
+   "yaw": -90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 751.5,
+   "z": 486.5,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -0.38,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 753.5,
+   "z": 468.27,
+   "yaw": -90.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 752.5,
+   "z": 468.27,
+   "yaw": -90.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": 2.9,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 727.5,
+   "z": 522.5,
+   "yaw": 90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 728.5,
+   "z": 522.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.22,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 752.5,
+   "z": 538.0,
+   "yaw": -90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 751.5,
+   "z": 538.0,
+   "yaw": -90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": -2.4,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 752.5,
+   "z": 606.5,
+   "yaw": -90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 751.5,
+   "z": 606.5,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.29,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 753.75,
+   "z": 588.3,
+   "yaw": -90.0,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 752.75,
+   "z": 588.3,
+   "yaw": -90.0,
+   "largeur": 12.0,
+   "profondeur": 14.5,
+   "portail": -2.5,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 727.5,
+   "z": 633.5,
+   "yaw": 90.0,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 728.5,
+   "z": 633.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -2.15,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 727.5,
+   "z": 650.84,
+   "yaw": 90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 728.5,
+   "z": 650.84,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 1.17,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 752.5,
+   "z": 666.5,
+   "yaw": -90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 751.5,
+   "z": 666.5,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.91,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 752.5,
+   "z": 649.35,
+   "yaw": -90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 751.5,
+   "z": 649.35,
+   "yaw": -90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": 1.07,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 727.5,
+   "z": 693.5,
+   "yaw": 90.0,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 728.5,
+   "z": 693.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.18,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 786.0,
+   "z": 343.5,
+   "yaw": 90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 787.0,
+   "z": 343.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -2.21,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 814.0,
+   "z": 366.5,
+   "yaw": -90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 813.0,
+   "z": 366.5,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.28,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 814.0,
+   "z": 351.77,
+   "yaw": -90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 813.0,
+   "z": 351.77,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.33,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 786.0,
+   "z": 648.5,
+   "yaw": 90.0,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 787.0,
+   "z": 648.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -0.38,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 814.0,
+   "z": 657.5,
+   "yaw": -90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 813.0,
+   "z": 657.5,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 1.36,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 786.0,
+   "z": 699.0,
+   "yaw": 90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 787.0,
+   "z": 699.0,
+   "yaw": 90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": -0.47,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 847.5,
+   "z": 343.5,
+   "yaw": 90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 848.5,
+   "z": 343.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.34,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 872.5,
+   "z": 366.5,
+   "yaw": -90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 871.5,
+   "z": 366.5,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 1.8,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 872.5,
+   "z": 349.03,
+   "yaw": -90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 871.5,
+   "z": 349.03,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -2.2,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 872.5,
+   "z": 424.0,
+   "yaw": -90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 871.5,
+   "z": 424.0,
+   "yaw": -90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": 2.09,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 847.5,
+   "z": 462.5,
+   "yaw": 90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 848.5,
+   "z": 462.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.1,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 872.5,
+   "z": 471.5,
+   "yaw": -90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 871.5,
+   "z": 471.5,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 2.26,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 847.5,
+   "z": 513.0,
+   "yaw": 90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 848.5,
+   "z": 513.0,
+   "yaw": 90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": 1.16,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 847.0,
+   "z": 530.35,
+   "yaw": 90.0,
+   "model": "maison_10_endommagee",
+   "emprise": [
+    9.0,
+    8.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 848.0,
+   "z": 530.35,
+   "yaw": 90.0,
+   "largeur": 12.0,
+   "profondeur": 13.0,
+   "portail": 1.66,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 872.5,
+   "z": 534.5,
+   "yaw": -90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 871.5,
+   "z": 534.5,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 1.71,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 847.5,
+   "z": 585.5,
+   "yaw": 90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 848.5,
+   "z": 585.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -2.04,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 847.5,
+   "z": 648.5,
+   "yaw": 90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 848.5,
+   "z": 648.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.95,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 873.0,
+   "z": 666.0,
+   "yaw": -90.0,
+   "model": "maison_10_endommagee",
+   "emprise": [
+    9.0,
+    8.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 872.0,
+   "z": 666.0,
+   "yaw": -90.0,
+   "largeur": 12.0,
+   "profondeur": 13.0,
+   "portail": -0.85,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 872.5,
+   "z": 647.67,
+   "yaw": -90.0,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 871.5,
+   "z": 647.67,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 1.9,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 847.5,
+   "z": 696.5,
+   "yaw": 90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 848.5,
+   "z": 696.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.02,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 906.5,
+   "z": 344.0,
+   "yaw": 90.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 907.5,
+   "z": 344.0,
+   "yaw": 90.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": 1.03,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 932.5,
+   "z": 367.0,
+   "yaw": -90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 931.5,
+   "z": 367.0,
+   "yaw": -90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": 1.13,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 933.75,
+   "z": 348.89,
+   "yaw": -90.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 932.75,
+   "z": 348.89,
+   "yaw": -90.0,
+   "largeur": 13.5,
+   "profondeur": 14.5,
+   "portail": 2.03,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 907.5,
+   "z": 393.5,
+   "yaw": 90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 908.5,
+   "z": 393.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -2.01,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 907.0,
+   "z": 411.5,
+   "yaw": 90.0,
+   "model": "maison_10_endommagee",
+   "emprise": [
+    9.0,
+    8.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 908.0,
+   "z": 411.5,
+   "yaw": 90.0,
+   "largeur": 12.0,
+   "profondeur": 13.0,
+   "portail": -2.43,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 907.5,
+   "z": 465.0,
+   "yaw": 90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 908.5,
+   "z": 465.0,
+   "yaw": 90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": -0.54,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 933.75,
+   "z": 474.0,
+   "yaw": -90.0,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 932.75,
+   "z": 474.0,
+   "yaw": -90.0,
+   "largeur": 12.0,
+   "profondeur": 14.5,
+   "portail": -0.63,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 907.5,
+   "z": 531.5,
+   "yaw": 90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 908.5,
+   "z": 531.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.45,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 932.5,
+   "z": 544.0,
+   "yaw": -90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 931.5,
+   "z": 544.0,
+   "yaw": -90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": 2.32,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 933.75,
+   "z": 599.25,
+   "yaw": -90.0,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.5,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 932.75,
+   "z": 599.25,
+   "yaw": -90.0,
+   "largeur": 13.5,
+   "profondeur": 14.5,
+   "portail": -2.21,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 907.5,
+   "z": 648.5,
+   "yaw": 90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 908.5,
+   "z": 648.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -0.09,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 933.75,
+   "z": 660.0,
+   "yaw": -90.0,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 932.75,
+   "z": 660.0,
+   "yaw": -90.0,
+   "largeur": 12.0,
+   "profondeur": 14.5,
+   "portail": 0.73,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 906.25,
+   "z": 694.0,
+   "yaw": 90.0,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 907.25,
+   "z": 694.0,
+   "yaw": 90.0,
+   "largeur": 12.0,
+   "profondeur": 14.5,
+   "portail": 1.1,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 966.5,
+   "z": 344.0,
+   "yaw": 90.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 967.5,
+   "z": 344.0,
+   "yaw": 90.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": 0.42,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 992.5,
+   "z": 366.5,
+   "yaw": -90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 991.5,
+   "z": 366.5,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -0.94,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 992.5,
+   "z": 348.75,
+   "yaw": -90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 991.5,
+   "z": 348.75,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -0.27,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 992.5,
+   "z": 427.0,
+   "yaw": -90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 991.5,
+   "z": 427.0,
+   "yaw": -90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": -1.11,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 992.5,
+   "z": 409.99,
+   "yaw": -90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 991.5,
+   "z": 409.99,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.25,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 967.5,
+   "z": 453.5,
+   "yaw": 90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 968.5,
+   "z": 453.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.48,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 993.0,
+   "z": 486.0,
+   "yaw": -90.0,
+   "model": "maison_10_endommagee",
+   "emprise": [
+    9.0,
+    8.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 992.0,
+   "z": 486.0,
+   "yaw": -90.0,
+   "largeur": 12.0,
+   "profondeur": 13.0,
+   "portail": -1.47,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 992.5,
+   "z": 467.97,
+   "yaw": -90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 991.5,
+   "z": 467.97,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -1.53,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 967.5,
+   "z": 525.5,
+   "yaw": 90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 968.5,
+   "z": 525.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -2.01,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 992.5,
+   "z": 546.5,
+   "yaw": -90.0,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 991.5,
+   "z": 546.5,
+   "yaw": -90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": -0.83,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 993.0,
+   "z": 528.15,
+   "yaw": -90.0,
+   "model": "maison_10_endommagee",
+   "emprise": [
+    9.0,
+    8.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 992.0,
+   "z": 528.15,
+   "yaw": -90.0,
+   "largeur": 12.0,
+   "profondeur": 13.0,
+   "portail": 0.39,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 967.5,
+   "z": 573.5,
+   "yaw": 90.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    8.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 968.5,
+   "z": 573.5,
+   "yaw": 90.0,
+   "largeur": 11.0,
+   "profondeur": 12.0,
+   "portail": 1.91,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 993.0,
+   "z": 606.0,
+   "yaw": -90.0,
+   "model": "maison_10_endommagee",
+   "emprise": [
+    9.0,
+    8.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 992.0,
+   "z": 606.0,
+   "yaw": -90.0,
+   "largeur": 12.0,
+   "profondeur": 13.0,
+   "portail": 1.66,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 993.0,
+   "z": 587.55,
+   "yaw": -90.0,
+   "model": "maison_10_endommagee",
+   "emprise": [
+    9.0,
+    8.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 992.0,
+   "z": 587.55,
+   "yaw": -90.0,
+   "largeur": 12.0,
+   "profondeur": 13.0,
+   "portail": 0.87,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 967.5,
+   "z": 633.0,
+   "yaw": 90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 968.5,
+   "z": 633.0,
+   "yaw": 90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": 0.6,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 993.75,
+   "z": 666.0,
+   "yaw": -90.0,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 992.75,
+   "z": 666.0,
+   "yaw": -90.0,
+   "largeur": 12.0,
+   "profondeur": 14.5,
+   "portail": -2.56,
+   "mur": "brique"
+  },
+  {
+   "type": "batiment",
+   "x": 993.5,
+   "z": 647.5,
+   "yaw": -90.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    9.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 992.5,
+   "z": 647.5,
+   "yaw": -90.0,
+   "largeur": 12.0,
+   "profondeur": 14.0,
+   "portail": 1.42,
+   "mur": "crepi"
+  },
+  {
+   "type": "batiment",
+   "x": 967.5,
+   "z": 696.0,
+   "yaw": 90.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    7.0,
+    7.0
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 968.5,
+   "z": 696.0,
+   "yaw": 90.0,
+   "largeur": 10.0,
+   "profondeur": 12.0,
+   "portail": -2.33,
+   "mur": "parpaing"
+  },
+  {
+   "type": "batiment",
+   "x": 993.75,
+   "z": 706.0,
+   "yaw": -90.0,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    9.0,
+    9.5
+   ]
+  },
+  {
+   "type": "parcelle",
+   "x": 992.75,
+   "z": 706.0,
+   "yaw": -90.0,
+   "largeur": 12.0,
+   "profondeur": 14.5,
+   "portail": 0.05,
+   "mur": "brique"
+  },
+  {
+   "type": "kiosque",
+   "x": 712,
+   "z": 493.5,
+   "yaw": 0.0
+  },
+  {
+   "type": "kiosque",
+   "x": 768,
+   "z": 493.5,
+   "yaw": 0.0
+  },
+  {
+   "type": "kiosque",
+   "x": 846,
+   "z": 493.5,
+   "yaw": 0.0
+  },
+  {
+   "type": "kiosque",
+   "x": 905,
+   "z": 506.5,
+   "yaw": 0.0
+  },
+  {
+   "type": "kiosque",
+   "x": 958,
+   "z": 493.5,
+   "yaw": 0.0
+  },
+  {
+   "type": "ligne_electrique",
+   "x": 0,
+   "z": 0,
+   "yaw": 0,
+   "points": [
+    [
+     -7.1,
+     590.4
+    ],
+    [
+     37.9,
+     587.9
+    ],
+    [
+     83.4,
+     583.6
+    ],
+    [
+     128.4,
+     577.6
+    ],
+    [
+     175.5,
+     572.7
+    ],
+    [
+     225.5,
+     568.7
+    ],
+    [
+     281.3,
+     560.6
+    ],
+    [
+     346.7,
+     545.5
+    ],
+    [
+     411.9,
+     527.4
+    ],
+    [
+     559.5,
+     508.9
+    ],
+    [
+     606.6,
+     507.4
+    ],
+    [
+     660.0,
+     506.7
+    ],
+    [
+     710.6,
+     506.7
+    ],
+    [
+     751.7,
+     506.7
+    ],
+    [
+     792.8,
+     506.7
+    ],
+    [
+     833.9,
+     506.7
+    ],
+    [
+     875.0,
+     506.7
+    ],
+    [
+     916.1,
+     506.7
+    ],
+    [
+     957.2,
+     506.7
+    ],
+    [
+     998.3,
+     506.7
+    ],
+    [
+     1039.4,
+     506.7
+    ]
+   ]
+  },
+  {
+   "type": "vehicule",
+   "x": 270.55,
+   "z": 553.54,
+   "yaw": 101.9,
+   "model": "vehicule_4x4_blanc"
+  },
+  {
+   "type": "vehicule",
+   "x": 253.5,
+   "z": 572.38,
+   "yaw": 3.7,
+   "model": "moto_125"
+  },
+  {
+   "type": "vehicule",
+   "x": 222.24,
+   "z": 583.14,
+   "yaw": -51.4,
+   "model": "pickup_gris"
+  },
+  {
+   "type": "vehicule",
+   "x": 246.18,
+   "z": 478.7,
+   "yaw": -172.9,
+   "model": "moto_125"
+  },
+  {
+   "type": "vehicule",
+   "x": 249.2,
+   "z": 595.09,
+   "yaw": 3.8,
+   "model": "microbus"
+  },
+  {
+   "type": "vehicule",
+   "x": 838.22,
+   "z": 497.1,
+   "yaw": 87.0,
+   "model": "camion"
+  },
+  {
+   "type": "vehicule",
+   "x": 778.69,
+   "z": 497.1,
+   "yaw": 90.6,
+   "model": "taxi_break"
+  },
+  {
+   "type": "vehicule",
+   "x": 719.51,
+   "z": 497.1,
+   "yaw": 90.8,
+   "model": "taxi_break"
+  },
+  {
+   "type": "vehicule",
+   "x": 775.79,
+   "z": 497.1,
+   "yaw": 92.2,
+   "model": "microbus"
+  },
+  {
+   "type": "vehicule",
+   "x": 938.47,
+   "z": 497.1,
+   "yaw": 92.3,
+   "model": "taxi_break"
+  },
+  {
+   "type": "vehicule",
+   "x": 950.36,
+   "z": 502.9,
+   "yaw": 92.7,
+   "model": "pickup_gris"
+  },
+  {
+   "type": "vehicule",
+   "x": 997.89,
+   "z": 502.9,
+   "yaw": 92.9,
+   "model": "moto_125"
+  },
+  {
+   "type": "vehicule",
+   "x": 829.67,
+   "z": 497.1,
+   "yaw": 89.7,
+   "model": "camion"
+  },
+  {
+   "type": "vehicule",
+   "x": 880.66,
+   "z": 497.1,
+   "yaw": 93.9,
+   "model": "vehicule_4x4_blanc"
+  },
+  {
+   "type": "vehicule",
+   "x": 717.99,
+   "z": 497.1,
+   "yaw": 90.5,
+   "model": "taxi_break"
+  },
+  {
+   "type": "vehicule",
+   "x": 786.39,
+   "z": 502.9,
+   "yaw": 88.4,
+   "model": "vehicule_4x4_blanc"
+  },
+  {
+   "type": "vehicule",
+   "x": 943.92,
+   "z": 502.9,
+   "yaw": 93.3,
+   "model": "vehicule_4x4_blanc"
+  },
+  {
+   "type": "vehicule",
+   "x": 880.1,
+   "z": 497.1,
+   "yaw": 86.2,
+   "model": "pickup_gris"
+  },
+  {
+   "type": "vehicule",
+   "x": 773.74,
+   "z": 502.9,
+   "yaw": 92.6,
+   "model": "vehicule_4x4_blanc"
+  },
+  {
+   "type": "vehicule",
+   "x": 843.09,
+   "z": 556.9,
+   "yaw": 86.1,
+   "model": "vehicule_4x4_blanc"
+  },
+  {
+   "type": "vehicule",
+   "x": 811.38,
+   "z": 616.9,
+   "yaw": 92.1,
+   "model": "pickup_gris"
+  },
+  {
+   "type": "vehicule",
+   "x": 969.6,
+   "z": 676.9,
+   "yaw": 93.2,
+   "model": "microbus"
+  },
+  {
+   "type": "vehicule",
+   "x": 855.18,
+   "z": 623.1,
+   "yaw": 89.2,
+   "model": "microbus"
+  },
+  {
+   "type": "vehicule",
+   "x": 923.1,
+   "z": 597.09,
+   "yaw": -0.8,
+   "model": "moto_125"
+  },
+  {
+   "type": "vehicule",
+   "x": 765.81,
+   "z": 623.1,
+   "yaw": 86.4,
+   "model": "vehicule_4x4_blanc"
+  },
+  {
+   "type": "vehicule",
+   "x": 856.9,
+   "z": 382.51,
+   "yaw": -1.4,
+   "model": "taxi_break"
+  },
+  {
+   "type": "vehicule",
+   "x": 856.9,
+   "z": 508.69,
+   "yaw": 1.2,
+   "model": "taxi_break"
+  },
+  {
+   "type": "vehicule",
+   "x": 785.01,
+   "z": 563.1,
+   "yaw": 89.1,
+   "model": "vehicule_4x4_blanc"
+  },
+  {
+   "type": "vehicule",
+   "x": 809.44,
+   "z": 616.9,
+   "yaw": 88.3,
+   "model": "vehicule_4x4_blanc"
+  },
+  {
+   "type": "vehicule",
+   "x": 758.68,
+   "z": 436.9,
+   "yaw": 89.2,
+   "model": "camion"
+  },
+  {
+   "type": "vehicule",
+   "x": 743.1,
+   "z": 439.09,
+   "yaw": 3.9,
+   "model": "taxi_break"
+  },
+  {
+   "type": "vehicule",
+   "x": 926.11,
+   "z": 563.1,
+   "yaw": 91.1,
+   "model": "taxi_break"
+  },
+  {
+   "type": "vehicule",
+   "x": 736.9,
+   "z": 385.98,
+   "yaw": -0.1,
+   "model": "vehicule_4x4_blanc"
+  },
+  {
+   "type": "vehicule",
+   "x": 728.66,
+   "z": 436.9,
+   "yaw": 89.5,
+   "model": "pickup_gris"
+  },
+  {
+   "type": "vehicule",
+   "x": 983.1,
+   "z": 433.67,
+   "yaw": 3.2,
+   "model": "camion"
+  },
+  {
+   "type": "vehicule",
+   "x": 795.4,
+   "z": 506.95,
+   "yaw": -0.6,
+   "model": "camion"
+  },
+  {
+   "type": "vehicule",
+   "x": 683.1,
+   "z": 370.34,
+   "yaw": 1.2,
+   "model": "moto_125"
+  },
+  {
+   "type": "vehicule",
+   "x": 630.0,
+   "z": 502.9,
+   "yaw": 87.7,
+   "model": "camion"
+  }
+ ],
+ "clairieres_foret": [
+  {
+   "x": 250,
+   "z": 690,
+   "r": 19.0
+  },
+  {
+   "x": 282,
+   "z": 712,
+   "r": 7.9
+  },
+  {
+   "x": 290,
+   "z": 600,
+   "r": 21.7
+  },
+  {
+   "x": 216,
+   "z": 586,
+   "r": 28
+  },
+  {
+   "x": 250,
+   "z": 690,
+   "r": 30
+  },
+  {
+   "x": 300,
+   "z": 600,
+   "r": 30
+  },
+  {
+   "x": 261.54,
+   "z": 545.2,
+   "r": 8.3
+  },
+  {
+   "x": 260.88,
+   "z": 535.3,
+   "r": 8.3
+  },
+  {
+   "x": 260.16,
+   "z": 524.49,
+   "r": 8.3
+  },
+  {
+   "x": 259.47,
+   "z": 514.1,
+   "r": 8.3
+  },
+  {
+   "x": 237.33,
+   "z": 542.8,
+   "r": 9.9
+  },
+  {
+   "x": 235.7,
+   "z": 529.63,
+   "r": 9.0
+  },
+  {
+   "x": 234.93,
+   "z": 518.16,
+   "r": 9.0
+  },
+  {
+   "x": 258.28,
+   "z": 488.53,
+   "r": 8.3
+  },
+  {
+   "x": 257.43,
+   "z": 470.14,
+   "r": 9.5
+  },
+  {
+   "x": 254.28,
+   "z": 453.54,
+   "r": 8.3
+  },
+  {
+   "x": 252.86,
+   "z": 441.17,
+   "r": 8.3
+  },
+  {
+   "x": 231.11,
+   "z": 488.62,
+   "r": 8.3
+  },
+  {
+   "x": 229.36,
+   "z": 473.27,
+   "r": 8.3
+  },
+  {
+   "x": 226.82,
+   "z": 459.89,
+   "r": 9.4
+  },
+  {
+   "x": 225.1,
+   "z": 444.82,
+   "r": 9.4
+  },
+  {
+   "x": 249.7,
+   "z": 418.36,
+   "r": 7.9
+  },
+  {
+   "x": 246.96,
+   "z": 402.35,
+   "r": 9.9
+  },
+  {
+   "x": 244.0,
+   "z": 385.08,
+   "r": 8.3
+  },
+  {
+   "x": 241.61,
+   "z": 371.19,
+   "r": 9.9
+  },
+  {
+   "x": 221.56,
+   "z": 421.4,
+   "r": 10.1
+  },
+  {
+   "x": 219.87,
+   "z": 404.12,
+   "r": 8.3
+  },
+  {
+   "x": 217.08,
+   "z": 387.84,
+   "r": 8.3
+  },
+  {
+   "x": 189.01,
+   "z": 599.29,
+   "r": 8.3
+  },
+  {
+   "x": 180.26,
+   "z": 609.29,
+   "r": 8.3
+  },
+  {
+   "x": 169.32,
+   "z": 622.55,
+   "r": 7.2
+  },
+  {
+   "x": 207.82,
+   "z": 615.76,
+   "r": 8.3
+  },
+  {
+   "x": 197.97,
+   "z": 628.53,
+   "r": 9.4
+  },
+  {
+   "x": 188.85,
+   "z": 639.33,
+   "r": 9.5
+  },
+  {
+   "x": 261.49,
+   "z": 630.67,
+   "r": 8.3
+  },
+  {
+   "x": 277.3,
+   "z": 641.73,
+   "r": 9.4
+  },
+  {
+   "x": 299.65,
+   "z": 657.32,
+   "r": 9.9
+  },
+  {
+   "x": 314.06,
+   "z": 673.15,
+   "r": 9.4
+  },
+  {
+   "x": 326.21,
+   "z": 685.3,
+   "r": 9.4
+  },
+  {
+   "x": 315.91,
+   "z": 638.23,
+   "r": 8.3
+  },
+  {
+   "x": 325.95,
+   "z": 648.27,
+   "r": 8.3
+  },
+  {
+   "x": 335.59,
+   "z": 657.91,
+   "r": 8.3
+  },
+  {
+   "x": 348.91,
+   "z": 671.23,
+   "r": 8.3
+  },
+  {
+   "x": 220.19,
+   "z": 483.45,
+   "r": 8.3
+  },
+  {
+   "x": 202.32,
+   "z": 479.47,
+   "r": 9.5
+  },
+  {
+   "x": 228.31,
+   "z": 509.96,
+   "r": 8.3
+  },
+  {
+   "x": 214.76,
+   "z": 507.91,
+   "r": 8.3
+  },
+  {
+   "x": 198.65,
+   "z": 504.96,
+   "r": 7.2
+  },
+  {
+   "x": 174.47,
+   "z": 474.98,
+   "r": 8.3
+  },
+  {
+   "x": 157.0,
+   "z": 469.16,
+   "r": 7.9
+  },
+  {
+   "x": 142.07,
+   "z": 464.18,
+   "r": 7.9
+  },
+  {
+   "x": 166.56,
+   "z": 498.7,
+   "r": 8.3
+  },
+  {
+   "x": 150.37,
+   "z": 493.3,
+   "r": 7.9
+  },
+  {
+   "x": 133.1,
+   "z": 487.54,
+   "r": 8.3
+  },
+  {
+   "x": 374.11,
+   "z": 544.88,
+   "r": 8.3
+  },
+  {
+   "x": 381.47,
+   "z": 557.77,
+   "r": 8.3
+  },
+  {
+   "x": 390.0,
+   "z": 572.69,
+   "r": 8.3
+  },
+  {
+   "x": 399.1,
+   "z": 588.61,
+   "r": 8.3
+  },
+  {
+   "x": 397.3,
+   "z": 535.09,
+   "r": 8.3
+  },
+  {
+   "x": 405.02,
+   "z": 546.58,
+   "r": 9.4
+  },
+  {
+   "x": 414.08,
+   "z": 561.92,
+   "r": 10.1
+  },
+  {
+   "x": 421.96,
+   "z": 578.24,
+   "r": 8.3
+  },
+  {
+   "x": 421.56,
+   "z": 617.26,
+   "r": 9.9
+  },
+  {
+   "x": 435.62,
+   "z": 596.49,
+   "r": 8.3
+  },
+  {
+   "x": 0.02,
+   "z": 598.1,
+   "r": 10.1
+  },
+  {
+   "x": 18.0,
+   "z": 595.85,
+   "r": 7.9
+  },
+  {
+   "x": 32.55,
+   "z": 595.05,
+   "r": 7.9
+  },
+  {
+   "x": 49.27,
+   "z": 594.87,
+   "r": 9.0
+  },
+  {
+   "x": 2.2,
+   "z": 569.69,
+   "r": 9.9
+  },
+  {
+   "x": 22.48,
+   "z": 567.31,
+   "r": 9.5
+  },
+  {
+   "x": 41.87,
+   "z": 567.49,
+   "r": 8.3
+  },
+  {
+   "x": 71.7,
+   "z": 592.06,
+   "r": 8.3
+  },
+  {
+   "x": 85.72,
+   "z": 591.45,
+   "r": 9.5
+  },
+  {
+   "x": 103.22,
+   "z": 587.86,
+   "r": 8.3
+  },
+  {
+   "x": 122.36,
+   "z": 585.3,
+   "r": 8.3
+  },
+  {
+   "x": 136.11,
+   "z": 584.73,
+   "r": 9.5
+  },
+  {
+   "x": 68.13,
+   "z": 565.3,
+   "r": 8.3
+  },
+  {
+   "x": 86.29,
+   "z": 562.88,
+   "r": 8.3
+  },
+  {
+   "x": 107.8,
+   "z": 560.01,
+   "r": 9.9
+  },
+  {
+   "x": 126.11,
+   "z": 557.57,
+   "r": 8.3
+  },
+  {
+   "x": 161.35,
+   "z": 581.39,
+   "r": 9.0
+  },
+  {
+   "x": 177.2,
+   "z": 579.62,
+   "r": 8.1
+  },
+  {
+   "x": 158.89,
+   "z": 553.75,
+   "r": 8.3
+  },
+  {
+   "x": 177.96,
+   "z": 552.22,
+   "r": 9.9
+  },
+  {
+   "x": 197.92,
+   "z": 549.37,
+   "r": 10.1
+  },
+  {
+   "x": 216.44,
+   "z": 549.14,
+   "r": 8.3
+  },
+  {
+   "x": 325.23,
+   "z": 559.05,
+   "r": 8.3
+  },
+  {
+   "x": 348.04,
+   "z": 554.48,
+   "r": 9.5
+  },
+  {
+   "x": 318.18,
+   "z": 529.63,
+   "r": 9.5
+  },
+  {
+   "x": 337.71,
+   "z": 525.9,
+   "r": 8.3
+  },
+  {
+   "x": 359.35,
+   "z": 519.05,
+   "r": 9.5
+  },
+  {
+   "x": 406.05,
+   "z": 536.8,
+   "r": 7.2
+  },
+  {
+   "x": 427.84,
+   "z": 532.09,
+   "r": 9.5
+  },
+  {
+   "x": 386.85,
+   "z": 512.81,
+   "r": 7.9
+  },
+  {
+   "x": 402.09,
+   "z": 508.23,
+   "r": 8.3
+  },
+  {
+   "x": 309.27,
+   "z": 693.65,
+   "r": 8.3
+  },
+  {
+   "x": 374.9,
+   "z": 697.44,
+   "r": 7.9
+  },
+  {
+   "x": 392.53,
+   "z": 423.14,
+   "r": 9.5
+  },
+  {
+   "x": 289.08,
+   "z": 570.05,
+   "r": 9.9
+  },
+  {
+   "x": 239.14,
+   "z": 775.38,
+   "r": 7.9
+  },
+  {
+   "x": 341.17,
+   "z": 420.04,
+   "r": 9.5
+  },
+  {
+   "x": 201.3,
+   "z": 424.21,
+   "r": 8.3
+  },
+  {
+   "x": 374.38,
+   "z": 589.02,
+   "r": 9.5
+  },
+  {
+   "x": 337.15,
+   "z": 483.5,
+   "r": 9.9
+  },
+  {
+   "x": 365.09,
+   "z": 776.52,
+   "r": 7.2
+  },
+  {
+   "x": 360.24,
+   "z": 582.58,
+   "r": 7.2
+  },
+  {
+   "x": 194.11,
+   "z": 704.37,
+   "r": 9.5
+  },
+  {
+   "x": 318.42,
+   "z": 698.85,
+   "r": 8.3
+  },
+  {
+   "x": 350.62,
+   "z": 446.5,
+   "r": 9.0
+  },
+  {
+   "x": 280.53,
+   "z": 458.1,
+   "r": 7.2
+  },
+  {
+   "x": 230.48,
+   "z": 734.69,
+   "r": 8.3
+  },
+  {
+   "x": 120.08,
+   "z": 407.29,
+   "r": 8.3
+  },
+  {
+   "x": 130.83,
+   "z": 761.3,
+   "r": 7.2
+  },
+  {
+   "x": 315.39,
+   "z": 488.84,
+   "r": 9.5
+  },
+  {
+   "x": 347.49,
+   "z": 434.63,
+   "r": 8.3
+  },
+  {
+   "x": 224.26,
+   "z": 719.62,
+   "r": 8.3
+  },
+  {
+   "x": 129.4,
+   "z": 453.7,
+   "r": 8.3
+  },
+  {
+   "x": 137.53,
+   "z": 405.56,
+   "r": 7.9
+  },
+  {
+   "x": 173.8,
+   "z": 408.07,
+   "r": 7.2
+  },
+  {
+   "x": 279.54,
+   "z": 670.97,
+   "r": 7.2
+  },
+  {
+   "x": 267.58,
+   "z": 507.63,
+   "r": 8.3
+  },
+  {
+   "x": 350.56,
+   "z": 630.76,
+   "r": 9.4
+  },
+  {
+   "x": 179.42,
+   "z": 720.3,
+   "r": 7.9
+  },
+  {
+   "x": 300.51,
+   "z": 752.06,
+   "r": 7.9
+  },
+  {
+   "x": 384.08,
+   "z": 743.19,
+   "r": 9.9
+  },
+  {
+   "x": 342.69,
+   "z": 393.73,
+   "r": 7.9
+  },
+  {
+   "x": 366.52,
+   "z": 456.94,
+   "r": 9.0
+  },
+  {
+   "x": 226.31,
+   "z": 625.06,
+   "r": 8.1
+  },
+  {
+   "x": 393.51,
+   "z": 669.69,
+   "r": 8.3
+  },
+  {
+   "x": 182.06,
+   "z": 733.47,
+   "r": 7.9
+  },
+  {
+   "x": 327.85,
+   "z": 402.34,
+   "r": 9.4
+  },
+  {
+   "x": 330.67,
+   "z": 515.29,
+   "r": 8.3
+  },
+  {
+   "x": 180,
+   "z": 420,
+   "r": 38.1
+  },
+  {
+   "x": 300,
+   "z": 440,
+   "r": 32.5
+  },
+  {
+   "x": 330,
+   "z": 380,
+   "r": 43.6
+  },
+  {
+   "x": 150,
+   "z": 640,
+   "r": 37.5
+  },
+  {
+   "x": 662,
+   "z": 478,
+   "r": 13.4
+  },
+  {
+   "x": 890,
+   "z": 590,
+   "r": 15.9
+  },
+  {
+   "x": 950,
+   "z": 650,
+   "r": 7.9
+  },
+  {
+   "x": 710,
+   "z": 590,
+   "r": 21.7
+  },
+  {
+   "x": 950,
+   "z": 410,
+   "r": 19.0
+  },
+  {
+   "x": 830,
+   "z": 410,
+   "r": 26
+  },
+  {
+   "x": 692.25,
+   "z": 512.75,
+   "r": 10.1
+  },
+  {
+   "x": 706.08,
+   "z": 512.25,
+   "r": 9.0
+  },
+  {
+   "x": 718.55,
+   "z": 512.5,
+   "r": 9.4
+  },
+  {
+   "x": 728.5,
+   "z": 487.5,
+   "r": 9.4
+  },
+  {
+   "x": 713.75,
+   "z": 488.5,
+   "r": 9.9
+  },
+  {
+   "x": 702.22,
+   "z": 488.5,
+   "r": 8.3
+  },
+  {
+   "x": 753.25,
+   "z": 513.75,
+   "r": 11.5
+  },
+  {
+   "x": 768.67,
+   "z": 512.25,
+   "r": 9.0
+  },
+  {
+   "x": 783.13,
+   "z": 513.25,
+   "r": 10.6
+  },
+  {
+   "x": 785.75,
+   "z": 485.75,
+   "r": 12.6
+  },
+  {
+   "x": 768.34,
+   "z": 486.25,
+   "r": 11.5
+  },
+  {
+   "x": 812.5,
+   "z": 513.25,
+   "r": 10.6
+  },
+  {
+   "x": 828.27,
+   "z": 513.0,
+   "r": 10.8
+  },
+  {
+   "x": 846.75,
+   "z": 486.25,
+   "r": 11.5
+  },
+  {
+   "x": 832.16,
+   "z": 487.75,
+   "r": 9.0
+  },
+  {
+   "x": 817.72,
+   "z": 487.0,
+   "r": 10.8
+  },
+  {
+   "x": 872.5,
+   "z": 513.25,
+   "r": 10.6
+  },
+  {
+   "x": 888.01,
+   "z": 513.0,
+   "r": 10.8
+  },
+  {
+   "x": 904.36,
+   "z": 513.75,
+   "r": 11.5
+  },
+  {
+   "x": 907.0,
+   "z": 487.0,
+   "r": 10.8
+  },
+  {
+   "x": 891.41,
+   "z": 486.75,
+   "r": 10.6
+  },
+  {
+   "x": 876.13,
+   "z": 486.75,
+   "r": 10.6
+  },
+  {
+   "x": 932.25,
+   "z": 512.75,
+   "r": 10.1
+  },
+  {
+   "x": 946.92,
+   "z": 512.75,
+   "r": 10.1
+  },
+  {
+   "x": 962.41,
+   "z": 511.5,
+   "r": 9.9
+  },
+  {
+   "x": 967.0,
+   "z": 487.0,
+   "r": 10.8
+  },
+  {
+   "x": 950.51,
+   "z": 487.0,
+   "r": 10.8
+  },
+  {
+   "x": 935.67,
+   "z": 487.75,
+   "r": 9.0
+  },
+  {
+   "x": 785.75,
+   "z": 393.0,
+   "r": 10.6
+  },
+  {
+   "x": 785.75,
+   "z": 408.74,
+   "r": 10.6
+  },
+  {
+   "x": 784.75,
+   "z": 454.75,
+   "r": 12.6
+  },
+  {
+   "x": 815.25,
+   "z": 470.25,
+   "r": 12.6
+  },
+  {
+   "x": 786.0,
+   "z": 528.5,
+   "r": 10.8
+  },
+  {
+   "x": 786.0,
+   "z": 544.4,
+   "r": 10.8
+  },
+  {
+   "x": 814.0,
+   "z": 546.5,
+   "r": 10.8
+  },
+  {
+   "x": 814.75,
+   "z": 529.55,
+   "r": 11.5
+  },
+  {
+   "x": 786.0,
+   "z": 573.5,
+   "r": 10.8
+  },
+  {
+   "x": 785.75,
+   "z": 589.49,
+   "r": 10.6
+  },
+  {
+   "x": 786.0,
+   "z": 605.69,
+   "r": 10.8
+  },
+  {
+   "x": 815.25,
+   "z": 605.25,
+   "r": 12.6
+  },
+  {
+   "x": 813.25,
+   "z": 589.66,
+   "r": 9.0
+  },
+  {
+   "x": 814.25,
+   "z": 574.98,
+   "r": 10.6
+  },
+  {
+   "x": 694.25,
+   "z": 393.75,
+   "r": 10.1
+  },
+  {
+   "x": 694.25,
+   "z": 392.75,
+   "r": 10.9
+  },
+  {
+   "x": 713.26,
+   "z": 392.5,
+   "r": 8.3
+  },
+  {
+   "x": 713.26,
+   "z": 391.5,
+   "r": 9.1
+  },
+  {
+   "x": 725.75,
+   "z": 366.25,
+   "r": 10.1
+  },
+  {
+   "x": 725.75,
+   "z": 367.25,
+   "r": 10.9
+  },
+  {
+   "x": 706.17,
+   "z": 367.0,
+   "r": 9.0
+  },
+  {
+   "x": 706.17,
+   "z": 368.0,
+   "r": 9.8
+  },
+  {
+   "x": 752.5,
+   "z": 392.5,
+   "r": 7.9
+  },
+  {
+   "x": 752.5,
+   "z": 391.5,
+   "r": 8.8
+  },
+  {
+   "x": 787.0,
+   "z": 367.5,
+   "r": 8.3
+  },
+  {
+   "x": 787.0,
+   "z": 368.5,
+   "r": 9.1
+  },
+  {
+   "x": 771.66,
+   "z": 367.0,
+   "r": 9.0
+  },
+  {
+   "x": 771.66,
+   "z": 368.0,
+   "r": 9.8
+  },
+  {
+   "x": 847.5,
+   "z": 367.5,
+   "r": 7.9
+  },
+  {
+   "x": 847.5,
+   "z": 368.5,
+   "r": 8.8
+  },
+  {
+   "x": 830.17,
+   "z": 366.5,
+   "r": 9.4
+  },
+  {
+   "x": 830.17,
+   "z": 367.5,
+   "r": 10.2
+  },
+  {
+   "x": 873.0,
+   "z": 392.5,
+   "r": 8.3
+  },
+  {
+   "x": 873.0,
+   "z": 391.5,
+   "r": 9.1
+  },
+  {
+   "x": 890.62,
+   "z": 392.5,
+   "r": 8.3
+  },
+  {
+   "x": 890.62,
+   "z": 391.5,
+   "r": 9.1
+  },
+  {
+   "x": 905.75,
+   "z": 366.25,
+   "r": 10.1
+  },
+  {
+   "x": 905.75,
+   "z": 367.25,
+   "r": 10.9
+  },
+  {
+   "x": 887.13,
+   "z": 367.5,
+   "r": 8.3
+  },
+  {
+   "x": 887.13,
+   "z": 368.5,
+   "r": 9.1
+  },
+  {
+   "x": 933.0,
+   "z": 392.5,
+   "r": 8.3
+  },
+  {
+   "x": 933.0,
+   "z": 391.5,
+   "r": 9.1
+  },
+  {
+   "x": 965.33,
+   "z": 392.5,
+   "r": 7.9
+  },
+  {
+   "x": 965.33,
+   "z": 391.5,
+   "r": 8.8
+  },
+  {
+   "x": 965.75,
+   "z": 366.25,
+   "r": 10.1
+  },
+  {
+   "x": 965.75,
+   "z": 367.25,
+   "r": 10.9
+  },
+  {
+   "x": 947.56,
+   "z": 367.5,
+   "r": 7.9
+  },
+  {
+   "x": 947.56,
+   "z": 368.5,
+   "r": 8.8
+  },
+  {
+   "x": 693.0,
+   "z": 452.5,
+   "r": 8.3
+  },
+  {
+   "x": 693.0,
+   "z": 451.5,
+   "r": 9.1
+  },
+  {
+   "x": 710.47,
+   "z": 452.5,
+   "r": 8.3
+  },
+  {
+   "x": 710.47,
+   "z": 451.5,
+   "r": 9.1
+  },
+  {
+   "x": 725.16,
+   "z": 452.5,
+   "r": 8.3
+  },
+  {
+   "x": 725.16,
+   "z": 451.5,
+   "r": 9.1
+  },
+  {
+   "x": 727.0,
+   "z": 427.5,
+   "r": 8.3
+  },
+  {
+   "x": 727.0,
+   "z": 428.5,
+   "r": 9.1
+  },
+  {
+   "x": 712.28,
+   "z": 427.5,
+   "r": 8.3
+  },
+  {
+   "x": 712.28,
+   "z": 428.5,
+   "r": 9.1
+  },
+  {
+   "x": 694.49,
+   "z": 427.5,
+   "r": 8.3
+  },
+  {
+   "x": 694.49,
+   "z": 428.5,
+   "r": 9.1
+  },
+  {
+   "x": 753.5,
+   "z": 451.5,
+   "r": 10.8
+  },
+  {
+   "x": 767.46,
+   "z": 450.0,
+   "r": 9.9
+  },
+  {
+   "x": 788.25,
+   "z": 429.25,
+   "r": 9.0
+  },
+  {
+   "x": 773.76,
+   "z": 428.5,
+   "r": 10.8
+  },
+  {
+   "x": 758.09,
+   "z": 429.0,
+   "r": 9.4
+  },
+  {
+   "x": 812.75,
+   "z": 451.25,
+   "r": 10.1
+  },
+  {
+   "x": 826.46,
+   "z": 450.75,
+   "r": 9.0
+  },
+  {
+   "x": 839.57,
+   "z": 450.0,
+   "r": 9.9
+  },
+  {
+   "x": 872.75,
+   "z": 451.25,
+   "r": 10.1
+  },
+  {
+   "x": 887.37,
+   "z": 451.25,
+   "r": 10.1
+  },
+  {
+   "x": 901.62,
+   "z": 451.0,
+   "r": 9.4
+  },
+  {
+   "x": 908.5,
+   "z": 430.0,
+   "r": 8.3
+  },
+  {
+   "x": 897.16,
+   "z": 430.0,
+   "r": 9.9
+  },
+  {
+   "x": 884.02,
+   "z": 429.25,
+   "r": 9.0
+  },
+  {
+   "x": 933.5,
+   "z": 453.0,
+   "r": 9.0
+  },
+  {
+   "x": 933.5,
+   "z": 452.0,
+   "r": 9.8
+  },
+  {
+   "x": 952.01,
+   "z": 453.5,
+   "r": 9.4
+  },
+  {
+   "x": 952.01,
+   "z": 452.5,
+   "r": 10.2
+  },
+  {
+   "x": 966.5,
+   "z": 426.5,
+   "r": 9.4
+  },
+  {
+   "x": 966.5,
+   "z": 427.5,
+   "r": 10.2
+  },
+  {
+   "x": 726.5,
+   "z": 546.5,
+   "r": 9.4
+  },
+  {
+   "x": 726.5,
+   "z": 547.5,
+   "r": 10.2
+  },
+  {
+   "x": 707.9,
+   "z": 546.5,
+   "r": 9.4
+  },
+  {
+   "x": 707.9,
+   "z": 547.5,
+   "r": 10.2
+  },
+  {
+   "x": 752.75,
+   "z": 571.25,
+   "r": 10.1
+  },
+  {
+   "x": 766.48,
+   "z": 571.5,
+   "r": 10.8
+  },
+  {
+   "x": 771.5,
+   "z": 548.5,
+   "r": 10.8
+  },
+  {
+   "x": 759.17,
+   "z": 550.0,
+   "r": 8.3
+  },
+  {
+   "x": 827.75,
+   "z": 571.25,
+   "r": 10.1
+  },
+  {
+   "x": 840.82,
+   "z": 571.25,
+   "r": 10.1
+  },
+  {
+   "x": 846.5,
+   "z": 550.0,
+   "r": 9.9
+  },
+  {
+   "x": 832.26,
+   "z": 550.0,
+   "r": 9.9
+  },
+  {
+   "x": 871.5,
+   "z": 570.0,
+   "r": 8.3
+  },
+  {
+   "x": 882.38,
+   "z": 570.75,
+   "r": 9.0
+  },
+  {
+   "x": 894.47,
+   "z": 570.0,
+   "r": 9.9
+  },
+  {
+   "x": 907.83,
+   "z": 571.0,
+   "r": 9.4
+  },
+  {
+   "x": 907.25,
+   "z": 548.75,
+   "r": 10.1
+  },
+  {
+   "x": 893.93,
+   "z": 548.75,
+   "r": 10.1
+  },
+  {
+   "x": 878.4,
+   "z": 548.5,
+   "r": 10.8
+  },
+  {
+   "x": 933.0,
+   "z": 572.5,
+   "r": 8.3
+  },
+  {
+   "x": 933.0,
+   "z": 571.5,
+   "r": 9.1
+  },
+  {
+   "x": 951.19,
+   "z": 573.5,
+   "r": 9.4
+  },
+  {
+   "x": 951.19,
+   "z": 572.5,
+   "r": 10.2
+  },
+  {
+   "x": 966.5,
+   "z": 546.25,
+   "r": 9.5
+  },
+  {
+   "x": 966.5,
+   "z": 547.25,
+   "r": 10.4
+  },
+  {
+   "x": 948.13,
+   "z": 546.5,
+   "r": 9.4
+  },
+  {
+   "x": 948.13,
+   "z": 547.5,
+   "r": 10.2
+  },
+  {
+   "x": 693.5,
+   "z": 633.5,
+   "r": 9.4
+  },
+  {
+   "x": 693.5,
+   "z": 632.5,
+   "r": 10.2
+  },
+  {
+   "x": 711.62,
+   "z": 632.5,
+   "r": 8.3
+  },
+  {
+   "x": 711.62,
+   "z": 631.5,
+   "r": 9.1
+  },
+  {
+   "x": 753.0,
+   "z": 632.5,
+   "r": 8.3
+  },
+  {
+   "x": 753.0,
+   "z": 631.5,
+   "r": 9.1
+  },
+  {
+   "x": 768.39,
+   "z": 633.0,
+   "r": 9.0
+  },
+  {
+   "x": 768.39,
+   "z": 632.0,
+   "r": 9.8
+  },
+  {
+   "x": 786.0,
+   "z": 632.5,
+   "r": 7.9
+  },
+  {
+   "x": 786.0,
+   "z": 631.5,
+   "r": 8.8
+  },
+  {
+   "x": 768.5,
+   "z": 606.5,
+   "r": 9.4
+  },
+  {
+   "x": 768.5,
+   "z": 607.5,
+   "r": 10.2
+  },
+  {
+   "x": 813.0,
+   "z": 632.5,
+   "r": 8.3
+  },
+  {
+   "x": 813.0,
+   "z": 631.5,
+   "r": 9.1
+  },
+  {
+   "x": 827.68,
+   "z": 632.5,
+   "r": 8.3
+  },
+  {
+   "x": 827.68,
+   "z": 631.5,
+   "r": 9.1
+  },
+  {
+   "x": 845.77,
+   "z": 633.5,
+   "r": 9.4
+  },
+  {
+   "x": 845.77,
+   "z": 632.5,
+   "r": 10.2
+  },
+  {
+   "x": 845.75,
+   "z": 606.25,
+   "r": 10.1
+  },
+  {
+   "x": 845.75,
+   "z": 607.25,
+   "r": 10.9
+  },
+  {
+   "x": 873.0,
+   "z": 632.5,
+   "r": 8.3
+  },
+  {
+   "x": 873.0,
+   "z": 631.5,
+   "r": 9.1
+  },
+  {
+   "x": 890.62,
+   "z": 632.5,
+   "r": 8.3
+  },
+  {
+   "x": 890.62,
+   "z": 631.5,
+   "r": 9.1
+  },
+  {
+   "x": 905.35,
+   "z": 632.5,
+   "r": 8.3
+  },
+  {
+   "x": 905.35,
+   "z": 631.5,
+   "r": 9.1
+  },
+  {
+   "x": 907.0,
+   "z": 607.5,
+   "r": 8.3
+  },
+  {
+   "x": 907.0,
+   "z": 608.5,
+   "r": 9.1
+  },
+  {
+   "x": 880.18,
+   "z": 607.5,
+   "r": 8.3
+  },
+  {
+   "x": 880.18,
+   "z": 608.5,
+   "r": 9.1
+  },
+  {
+   "x": 933.0,
+   "z": 632.5,
+   "r": 8.3
+  },
+  {
+   "x": 933.0,
+   "z": 631.5,
+   "r": 9.1
+  },
+  {
+   "x": 949.81,
+   "z": 632.5,
+   "r": 7.9
+  },
+  {
+   "x": 949.81,
+   "z": 631.5,
+   "r": 8.8
+  },
+  {
+   "x": 965.75,
+   "z": 606.25,
+   "r": 10.1
+  },
+  {
+   "x": 965.75,
+   "z": 607.25,
+   "r": 10.9
+  },
+  {
+   "x": 946.67,
+   "z": 607.5,
+   "r": 8.3
+  },
+  {
+   "x": 946.67,
+   "z": 608.5,
+   "r": 9.1
+  },
+  {
+   "x": 693.0,
+   "z": 692.5,
+   "r": 8.3
+  },
+  {
+   "x": 693.0,
+   "z": 691.5,
+   "r": 9.1
+  },
+  {
+   "x": 710.62,
+   "z": 692.5,
+   "r": 8.3
+  },
+  {
+   "x": 710.62,
+   "z": 691.5,
+   "r": 9.1
+  },
+  {
+   "x": 727.0,
+   "z": 667.5,
+   "r": 8.3
+  },
+  {
+   "x": 727.0,
+   "z": 668.5,
+   "r": 9.1
+  },
+  {
+   "x": 709.94,
+   "z": 667.5,
+   "r": 7.9
+  },
+  {
+   "x": 709.94,
+   "z": 668.5,
+   "r": 8.8
+  },
+  {
+   "x": 693.09,
+   "z": 667.5,
+   "r": 8.3
+  },
+  {
+   "x": 693.09,
+   "z": 668.5,
+   "r": 9.1
+  },
+  {
+   "x": 753.5,
+   "z": 693.5,
+   "r": 9.4
+  },
+  {
+   "x": 753.5,
+   "z": 692.5,
+   "r": 10.2
+  },
+  {
+   "x": 772.0,
+   "z": 693.5,
+   "r": 9.4
+  },
+  {
+   "x": 772.0,
+   "z": 692.5,
+   "r": 10.2
+  },
+  {
+   "x": 787.0,
+   "z": 667.5,
+   "r": 8.3
+  },
+  {
+   "x": 787.0,
+   "z": 668.5,
+   "r": 9.1
+  },
+  {
+   "x": 771.62,
+   "z": 667.0,
+   "r": 9.0
+  },
+  {
+   "x": 771.62,
+   "z": 668.0,
+   "r": 9.8
+  },
+  {
+   "x": 813.5,
+   "z": 693.0,
+   "r": 9.0
+  },
+  {
+   "x": 813.5,
+   "z": 692.0,
+   "r": 9.8
+  },
+  {
+   "x": 832.17,
+   "z": 693.5,
+   "r": 9.4
+  },
+  {
+   "x": 832.17,
+   "z": 692.5,
+   "r": 10.2
+  },
+  {
+   "x": 846.5,
+   "z": 666.5,
+   "r": 9.4
+  },
+  {
+   "x": 846.5,
+   "z": 667.5,
+   "r": 10.2
+  },
+  {
+   "x": 826.97,
+   "z": 666.25,
+   "r": 10.1
+  },
+  {
+   "x": 826.97,
+   "z": 667.25,
+   "r": 10.9
+  },
+  {
+   "x": 873.5,
+   "z": 693.5,
+   "r": 9.4
+  },
+  {
+   "x": 873.5,
+   "z": 692.5,
+   "r": 10.2
+  },
+  {
+   "x": 891.11,
+   "z": 692.5,
+   "r": 7.9
+  },
+  {
+   "x": 891.11,
+   "z": 691.5,
+   "r": 8.8
+  },
+  {
+   "x": 906.5,
+   "z": 666.5,
+   "r": 9.4
+  },
+  {
+   "x": 906.5,
+   "z": 667.5,
+   "r": 10.2
+  },
+  {
+   "x": 888.47,
+   "z": 667.5,
+   "r": 8.3
+  },
+  {
+   "x": 888.47,
+   "z": 668.5,
+   "r": 9.1
+  },
+  {
+   "x": 933.0,
+   "z": 692.5,
+   "r": 8.3
+  },
+  {
+   "x": 933.0,
+   "z": 691.5,
+   "r": 9.1
+  },
+  {
+   "x": 951.16,
+   "z": 693.5,
+   "r": 9.4
+  },
+  {
+   "x": 951.16,
+   "z": 692.5,
+   "r": 10.2
+  },
+  {
+   "x": 965.75,
+   "z": 666.25,
+   "r": 10.1
+  },
+  {
+   "x": 965.75,
+   "z": 667.25,
+   "r": 10.9
+  },
+  {
+   "x": 946.76,
+   "z": 667.5,
+   "r": 8.3
+  },
+  {
+   "x": 946.76,
+   "z": 668.5,
+   "r": 9.1
+  },
+  {
+   "x": 692.5,
+   "z": 360.5,
+   "r": 8.3
+  },
+  {
+   "x": 691.5,
+   "z": 360.5,
+   "r": 9.1
+  },
+  {
+   "x": 667.5,
+   "z": 393.0,
+   "r": 7.9
+  },
+  {
+   "x": 668.5,
+   "z": 393.0,
+   "r": 8.8
+  },
+  {
+   "x": 667.5,
+   "z": 410.03,
+   "r": 8.3
+  },
+  {
+   "x": 668.5,
+   "z": 410.03,
+   "r": 9.1
+  },
+  {
+   "x": 692.5,
+   "z": 412.0,
+   "r": 7.9
+  },
+  {
+   "x": 691.5,
+   "z": 412.0,
+   "r": 8.8
+  },
+  {
+   "x": 666.25,
+   "z": 454.0,
+   "r": 9.5
+  },
+  {
+   "x": 667.25,
+   "z": 454.0,
+   "r": 10.4
+  },
+  {
+   "x": 692.5,
+   "z": 481.0,
+   "r": 7.9
+  },
+  {
+   "x": 691.5,
+   "z": 481.0,
+   "r": 8.8
+  },
+  {
+   "x": 666.5,
+   "z": 514.0,
+   "r": 9.4
+  },
+  {
+   "x": 667.5,
+   "z": 514.0,
+   "r": 10.2
+  },
+  {
+   "x": 667.5,
+   "z": 531.85,
+   "r": 8.3
+  },
+  {
+   "x": 668.5,
+   "z": 531.85,
+   "r": 9.1
+  },
+  {
+   "x": 692.5,
+   "z": 547.0,
+   "r": 7.9
+  },
+  {
+   "x": 691.5,
+   "z": 547.0,
+   "r": 8.8
+  },
+  {
+   "x": 692.5,
+   "z": 529.81,
+   "r": 8.3
+  },
+  {
+   "x": 691.5,
+   "z": 529.81,
+   "r": 9.1
+  },
+  {
+   "x": 667.5,
+   "z": 573.5,
+   "r": 8.3
+  },
+  {
+   "x": 668.5,
+   "z": 573.5,
+   "r": 9.1
+  },
+  {
+   "x": 666.5,
+   "z": 591.86,
+   "r": 9.4
+  },
+  {
+   "x": 667.5,
+   "z": 591.86,
+   "r": 10.2
+  },
+  {
+   "x": 692.5,
+   "z": 606.5,
+   "r": 8.3
+  },
+  {
+   "x": 691.5,
+   "z": 606.5,
+   "r": 9.1
+  },
+  {
+   "x": 667.0,
+   "z": 634.0,
+   "r": 9.0
+  },
+  {
+   "x": 668.0,
+   "z": 634.0,
+   "r": 9.8
+  },
+  {
+   "x": 667.5,
+   "z": 651.95,
+   "r": 8.3
+  },
+  {
+   "x": 668.5,
+   "z": 651.95,
+   "r": 9.1
+  },
+  {
+   "x": 693.5,
+   "z": 651.0,
+   "r": 9.4
+  },
+  {
+   "x": 692.5,
+   "z": 651.0,
+   "r": 10.2
+  },
+  {
+   "x": 667.5,
+   "z": 693.0,
+   "r": 7.9
+  },
+  {
+   "x": 668.5,
+   "z": 693.0,
+   "r": 8.8
+  },
+  {
+   "x": 692.5,
+   "z": 706.5,
+   "r": 8.3
+  },
+  {
+   "x": 691.5,
+   "z": 706.5,
+   "r": 9.1
+  },
+  {
+   "x": 727.5,
+   "z": 343.5,
+   "r": 8.3
+  },
+  {
+   "x": 728.5,
+   "z": 343.5,
+   "r": 9.1
+  },
+  {
+   "x": 752.5,
+   "z": 367.0,
+   "r": 7.9
+  },
+  {
+   "x": 751.5,
+   "z": 367.0,
+   "r": 8.8
+  },
+  {
+   "x": 753.75,
+   "z": 348.69,
+   "r": 10.1
+  },
+  {
+   "x": 752.75,
+   "z": 348.69,
+   "r": 10.9
+  },
+  {
+   "x": 727.5,
+   "z": 393.5,
+   "r": 8.3
+  },
+  {
+   "x": 728.5,
+   "z": 393.5,
+   "r": 9.1
+  },
+  {
+   "x": 727.5,
+   "z": 410.42,
+   "r": 7.9
+  },
+  {
+   "x": 728.5,
+   "z": 410.42,
+   "r": 8.8
+  },
+  {
+   "x": 752.5,
+   "z": 417.5,
+   "r": 8.3
+  },
+  {
+   "x": 751.5,
+   "z": 417.5,
+   "r": 9.1
+  },
+  {
+   "x": 726.5,
+   "z": 469.0,
+   "r": 9.4
+  },
+  {
+   "x": 727.5,
+   "z": 469.0,
+   "r": 10.2
+  },
+  {
+   "x": 752.5,
+   "z": 486.5,
+   "r": 8.3
+  },
+  {
+   "x": 751.5,
+   "z": 486.5,
+   "r": 9.1
+  },
+  {
+   "x": 753.5,
+   "z": 468.27,
+   "r": 9.4
+  },
+  {
+   "x": 752.5,
+   "z": 468.27,
+   "r": 10.2
+  },
+  {
+   "x": 727.5,
+   "z": 522.5,
+   "r": 8.3
+  },
+  {
+   "x": 728.5,
+   "z": 522.5,
+   "r": 9.1
+  },
+  {
+   "x": 752.5,
+   "z": 538.0,
+   "r": 7.9
+  },
+  {
+   "x": 751.5,
+   "z": 538.0,
+   "r": 8.8
+  },
+  {
+   "x": 752.5,
+   "z": 606.5,
+   "r": 8.3
+  },
+  {
+   "x": 751.5,
+   "z": 606.5,
+   "r": 9.1
+  },
+  {
+   "x": 753.75,
+   "z": 588.3,
+   "r": 9.5
+  },
+  {
+   "x": 752.75,
+   "z": 588.3,
+   "r": 10.4
+  },
+  {
+   "x": 727.5,
+   "z": 633.5,
+   "r": 8.3
+  },
+  {
+   "x": 728.5,
+   "z": 633.5,
+   "r": 9.1
+  },
+  {
+   "x": 727.5,
+   "z": 650.84,
+   "r": 8.3
+  },
+  {
+   "x": 728.5,
+   "z": 650.84,
+   "r": 9.1
+  },
+  {
+   "x": 752.5,
+   "z": 666.5,
+   "r": 8.3
+  },
+  {
+   "x": 751.5,
+   "z": 666.5,
+   "r": 9.1
+  },
+  {
+   "x": 752.5,
+   "z": 649.35,
+   "r": 7.9
+  },
+  {
+   "x": 751.5,
+   "z": 649.35,
+   "r": 8.8
+  },
+  {
+   "x": 727.5,
+   "z": 693.5,
+   "r": 8.3
+  },
+  {
+   "x": 728.5,
+   "z": 693.5,
+   "r": 9.1
+  },
+  {
+   "x": 786.0,
+   "z": 343.5,
+   "r": 8.3
+  },
+  {
+   "x": 787.0,
+   "z": 343.5,
+   "r": 9.1
+  },
+  {
+   "x": 814.0,
+   "z": 366.5,
+   "r": 8.3
+  },
+  {
+   "x": 813.0,
+   "z": 366.5,
+   "r": 9.1
+  },
+  {
+   "x": 814.0,
+   "z": 351.77,
+   "r": 8.3
+  },
+  {
+   "x": 813.0,
+   "z": 351.77,
+   "r": 9.1
+  },
+  {
+   "x": 786.0,
+   "z": 648.5,
+   "r": 8.3
+  },
+  {
+   "x": 787.0,
+   "z": 648.5,
+   "r": 9.1
+  },
+  {
+   "x": 814.0,
+   "z": 657.5,
+   "r": 8.3
+  },
+  {
+   "x": 813.0,
+   "z": 657.5,
+   "r": 9.1
+  },
+  {
+   "x": 786.0,
+   "z": 699.0,
+   "r": 7.9
+  },
+  {
+   "x": 787.0,
+   "z": 699.0,
+   "r": 8.8
+  },
+  {
+   "x": 847.5,
+   "z": 343.5,
+   "r": 8.3
+  },
+  {
+   "x": 848.5,
+   "z": 343.5,
+   "r": 9.1
+  },
+  {
+   "x": 872.5,
+   "z": 366.5,
+   "r": 8.3
+  },
+  {
+   "x": 871.5,
+   "z": 366.5,
+   "r": 9.1
+  },
+  {
+   "x": 872.5,
+   "z": 349.03,
+   "r": 8.3
+  },
+  {
+   "x": 871.5,
+   "z": 349.03,
+   "r": 9.1
+  },
+  {
+   "x": 872.5,
+   "z": 424.0,
+   "r": 7.9
+  },
+  {
+   "x": 871.5,
+   "z": 424.0,
+   "r": 8.8
+  },
+  {
+   "x": 847.5,
+   "z": 462.5,
+   "r": 8.3
+  },
+  {
+   "x": 848.5,
+   "z": 462.5,
+   "r": 9.1
+  },
+  {
+   "x": 872.5,
+   "z": 471.5,
+   "r": 8.3
+  },
+  {
+   "x": 871.5,
+   "z": 471.5,
+   "r": 9.1
+  },
+  {
+   "x": 847.5,
+   "z": 513.0,
+   "r": 7.9
+  },
+  {
+   "x": 848.5,
+   "z": 513.0,
+   "r": 8.8
+  },
+  {
+   "x": 847.0,
+   "z": 530.35,
+   "r": 9.0
+  },
+  {
+   "x": 848.0,
+   "z": 530.35,
+   "r": 9.8
+  },
+  {
+   "x": 872.5,
+   "z": 534.5,
+   "r": 8.3
+  },
+  {
+   "x": 871.5,
+   "z": 534.5,
+   "r": 9.1
+  },
+  {
+   "x": 847.5,
+   "z": 585.5,
+   "r": 8.3
+  },
+  {
+   "x": 848.5,
+   "z": 585.5,
+   "r": 9.1
+  },
+  {
+   "x": 847.5,
+   "z": 648.5,
+   "r": 8.3
+  },
+  {
+   "x": 848.5,
+   "z": 648.5,
+   "r": 9.1
+  },
+  {
+   "x": 873.0,
+   "z": 666.0,
+   "r": 9.0
+  },
+  {
+   "x": 872.0,
+   "z": 666.0,
+   "r": 9.8
+  },
+  {
+   "x": 872.5,
+   "z": 647.67,
+   "r": 8.3
+  },
+  {
+   "x": 871.5,
+   "z": 647.67,
+   "r": 9.1
+  },
+  {
+   "x": 847.5,
+   "z": 696.5,
+   "r": 8.3
+  },
+  {
+   "x": 848.5,
+   "z": 696.5,
+   "r": 9.1
+  },
+  {
+   "x": 906.5,
+   "z": 344.0,
+   "r": 9.4
+  },
+  {
+   "x": 907.5,
+   "z": 344.0,
+   "r": 10.2
+  },
+  {
+   "x": 932.5,
+   "z": 367.0,
+   "r": 7.9
+  },
+  {
+   "x": 931.5,
+   "z": 367.0,
+   "r": 8.8
+  },
+  {
+   "x": 933.75,
+   "z": 348.89,
+   "r": 10.1
+  },
+  {
+   "x": 932.75,
+   "z": 348.89,
+   "r": 10.9
+  },
+  {
+   "x": 907.5,
+   "z": 393.5,
+   "r": 8.3
+  },
+  {
+   "x": 908.5,
+   "z": 393.5,
+   "r": 9.1
+  },
+  {
+   "x": 907.0,
+   "z": 411.5,
+   "r": 9.0
+  },
+  {
+   "x": 908.0,
+   "z": 411.5,
+   "r": 9.8
+  },
+  {
+   "x": 907.5,
+   "z": 465.0,
+   "r": 7.9
+  },
+  {
+   "x": 908.5,
+   "z": 465.0,
+   "r": 8.8
+  },
+  {
+   "x": 933.75,
+   "z": 474.0,
+   "r": 9.5
+  },
+  {
+   "x": 932.75,
+   "z": 474.0,
+   "r": 10.4
+  },
+  {
+   "x": 907.5,
+   "z": 531.5,
+   "r": 8.3
+  },
+  {
+   "x": 908.5,
+   "z": 531.5,
+   "r": 9.1
+  },
+  {
+   "x": 932.5,
+   "z": 544.0,
+   "r": 7.9
+  },
+  {
+   "x": 931.5,
+   "z": 544.0,
+   "r": 8.8
+  },
+  {
+   "x": 933.75,
+   "z": 599.25,
+   "r": 10.1
+  },
+  {
+   "x": 932.75,
+   "z": 599.25,
+   "r": 10.9
+  },
+  {
+   "x": 907.5,
+   "z": 648.5,
+   "r": 8.3
+  },
+  {
+   "x": 908.5,
+   "z": 648.5,
+   "r": 9.1
+  },
+  {
+   "x": 933.75,
+   "z": 660.0,
+   "r": 9.5
+  },
+  {
+   "x": 932.75,
+   "z": 660.0,
+   "r": 10.4
+  },
+  {
+   "x": 906.25,
+   "z": 694.0,
+   "r": 9.5
+  },
+  {
+   "x": 907.25,
+   "z": 694.0,
+   "r": 10.4
+  },
+  {
+   "x": 966.5,
+   "z": 344.0,
+   "r": 9.4
+  },
+  {
+   "x": 967.5,
+   "z": 344.0,
+   "r": 10.2
+  },
+  {
+   "x": 992.5,
+   "z": 366.5,
+   "r": 8.3
+  },
+  {
+   "x": 991.5,
+   "z": 366.5,
+   "r": 9.1
+  },
+  {
+   "x": 992.5,
+   "z": 348.75,
+   "r": 8.3
+  },
+  {
+   "x": 991.5,
+   "z": 348.75,
+   "r": 9.1
+  },
+  {
+   "x": 992.5,
+   "z": 427.0,
+   "r": 7.9
+  },
+  {
+   "x": 991.5,
+   "z": 427.0,
+   "r": 8.8
+  },
+  {
+   "x": 992.5,
+   "z": 409.99,
+   "r": 8.3
+  },
+  {
+   "x": 991.5,
+   "z": 409.99,
+   "r": 9.1
+  },
+  {
+   "x": 967.5,
+   "z": 453.5,
+   "r": 8.3
+  },
+  {
+   "x": 968.5,
+   "z": 453.5,
+   "r": 9.1
+  },
+  {
+   "x": 993.0,
+   "z": 486.0,
+   "r": 9.0
+  },
+  {
+   "x": 992.0,
+   "z": 486.0,
+   "r": 9.8
+  },
+  {
+   "x": 992.5,
+   "z": 467.97,
+   "r": 8.3
+  },
+  {
+   "x": 991.5,
+   "z": 467.97,
+   "r": 9.1
+  },
+  {
+   "x": 967.5,
+   "z": 525.5,
+   "r": 8.3
+  },
+  {
+   "x": 968.5,
+   "z": 525.5,
+   "r": 9.1
+  },
+  {
+   "x": 992.5,
+   "z": 546.5,
+   "r": 8.3
+  },
+  {
+   "x": 991.5,
+   "z": 546.5,
+   "r": 9.1
+  },
+  {
+   "x": 993.0,
+   "z": 528.15,
+   "r": 9.0
+  },
+  {
+   "x": 992.0,
+   "z": 528.15,
+   "r": 9.8
+  },
+  {
+   "x": 967.5,
+   "z": 573.5,
+   "r": 8.3
+  },
+  {
+   "x": 968.5,
+   "z": 573.5,
+   "r": 9.1
+  },
+  {
+   "x": 993.0,
+   "z": 606.0,
+   "r": 9.0
+  },
+  {
+   "x": 992.0,
+   "z": 606.0,
+   "r": 9.8
+  },
+  {
+   "x": 993.0,
+   "z": 587.55,
+   "r": 9.0
+  },
+  {
+   "x": 992.0,
+   "z": 587.55,
+   "r": 9.8
+  },
+  {
+   "x": 967.5,
+   "z": 633.0,
+   "r": 7.9
+  },
+  {
+   "x": 968.5,
+   "z": 633.0,
+   "r": 8.8
+  },
+  {
+   "x": 993.75,
+   "z": 666.0,
+   "r": 9.5
+  },
+  {
+   "x": 992.75,
+   "z": 666.0,
+   "r": 10.4
+  },
+  {
+   "x": 993.5,
+   "z": 647.5,
+   "r": 9.4
+  },
+  {
+   "x": 992.5,
+   "z": 647.5,
+   "r": 10.2
+  },
+  {
+   "x": 967.5,
+   "z": 696.0,
+   "r": 7.9
+  },
+  {
+   "x": 968.5,
+   "z": 696.0,
+   "r": 8.8
+  },
+  {
+   "x": 993.75,
+   "z": 706.0,
+   "r": 9.5
+  },
+  {
+   "x": 992.75,
+   "z": 706.0,
+   "r": 10.4
+  },
+  {
+   "x": 840,
+   "z": 500,
+   "r": 120
+  },
+  {
+   "x": 250,
+   "z": 580,
+   "r": 55
+  }
+ ]
+}

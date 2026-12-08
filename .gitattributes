@@ -18,3 +18,4 @@ ASSETS/textures/** -filter -diff -merge binary
 ASSETS/models/buildings/** -filter -diff -merge binary
 REPORTS/screens/** -filter -diff -merge binary
 PLANS/** -filter -diff -merge text=auto
+ASSETS/models/vehicles/ville/** -filter -diff -merge text=auto

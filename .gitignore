@@ -8,3 +8,4 @@ REPORTS/screens/*.import
 ASSETS/**/*_diffuse.jpg*
 ASSETS/**/*_orm.jpg*
 ASSETS/**/*_normal.jpg*
+__pycache__/

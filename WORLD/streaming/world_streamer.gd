@@ -13,7 +13,8 @@ signal cell_unloaded(c: Vector2i)
 @export var world_seed: int = 4242
 @export var biome_name: String = "dense_jungle"
 @export var vegetation_radius_cells: int = 3   ## la forêt est chargée moins loin que le terrain
-@export var unload_margin_cells: int = 1       ## hystérésis : on décharge à rayon + marge (évite de charger/décharger en boucle)
+@export var unload_margin_cells: int = 1
+@export var extra_radius_cells: int = 0        ## rayon supplémentaire (vues aériennes, captures)       ## hystérésis : on décharge à rayon + marge (évite de charger/décharger en boucle)
 
 var params: TerrainParams
 var generator: TerrainGenerator
@@ -104,7 +105,7 @@ func _unload(c: Vector2i) -> void:
 func update_streaming(player_pos: Vector3) -> void:
 	var pr: Dictionary = Profiles.PROFILES[profile_name]
 	var center: Vector2i = cell_of(player_pos)
-	var radius: int = int(pr["terrain_load_radius"])
+	var radius: int = int(pr["terrain_load_radius"]) + extra_radius_cells
 	for c in _cells.keys():
 		if _ring(c, center) > radius + unload_margin_cells:
 			_unload(c)

@@ -7,6 +7,8 @@ extends Node3D
 var sun: DirectionalLight3D
 var world_env: WorldEnvironment
 
+var open_land: bool = false  ## village / ville à découvert : lumière ambiante neutre (pas le vert renvoyé par la canopée)
+
 func setup(profile: String = "PC_ULTRA", time_of_day: float = 9.5) -> void:
 	var pc: bool = profile.begins_with("PC")
 	var e: Environment = Environment.new()
@@ -23,6 +25,10 @@ func setup(profile: String = "PC_ULTRA", time_of_day: float = 9.5) -> void:
 	e.ambient_light_color = Color(0.42, 0.50, 0.32)  # lumière renvoyée par les feuilles sous la canopée
 	e.ambient_light_sky_contribution = 0.35
 	e.ambient_light_energy = 1.4
+	if open_land:
+		e.ambient_light_color = Color(0.62, 0.62, 0.66)
+		e.ambient_light_sky_contribution = 0.6
+		e.ambient_light_energy = 1.1
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	e.tonemap_exposure = 1.15
