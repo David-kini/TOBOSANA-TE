@@ -41,10 +41,10 @@ def street(name, pts, w, surface="terre"):
 
 
 # village : rue nord-sud du carrefour vers l'église (nord) et vers les champs (sud)
-street("Rue de l'église", [(V[0], V[1]), (252, 610), (250, 668)], 8.0)
+street("Rue de l'église", [(V[0], V[1]), (252, 600), (251, 626)], 8.0)
 street("Rue du sud", [(V[0], V[1]), (246, 500), (238, 430), (226, 360)], 7.0)
 street("Chemin du marché", [(V[0], V[1]), (205, 600), (170, 640)], 5.5)
-street("Chemin des collines", [(252, 610), (300, 640), (350, 690)], 5.0)
+street("Chemin des collines", [(252, 600), (305, 645), (350, 700)], 5.0)
 street("Chemin ouest", [(246, 500), (180, 490), (120, 470)], 5.0)
 street("Sentier de la rivière", [(380, 530), (420, 600), (470, 640)], 3.5)
 # ville : damier (avenue z = 500, déjà la route principale)
@@ -75,6 +75,7 @@ CAT = {
     "ville/immeuble_r2_ocre": (12.5, 11.5), "ville/immeuble_r2_blanc": (11.0, 10.5), "ville/immeuble_r3_jaune": (14.5, 12.5),
     "ville/immeuble_r2_inacheve": (12.0, 10.0), "ville/ecole_primaire": (35.0, 13.0), "ville/eglise_clocher": (17.0, 27.0),
     "ville/chateau_eau": (7.0, 7.0), "ville/centre_sante": (23.0, 11.5), "ville/station_service": (16.5, 12.5), "ville/kiosque": (4.0, 4.0),
+    "ville/immeuble_r2_toit_rouge": (14.5, 11.5), "ville/immeuble_r4_bureaux": (17.0, 13.5),
     "maison_01_pise_chaume": (7.0, 7.5), "maison_02_case_ronde": (6.0, 6.0), "maison_03_briques_tole": (8.0, 7.0),
     "maison_04_crepie_veranda": (9.0, 9.0), "maison_05_planches_appentis": (8.0, 7.0), "maison_06_boutique": (12.0, 7.0),
     "maison_07_longue_adobe": (7.0, 7.0), "maison_08_cuisine_exterieure": (9.0, 9.5), "maison_09_peinte_barreaux": (8.0, 7.0),
@@ -170,11 +171,11 @@ def seg_point(a, b, t):
 # ======================= VILLAGE DE KIVUNDA (image 2) =======================
 add("depart", 247, 492, 0.0, note="sur la rue du sud, regard vers le nord (carrefour, marché, église)")
 # monuments
-place_building("ville/eglise_clocher", 250, 690, 180.0, check_streets=False, nom="Église de Kivunda")
-place_building("ville/chateau_eau", 282, 712, 0.0, check_streets=False, nom="Château d'eau du village")
+place_building("ville/eglise_clocher", 250, 648, 180.0, check_streets=False, nom="Église de Kivunda")
+place_building("ville/chateau_eau", 284, 668, 0.0, check_streets=False, nom="Château d'eau du village")
 place_building("ville/ecole_primaire", 290, 600, -90.0, check_streets=False, nom="École primaire de Kivunda (2 niveaux)")
 add("place", 216, 586, 0.0, rayon=24, nom="Place du marché")
-add("place", 250, 690, 0.0, rayon=26, nom="Parvis de l'église")
+add("place", 250, 640, 0.0, rayon=24, nom="Parvis de l'église")
 add("place", 300, 600, 0.0, rayon=26, nom="Cour de l'école")
 placed.append((216, 586, 22))
 placed.append((300, 625, 6))
@@ -241,16 +242,16 @@ add("pont_arc", bx, BRIDGE_Z, math.degrees(math.atan2(80, -4)), longueur_m=60.0,
 
 # ======================= VILLE (image 1, au-delà de la rivière) =======================
 add("place", 830, 510, 0.0, rayon=0, nom="Centre-ville")
-CENTER = ["ville/immeuble_r2_ocre", "ville/immeuble_r2_blanc", "ville/immeuble_r3_jaune", "ville/immeuble_r2_inacheve", "maison_12_boutique_etage"]
-CW = [3, 3, 2, 2, 1]
+CENTER = ["ville/immeuble_r2_ocre", "ville/immeuble_r2_blanc", "ville/immeuble_r3_jaune", "ville/immeuble_r2_inacheve", "maison_12_boutique_etage", "ville/immeuble_r2_toit_rouge", "ville/immeuble_r4_bureaux"]
+CW = [3, 3, 2, 2, 1, 3, 1]
 
 
 def center_model():
     return rng.choices(CENTER, CW)[0]
 
 
-MID = ["maison_11_etage_balcon", "maison_12_boutique_etage", "maison_06_boutique", "ville/immeuble_r2_inacheve", "maison_09_peinte_barreaux", "maison_04_crepie_veranda"]
-MW = [3, 3, 2, 1, 2, 2]
+MID = ["maison_11_etage_balcon", "maison_12_boutique_etage", "maison_06_boutique", "ville/immeuble_r2_inacheve", "maison_09_peinte_barreaux", "maison_04_crepie_veranda", "ville/immeuble_r2_toit_rouge"]
+MW = [3, 3, 2, 1, 2, 2, 2]
 
 
 def mid_model():

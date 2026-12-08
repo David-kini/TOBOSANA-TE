@@ -26,9 +26,9 @@ func _ready() -> void:
 	var bc: Vector2 = zone.bridge_center
 	# nom, position caméra (x, z), cible (x, z), hauteur caméra, hauteur cible, rayon supplémentaire
 	var shots: Array = [
-		["rue", Vector2(247, 486), Vector2(252, 660), 1.75, 4.0, 0],
-		["carrefour", Vector2(250, 528), Vector2(296, 604), 1.75, 5.0, 0],
-		["aerienne", Vector2(300, 455), Vector2(800, 560), 48.0, 0.0, 2],
+		["rue", Vector2(246, 528), Vector2(251, 640), 1.75, 5.0, 0],
+		["carrefour", Vector2(236, 548), Vector2(292, 598), 1.75, 4.0, 0],
+		["aerienne", Vector2(300, 440), Vector2(760, 545), 75.0, 0.0, 2],
 		["pont", Vector2(bc.x + 25.0, bc.y - 70.0), Vector2(bc.x, bc.y), 3.0, 2.0, 0],
 		["avenue", Vector2(706, 497.5), Vector2(900, 500), 1.75, 5.0, 0],
 		["ville_haut", Vector2(720, 400), Vector2(880, 560), 55.0, 0.0, 1],

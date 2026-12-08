@@ -15,7 +15,8 @@ var _pad_grid: Dictionary = {}  ## Vector2i -> indices des plateformes qui touch
 var relief: RefCounted = null  ## relief dessiné facultatif (vallée, colline) : doit offrir extra(x, z) -> float
 var streets: StreetNet = null  ## rues secondaires (terre battue)
 var road_laterite: bool = false  ## routes et rues en latérite rouge (village, ville) au lieu de la boue grise
-var urban: Array[Vector3] = []  ## zones bâties (x, z, rayon) : latérite et herbe rase au lieu de la litière forestière
+var urban: Array[Vector3] = []
+var urban_keep: float = 0.0  ## part de couverture végétale gardée au cœur des zones bâties (0 = latérite nue)  ## zones bâties (x, z, rayon) : latérite et herbe rase au lieu de la litière forestière
 
 func _init(p: TerrainParams) -> void:
 	params = p
@@ -60,14 +61,30 @@ func add_pad(x: float, z: float, r: float, blend: float = 16.0) -> void:
 			(_pad_grid[k] as Array).append(idx)
 
 ## Plateforme de maison : comme add_pad mais à l'altitude moyenne du terrain sous l'emprise (terrasse creusée et remblayée).
+## Cours en terre battue autour des maisons (plateformes marquées « yard ») : 1 dans la cour, 0 au-delà du talus.
+func _yard_weight(x: float, z: float) -> float:
+	var k: Vector2i = Vector2i(int(floor(x / PAD_CELL)), int(floor(z / PAD_CELL)))
+	if not _pad_grid.has(k):
+		return 0.0
+	var w: float = 0.0
+	for i in _pad_grid[k]:
+		var p: Dictionary = pads[i]
+		if not p.has("yard"):
+			continue
+		var d: float = Vector2(x - float(p["x"]), z - float(p["z"])).length()
+		w = maxf(w, 1.0 - smoothstep(float(p["r"]) * 0.9, float(p["r"]) + float(p["blend"]) * 0.8, d))
+	return w
+
 func add_house_pad(x: float, z: float, r: float, blend: float = 6.0) -> void:
 	var acc: float = 0.0
 	for p in [Vector2(0, 0), Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r)]:
 		acc += height_at(x + p.x, z + p.y)
 	var before: int = pads.size()
 	add_pad(x, z, r, blend)
-	if pads.size() > before and not (road != null and road.distance_to_road(x, z) < r + blend):
-		pads[pads.size() - 1]["h"] = acc / 5.0
+	if pads.size() > before:
+		pads[pads.size() - 1]["yard"] = true
+		if not (road != null and road.distance_to_road(x, z) < r + blend):
+			pads[pads.size() - 1]["h"] = acc / 5.0
 
 func base_height_at(x: float, z: float) -> float:
 	var h: float = natural_height_at(x, z)
@@ -133,7 +150,7 @@ func material_weights(x: float, z: float, h: float, n: Vector3) -> Color:
 	for u in urban:
 		var du: float = Vector2(x - u.x, z - u.y).length()
 		if du < u.z + 30.0:
-			fb *= smoothstep(u.z - 10.0, u.z + 30.0, du)
+			fb *= lerpf(urban_keep, 1.0, smoothstep(u.z - 10.0, u.z + 30.0, du))
 	if streets != null:
 		var sw: float = streets.weight(x, z)
 		if sw > 0.0:
@@ -142,6 +159,8 @@ func material_weights(x: float, z: float, h: float, n: Vector3) -> Color:
 			red = red * (1.0 - sw) + sw * 1.4
 			brown *= 1.0 - sw
 	if fb > 0.0:
+		var yard: float = _yard_weight(x, z)
+		fb *= 1.0 - yard
 		red = red * (1.0 - fb * 0.90)
 		brown = brown * (1.0 - fb * 0.55) + fb * 0.08
 		grass = grass + (1.0 - grass - rock) * fb * 0.88

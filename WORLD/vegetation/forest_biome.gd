@@ -17,7 +17,9 @@ extends Resource
 ## transmis au TerrainGenerator pour pousser le sol vers la litière (0 = latérite nue, 1 = forêt dense)
 @export var terrain_forest_bias: float = 0.0
 @export var road_clearance_m: float = 7.0
-@export var clearings: Array[Vector3] = []      ## (x, z, rayon) : zones dégagées pour les combats ou les camps
+@export var clearings: Array[Vector3] = []
+@export var real_weights: Array[float] = []      ## poids des vrais arbres (vide = poids par défaut de ForestScatter.REAL_TREES)
+@export var big_tree_scale: float = 1.0          ## facteur sur les grands arbres (forêt dense = 1 ; village, champs = plus petits)      ## (x, z, rayon) : zones dégagées pour les combats ou les camps
 
 static func dense_jungle() -> ForestBiome:
 	var b: ForestBiome = ForestBiome.new()

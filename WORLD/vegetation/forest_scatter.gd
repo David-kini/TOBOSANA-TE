@@ -88,6 +88,8 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 					continue
 				var rt: int = _pick_real(rng)
 				var rs: float = rng.randf_range(biome.scale_range.x, biome.scale_range.y) * float(REAL_TREES[rt]["scale"])
+				if REAL_TREES[rt].has("stretch"):
+					rs *= biome.big_tree_scale
 				var rh: float = gen.height_at(x, z)
 				var rst: float = float(REAL_TREES[rt].get("stretch", 1.0)) * rng.randf_range(0.9, 1.15)
 				var rb: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rs, rs * rst, rs))
@@ -175,8 +177,8 @@ func _build_real_trees(cells: Dictionary) -> void:
 
 func _pick_real(rng: RandomNumberGenerator) -> int:
 	var w: Array[float] = []
-	for t in REAL_TREES:
-		w.append(float(t["weight"]))
+	for i in REAL_TREES.size():
+		w.append(biome.real_weights[i] if biome.real_weights.size() == REAL_TREES.size() else float(REAL_TREES[i]["weight"]))
 	return _pick(rng, w)
 
 func _compose(list: Array, xf: Transform3D) -> Array:

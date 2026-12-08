@@ -6,11 +6,13 @@ func _init() -> void:
 	root.add_child(zone)
 	zone.setup("PC_LIGHT")
 	var t1: int = Time.get_ticks_msec()
+	print("setup fait ", t1 - t0)
 	for i in 200:
 		zone.streamer.update_streaming(zone.start_pos)
 	var t2: int = Time.get_ticks_msec()
 	zone.build_objects()
 	var t3: int = Time.get_ticks_msec()
+	print("setup ", t1 - t0, " streaming ", t2 - t1, " objets ", t3 - t2)
 	var res: Dictionary = {}
 	res["setup_ms"] = t1 - t0
 	res["streaming_ms"] = t2 - t1

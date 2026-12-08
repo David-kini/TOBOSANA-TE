@@ -41,7 +41,7 @@ func setup(profile: String, world_seed: int = 7311) -> void:
 	tp.detail_amplitude_m = 0.8
 	tp.base_height_m = 30.0
 	tp.farm_height_max_m = 400.0      ## latérite partout où la forêt ne domine pas
-	tp.forest_weight_bias = 0.62      ## litière forestière hors des zones bâties
+	tp.forest_weight_bias = 0.92      ## herbe et litière hors des zones bâties (paysage vert des photos)
 	tp.rock_slope_deg = 34.0
 	streamer.generator = TerrainGenerator.new(tp)
 	var gen: TerrainGenerator = streamer.generator
@@ -49,16 +49,29 @@ func setup(profile: String, world_seed: int = 7311) -> void:
 	gen.road_laterite = true
 	var gm: Material = TerrainSector.get_material()
 	if gm is ShaderMaterial:
-		(gm as ShaderMaterial).set_shader_parameter("laterite_tint", Vector3(1.08, 0.62, 0.42))
+		# sol de village : vraie latérite rouge à cailloux, herbe à feuilles sèches par plaques (Poly Haven CC0)
+		var sm: ShaderMaterial = gm
+		var td: String = "res://ASSETS/textures/terrain/"
+		sm.set_shader_parameter("tex_dirt", load(td + "red_laterite_soil_stones/red_laterite_soil_stones_Diffuse_1k.jpg"))
+		sm.set_shader_parameter("tex_dirt_n", load(td + "red_laterite_soil_stones/red_laterite_soil_stones_nor_gl_1k.jpg"))
+		sm.set_shader_parameter("laterite_tint", Vector3(1.25, 1.05, 0.95))
+		sm.set_shader_parameter("tex_grass", load(td + "leafy_grass/leafy_grass_Diffuse_1k.jpg"))
+		sm.set_shader_parameter("tex_grass_n", load(td + "leafy_grass/leafy_grass_nor_gl_1k.jpg"))
+		sm.set_shader_parameter("grass_tint", Vector3(0.78, 1.12, 0.62))
+		sm.set_shader_parameter("grass_amount", 0.9)
 	gen.urban = [Vector3(255, 590, 175), Vector3(835, 515, 215)] as Array[Vector3]
+	gen.urban_keep = 0.45
 	var biome: ForestBiome = streamer.biome
 	var clears: Array[Vector3] = []
 	for c in plan["clairieres_foret"]:
 		clears.append(Vector3(float(c["x"]), float(c["z"]), float(c["r"])))
 	biome.clearings = clears
 	biome.road_clearance_m = 9.0
-	biome.spacing_m = 8.0
-	biome.real_keep = 0.75
+	biome.spacing_m = 7.0
+	biome.real_keep = 0.85
+	biome.canopy_threshold = 0.12           ## bosquets denses et ~40 % de terrain ouvert (champs, friches)
+	biome.big_tree_scale = 0.62             ## arbres de 15 à 22 m (manguiers, avocatiers) et non géants de jungle
+	biome.real_weights = [0.7, 0.7, 1.0, 0.8, 0.9] as Array[float]
 	# route principale
 	road = PlanRoad.new()
 	road.half_width = float(plan["route"]["largeur_m"]) * 0.5
@@ -125,6 +138,9 @@ func build_objects() -> void:
 	objects_node = Node3D.new()
 	objects_node.name = "ObjetsDuPlan"
 	add_child(objects_node)
+	var far: FarBackdrop = FarBackdrop.new()
+	far.build(streamer.generator, Vector2(512, 512))
+	objects_node.add_child(far)
 	var water: RiverWater = RiverWater.new()
 	water.build(river)
 	objects_node.add_child(water)
@@ -435,7 +451,7 @@ func _build_bananas() -> void:
 			for k in rng.randi_range(2, 5):
 				var px: float = cx + rng.randf_range(-1.8, 1.8)
 				var pz: float = cz + rng.randf_range(-1.8, 1.8)
-				var s: float = rng.randf_range(0.75, 1.15)
+				var s: float = rng.randf_range(1.1, 1.55)
 				var xf: Transform3D = Transform3D(Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3(s, s, s)), Vector3(px, ground(px, pz) - 0.05, pz))
 				var vv: int = rng.randi_range(0, 3)
 				var cell: Vector2i = Vector2i(int(px / 128.0), int(pz / 128.0))
@@ -469,13 +485,13 @@ func _build_grass() -> void:
 	var mask: FastNoiseLite = FastNoiseLite.new()
 	mask.seed = 5
 	mask.frequency = 0.035
-	var models: Array = [["grass_medium_02", 0.7, 1.4], ["grass_medium_02", 0.7, 1.4], ["fern_02", 0.15, 0.9], ["shrub_04", 0.15, 0.8]]
+	var models: Array = [["grass_medium_02", 1.6, 2.8], ["grass_medium_02", 1.3, 2.2], ["fern_02", 0.9, 1.6], ["shrub_04", 0.6, 1.2]]
 	var per: Array = [{}, {}, {}, {}]   ## par modèle : cellule de 64 m -> transformations (visibilité par cellule)
 	var foot: Array[Vector3] = []
 	for c in plan["clairieres_foret"]:
 		foot.append(Vector3(float(c["x"]), float(c["z"]), float(c["r"]) - 3.5))
 	for u in streamer.generator.urban:
-		var n: int = int(u.z * u.z * 0.25)
+		var n: int = int(PI * u.z * u.z * 0.22)
 		for i in n:
 			var a: float = rng.randf_range(0, TAU)
 			var r: float = sqrt(rng.randf()) * u.z
@@ -494,7 +510,7 @@ func _build_grass() -> void:
 					break
 			if inside:
 				continue
-			var k: int = rng.randi_range(0, 3)
+			var k: int = 0 if rng.randf() < 0.45 else (1 if rng.randf() < 0.7 else rng.randi_range(2, 3))
 			var s: float = rng.randf_range(models[k][1], models[k][2]) * (1.0 if mask.get_noise_2d(x, z) > 0.2 else 0.7)
 			var cell: Vector2i = Vector2i(int(x / 64.0), int(z / 64.0))
 			if not (per[k] as Dictionary).has(cell):

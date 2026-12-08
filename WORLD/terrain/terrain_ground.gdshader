@@ -14,6 +14,10 @@ uniform sampler2D tex_mud_n : hint_normal, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D tex_dirt : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_dirt_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_noise : filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex_grass : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_grass_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 grass_tint = vec3(1.0);
+uniform float grass_amount = 0.0;  // 0 = sol forestier ; 1 = herbe (village, champs) par plaques
 uniform float tile_size = 3.0;
 uniform vec3 moss_color = vec3(0.14, 0.19, 0.08);
 uniform vec3 laterite_tint = vec3(1.0, 0.78, 0.62);
@@ -49,6 +53,12 @@ void fragment() {
 	forest = mix(forest, moss_color * (0.7 + 0.6 * dot(forest, vec3(0.33))), moss);
 	// humidité : sol plus sombre par endroits
 	forest *= 0.72 + 0.28 * n2;
+	if (grass_amount > 0.0) {
+		float gm = grass_amount * smoothstep(0.25, 0.55, n1 * 0.6 + n3 * 0.4);
+		vec3 g = tex2(tex_grass, uv * 0.7, b).rgb * grass_tint * (0.85 + 0.3 * n2);
+		forest = mix(forest, g, gm);
+		fn = mix(fn, tex2(tex_grass_n, uv * 0.7, b).rgb, gm);
+	}
 
 	vec3 mud = tex2(tex_mud, uv * 0.8, b).rgb;
 	vec3 dirt = tex2(tex_dirt, uv * 1.1, b).rgb * laterite_tint;

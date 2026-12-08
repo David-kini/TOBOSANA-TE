@@ -299,6 +299,31 @@ def immeuble_r2_inacheve():
     return p
 
 
+def immeuble_r2_toit_rouge():
+    """Immeuble R+2 saumon à toit de tôle rouge à quatre pans (vue aérienne de la ville), commerce et bureaux."""
+    w, d, hf = 13.0, 10.0, 3.2
+    shops = [Opening("S", -4.0, 2.8, 2.4, 0.0, "rideau"), Opening("S", 0.2, 1.2, 2.3, 0.0, "porte"), Opening("S", 4.0, 2.8, 2.4, 0.0, "rideau")]
+    style = {"porte": "porte_metal", "barreaux": True, "appui_ciment": True, "rideau_ouvert": 0.8}
+    p = immeuble(w, d, 3, hf, ["crepi_rose", "crepi_rose", "crepi_rose"], shops, style, roof="hip", plinth="soubassement",
+                 balconies=[(0.2, 1, 1.0, False), (0.2, 2, 1.0, False)],
+                 signs=[("TELEPHONES", 3.6, 0.6, (-4.0, -d / 2 - 0.12, 2.8), "panneau_bleu", "panneau_blanc"),
+                        ("BOUTIQUE", 3.2, 0.6, (4.0, -d / 2 - 0.12, 2.8), "panneau_rouge", "panneau_blanc")])
+    return p
+
+
+def immeuble_r4_bureaux():
+    """Immeuble de bureaux R+4 (5 niveaux), blanc, fenêtres en bandeau bleuté : repère du centre-ville."""
+    w, d, hf = 16.0, 12.0, 3.3
+    shops = [Opening("S", -5.0, 3.0, 2.5, 0.0, "rideau"), Opening("S", 0.0, 2.4, 2.6, 0.0, "porte"), Opening("S", 5.0, 3.0, 2.5, 0.0, "rideau")]
+    style = {"porte": "metal_blanc", "barreaux": False, "appui_ciment": True, "rideau_ouvert": 0.95}
+    p = immeuble(w, d, 5, hf, ["crepi_blanc"] * 5, shops, style, win_w=2.2, hut=True, rebars=False,
+                 signs=[("BUREAUX", 3.4, 0.7, (0, -d / 2 - 0.12, 2.95), "panneau_bleu", "panneau_blanc")])
+    p.append(box("auvent", (4.0, 1.8, 0.15), (0, -d / 2 - 0.9, 2.75), "beton_brut"))
+    for k in range(1, 5):
+        p.append(box("bandeau_bleu", (w + 0.12, 0.05, 0.35), (0, -d / 2 - 0.08, hf * k + 2.35), "bande_bleue"))
+    return p
+
+
 def ecole_primaire():
     """École primaire à étage : 8 salles, galeries à colonnes sur deux niveaux, soubassement bleu, toit de tôle."""
     w, d, hf, t = 30.0, 8.0, 3.3, 0.25
@@ -547,6 +572,8 @@ BATIMENTS = [
     ("centre_sante", centre_sante),
     ("station_service", station_service),
     ("kiosque", kiosque),
+    ("immeuble_r2_toit_rouge", immeuble_r2_toit_rouge),
+    ("immeuble_r4_bureaux", immeuble_r4_bureaux),
 ]
 
 

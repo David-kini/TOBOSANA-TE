@@ -44,14 +44,14 @@ static func make(variant: int) -> ArrayMesh:
 				st.set_normal(Vector3((v[k] as Vector3).x, 0.0, (v[k] as Vector3).z).normalized())
 				st.add_vertex(v[k])
 	# feuilles
-	var n_leaves: int = rng.randi_range(7, 9)
+	var n_leaves: int = rng.randi_range(9, 12)
 	var top: Vector3 = Vector3(0, H, 0)
 	for l in n_leaves:
 		var az: float = TAU * float(l) / float(n_leaves) + rng.randf_range(-0.3, 0.3)
 		var young: bool = l == 0
 		var dry: bool = l >= n_leaves - rng.randi_range(1, 2)
 		var L: float = rng.randf_range(2.2, 2.9) * (0.75 if young else 1.0)
-		var W: float = rng.randf_range(0.62, 0.78)
+		var W: float = rng.randf_range(0.75, 0.95)
 		var lift: float = 1.1 if young else (rng.randf_range(0.45, 0.8) if not dry else -0.6)
 		var col: Color = Color(0.16, 0.36, 0.06).lerp(Color(0.30, 0.50, 0.10), rng.randf())
 		if dry:
