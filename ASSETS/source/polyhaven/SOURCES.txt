@@ -122,3 +122,27 @@ ASSETS/source/polyhaven/textures/plastered_wall_04/plastered_wall_04_Diffuse_1k.
 ASSETS/source/polyhaven/textures/plastered_wall_04/plastered_wall_04_nor_gl_1k.jpg | 427268 octets | md5 OK
 ASSETS/source/polyhaven/textures/plastered_wall_04/plastered_wall_04_arm_1k.jpg | 212525 octets | md5 OK
 # plastered_wall_04 | Plastered Wall 04 | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/textures/leafy_grass/leafy_grass_Diffuse_1k.jpg | 1195394 octets | md5 OK
+ASSETS/source/polyhaven/textures/leafy_grass/leafy_grass_nor_gl_1k.jpg | 1466049 octets | md5 OK
+ASSETS/source/polyhaven/textures/leafy_grass/leafy_grass_arm_1k.jpg | 1010081 octets | md5 OK
+# leafy_grass | Leafy Grass | auteurs Charlotte Baglioni | licence CC0
+ASSETS/source/polyhaven/textures/aerial_grass_rock/aerial_grass_rock_Diffuse_1k.jpg | 666655 octets | md5 OK
+ASSETS/source/polyhaven/textures/aerial_grass_rock/aerial_grass_rock_nor_gl_1k.jpg | 904956 octets | md5 OK
+ASSETS/source/polyhaven/textures/aerial_grass_rock/aerial_grass_rock_arm_1k.jpg | 216829 octets | md5 OK
+# aerial_grass_rock | Aerial Grass Rock | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/textures/grass_path_2/grass_path_2_Diffuse_1k.jpg | 716010 octets | md5 OK
+ASSETS/source/polyhaven/textures/grass_path_2/grass_path_2_nor_gl_1k.jpg | 831959 octets | md5 OK
+ASSETS/source/polyhaven/textures/grass_path_2/grass_path_2_arm_1k.jpg | 201977 octets | md5 OK
+# grass_path_2 | Grass Path 2 | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/textures/forrest_ground_01/forrest_ground_01_Diffuse_1k.jpg | 833711 octets | md5 OK
+ASSETS/source/polyhaven/textures/forrest_ground_01/forrest_ground_01_nor_gl_1k.jpg | 1428763 octets | md5 OK
+ASSETS/source/polyhaven/textures/forrest_ground_01/forrest_ground_01_arm_1k.jpg | 296969 octets | md5 OK
+# forrest_ground_01 | Forest Ground 01 | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/textures/brown_mud_02/brown_mud_02_Diffuse_1k.jpg | 527741 octets | md5 OK
+ASSETS/source/polyhaven/textures/brown_mud_02/brown_mud_02_nor_gl_1k.jpg | 1397011 octets | md5 OK
+ASSETS/source/polyhaven/textures/brown_mud_02/brown_mud_02_arm_1k.jpg | 261722 octets | md5 OK
+# brown_mud_02 | Brown Mud 02 | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/textures/red_laterite_soil_stones/red_laterite_soil_stones_Diffuse_1k.jpg | 906764 octets | md5 OK
+ASSETS/source/polyhaven/textures/red_laterite_soil_stones/red_laterite_soil_stones_nor_gl_1k.jpg | 1494933 octets | md5 OK
+ASSETS/source/polyhaven/textures/red_laterite_soil_stones/red_laterite_soil_stones_arm_1k.jpg | 1056919 octets | md5 OK
+# red_laterite_soil_stones | Red Laterite Soil Stones | auteurs Amal Kumar | licence CC0
