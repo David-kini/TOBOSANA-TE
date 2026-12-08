@@ -17,3 +17,4 @@ ASSETS/models/vegetation/** -filter -diff -merge binary
 ASSETS/textures/** -filter -diff -merge binary
 ASSETS/models/buildings/** -filter -diff -merge binary
 REPORTS/screens/** -filter -diff -merge binary
+PLANS/** -filter -diff -merge text=auto

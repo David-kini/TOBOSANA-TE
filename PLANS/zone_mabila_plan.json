@@ -1,0 +1,360 @@
+{
+ "zone": "Forêt de Mabila - Zone 2",
+ "taille_m": 1024,
+ "tuiles_512": [
+  [
+   0,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   0,
+   1
+  ],
+  [
+   1,
+   1
+  ]
+ ],
+ "cellule_streaming_m": 128,
+ "route": {
+  "largeur_m": 7,
+  "points": [
+   [
+    300,
+    0
+   ],
+   [
+    315,
+    110
+   ],
+   [
+    370,
+    220
+   ],
+   [
+    340,
+    330
+   ],
+   [
+    400,
+    430
+   ],
+   [
+    450,
+    535
+   ],
+   [
+    500,
+    640
+   ],
+   [
+    560,
+    740
+   ],
+   [
+    640,
+    850
+   ],
+   [
+    700,
+    960
+   ],
+   [
+    720,
+    1024
+   ]
+  ]
+ },
+ "riviere": {
+  "nom": "Luhoma",
+  "largeur_m": 14,
+  "profondeur_m": 2.5,
+  "points": [
+   [
+    0,
+    450
+   ],
+   [
+    150,
+    500
+   ],
+   [
+    300,
+    480
+   ],
+   [
+    450,
+    540
+   ],
+   [
+    600,
+    520
+   ],
+   [
+    760,
+    580
+   ],
+   [
+    900,
+    540
+   ],
+   [
+    1024,
+    600
+   ]
+  ]
+ },
+ "objets": [
+  {
+   "type": "depart",
+   "name": "Départ du joueur",
+   "x": 308,
+   "z": 30,
+   "yaw": 0,
+   "note": "face au nord, sur la route"
+  },
+  {
+   "type": "vehicule",
+   "name": "Convoi civil : minibus",
+   "x": 330,
+   "z": 150,
+   "yaw": 5,
+   "model": "microbus (fourni par dev)"
+  },
+  {
+   "type": "vehicule",
+   "name": "Convoi civil : camion",
+   "x": 342,
+   "z": 185,
+   "yaw": 12,
+   "model": "camion (assets-vehicules-militaires)"
+  },
+  {
+   "type": "poste",
+   "name": "Poste de contrôle fictif",
+   "x": 350,
+   "z": 300,
+   "yaw": 0,
+   "contient": [
+    "barrière",
+    "sacs de sable",
+    "2 cases",
+    "drapeau"
+   ],
+   "rayon_degage": 28
+  },
+  {
+   "type": "mirador",
+   "name": "Mirador (drapeau RDC)",
+   "x": 395,
+   "z": 312,
+   "yaw": 0,
+   "hauteur_m": 9
+  },
+  {
+   "type": "pont",
+   "name": "Pont en bois sur la rivière Luhoma",
+   "x": 452,
+   "z": 538,
+   "yaw": 25,
+   "longueur_m": 18,
+   "largeur_m": 5,
+   "hauteur_tablier_m": 2.5
+  },
+  {
+   "type": "mirador",
+   "name": "Mirador du pont",
+   "x": 498,
+   "z": 575,
+   "yaw": 0,
+   "hauteur_m": 7
+  },
+  {
+   "type": "maison",
+   "name": "Maison côté ouest 1",
+   "x": 528,
+   "z": 700,
+   "yaw": 95,
+   "model": "maison_01_pise_chaume"
+  },
+  {
+   "type": "maison",
+   "name": "Maison côté ouest 2",
+   "x": 535,
+   "z": 745,
+   "yaw": 90,
+   "model": "maison_02_case_ronde"
+  },
+  {
+   "type": "maison",
+   "name": "Maison côté ouest 3",
+   "x": 525,
+   "z": 790,
+   "yaw": 100,
+   "model": "maison_03_briques_tole"
+  },
+  {
+   "type": "maison",
+   "name": "Maison côté ouest 4",
+   "x": 545,
+   "z": 835,
+   "yaw": 85,
+   "model": "maison_04_crepie_veranda"
+  },
+  {
+   "type": "maison",
+   "name": "Maison côté est 1",
+   "x": 598,
+   "z": 690,
+   "yaw": -80,
+   "model": "maison_05_planches_appentis"
+  },
+  {
+   "type": "maison",
+   "name": "Maison côté est 2",
+   "x": 608,
+   "z": 735,
+   "yaw": -95,
+   "model": "maison_06_boutique"
+  },
+  {
+   "type": "maison",
+   "name": "Maison côté est 3",
+   "x": 620,
+   "z": 780,
+   "yaw": -85,
+   "model": "maison_07_longue_adobe"
+  },
+  {
+   "type": "maison",
+   "name": "Maison côté est 4",
+   "x": 660,
+   "z": 820,
+   "yaw": -90,
+   "model": "maison_08_cuisine_exterieure"
+  },
+  {
+   "type": "maison",
+   "name": "Maison côté est 5",
+   "x": 690,
+   "z": 865,
+   "yaw": -100,
+   "model": "maison_09_peinte_barreaux"
+  },
+  {
+   "type": "maison",
+   "name": "Maison côté est 6",
+   "x": 585,
+   "z": 640,
+   "yaw": -70,
+   "model": "maison_10_endommagee"
+  },
+  {
+   "type": "place",
+   "name": "Place du village (étal de marché)",
+   "x": 575,
+   "z": 760,
+   "yaw": 0,
+   "rayon_degage": 22
+  },
+  {
+   "type": "champ",
+   "name": "Plantation de bananiers (à venir)",
+   "x": 740,
+   "z": 800,
+   "yaw": 0,
+   "taille": [
+    90,
+    70
+   ],
+   "note": "bananiers mis de côté : espace réservé"
+  },
+  {
+   "type": "sentier",
+   "name": "Sentier du village à la rivière",
+   "x": 560,
+   "z": 640,
+   "yaw": 0,
+   "points": [
+    [
+     585,
+     735
+    ],
+    [
+     570,
+     680
+    ],
+    [
+     555,
+     610
+    ],
+    [
+     540,
+     570
+    ]
+   ]
+  },
+  {
+   "type": "civils",
+   "name": "Groupe de civils à protéger A",
+   "x": 590,
+   "z": 770,
+   "yaw": 0,
+   "nombre": 5
+  },
+  {
+   "type": "civils",
+   "name": "Groupe de civils à protéger B",
+   "x": 540,
+   "z": 655,
+   "yaw": 0,
+   "nombre": 3
+  },
+  {
+   "type": "civils",
+   "name": "Famille près du pont",
+   "x": 470,
+   "z": 600,
+   "yaw": 0,
+   "nombre": 4
+  },
+  {
+   "type": "fin",
+   "name": "Sortie de zone (carrefour nord)",
+   "x": 718,
+   "z": 1005,
+   "yaw": 0
+  }
+ ],
+ "clairieres_foret": [
+  {
+   "x": 350,
+   "z": 300,
+   "r": 28
+  },
+  {
+   "x": 575,
+   "z": 760,
+   "r": 22
+  },
+  {
+   "x": 452,
+   "z": 538,
+   "r": 24
+  },
+  {
+   "x": 740,
+   "z": 800,
+   "r": 60
+  },
+  {
+   "x": 600,
+   "z": 760,
+   "r": 85
+  }
+ ]
+}
