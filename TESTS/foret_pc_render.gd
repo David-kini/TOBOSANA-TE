@@ -32,9 +32,12 @@ func _ready() -> void:
 		["sol", Vector3(60, 0, 70), Vector3(95, 0, 110), 1.7],
 		["sous_bois", Vector3(140, 0, 40), Vector3(110, 0, 80), 1.6],
 		["colline", Vector3(30, 0, 30), Vector3(140, 0, 160), 9.0],
+		["vue_haute", Vector3(-40, 0, -40), Vector3(120, 0, 120), 45.0],
+		["sentier", Vector3(200, 0, 150), Vector3(160, 0, 200), 1.7],
+		["lisiere", Vector3(10, 0, 180), Vector3(80, 0, 140), 1.7],
 	]
 	for s in shots:
-		if only != "" and s[0] != only:
+		if only != "" and not (s[0] in only.split(",")):
 			continue
 		var p: Vector3 = s[1]
 		for i in 200:
