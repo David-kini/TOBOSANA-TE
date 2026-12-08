@@ -2,21 +2,21 @@
 	"PC_LIGHT": {
 		"cellules_max": 30,
 		"chargements": 165,
-		"croissance_memoire_mo": 0.509037017822266,
+		"croissance_memoire_mo": 0.759471893310547,
 		"dechargements": 140,
-		"max_apres_echauffement_ms": 60.554,
-		"p50_ms": 47.992,
-		"p95_ms": 54.625,
-		"pire_chargement_ms": 1063.302
+		"max_apres_echauffement_ms": 94.65,
+		"p50_ms": 62.379,
+		"p95_ms": 77.175,
+		"pire_chargement_ms": 1336.71
 	},
 	"PC_ULTRA": {
 		"cellules_max": 90,
 		"chargements": 369,
-		"croissance_memoire_mo": 1.14847564697266,
+		"croissance_memoire_mo": 3.29841232299805,
 		"dechargements": 288,
-		"max_apres_echauffement_ms": 75.825,
-		"p50_ms": 5.359,
-		"p95_ms": 57.653,
-		"pire_chargement_ms": 662.357
+		"max_apres_echauffement_ms": 113.026,
+		"p50_ms": 5.641,
+		"p95_ms": 86.098,
+		"pire_chargement_ms": 690.358
 	}
 }

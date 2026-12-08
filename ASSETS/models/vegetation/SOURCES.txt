@@ -14,3 +14,4 @@ Poly Haven (https://polyhaven.com), licence CC0. Téléchargés par GitHub Actio
 # dirt_floor | Dirt Floor | auteurs eye-candy.xyz | licence CC0
 # dry_decay_leaves | Dry Decay Leaves | auteurs Amal Kumar | licence CC0
 # aerial_mud_1 | Aerial Mud 1 | auteurs Rob Tuytel | licence CC0
+# boma/ : pachira_aquatica_01, searsia_burchellii, shrub_02 (Poly Haven CC0), versions allégées T1/T2 profil PC_1K, copiées du dépôt David-kini/Boma-c-boma-apk- (branche vegetation-e11, commit 846ac99). Fichiers .arbre = glTF non importé (chargé à l'exécution).

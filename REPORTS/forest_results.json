@@ -3,9 +3,9 @@
 		"dense_jungle/ANDROID": {
 			"arbres": 1110,
 			"bois_mort": 1847,
-			"construction_ms": 655.983,
-			"foret_ms": 655.869,
-			"memoire_Mo": 149.051586151123,
+			"construction_ms": 649.202,
+			"foret_ms": 649.082,
+			"memoire_Mo": 149.052501678467,
 			"points_de_couvert": 144,
 			"sous_bois": 2831,
 			"triangles_vegetation": 44995742
@@ -13,39 +13,39 @@
 		"dense_jungle/ANDROID_ULTRA_LIGHT": {
 			"arbres": 380,
 			"bois_mort": 591,
-			"construction_ms": 411.982,
-			"foret_ms": 411.868,
-			"memoire_Mo": 84.0859985351562,
+			"construction_ms": 419.138,
+			"foret_ms": 419.05,
+			"memoire_Mo": 84.0676879882812,
 			"points_de_couvert": 46,
 			"sous_bois": 0,
 			"triangles_vegetation": 5797631
 		},
 		"dense_jungle/PC_LIGHT": {
-			"arbres": 2260,
+			"arbres": 2299,
 			"bois_mort": 4435,
-			"construction_ms": 1182.358,
-			"foret_ms": 1182.161,
-			"memoire_Mo": 149.830760955811,
-			"points_de_couvert": 1025,
+			"construction_ms": 1519.021,
+			"foret_ms": 1518.783,
+			"memoire_Mo": 150.43745803833,
+			"points_de_couvert": 994,
 			"sous_bois": 11796,
-			"triangles_vegetation": 188402456
+			"triangles_vegetation": 180645640
 		},
 		"dense_jungle/PC_ULTRA": {
-			"arbres": 3805,
+			"arbres": 3803,
 			"bois_mort": 7391,
-			"construction_ms": 1831.858,
-			"foret_ms": 1831.612,
-			"memoire_Mo": 228.52579498291,
-			"points_de_couvert": 2836,
+			"construction_ms": 2822.765,
+			"foret_ms": 2822.468,
+			"memoire_Mo": 282.939838409424,
+			"points_de_couvert": 2848,
 			"sous_bois": 23592,
-			"triangles_vegetation": 402488977
+			"triangles_vegetation": 382976382
 		},
 		"light_forest/ANDROID": {
 			"arbres": 406,
 			"bois_mort": 1323,
-			"construction_ms": 642.947,
-			"foret_ms": 642.836,
-			"memoire_Mo": 149.051586151123,
+			"construction_ms": 632.296,
+			"foret_ms": 632.191,
+			"memoire_Mo": 149.033275604248,
 			"points_de_couvert": 144,
 			"sous_bois": 1572,
 			"triangles_vegetation": 30908140
@@ -53,39 +53,39 @@
 		"light_forest/ANDROID_ULTRA_LIGHT": {
 			"arbres": 139,
 			"bois_mort": 423,
-			"construction_ms": 412.591,
-			"foret_ms": 412.495,
-			"memoire_Mo": 84.0859985351562,
+			"construction_ms": 423.925,
+			"foret_ms": 423.837,
+			"memoire_Mo": 84.0676879882812,
 			"points_de_couvert": 46,
 			"sous_bois": 0,
 			"triangles_vegetation": 4989155
 		},
 		"light_forest/PC_LIGHT": {
-			"arbres": 854,
+			"arbres": 870,
 			"bois_mort": 3177,
-			"construction_ms": 1096.568,
-			"foret_ms": 1096.401,
-			"memoire_Mo": 149.716564178467,
-			"points_de_couvert": 575,
+			"construction_ms": 1165.077,
+			"foret_ms": 1164.885,
+			"memoire_Mo": 149.880687713623,
+			"points_de_couvert": 586,
 			"sous_bois": 6553,
-			"triangles_vegetation": 112132211
+			"triangles_vegetation": 110791194
 		},
 		"light_forest/PC_ULTRA": {
-			"arbres": 1443,
+			"arbres": 1440,
 			"bois_mort": 5294,
-			"construction_ms": 1146.839,
-			"foret_ms": 1146.663,
-			"memoire_Mo": 149.852153778076,
-			"points_de_couvert": 1429,
+			"construction_ms": 1490.879,
+			"foret_ms": 1490.615,
+			"memoire_Mo": 150.493350982666,
+			"points_de_couvert": 1406,
 			"sous_bois": 13107,
-			"triangles_vegetation": 227067448
+			"triangles_vegetation": 219366038
 		},
 		"mountain_forest/ANDROID": {
 			"arbres": 542,
 			"bois_mort": 2110,
-			"construction_ms": 700.748,
-			"foret_ms": 700.623,
-			"memoire_Mo": 149.051586151123,
+			"construction_ms": 641.019,
+			"foret_ms": 640.91,
+			"memoire_Mo": 149.033275604248,
 			"points_de_couvert": 144,
 			"sous_bois": 1195,
 			"triangles_vegetation": 30087570
@@ -93,42 +93,42 @@
 		"mountain_forest/ANDROID_ULTRA_LIGHT": {
 			"arbres": 214,
 			"bois_mort": 675,
-			"construction_ms": 433.285,
-			"foret_ms": 433.173,
-			"memoire_Mo": 84.0859985351562,
+			"construction_ms": 422.338,
+			"foret_ms": 422.243,
+			"memoire_Mo": 84.0676879882812,
 			"points_de_couvert": 46,
 			"sous_bois": 0,
 			"triangles_vegetation": 5938325
 		},
 		"mountain_forest/PC_LIGHT": {
-			"arbres": 1095,
+			"arbres": 1135,
 			"bois_mort": 5064,
-			"construction_ms": 1272.768,
-			"foret_ms": 1272.574,
-			"memoire_Mo": 149.74613571167,
-			"points_de_couvert": 657,
+			"construction_ms": 1263.696,
+			"foret_ms": 1263.451,
+			"memoire_Mo": 150.063884735107,
+			"points_de_couvert": 684,
 			"sous_bois": 4980,
-			"triangles_vegetation": 107635029
+			"triangles_vegetation": 106047491
 		},
 		"mountain_forest/PC_ULTRA": {
-			"arbres": 1892,
+			"arbres": 1907,
 			"bois_mort": 8440,
-			"construction_ms": 1216.003,
-			"foret_ms": 1215.798,
-			"memoire_Mo": 149.862010955811,
-			"points_de_couvert": 1711,
+			"construction_ms": 1598.941,
+			"foret_ms": 1598.655,
+			"memoire_Mo": 150.621494293213,
+			"points_de_couvert": 1714,
 			"sous_bois": 9961,
-			"triangles_vegetation": 221971269
+			"triangles_vegetation": 212391803
 		}
 	},
 	"tests": [
 		{
-			"detail": "3805",
+			"detail": "3803",
 			"name": "dense_jungle/PC_ULTRA : arbres > 0",
 			"ok": true
 		},
 		{
-			"detail": "3805 <= 1073741824",
+			"detail": "3803 <= 1073741824",
 			"name": "dense_jungle/PC_ULTRA : moins d'arbres que le profil au-dessus",
 			"ok": true
 		},
@@ -138,7 +138,7 @@
 			"ok": true
 		},
 		{
-			"detail": "sous-bois 23592, bois mort 7391, couvert 2836",
+			"detail": "sous-bois 23592, bois mort 7391, couvert 2848",
 			"name": "dense_jungle/PC_ULTRA : sous-bois, bois mort et couvert présents",
 			"ok": true
 		},
@@ -148,12 +148,12 @@
 			"ok": true
 		},
 		{
-			"detail": "2260",
+			"detail": "2299",
 			"name": "dense_jungle/PC_LIGHT : arbres > 0",
 			"ok": true
 		},
 		{
-			"detail": "2260 <= 3805",
+			"detail": "2299 <= 3803",
 			"name": "dense_jungle/PC_LIGHT : moins d'arbres que le profil au-dessus",
 			"ok": true
 		},
@@ -173,7 +173,7 @@
 			"ok": true
 		},
 		{
-			"detail": "1110 <= 2260",
+			"detail": "1110 <= 2299",
 			"name": "dense_jungle/ANDROID : moins d'arbres que le profil au-dessus",
 			"ok": true
 		},
@@ -213,12 +213,12 @@
 			"ok": true
 		},
 		{
-			"detail": "1443",
+			"detail": "1440",
 			"name": "light_forest/PC_ULTRA : arbres > 0",
 			"ok": true
 		},
 		{
-			"detail": "1443 <= 1073741824",
+			"detail": "1440 <= 1073741824",
 			"name": "light_forest/PC_ULTRA : moins d'arbres que le profil au-dessus",
 			"ok": true
 		},
@@ -228,7 +228,7 @@
 			"ok": true
 		},
 		{
-			"detail": "sous-bois 13107, bois mort 5294, couvert 1429",
+			"detail": "sous-bois 13107, bois mort 5294, couvert 1406",
 			"name": "light_forest/PC_ULTRA : sous-bois, bois mort et couvert présents",
 			"ok": true
 		},
@@ -238,12 +238,12 @@
 			"ok": true
 		},
 		{
-			"detail": "854",
+			"detail": "870",
 			"name": "light_forest/PC_LIGHT : arbres > 0",
 			"ok": true
 		},
 		{
-			"detail": "854 <= 1443",
+			"detail": "870 <= 1440",
 			"name": "light_forest/PC_LIGHT : moins d'arbres que le profil au-dessus",
 			"ok": true
 		},
@@ -263,7 +263,7 @@
 			"ok": true
 		},
 		{
-			"detail": "406 <= 854",
+			"detail": "406 <= 870",
 			"name": "light_forest/ANDROID : moins d'arbres que le profil au-dessus",
 			"ok": true
 		},
@@ -303,12 +303,12 @@
 			"ok": true
 		},
 		{
-			"detail": "1892",
+			"detail": "1907",
 			"name": "mountain_forest/PC_ULTRA : arbres > 0",
 			"ok": true
 		},
 		{
-			"detail": "1892 <= 1073741824",
+			"detail": "1907 <= 1073741824",
 			"name": "mountain_forest/PC_ULTRA : moins d'arbres que le profil au-dessus",
 			"ok": true
 		},
@@ -318,7 +318,7 @@
 			"ok": true
 		},
 		{
-			"detail": "sous-bois 9961, bois mort 8440, couvert 1711",
+			"detail": "sous-bois 9961, bois mort 8440, couvert 1714",
 			"name": "mountain_forest/PC_ULTRA : sous-bois, bois mort et couvert présents",
 			"ok": true
 		},
@@ -328,12 +328,12 @@
 			"ok": true
 		},
 		{
-			"detail": "1095",
+			"detail": "1135",
 			"name": "mountain_forest/PC_LIGHT : arbres > 0",
 			"ok": true
 		},
 		{
-			"detail": "1095 <= 1892",
+			"detail": "1135 <= 1907",
 			"name": "mountain_forest/PC_LIGHT : moins d'arbres que le profil au-dessus",
 			"ok": true
 		},
@@ -353,7 +353,7 @@
 			"ok": true
 		},
 		{
-			"detail": "542 <= 1095",
+			"detail": "542 <= 1135",
 			"name": "mountain_forest/ANDROID : moins d'arbres que le profil au-dessus",
 			"ok": true
 		},

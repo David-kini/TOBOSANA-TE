@@ -14,8 +14,11 @@ const UNDERSTORY: Array[Dictionary] = [
 ]
 ## Vrais arbres Poly Haven (CC0) allégés par TOOLS/lighten_tree.py : "scale" = facteur pour atteindre ~15-20 m.
 const REAL_TREES: Array[Dictionary] = [
-	{"id": "island_tree_03", "scale": 5.5},
-	{"id": "island_tree_01", "scale": 4.2},
+	{"lod0": VEG + "island_tree_03/island_tree_03_lod0.arbre", "lod1": VEG + "island_tree_03/island_tree_03_lod1.arbre", "scale": 5.5, "weight": 1.0},
+	{"lod0": VEG + "island_tree_01/island_tree_01_lod0.arbre", "lod1": VEG + "island_tree_01/island_tree_01_lod1.arbre", "scale": 4.2, "weight": 1.0},
+	{"lod0": VEG + "boma/searsia_burchellii/PC_1K/searsia_burchellii_T1.arbre", "lod1": VEG + "boma/searsia_burchellii/PC_1K/searsia_burchellii_T2.arbre", "scale": 1.3, "weight": 0.7},
+	{"lod0": VEG + "boma/pachira_aquatica_01/PC_1K/pachira_aquatica_01_T1.arbre", "lod1": VEG + "boma/pachira_aquatica_01/PC_1K/pachira_aquatica_01_T2.arbre", "scale": 1.0, "weight": 0.5},
+	{"lod0": VEG + "boma/shrub_02/PC_1K/shrub_02_T1.arbre", "lod1": VEG + "boma/shrub_02/PC_1K/shrub_02_T2.arbre", "scale": 1.0, "weight": 0.8},
 ]
 const REAL_CELL_M: float = 64.0
 const REAL_NEAR_M: float = 70.0
@@ -73,7 +76,7 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 			if not _site_ok(gen, x, z, biome.road_clearance_m):
 				continue
 			if real_share > 0.0 and rng.randf() < real_share:
-				var rt: int = rng.randi_range(0, REAL_TREES.size() - 1)
+				var rt: int = _pick_real(rng)
 				var rs: float = rng.randf_range(biome.scale_range.x, biome.scale_range.y) * float(REAL_TREES[rt]["scale"])
 				var rh: float = gen.height_at(x, z)
 				var rb: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rs, rs, rs))
@@ -140,7 +143,7 @@ func _build_real_trees(cells: Dictionary) -> void:
 			tt.origin -= center
 			local.append(tt)
 		for lod in 2:
-			var path: String = "%s%s/%s_lod%d.arbre" % [VEG, REAL_TREES[rt]["id"], REAL_TREES[rt]["id"], lod]
+			var path: String = REAL_TREES[rt]["lod%d" % lod]
 			var plist: Array[Dictionary] = ModelBatch.parts_runtime(path)
 			for k in plist.size():
 				var mmi: MultiMeshInstance3D = _multimesh(plist[k]["mesh"], _compose(local, plist[k]["xform"]), "ArbreReel_%s_%d_%d" % [key, lod, k])
@@ -153,6 +156,12 @@ func _build_real_trees(cells: Dictionary) -> void:
 			if lod == 1:
 				tree_count += arr.size()
 			triangle_estimate += arr.size() * ModelBatch.triangle_count(plist) / 2
+
+func _pick_real(rng: RandomNumberGenerator) -> int:
+	var w: Array[float] = []
+	for t in REAL_TREES:
+		w.append(float(t["weight"]))
+	return _pick(rng, w)
 
 func _compose(list: Array, xf: Transform3D) -> Array:
 	var out: Array = []
