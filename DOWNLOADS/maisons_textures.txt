@@ -31,3 +31,10 @@ painted_concrete|texture
 concrete_floor_02|texture
 beige_wall_001|texture
 plastered_wall_04|texture
+# Sol herbeux du village (essais)
+leafy_grass|texture
+aerial_grass_rock|texture
+grass_path_2|texture
+forrest_ground_01|texture
+brown_mud_02|texture
+red_laterite_soil_stones|texture
