@@ -1,36 +1,88 @@
-ASSETS/source/polyhaven/models/island_tree_01/island_tree_01_1k.gltf | 8576 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_nor_gl_1k.jpg | 1207134 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_diff_1k.jpg | 791327 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_arm_1k.jpg | 727403 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_leaves_nor_gl_1k.jpg | 379443 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_leaves_diff_1k.jpg | 191886 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_leaves_arm_1k.jpg | 489476 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_branches_nor_gl_1k.jpg | 819101 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_branches_diff_1k.jpg | 528304 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_01/textures/island_tree_01_branches_arm_1k.jpg | 484806 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_01/island_tree_01.bin | 60709812 octets | md5 OK
-# island_tree_01 | Island Tree 01 | auteurs Rob Tuytel,Rico Cilliers | licence CC0
-ASSETS/source/polyhaven/models/island_tree_02/island_tree_02_1k.gltf | 8545 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_nor_gl_1k.jpg | 1157226 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_diff_1k.jpg | 738738 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_arm_1k.jpg | 688305 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_leaves_nor_gl_1k.jpg | 379443 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_leaves_diff_1k.jpg | 191886 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_leaves_arm_1k.jpg | 489476 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_branches_nor_gl_1k.jpg | 819101 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_branches_diff_1k.jpg | 528304 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_02/textures/island_tree_02_branches_arm_1k.jpg | 484806 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_02/island_tree_02.bin | 40686576 octets | md5 OK
-# island_tree_02 | Island Tree 02 | auteurs Rob Tuytel,Rico Cilliers | licence CC0
-ASSETS/source/polyhaven/models/island_tree_03/island_tree_03_1k.gltf | 8557 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_nor_gl_1k.jpg | 1051809 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_diff_1k.jpg | 757828 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_arm_1k.jpg | 611708 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_leaves_nor_gl_1k.jpg | 379443 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_leaves_diff_1k.jpg | 191886 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_leaves_arm_1k.jpg | 489476 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_branches_nor_gl_1k.jpg | 819101 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_branches_diff_1k.jpg | 528304 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_03/textures/island_tree_03_branches_arm_1k.jpg | 484806 octets | md5 OK
-ASSETS/source/polyhaven/models/island_tree_03/island_tree_03.bin | 79562548 octets | md5 OK
-# island_tree_03 | Island Tree 03 | auteurs Rob Tuytel,Rico Cilliers | licence CC0
+ASSETS/source/polyhaven/textures/large_red_bricks/large_red_bricks_Diffuse_1k.jpg | 616870 octets | md5 OK
+ASSETS/source/polyhaven/textures/large_red_bricks/large_red_bricks_nor_gl_1k.jpg | 887814 octets | md5 OK
+ASSETS/source/polyhaven/textures/large_red_bricks/large_red_bricks_arm_1k.jpg | 207608 octets | md5 OK
+# large_red_bricks | Large Red Bricks | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/textures/brown_brick_02/brown_brick_02_Diffuse_1k.jpg | 425513 octets | md5 OK
+ASSETS/source/polyhaven/textures/brown_brick_02/brown_brick_02_nor_gl_1k.jpg | 226347 octets | md5 OK
+ASSETS/source/polyhaven/textures/brown_brick_02/brown_brick_02_arm_1k.jpg | 149335 octets | md5 OK
+# brown_brick_02 | Brown Brick 02 | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/textures/red_plaster_weathered/red_plaster_weathered_Diffuse_1k.jpg | 710340 octets | md5 OK
+ASSETS/source/polyhaven/textures/red_plaster_weathered/red_plaster_weathered_nor_gl_1k.jpg | 581562 octets | md5 OK
+ASSETS/source/polyhaven/textures/red_plaster_weathered/red_plaster_weathered_arm_1k.jpg | 689993 octets | md5 OK
+# red_plaster_weathered | Red Plaster Weathered | auteurs Amal Kumar | licence CC0
+ASSETS/source/polyhaven/textures/yellow_plaster_02/yellow_plaster_02_Diffuse_1k.jpg | 647343 octets | md5 OK
+ASSETS/source/polyhaven/textures/yellow_plaster_02/yellow_plaster_02_nor_gl_1k.jpg | 1146017 octets | md5 OK
+ASSETS/source/polyhaven/textures/yellow_plaster_02/yellow_plaster_02_arm_1k.jpg | 729700 octets | md5 OK
+# yellow_plaster_02 | Yellow Plaster 02 | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/textures/blue_plaster_weathered/blue_plaster_weathered_Diffuse_1k.jpg | 710236 octets | md5 OK
+ASSETS/source/polyhaven/textures/blue_plaster_weathered/blue_plaster_weathered_nor_gl_1k.jpg | 676587 octets | md5 OK
+ASSETS/source/polyhaven/textures/blue_plaster_weathered/blue_plaster_weathered_arm_1k.jpg | 383446 octets | md5 OK
+# blue_plaster_weathered | Blue Plaster Weathered | auteurs Amal Kumar | licence CC0
+ASSETS/source/polyhaven/textures/worn_plaster_wall/worn_plaster_wall_Diffuse_1k.jpg | 750361 octets | md5 OK
+ASSETS/source/polyhaven/textures/worn_plaster_wall/worn_plaster_wall_nor_gl_1k.jpg | 680164 octets | md5 OK
+ASSETS/source/polyhaven/textures/worn_plaster_wall/worn_plaster_wall_arm_1k.jpg | 404665 octets | md5 OK
+# worn_plaster_wall | Worn Plaster Wall | auteurs Dimitrios Savva | licence CC0
+ASSETS/source/polyhaven/textures/plastered_wall_02/plastered_wall_02_Diffuse_1k.jpg | 436395 octets | md5 OK
+ASSETS/source/polyhaven/textures/plastered_wall_02/plastered_wall_02_nor_gl_1k.jpg | 960241 octets | md5 OK
+ASSETS/source/polyhaven/textures/plastered_wall_02/plastered_wall_02_arm_1k.jpg | 548372 octets | md5 OK
+# plastered_wall_02 | Plastered Wall 02 | auteurs Charlotte Baglioni | licence CC0
+ASSETS/source/polyhaven/textures/painted_worn_brick/painted_worn_brick_Diffuse_1k.jpg | 818739 octets | md5 OK
+ASSETS/source/polyhaven/textures/painted_worn_brick/painted_worn_brick_nor_gl_1k.jpg | 1062458 octets | md5 OK
+ASSETS/source/polyhaven/textures/painted_worn_brick/painted_worn_brick_arm_1k.jpg | 846274 octets | md5 OK
+# painted_worn_brick | Painted Worn Brick | auteurs Dimitrios Savva | licence CC0
+ASSETS/source/polyhaven/textures/damaged_plaster/damaged_plaster_Diffuse_1k.jpg | 850524 octets | md5 OK
+ASSETS/source/polyhaven/textures/damaged_plaster/damaged_plaster_nor_gl_1k.jpg | 959148 octets | md5 OK
+ASSETS/source/polyhaven/textures/damaged_plaster/damaged_plaster_arm_1k.jpg | 575588 octets | md5 OK
+# damaged_plaster | Damaged Plaster | auteurs Amal Kumar | licence CC0
+ASSETS/source/polyhaven/textures/white_stucco_02/white_stucco_02_Diffuse_1k.jpg | 704132 octets | md5 OK
+ASSETS/source/polyhaven/textures/white_stucco_02/white_stucco_02_nor_gl_1k.jpg | 1223733 octets | md5 OK
+ASSETS/source/polyhaven/textures/white_stucco_02/white_stucco_02_arm_1k.jpg | 944603 octets | md5 OK
+# white_stucco_02 | White Stucco 02 | auteurs Dimitrios Savva | licence CC0
+ASSETS/source/polyhaven/textures/corrugated_iron/corrugated_iron_Diffuse_1k.jpg | 719557 octets | md5 OK
+ASSETS/source/polyhaven/textures/corrugated_iron/corrugated_iron_nor_gl_1k.jpg | 755185 octets | md5 OK
+ASSETS/source/polyhaven/textures/corrugated_iron/corrugated_iron_arm_1k.jpg | 513485 octets | md5 OK
+# corrugated_iron | Corrugated Iron | auteurs Jenelle van Heerden,Dimitrios Savva | licence CC0
+ASSETS/source/polyhaven/textures/rusty_corrugated_iron/rusty_corrugated_iron_Diffuse_1k.jpg | 619706 octets | md5 OK
+ASSETS/source/polyhaven/textures/rusty_corrugated_iron/rusty_corrugated_iron_nor_gl_1k.jpg | 631058 octets | md5 OK
+ASSETS/source/polyhaven/textures/rusty_corrugated_iron/rusty_corrugated_iron_arm_1k.jpg | 427876 octets | md5 OK
+# rusty_corrugated_iron | Rusty Corrugated Iron | auteurs Charlotte Baglioni | licence CC0
+ASSETS/source/polyhaven/textures/worn_corrugated_iron/worn_corrugated_iron_Diffuse_1k.jpg | 868207 octets | md5 OK
+ASSETS/source/polyhaven/textures/worn_corrugated_iron/worn_corrugated_iron_nor_gl_1k.jpg | 1032507 octets | md5 OK
+ASSETS/source/polyhaven/textures/worn_corrugated_iron/worn_corrugated_iron_arm_1k.jpg | 709754 octets | md5 OK
+# worn_corrugated_iron | Worn Corrugated Iron | auteurs Jenelle van Heerden,Dimitrios Savva | licence CC0
+ASSETS/source/polyhaven/textures/thatch_roof_angled/thatch_roof_angled_Diffuse_1k.jpg | 860319 octets | md5 OK
+ASSETS/source/polyhaven/textures/thatch_roof_angled/thatch_roof_angled_nor_gl_1k.jpg | 1278796 octets | md5 OK
+ASSETS/source/polyhaven/textures/thatch_roof_angled/thatch_roof_angled_arm_1k.jpg | 848888 octets | md5 OK
+# thatch_roof_angled | Thatch Roof Angled | auteurs Rob Tuytel,Dimitrios Savva | licence CC0
+ASSETS/source/polyhaven/textures/reed_roof_04/reed_roof_04_Diffuse_1k.jpg | 727872 octets | md5 OK
+ASSETS/source/polyhaven/textures/reed_roof_04/reed_roof_04_nor_gl_1k.jpg | 1234920 octets | md5 OK
+ASSETS/source/polyhaven/textures/reed_roof_04/reed_roof_04_arm_1k.jpg | 283531 octets | md5 OK
+# reed_roof_04 | Reed Roof 04 | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/textures/weathered_planks/weathered_planks_Diffuse_1k.jpg | 599581 octets | md5 OK
+ASSETS/source/polyhaven/textures/weathered_planks/weathered_planks_nor_gl_1k.jpg | 681552 octets | md5 OK
+ASSETS/source/polyhaven/textures/weathered_planks/weathered_planks_arm_1k.jpg | 528272 octets | md5 OK
+# weathered_planks | Weathered Planks | auteurs Dario Barresi,Dimitrios Savva | licence CC0
+ASSETS/source/polyhaven/textures/rough_wood/rough_wood_Diffuse_1k.jpg | 567074 octets | md5 OK
+ASSETS/source/polyhaven/textures/rough_wood/rough_wood_nor_gl_1k.jpg | 790334 octets | md5 OK
+ASSETS/source/polyhaven/textures/rough_wood/rough_wood_arm_1k.jpg | 137749 octets | md5 OK
+# rough_wood | Rough Wood | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/textures/wood_planks/wood_planks_Diffuse_1k.jpg | 609525 octets | md5 OK
+ASSETS/source/polyhaven/textures/wood_planks/wood_planks_nor_gl_1k.jpg | 652441 octets | md5 OK
+ASSETS/source/polyhaven/textures/wood_planks/wood_planks_arm_1k.jpg | 383696 octets | md5 OK
+# wood_planks | Wood Planks | auteurs Amal Kumar | licence CC0
+ASSETS/source/polyhaven/textures/painted_metal_shutter/painted_metal_shutter_Diffuse_1k.jpg | 627333 octets | md5 OK
+ASSETS/source/polyhaven/textures/painted_metal_shutter/painted_metal_shutter_nor_gl_1k.jpg | 730726 octets | md5 OK
+ASSETS/source/polyhaven/textures/painted_metal_shutter/painted_metal_shutter_arm_1k.jpg | 606809 octets | md5 OK
+# painted_metal_shutter | Painted Metal Shutter | auteurs Dario Barresi,Rico Cilliers,Charlotte Baglioni | licence CC0
+ASSETS/source/polyhaven/textures/rusted_shutter/rusted_shutter_Diffuse_1k.jpg | 981770 octets | md5 OK
+ASSETS/source/polyhaven/textures/rusted_shutter/rusted_shutter_nor_gl_1k.jpg | 1105736 octets | md5 OK
+ASSETS/source/polyhaven/textures/rusted_shutter/rusted_shutter_arm_1k.jpg | 790734 octets | md5 OK
+# rusted_shutter | Rusted Shutter | auteurs Dimitrios Savva | licence CC0
+ASSETS/source/polyhaven/textures/concrete_floor_painted/concrete_floor_painted_Diffuse_1k.jpg | 665654 octets | md5 OK
+ASSETS/source/polyhaven/textures/concrete_floor_painted/concrete_floor_painted_nor_gl_1k.jpg | 855350 octets | md5 OK
+ASSETS/source/polyhaven/textures/concrete_floor_painted/concrete_floor_painted_arm_1k.jpg | 274177 octets | md5 OK
+# concrete_floor_painted | Concrete Floor Painted | auteurs Rob Tuytel | licence CC0
+ASSETS/source/polyhaven/textures/rust_coarse_01/rust_coarse_01_Diffuse_1k.jpg | 845196 octets | md5 OK
+ASSETS/source/polyhaven/textures/rust_coarse_01/rust_coarse_01_nor_gl_1k.jpg | 763053 octets | md5 OK
+ASSETS/source/polyhaven/textures/rust_coarse_01/rust_coarse_01_arm_1k.jpg | 833378 octets | md5 OK
+# rust_coarse_01 | Rust Coarse 01 | auteurs Dimitrios Savva,Rico Cilliers | licence CC0
