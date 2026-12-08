@@ -14,8 +14,8 @@ const UNDERSTORY: Array[Dictionary] = [
 ]
 ## Vrais arbres Poly Haven (CC0) allégés par TOOLS/lighten_tree.py : "scale" = facteur pour atteindre ~15-20 m.
 const REAL_TREES: Array[Dictionary] = [
-	{"lods": [VEG + "island_tree_03/island_tree_03_lod0.arbre", VEG + "island_tree_03/island_tree_03_lod1.arbre", VEG + "island_tree_03/island_tree_03_lod2.arbre"], "scale": 8.0, "weight": 1.0},
-	{"lods": [VEG + "island_tree_01/island_tree_01_lod0.arbre", VEG + "island_tree_01/island_tree_01_lod1.arbre", VEG + "island_tree_01/island_tree_01_lod2.arbre"], "scale": 6.5, "weight": 1.0},
+	{"lods": [VEG + "island_tree_03/island_tree_03_lod0.arbre", VEG + "island_tree_03/island_tree_03_lod1.arbre", VEG + "island_tree_03/island_tree_03_lod2.arbre"], "scale": 8.0, "stretch": 1.35, "weight": 1.0},
+	{"lods": [VEG + "island_tree_01/island_tree_01_lod0.arbre", VEG + "island_tree_01/island_tree_01_lod1.arbre", VEG + "island_tree_01/island_tree_01_lod2.arbre"], "scale": 6.5, "stretch": 1.35, "weight": 1.0},
 	{"lods": [VEG + "boma/searsia_burchellii/PC_1K/searsia_burchellii_T1.arbre", VEG + "boma/searsia_burchellii/PC_1K/searsia_burchellii_T2.arbre", VEG + "boma/searsia_burchellii/PC_1K/searsia_burchellii_T2.arbre"], "scale": 1.3, "weight": 0.5},
 	{"lods": [VEG + "boma/pachira_aquatica_01/PC_1K/pachira_aquatica_01_T1.arbre", VEG + "boma/pachira_aquatica_01/PC_1K/pachira_aquatica_01_T2.arbre", ""], "scale": 1.0, "weight": 0.4},
 	{"lods": [VEG + "boma/shrub_02/PC_1K/shrub_02_T1.arbre", VEG + "boma/shrub_02/PC_1K/shrub_02_T2.arbre", ""], "scale": 1.0, "weight": 0.9},
@@ -83,7 +83,8 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 				var rt: int = _pick_real(rng)
 				var rs: float = rng.randf_range(biome.scale_range.x, biome.scale_range.y) * float(REAL_TREES[rt]["scale"])
 				var rh: float = gen.height_at(x, z)
-				var rb: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rs, rs, rs))
+				var rst: float = float(REAL_TREES[rt].get("stretch", 1.0)) * rng.randf_range(0.9, 1.15)
+				var rb: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rs, rs * rst, rs))
 				var key: String = "%d,%d,%d" % [int((x - area.position.x) / REAL_CELL_M), int((z - area.position.y) / REAL_CELL_M), rt]
 				if not real_cells.has(key):
 					real_cells[key] = []

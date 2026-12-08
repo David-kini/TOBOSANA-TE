@@ -16,6 +16,7 @@ var label: Label
 var profile: String = "PC_LIGHT"
 var biome_i: int = 0
 var yaw: float = 0.0
+var crouching: bool = false
 var pitch: float = 0.0
 
 func _ready() -> void:
@@ -99,7 +100,11 @@ func _physics_process(dt: float) -> void:
 	if Input.is_physical_key_pressed(KEY_A): d.x -= 1.0
 	if Input.is_physical_key_pressed(KEY_D): d.x += 1.0
 	d = d.normalized()
+	crouching = Input.is_physical_key_pressed(KEY_C)
 	var spd: float = RUN if Input.is_physical_key_pressed(KEY_SHIFT) else WALK
+	if crouching:
+		spd = 2.0
+	cam.position.y = lerpf(cam.position.y, 0.9 if crouching else 1.65, 10.0 * dt)
 	var dir: Vector3 = body.global_transform.basis * Vector3(d.x, 0.0, d.y)
 	body.velocity.x = dir.x * spd
 	body.velocity.z = dir.z * spd
@@ -115,4 +120,7 @@ func _physics_process(dt: float) -> void:
 	streamer.update_streaming(body.global_position)
 
 func _process(_dt: float) -> void:
-	label.text = "%d FPS | %s | %s | cellules %d | pos %d, %d\nF1 profil  F2 biome  Maj courir  Espace sauter  Échap souris" % [Engine.get_frames_per_second(), profile, BIOMES[biome_i], streamer.loaded_count(), int(body.global_position.x), int(body.global_position.z)]
+	var hid: String = ""
+	if zone != null and zone.hiding != null and crouching and zone.hiding.is_hidden_at(body.global_position):
+		hid = " | CACHÉ"
+	label.text = hid + "%d FPS | %s | %s | cellules %d | pos %d, %d\nF1 profil  F2 biome  Maj courir  C s'accroupir (cachettes dans les buissons)  Espace sauter  Échap souris" % [Engine.get_frames_per_second(), profile, BIOMES[biome_i], streamer.loaded_count(), int(body.global_position.x), int(body.global_position.z)]

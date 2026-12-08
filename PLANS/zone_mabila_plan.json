@@ -1,6 +1,8 @@
 {
  "zone": "Forêt de Mabila - Zone 2",
  "taille_m": 1024,
+ "taille_z_m": 1536,
+ "cachettes": 45,
  "tuiles_512": [
   [
    0,
@@ -66,6 +68,26 @@
    [
     720,
     1024
+   ],
+   [
+    740,
+    1130
+   ],
+   [
+    760,
+    1240
+   ],
+   [
+    760,
+    1360
+   ],
+   [
+    750,
+    1480
+   ],
+   [
+    745,
+    1536
    ]
   ]
  },
@@ -339,10 +361,595 @@
    "nombre": 4
   },
   {
+   "type": "maison",
+   "name": "Ville 1",
+   "x": 761,
+   "z": 1167,
+   "yaw": -80,
+   "model": "maison_11_etage_balcon",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 2",
+   "x": 732,
+   "z": 1173,
+   "yaw": 100,
+   "model": "maison_11_etage_balcon",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 3",
+   "x": 698,
+   "z": 1179,
+   "yaw": 100,
+   "model": "maison_01_pise_chaume",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 4",
+   "x": 768,
+   "z": 1194,
+   "yaw": -80,
+   "model": "maison_06_boutique",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 5",
+   "x": 799,
+   "z": 1189,
+   "yaw": -80,
+   "model": "maison_12_boutique_etage",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 6",
+   "x": 738,
+   "z": 1200,
+   "yaw": 100,
+   "model": "maison_02_case_ronde",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 7",
+   "x": 775,
+   "z": 1221,
+   "yaw": -80,
+   "model": "maison_03_briques_tole",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 8",
+   "x": 743,
+   "z": 1227,
+   "yaw": 100,
+   "model": "maison_07_longue_adobe",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 9",
+   "x": 708,
+   "z": 1233,
+   "yaw": 100,
+   "model": "maison_11_etage_balcon",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 10",
+   "x": 774,
+   "z": 1252,
+   "yaw": -90,
+   "model": "maison_09_peinte_barreaux",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 11",
+   "x": 808,
+   "z": 1252,
+   "yaw": -90,
+   "model": "maison_08_cuisine_exterieure",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 12",
+   "x": 742,
+   "z": 1252,
+   "yaw": 90,
+   "model": "maison_06_boutique",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 13",
+   "x": 776,
+   "z": 1279,
+   "yaw": -90,
+   "model": "maison_05_planches_appentis",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 14",
+   "x": 742,
+   "z": 1279,
+   "yaw": 90,
+   "model": "maison_10_endommagee",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 15",
+   "x": 710,
+   "z": 1279,
+   "yaw": 90,
+   "model": "maison_03_briques_tole",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 16",
+   "x": 778,
+   "z": 1307,
+   "yaw": -90,
+   "model": "maison_01_pise_chaume",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 17",
+   "x": 808,
+   "z": 1307,
+   "yaw": -90,
+   "model": "maison_12_boutique_etage",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 18",
+   "x": 744,
+   "z": 1307,
+   "yaw": 90,
+   "model": "maison_09_peinte_barreaux",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 19",
+   "x": 774,
+   "z": 1335,
+   "yaw": -90,
+   "model": "maison_02_case_ronde",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 20",
+   "x": 744,
+   "z": 1335,
+   "yaw": 90,
+   "model": "maison_04_crepie_veranda",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 21",
+   "x": 710,
+   "z": 1335,
+   "yaw": 90,
+   "model": "maison_05_planches_appentis",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 22",
+   "x": 776,
+   "z": 1364,
+   "yaw": -95,
+   "model": "maison_11_etage_balcon",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 23",
+   "x": 808,
+   "z": 1366,
+   "yaw": -95,
+   "model": "maison_11_etage_balcon",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 24",
+   "x": 746,
+   "z": 1361,
+   "yaw": 85,
+   "model": "maison_01_pise_chaume",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 25",
+   "x": 775,
+   "z": 1391,
+   "yaw": -95,
+   "model": "maison_06_boutique",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 26",
+   "x": 744,
+   "z": 1389,
+   "yaw": 85,
+   "model": "maison_12_boutique_etage",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 27",
+   "x": 708,
+   "z": 1386,
+   "yaw": 85,
+   "model": "maison_02_case_ronde",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 28",
+   "x": 769,
+   "z": 1419,
+   "yaw": -95,
+   "model": "maison_03_briques_tole",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 29",
+   "x": 803,
+   "z": 1421,
+   "yaw": -95,
+   "model": "maison_07_longue_adobe",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 30",
+   "x": 737,
+   "z": 1416,
+   "yaw": 85,
+   "model": "maison_11_etage_balcon",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 31",
+   "x": 769,
+   "z": 1446,
+   "yaw": -95,
+   "model": "maison_09_peinte_barreaux",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 32",
+   "x": 735,
+   "z": 1443,
+   "yaw": 85,
+   "model": "maison_08_cuisine_exterieure",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 33",
+   "x": 703,
+   "z": 1441,
+   "yaw": 85,
+   "model": "maison_06_boutique",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 34",
+   "x": 769,
+   "z": 1474,
+   "yaw": -95,
+   "model": "maison_05_planches_appentis",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 35",
+   "x": 798,
+   "z": 1476,
+   "yaw": -95,
+   "model": "maison_10_endommagee",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 36",
+   "x": 735,
+   "z": 1471,
+   "yaw": 85,
+   "model": "maison_03_briques_tole",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 37",
+   "x": 762,
+   "z": 1501,
+   "yaw": -95,
+   "model": "maison_01_pise_chaume",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 38",
+   "x": 732,
+   "z": 1499,
+   "yaw": 85,
+   "model": "maison_12_boutique_etage",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "maison",
+   "name": "Ville 39",
+   "x": 698,
+   "z": 1496,
+   "yaw": 85,
+   "model": "maison_09_peinte_barreaux",
+   "zone_ville": "Mulinga"
+  },
+  {
+   "type": "place",
+   "name": "Marché de Mulinga",
+   "x": 830,
+   "z": 1335,
+   "yaw": 0,
+   "rayon_degage": 34
+  },
+  {
+   "type": "etal",
+   "name": "Étal 1",
+   "x": 818,
+   "z": 1327,
+   "yaw": 0
+  },
+  {
+   "type": "etal",
+   "name": "Étal 2",
+   "x": 826,
+   "z": 1327,
+   "yaw": 0
+  },
+  {
+   "type": "etal",
+   "name": "Étal 3",
+   "x": 834,
+   "z": 1327,
+   "yaw": 0
+  },
+  {
+   "type": "etal",
+   "name": "Étal 4",
+   "x": 842,
+   "z": 1327,
+   "yaw": 0
+  },
+  {
+   "type": "etal",
+   "name": "Étal 5",
+   "x": 818,
+   "z": 1343,
+   "yaw": 0
+  },
+  {
+   "type": "etal",
+   "name": "Étal 6",
+   "x": 826,
+   "z": 1343,
+   "yaw": 0
+  },
+  {
+   "type": "etal",
+   "name": "Étal 7",
+   "x": 834,
+   "z": 1343,
+   "yaw": 0
+  },
+  {
+   "type": "etal",
+   "name": "Étal 8",
+   "x": 842,
+   "z": 1343,
+   "yaw": 0
+  },
+  {
+   "type": "civils",
+   "name": "Foule du marché",
+   "x": 830,
+   "z": 1335,
+   "yaw": 0,
+   "nombre": 12
+  },
+  {
+   "type": "maison",
+   "name": "Hameau 1-1",
+   "x": 324,
+   "z": 660,
+   "yaw": 180,
+   "model": "maison_01_pise_chaume",
+   "hameau": 1
+  },
+  {
+   "type": "maison",
+   "name": "Hameau 1-2",
+   "x": 307,
+   "z": 683,
+   "yaw": 252,
+   "model": "maison_02_case_ronde",
+   "hameau": 1
+  },
+  {
+   "type": "maison",
+   "name": "Hameau 1-3",
+   "x": 281,
+   "z": 674,
+   "yaw": 324,
+   "model": "maison_05_planches_appentis",
+   "hameau": 1
+  },
+  {
+   "type": "maison",
+   "name": "Hameau 1-4",
+   "x": 281,
+   "z": 646,
+   "yaw": 396,
+   "model": "maison_08_cuisine_exterieure",
+   "hameau": 1
+  },
+  {
+   "type": "maison",
+   "name": "Hameau 1-5",
+   "x": 307,
+   "z": 637,
+   "yaw": 468,
+   "model": "maison_07_longue_adobe",
+   "hameau": 1
+  },
+  {
+   "type": "plateforme",
+   "name": "Plateforme du hameau 1",
+   "x": 300,
+   "z": 660,
+   "yaw": 0,
+   "rayon": 38
+  },
+  {
+   "type": "maison",
+   "name": "Hameau 2-1",
+   "x": 653,
+   "z": 380,
+   "yaw": 237,
+   "model": "maison_02_case_ronde",
+   "hameau": 2
+  },
+  {
+   "type": "maison",
+   "name": "Hameau 2-2",
+   "x": 625,
+   "z": 379,
+   "yaw": 309,
+   "model": "maison_05_planches_appentis",
+   "hameau": 2
+  },
+  {
+   "type": "maison",
+   "name": "Hameau 2-3",
+   "x": 618,
+   "z": 351,
+   "yaw": 381,
+   "model": "maison_08_cuisine_exterieure",
+   "hameau": 2
+  },
+  {
+   "type": "maison",
+   "name": "Hameau 2-4",
+   "x": 641,
+   "z": 336,
+   "yaw": 453,
+   "model": "maison_07_longue_adobe",
+   "hameau": 2
+  },
+  {
+   "type": "maison",
+   "name": "Hameau 2-5",
+   "x": 663,
+   "z": 354,
+   "yaw": 525,
+   "model": "maison_01_pise_chaume",
+   "hameau": 2
+  },
+  {
+   "type": "plateforme",
+   "name": "Plateforme du hameau 2",
+   "x": 640,
+   "z": 360,
+   "yaw": 0,
+   "rayon": 38
+  },
+  {
+   "type": "plateforme",
+   "name": "Plateforme de la ville",
+   "x": 749,
+   "z": 1180,
+   "yaw": 0,
+   "rayon": 42
+  },
+  {
+   "type": "plateforme",
+   "name": "Plateforme de la ville",
+   "x": 759,
+   "z": 1235,
+   "yaw": 0,
+   "rayon": 42
+  },
+  {
+   "type": "plateforme",
+   "name": "Plateforme de la ville",
+   "x": 760,
+   "z": 1290,
+   "yaw": 0,
+   "rayon": 42
+  },
+  {
+   "type": "plateforme",
+   "name": "Plateforme de la ville",
+   "x": 760,
+   "z": 1345,
+   "yaw": 0,
+   "rayon": 42
+  },
+  {
+   "type": "plateforme",
+   "name": "Plateforme de la ville",
+   "x": 757,
+   "z": 1400,
+   "yaw": 0,
+   "rayon": 42
+  },
+  {
+   "type": "plateforme",
+   "name": "Plateforme de la ville",
+   "x": 752,
+   "z": 1455,
+   "yaw": 0,
+   "rayon": 42
+  },
+  {
+   "type": "plateforme",
+   "name": "Plateforme de la ville",
+   "x": 747,
+   "z": 1510,
+   "yaw": 0,
+   "rayon": 42
+  },
+  {
    "type": "fin",
    "name": "Sortie de zone (carrefour nord)",
-   "x": 718,
-   "z": 1005,
+   "x": 748,
+   "z": 1520,
    "yaw": 0
   }
  ],
@@ -356,6 +963,11 @@
    "x": 614,
    "z": 771,
    "r": 22
+  },
+  {
+   "x": 830,
+   "z": 1335,
+   "r": 34
   },
   {
    "x": 513,
@@ -416,6 +1028,296 @@
    "x": 647,
    "z": 911,
    "r": 13
+  },
+  {
+   "x": 761,
+   "z": 1167,
+   "r": 13
+  },
+  {
+   "x": 732,
+   "z": 1173,
+   "r": 13
+  },
+  {
+   "x": 698,
+   "z": 1179,
+   "r": 13
+  },
+  {
+   "x": 768,
+   "z": 1194,
+   "r": 13
+  },
+  {
+   "x": 799,
+   "z": 1189,
+   "r": 13
+  },
+  {
+   "x": 738,
+   "z": 1200,
+   "r": 13
+  },
+  {
+   "x": 775,
+   "z": 1221,
+   "r": 13
+  },
+  {
+   "x": 743,
+   "z": 1227,
+   "r": 13
+  },
+  {
+   "x": 708,
+   "z": 1233,
+   "r": 13
+  },
+  {
+   "x": 774,
+   "z": 1252,
+   "r": 13
+  },
+  {
+   "x": 808,
+   "z": 1252,
+   "r": 13
+  },
+  {
+   "x": 742,
+   "z": 1252,
+   "r": 13
+  },
+  {
+   "x": 776,
+   "z": 1279,
+   "r": 13
+  },
+  {
+   "x": 742,
+   "z": 1279,
+   "r": 13
+  },
+  {
+   "x": 710,
+   "z": 1279,
+   "r": 13
+  },
+  {
+   "x": 778,
+   "z": 1307,
+   "r": 13
+  },
+  {
+   "x": 808,
+   "z": 1307,
+   "r": 13
+  },
+  {
+   "x": 744,
+   "z": 1307,
+   "r": 13
+  },
+  {
+   "x": 774,
+   "z": 1335,
+   "r": 13
+  },
+  {
+   "x": 744,
+   "z": 1335,
+   "r": 13
+  },
+  {
+   "x": 710,
+   "z": 1335,
+   "r": 13
+  },
+  {
+   "x": 776,
+   "z": 1364,
+   "r": 13
+  },
+  {
+   "x": 808,
+   "z": 1366,
+   "r": 13
+  },
+  {
+   "x": 746,
+   "z": 1361,
+   "r": 13
+  },
+  {
+   "x": 775,
+   "z": 1391,
+   "r": 13
+  },
+  {
+   "x": 744,
+   "z": 1389,
+   "r": 13
+  },
+  {
+   "x": 708,
+   "z": 1386,
+   "r": 13
+  },
+  {
+   "x": 769,
+   "z": 1419,
+   "r": 13
+  },
+  {
+   "x": 803,
+   "z": 1421,
+   "r": 13
+  },
+  {
+   "x": 737,
+   "z": 1416,
+   "r": 13
+  },
+  {
+   "x": 769,
+   "z": 1446,
+   "r": 13
+  },
+  {
+   "x": 735,
+   "z": 1443,
+   "r": 13
+  },
+  {
+   "x": 703,
+   "z": 1441,
+   "r": 13
+  },
+  {
+   "x": 769,
+   "z": 1474,
+   "r": 13
+  },
+  {
+   "x": 798,
+   "z": 1476,
+   "r": 13
+  },
+  {
+   "x": 735,
+   "z": 1471,
+   "r": 13
+  },
+  {
+   "x": 762,
+   "z": 1501,
+   "r": 13
+  },
+  {
+   "x": 732,
+   "z": 1499,
+   "r": 13
+  },
+  {
+   "x": 698,
+   "z": 1496,
+   "r": 13
+  },
+  {
+   "x": 324,
+   "z": 660,
+   "r": 13
+  },
+  {
+   "x": 307,
+   "z": 683,
+   "r": 13
+  },
+  {
+   "x": 281,
+   "z": 674,
+   "r": 13
+  },
+  {
+   "x": 281,
+   "z": 646,
+   "r": 13
+  },
+  {
+   "x": 307,
+   "z": 637,
+   "r": 13
+  },
+  {
+   "x": 653,
+   "z": 380,
+   "r": 13
+  },
+  {
+   "x": 625,
+   "z": 379,
+   "r": 13
+  },
+  {
+   "x": 618,
+   "z": 351,
+   "r": 13
+  },
+  {
+   "x": 641,
+   "z": 336,
+   "r": 13
+  },
+  {
+   "x": 663,
+   "z": 354,
+   "r": 13
+  },
+  {
+   "x": 300,
+   "z": 660,
+   "r": 42
+  },
+  {
+   "x": 640,
+   "z": 360,
+   "r": 42
+  },
+  {
+   "x": 749,
+   "z": 1180,
+   "r": 46
+  },
+  {
+   "x": 759,
+   "z": 1235,
+   "r": 46
+  },
+  {
+   "x": 760,
+   "z": 1290,
+   "r": 46
+  },
+  {
+   "x": 760,
+   "z": 1345,
+   "r": 46
+  },
+  {
+   "x": 757,
+   "z": 1400,
+   "r": 46
+  },
+  {
+   "x": 752,
+   "z": 1455,
+   "r": 46
+  },
+  {
+   "x": 747,
+   "z": 1510,
+   "r": 46
   },
   {
    "x": 452,

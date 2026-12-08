@@ -14,6 +14,7 @@ var river: RiverSpec
 var plan: Dictionary = {}
 var start_pos: Vector3 = Vector3.ZERO
 var objects_node: Node3D
+var hiding: HidingSpots
 
 func setup(profile: String, world_seed: int = 4242) -> void:
 	plan = JSON.parse_string(FileAccess.get_file_as_string(PLAN_PATH))
@@ -55,6 +56,12 @@ func setup(profile: String, world_seed: int = 4242) -> void:
 				streamer.generator.add_pad(float(o["x"]), float(o["z"]), 22.0)
 			"place":
 				streamer.generator.add_pad(float(o["x"]), float(o["z"]), 30.0, 20.0)
+			"plateforme":
+				streamer.generator.add_pad(float(o["x"]), float(o["z"]), float(o["rayon"]), 20.0)
+	hiding = HidingSpots.new()
+	hiding.plan(streamer.generator, road, river, biome.clearings, int(plan.get("cachettes", 40)), 31337)
+	for sp in hiding.spots:
+		biome.clearings.append(Vector3(sp.x, sp.z, hiding.radius + 2.0))
 	var d: Dictionary = _first("depart")
 	start_pos = Vector3(float(d["x"]), 0.0, float(d["z"]))
 
@@ -87,6 +94,12 @@ func build_objects() -> void:
 				h.position = Vector3(x, _house_height(x, z, float(o["yaw"])), z)
 				h.rotation.y = deg_to_rad(float(o["yaw"]))
 				objects_node.add_child(h)
+			"etal":
+				var st: MarketStall = MarketStall.new()
+				objects_node.add_child(st)
+				st.build(int(String(o["name"]).split(" ")[1]))
+				st.position = Vector3(x, ground(x, z), z)
+				st.rotation.y = PI if int(String(o["name"]).split(" ")[1]) > 4 else 0.0
 			"mirador":
 				var t: Watchtower = Watchtower.new()
 				objects_node.add_child(t)
@@ -110,6 +123,8 @@ func build_objects() -> void:
 					v.rotation.y = road.yaw_at(s2)
 					objects_node.add_child(v)
 	_build_bridge()
+	objects_node.add_child(hiding)
+	hiding.build(streamer.generator)
 
 func _house_height(x: float, z: float, yaw_deg: float) -> float:
 	var hi: float = -INF

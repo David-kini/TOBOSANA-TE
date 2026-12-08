@@ -18,6 +18,8 @@ func _ready() -> void:
 	cam.fov = 75.0
 	cam.far = 1200.0
 	add_child(cam)
+	zone.build_objects()
+	var sp0: Vector3 = zone.hiding.spots[0]
 	var sb: float = zone.road.nearest(452.0, 538.0).y
 	var sv: float = zone.road.nearest(540.0, 650.0).y
 	var shots: Array = [
@@ -25,9 +27,13 @@ func _ready() -> void:
 		["pont", zone.road.point_at(sb - 38.0), zone.road.point_at(sb + 10.0), 2.0],
 		["village", zone.road.point_at(sv), zone.road.point_at(sv + 70.0), 1.7],
 		["aerienne", Vector2(380, 380), Vector2(520, 700), 95.0],
+		["ville", zone.road.point_at(zone.road.nearest(760.0, 1160.0).y), zone.road.point_at(zone.road.nearest(760.0, 1160.0).y + 80.0), 1.7],
+		["ville_haut", Vector2(640, 1180), Vector2(760, 1400), 70.0],
+		["arbres", zone.road.point_at(120.0), zone.road.point_at(30.0), 1.7],
+		["cachette", Vector2(sp0.x - 7.0, sp0.z - 5.0), Vector2(sp0.x, sp0.z), 1.2],
 		["poste", zone.road.point_at(zone.road.nearest(350.0, 300.0).y - 30.0), zone.road.point_at(zone.road.nearest(350.0, 300.0).y), 1.8],
 	]
-	var built: bool = false
+	var built: bool = true
 	for s in shots:
 		if only != "" and not (s[0] in only.split(",")):
 			continue

@@ -3,9 +3,9 @@ import json, math, sys
 from PIL import Image, ImageDraw, ImageFont
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "PLANS"
-SIZE, PX = 1024, 2
+SIZE, SIZE_Z, PX = 1024, 1536, 1.5
 
-road = [(300,0),(315,110),(370,220),(340,330),(400,430),(450,535),(500,640),(560,740),(640,850),(700,960),(720,1024)]
+road = [(300,0),(315,110),(370,220),(340,330),(400,430),(450,535),(500,640),(560,740),(640,850),(700,960),(720,1024),(740,1130),(760,1240),(760,1360),(750,1480),(745,1536)]
 river = [(0,450),(150,500),(300,480),(450,540),(600,520),(760,580),(900,540),(1024,600)]
 trail = [(585,735),(570,680),(555,610),(540,570)]
 
@@ -60,13 +60,45 @@ add("sentier", "Sentier du village à la rivière", 560, 640, 0, points=trail)
 add("civils", "Groupe de civils à protéger A", mx + 28, mz + 6, 0, nombre=5)
 add("civils", "Groupe de civils à protéger B", 540, 655, 0, nombre=3)
 add("civils", "Famille près du pont", 470, 600, 0, nombre=4)
-add("fin", "Sortie de zone (carrefour nord)", 718, 1005, 0)
+# ---------------- Ville fictive Mulinga (le long de la route, au nord) et hameaux ----------------
+town_models = ["maison_11_etage_balcon","maison_12_boutique_etage","maison_06_boutique","maison_04_crepie_veranda","maison_03_briques_tole",
+               "maison_11_etage_balcon","maison_09_peinte_barreaux","maison_12_boutique_etage","maison_05_planches_appentis","maison_07_longue_adobe",
+               "maison_01_pise_chaume","maison_08_cuisine_exterieure","maison_02_case_ronde","maison_10_endommagee"]
+tz0, tz1 = station_for_z(1170), station_for_z(1500)
+n_st = 13
+k = 0
+for i in range(n_st):
+    t = tz0 + (tz1 - tz0) * i / (n_st - 1)
+    (px, pz), phi = on_road(t)
+    r = math.radians(phi)
+    for side in (1, -1):
+        rows = [14 + 2 * ((i + k) % 3)] + ([48 + 2 * (k % 3)] if (i + (side > 0)) % 2 == 0 else [])
+        for lat0 in rows:
+            lat = side * lat0
+            x, z = px + math.cos(r) * lat, pz - math.sin(r) * lat
+            add("maison", "Ville %d" % (k + 1), x, z, phi - 90 * side, model=town_models[(k * 5 + i) % len(town_models)], zone_ville="Mulinga")
+            k += 1
+(tmx, tmz), tphi = on_road((tz0 + tz1) / 2)
+add("place", "Marché de Mulinga", tmx + 70, tmz, 0, rayon_degage=34)
+for j in range(8):
+    add("etal", "Étal %d" % (j + 1), tmx + 70 + (-12 + 8 * (j % 4)), tmz + (-8 if j < 4 else 8), 0)
+add("civils", "Foule du marché", tmx + 70, tmz, 0, nombre=12)
+for n_, (hx, hz) in enumerate([(300, 660), (640, 360)]):
+    for j in range(5):
+        ang = 2 * math.pi * j / 5 + n_
+        add("maison", "Hameau %d-%d" % (n_ + 1, j + 1), hx + 24 * math.cos(ang), hz + 24 * math.sin(ang), math.degrees(ang) + 180, model=["maison_01_pise_chaume","maison_02_case_ronde","maison_05_planches_appentis","maison_08_cuisine_exterieure","maison_07_longue_adobe"][(j + n_) % 5], hameau=n_ + 1)
+    add("plateforme", "Plateforme du hameau %d" % (n_ + 1), hx, hz, 0, rayon=38)
+for zz in range(1180, 1520, 55):
+    (qx, qz), _ = on_road(station_for_z(zz))
+    add("plateforme", "Plateforme de la ville", qx, qz, 0, rayon=42)
+add("fin", "Sortie de zone (carrefour nord)", 748, 1520, 0)
 
 clearings = [{"x": o["x"], "z": o["z"], "r": o.get("rayon_degage", 0)} for o in objects if o.get("rayon_degage")]
 clearings += [{"x": o["x"], "z": o["z"], "r": 13} for o in objects if o["type"] == "maison"]
+clearings += [{"x": o["x"], "z": o["z"], "r": o["rayon"] + 4} for o in objects if o["type"] == "plateforme"]
 clearings += [{"x": 452, "z": 538, "r": 24}, {"x": 740, "z": 800, "r": 60}, {"x": round(mx + 10), "z": round(mz), "r": 85}]
 
-plan = {"zone": "Forêt de Mabila - Zone 2", "taille_m": SIZE, "tuiles_512": [[0,0],[1,0],[0,1],[1,1]], "cellule_streaming_m": 128,
+plan = {"zone": "Forêt de Mabila - Zone 2", "taille_m": SIZE, "taille_z_m": SIZE_Z, "cachettes": 45, "tuiles_512": [[0,0],[1,0],[0,1],[1,1]], "cellule_streaming_m": 128,
         "route": {"largeur_m": 7, "points": road}, "riviere": {"nom": "Luhoma", "largeur_m": 14, "profondeur_m": 2.5, "points": river},
         "objets": objects, "clairieres_foret": clearings}
 import os
@@ -74,8 +106,9 @@ os.makedirs(OUT, exist_ok=True)
 json.dump(plan, open(OUT + "/zone_mabila_plan.json", "w"), ensure_ascii=False, indent=1)
 
 # ---------- dessin ----------
-W = SIZE * PX
-im = Image.new("RGB", (W + 520, W), (34, 62, 32))
+W = int(SIZE * PX)
+H = int(SIZE_Z * PX)
+im = Image.new("RGB", (W + 520, H), (34, 62, 32))
 d = ImageDraw.Draw(im)
 try:
     F = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 22)
@@ -83,22 +116,23 @@ try:
     FS = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 17)
 except OSError:
     F = FB = FS = ImageFont.load_default()
-P = lambda x, z: (x * PX, W - z * PX)
+P = lambda x, z: (x * PX, H - z * PX)
 for c in clearings:
     x, y = P(c["x"], c["z"]); r = c["r"] * PX
     d.ellipse((x-r, y-r, x+r, y+r), fill=(70, 98, 52))
-for v in range(0, SIZE + 1, 128):
+for v in range(0, SIZE_Z + 1, 128):
     w = 3 if v % 512 == 0 else 1
-    d.line([P(v, 0), P(v, SIZE)], fill=(90, 120, 90), width=w)
+    if v <= SIZE:
+        d.line([P(v, 0), P(v, SIZE_Z)], fill=(90, 120, 90), width=w)
     d.line([P(0, v), P(SIZE, v)], fill=(90, 120, 90), width=w)
-d.line([P(*p) for p in river], fill=(60, 120, 190), width=14 * PX, joint="curve")
-d.line([P(*p) for p in road], fill=(176, 84, 48), width=7 * PX, joint="curve")
-d.line([P(*p) for p in trail], fill=(150, 110, 70), width=3 * PX, joint="curve")
-col = {"maison": (235, 225, 190), "poste": (200, 60, 60), "mirador": (240, 200, 40), "pont": (110, 70, 30), "vehicule": (80, 80, 200),
+d.line([P(*p) for p in river], fill=(60, 120, 190), width=int(14 * PX), joint="curve")
+d.line([P(*p) for p in road], fill=(176, 84, 48), width=int(7 * PX), joint="curve")
+d.line([P(*p) for p in trail], fill=(150, 110, 70), width=int(3 * PX), joint="curve")
+col = {"etal": (230, 160, 60), "plateforme": (0, 0, 0), "maison": (235, 225, 190), "poste": (200, 60, 60), "mirador": (240, 200, 40), "pont": (110, 70, 30), "vehicule": (80, 80, 200),
        "civils": (255, 150, 220), "depart": (60, 220, 90), "fin": (255, 255, 255), "place": (200, 170, 120), "champ": (170, 200, 80), "sentier": (0, 0, 0)}
 for o in objects:
     x, y = P(o["x"], o["z"]); t = o["type"]
-    if t == "sentier":
+    if t in ("sentier", "plateforme"):
         continue
     if t == "champ":
         w, h = o["taille"]; d.rectangle((x-w*PX/2, y-h*PX/2, x+w*PX/2, y+h*PX/2), fill=col[t], outline=(255, 255, 255), width=2)
@@ -122,7 +156,8 @@ for n, (dx, dy) in labels.items():
 d.text(P(40, 440), "Rivière Luhoma (14 m)", fill=(190, 225, 255), font=F, stroke_width=3, stroke_fill=(0, 0, 0))
 d.text(P(470, 150), "Route de terre rouge (7 m)", fill=(255, 210, 180), font=F, stroke_width=3, stroke_fill=(0, 0, 0))
 d.text(P(470, 905), "VILLAGE (12 maisons)", fill=(255, 255, 255), font=FB, stroke_width=3, stroke_fill=(0, 0, 0))
-d.text((20, 14), "Forêt de Mabila - Zone 2 : plan 1 km x 1 km (grille 128 m, trait épais = tuiles 512 m)", fill=(255, 255, 255), font=FB, stroke_width=3, stroke_fill=(0, 0, 0))
+d.text((20, 14), "Zone de référence : plan 1 km x 1,5 km (grille 128 m) : route, rivière, village, ville Mulinga, hameaux", fill=(255, 255, 255), font=FB, stroke_width=3, stroke_fill=(0, 0, 0))
+d.text(P(500, 1500), "VILLE MULINGA", fill=(255, 255, 255), font=FB, stroke_width=3, stroke_fill=(0, 0, 0))
 x0 = W + 24
 d.text((x0, 20), "LÉGENDE", fill=(255, 255, 255), font=FB)
 leg = [("depart", "Départ du joueur"), ("vehicule", "Véhicules du convoi"), ("poste", "Poste de contrôle"), ("mirador", "Mirador"), ("pont", "Pont en bois"),
