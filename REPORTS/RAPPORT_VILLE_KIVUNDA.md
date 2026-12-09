@@ -28,6 +28,9 @@ Commandes :
 2. Série 1 Godot : rues grises (texture de boue) → latérite rouge ; sol trop jaune → teinte latérite plus rouge ; montée du village trop raide → colline abaissée ; maisons perchées sur leur soubassement en pente → terrasse nivelée sous chaque maison ; lumière ambiante verte de la forêt qui verdissait le béton → lumière neutre pour les zones à découvert ; traverses de clôture et fils électriques mal orientés (mise à l'échelle dans le mauvais repère) corrigés.
 3. Série 2 : herbe invisible (modèle de 20 cm) → herbe 3 à 4 fois plus grande et dense ; bananiers trop maigres → feuilles plus larges et plus nombreuses ; village trop étalé par rapport à la photo → église, château d'eau et école rapprochés du carrefour.
 4. Série 3 : en vue aérienne, arbres géants de jungle alignés qui cachaient tout → arbres plus petits (manguiers de 15 à 22 m), plus d'espèces, la moitié du terrain ouvert.
+5. Séries 4 et 5 : l'avenue goudronnée disparaissait sous le terrain (ruban trop grossier, terrasses de maisons qui prenaient la hauteur de la route) → ruban subdivisé tous les 1,5 m, terrasses calées sur la moyenne du sol ; fond lointain noir sous la rivière → fond placé sous le point le plus bas ; caméra du pont sous l'eau → vue depuis la berge ; école et marché en miroir par rapport à la photo (repère de Godot) → inversés.
+6. Série 6 : herbes plantées sur les trottoirs de l'avenue → écartées à 4 m des rues ; tous les immeubles d'un modèle avaient la même couleur → légère variation de teinte par bâtiment ; au loin l'herbe paraissait jaune paille → sol lointain assombri et verdi.
+7. Série 7 : fougères encore posées sur le goudron (la distance à la route était mesurée depuis l'axe, pas depuis le bord) → dégagement compté depuis le bord de la route et à 3 m minimum des rues.
 
 ## Ce que j'ai amélioré par rapport au document ChatGPT
 
@@ -41,4 +44,8 @@ Commandes :
 - Pas encore de personnages (villageois, marchands, élèves) : c'est ce qui manque le plus par rapport aux images.
 - Les bâtiments ont une collision en boîte : on ne peut pas encore entrer à l'intérieur.
 - Les grands arbres restent les modèles Poly Haven (pas de manguier ni de palmier tropical).
+- La rivière ressemble encore à un canal (berges droites, pas de rapides visibles comme sur la vue aérienne de référence).
+- Les arbres à découvert ont l'air d'un verger (même silhouette grise répétée).
+- Le test Mabila « aucun arbre sur la route » échoue (0 arbre compté) ; l'échec existait déjà avant les changements de cette nuit, à examiner.
+- Les fils électriques fins apparaissent en pointillés dans les captures logicielles (pas d'anticrénelage ici).
 - FPS non mesurés sur une vraie carte graphique (rendus faits en logiciel ici).
