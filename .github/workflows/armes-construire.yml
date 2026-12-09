@@ -24,7 +24,8 @@ jobs:
           python TOOLS/blender/armes/build_machete.py -- /tmp/src /tmp/out
           NO_RENDER=1 python TOOLS/blender/armes/finish_machete.py -- /tmp/out
           mkdir -p ASSETS/models/armes/machette
-          cp /tmp/out/machette.glb ASSETS/models/armes/machette/
+          python TOOLS/blender/armes/machette_legere.py -- /tmp/out
+          cp /tmp/out/machette.glb /tmp/out/machette_legere.glb ASSETS/models/armes/machette/
           ls -la ASSETS/models/armes/machette
       - name: Enregistrer dans la branche (LFS)
         run: |
