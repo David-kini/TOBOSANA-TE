@@ -7,7 +7,7 @@ const GRAVITY: float = 20.0
 const BIOMES: Array[String] = ["dense_jungle", "light_forest", "mountain_forest"]
 
 @export var zone_mode: bool = false
-@export var zone_name: String = "mabila"   ## "mabila" ou "kivunda" (village + ville)
+@export var zone_name: String = "mabila"   ## "mabila", "kivunda" (village + ville) ou "pinga" (hameaux de chaume)
 var streamer: WorldStreamer
 var zone: Node3D
 var env: ForestEnvironment
@@ -43,7 +43,10 @@ func _start() -> void:
 		zone = null
 	var start: Vector3 = Vector3(64.0, 0.0, 64.0)
 	if zone_mode:
-		zone = KivundaZone.new() if zone_name == "kivunda" else MabilaPlanZone.new()
+		match zone_name:
+			"kivunda": zone = KivundaZone.new()
+			"pinga": zone = PingaZone.new()
+			_: zone = MabilaPlanZone.new()
 		add_child(zone)
 		zone.setup(profile)
 		streamer = zone.streamer
@@ -53,7 +56,7 @@ func _start() -> void:
 		add_child(streamer)
 		streamer.setup(profile, BIOMES[biome_i], 4242)
 	env = ForestEnvironment.new()
-	env.open_land = zone_mode and zone_name == "kivunda"
+	env.open_land = zone_mode and zone_name in ["kivunda", "pinga"]
 	add_child(env)
 	env.setup(profile, 10.5)
 	for i in 300:
@@ -92,6 +95,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.keycode == KEY_F2:
 			biome_i = (biome_i + 1) % BIOMES.size()
 			_start()
+		elif e.keycode == KEY_F9 and has_node("/root/Campaign"):
+			# provisoire (pas encore de missions jouables) : marque la mission comme terminée -> carte suivante
+			get_node("/root/Campaign").finish_mission()
 
 func _physics_process(dt: float) -> void:
 	body.rotation.y = yaw

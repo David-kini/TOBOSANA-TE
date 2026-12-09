@@ -1,0 +1,250 @@
+{
+ "note": "Ordre de la campagne (WORLD_DESIGN.md §4). Chaque étape se joue sur une carte ; à la fin d'une mission, la carte suivante se charge derrière un écran de transition (pas de chemin obligatoire entre deux cartes). « a_construire » : carte pas encore faite, l'étape est sautée avec un écran d'attente.",
+ "cartes": {
+  "kivunda": {
+   "scene": "res://SCENES/kivunda_walk.tscn",
+   "nom": "Territoire de Rutshuru : Kivunda (fictif) et cité de Rutshuru",
+   "zone": 1,
+   "etat": "construite"
+  },
+  "mabila": {
+   "scene": "res://SCENES/mabila_walk.tscn",
+   "nom": "Forêts de Walikale, axe Buleusa",
+   "zone": 2,
+   "etat": "construite"
+  },
+  "camps_goma": {
+   "scene": "res://SCENES/camps_goma_walk.tscn",
+   "nom": "Sites de déplacés de l'ouest de Goma, vers Sake",
+   "zone": 3,
+   "etat": "a_construire"
+  },
+  "goma": {
+   "scene": "res://SCENES/goma_walk.tscn",
+   "nom": "Goma",
+   "zone": 4,
+   "etat": "a_construire"
+  },
+  "pinga": {
+   "scene": "res://SCENES/pinga_walk.tscn",
+   "nom": "Hauteurs de Pinga (Pinga–Mpeti)",
+   "zone": 5,
+   "etat": "construite"
+  },
+  "sud_kivu": {
+   "scene": "res://SCENES/sud_kivu_walk.tscn",
+   "nom": "Sud-Kivu (Minova, Bukavu, Walungu, Uvira)",
+   "zone": 6,
+   "etat": "a_construire"
+  }
+ },
+ "etapes": [
+  {
+   "id": "prologue_village",
+   "chapitre": "Prologue",
+   "titre": "La vie au village",
+   "carte": "kivunda",
+   "date": "2012",
+   "lieu": "Kivunda (village fictif), territoire de Rutshuru",
+   "transition": ""
+  },
+  {
+   "id": "prologue_fuite",
+   "chapitre": "Prologue",
+   "titre": "La fuite (événement fictif)",
+   "carte": "kivunda",
+   "date": "nov. 2012",
+   "lieu": "Kivunda (village fictif)",
+   "transition": "Patrick et sa famille quittent le village."
+  },
+  {
+   "id": "c1_ecole",
+   "chapitre": "1. La terre oubliée",
+   "titre": "Évacuer l'école de Rutshuru-centre",
+   "carte": "kivunda",
+   "date": "oct. 2022",
+   "lieu": "Rutshuru-centre",
+   "transition": "Dix ans plus tard. Patrick revient dans sa région."
+  },
+  {
+   "id": "c1_colonne",
+   "chapitre": "1. La terre oubliée",
+   "titre": "Accompagner la colonne de déplacés",
+   "carte": "kivunda",
+   "date": "oct.-nov. 2022",
+   "lieu": "Territoire de Rutshuru, route du sud",
+   "transition": ""
+  },
+  {
+   "id": "c1_temoins",
+   "chapitre": "1. La terre oubliée",
+   "titre": "Recueillir les témoignages",
+   "carte": "kivunda",
+   "date": "déc. 2022",
+   "lieu": "Territoire de Rutshuru",
+   "transition": "Retour à la base."
+  },
+  {
+   "id": "c2_eau",
+   "chapitre": "2. Le dernier départ",
+   "titre": "Protéger le point d'eau",
+   "carte": "camps_goma",
+   "date": "mai 2024",
+   "lieu": "Camps de l'ouest de Goma",
+   "transition": "Convoi vers Goma."
+  },
+  {
+   "id": "c2_blesses",
+   "chapitre": "2. Le dernier départ",
+   "titre": "Secourir les blessés avec Eve",
+   "carte": "camps_goma",
+   "date": "2024",
+   "lieu": "Poste de santé du camp",
+   "transition": ""
+  },
+  {
+   "id": "c2_sake",
+   "chapitre": "2. Le dernier départ",
+   "titre": "Fuir Sake",
+   "carte": "camps_goma",
+   "date": "23 janv. 2025",
+   "lieu": "Sake, puis route du lac",
+   "transition": ""
+  },
+  {
+   "id": "c3_kirumba",
+   "chapitre": "3. Les voix du silence",
+   "titre": "Accueillir les déplacés",
+   "carte": "mabila",
+   "date": "juin 2024",
+   "lieu": "Kirumba (ville refuge, Lubero)",
+   "transition": "Retour à la base. Départ vers le nord."
+  },
+  {
+   "id": "c3_convoi",
+   "chapitre": "3. Les voix du silence",
+   "titre": "Escorter le convoi de Djessi",
+   "carte": "mabila",
+   "date": "2024",
+   "lieu": "Piste forestière vers Buleusa",
+   "transition": ""
+  },
+  {
+   "id": "c3_radio",
+   "chapitre": "3. Les voix du silence",
+   "titre": "Rouvrir la radio de Buleusa",
+   "carte": "mabila",
+   "date": "déc. 2024",
+   "lieu": "Buleusa",
+   "transition": ""
+  },
+  {
+   "id": "c4_marche",
+   "chapitre": "4. La ville sous tension",
+   "titre": "Protéger le marché",
+   "carte": "goma",
+   "date": "23 janv. 2025",
+   "lieu": "Goma",
+   "transition": "Goma, janvier 2025."
+  },
+  {
+   "id": "c4_hopital",
+   "chapitre": "4. La ville sous tension",
+   "titre": "Tenir l'accès à l'hôpital",
+   "carte": "goma",
+   "date": "janv. 2025",
+   "lieu": "Goma",
+   "transition": ""
+  },
+  {
+   "id": "c4_ecole",
+   "chapitre": "4. La ville sous tension",
+   "titre": "Évacuer l'école des déplacés",
+   "carte": "goma",
+   "date": "janv. 2025",
+   "lieu": "Goma",
+   "transition": ""
+  },
+  {
+   "id": "c4_mairie",
+   "chapitre": "4. La ville sous tension",
+   "titre": "La nuit de la mairie",
+   "carte": "goma",
+   "date": "janv. 2025",
+   "lieu": "Goma",
+   "transition": ""
+  },
+  {
+   "id": "c4_croix_rouge",
+   "chapitre": "4. La ville sous tension",
+   "titre": "Aider la Croix-Rouge",
+   "carte": "goma",
+   "date": "fév. 2025",
+   "lieu": "Goma",
+   "transition": ""
+  },
+  {
+   "id": "c5_minova",
+   "chapitre": "5. Les témoins",
+   "titre": "Retrouver les familles parties en bateau",
+   "carte": "sud_kivu",
+   "date": "fév. 2025",
+   "lieu": "Minova / Kalehe",
+   "transition": "Cynthia rejoint Patrick."
+  },
+  {
+   "id": "c5_bukavu",
+   "chapitre": "5. Les témoins",
+   "titre": "Mettre à l'abri des témoins",
+   "carte": "sud_kivu",
+   "date": "fév. 2025",
+   "lieu": "Bukavu",
+   "transition": ""
+  },
+  {
+   "id": "c5_walungu",
+   "chapitre": "5. Les témoins",
+   "titre": "Secourir les enfants blessés",
+   "carte": "sud_kivu",
+   "date": "déc. 2025",
+   "lieu": "Kamanyola / Kaziba (Walungu)",
+   "transition": ""
+  },
+  {
+   "id": "c5_uvira",
+   "chapitre": "5. Les témoins",
+   "titre": "Faire sortir les civils",
+   "carte": "sud_kivu",
+   "date": "déc. 2025",
+   "lieu": "Uvira, quartier Kasenga",
+   "transition": ""
+  },
+  {
+   "id": "c6_retour",
+   "chapitre": "6. L'espoir",
+   "titre": "Le retour des habitants",
+   "carte": "pinga",
+   "date": "avr. 2025",
+   "lieu": "Hauteurs de Pinga",
+   "transition": "Retour à la base. Hélicoptère vers Pinga."
+  },
+  {
+   "id": "c6_reconstruire",
+   "chapitre": "6. L'espoir",
+   "titre": "Reconstruire l'école",
+   "carte": "pinga",
+   "date": "2025-2026",
+   "lieu": "Hauteurs de Pinga",
+   "transition": ""
+  },
+  {
+   "id": "c6_rassemblement",
+   "chapitre": "6. L'espoir",
+   "titre": "Protéger le point de rassemblement",
+   "carte": "pinga",
+   "date": "sept. 2026",
+   "lieu": "Pinga",
+   "transition": ""
+  }
+ ]
+}

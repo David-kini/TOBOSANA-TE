@@ -10,6 +10,7 @@ config/features=PackedStringArray("4.3", "Forward Plus")
 [autoload]
 Settings="*res://GAME/core/settings.gd"
 QualityProfiles="*res://PROFILES/quality_profiles.gd"
+Campaign="*res://GAME/core/campaign.gd"
 
 [display]
 window/size/viewport_width=1280

@@ -31,6 +31,7 @@ var vehicle_count: int = 0
 var hiding: HidingSpots = null
 var banana_count: int = 0
 var grass_count: int = 0  ## pas encore de cachettes sur cette carte
+var has_town: bool = true    ## pont en arc et chaussées goudronnées (carte Kivunda / Rutshuru) ; faux pour les cartes de village
 
 func setup(profile: String, world_seed: int = 7311) -> void:
 	plan = JSON.parse_string(FileAccess.get_file_as_string(PLAN_PATH))
@@ -168,8 +169,9 @@ func build_objects() -> void:
 	var water: RiverWater = RiverWater.new()
 	water.build(river)
 	objects_node.add_child(water)
-	_build_bridge()
-	_build_paving()
+	if has_town:
+		_build_bridge()
+		_build_paving()
 	_build_buildings()
 	var gcall: Callable = Callable(self, "ground")
 	TownMaterials.begin_batch()
@@ -328,7 +330,7 @@ func _build_buildings() -> void:
 		if t != "batiment" and t != "kiosque":
 			continue
 		var model: String = "ville/kiosque" if t == "kiosque" else String(o["model"])
-		var path: String = (TOWN_DIR + model + ".gltf") if model.begins_with("ville/") else (HOUSE_DIR + model + ".gltf")
+		var path: String = (TOWN_DIR + model + ".gltf") if (model.begins_with("ville/") or model.begins_with("village/")) else (HOUSE_DIR + model + ".gltf")
 		if not groups.has(path):
 			groups[path] = []
 		var yaw: float = deg_to_rad(float(o["yaw"]))
