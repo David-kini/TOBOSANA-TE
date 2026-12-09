@@ -68,7 +68,7 @@ func setup(profile: String, world_seed: int = 5150) -> void:
 	biome.spacing_m = 4.8
 	biome.grove_strength = 0.45              ## forêt continue (territoire de Walikale), peu de trouées
 	biome.real_keep = 0.85
-	biome.canopy_threshold = -0.45      ## forêt dense hors des hameaux et des champs (territoire de Walikale)
+	biome.canopy_threshold = 0.35       ## forêt dense hors des hameaux et des champs (plus haut = PLUS d arbres)
 	biome.canopy_noise_freq = 0.018
 	biome.big_tree_scale = 0.7
 	biome.real_weights = [0.6, 0.5, 1.0, 0.8, 1.0, 0.55, 1.0, 0.1] as Array[float]

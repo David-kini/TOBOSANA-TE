@@ -7,7 +7,7 @@ extends Resource
 @export var species_weights: Array[float] = [0.4, 0.4, 0.2]  ## grand, moyen, jeune
 @export var scale_range: Vector2 = Vector2(0.85, 1.3)
 @export var canopy_noise_freq: float = 0.012    ## fréquence du masque (clairières naturelles)
-@export var canopy_threshold: float = 0.3       ## plus haut = plus de clairières
+@export var canopy_threshold: float = 0.3       ## un arbre est retiré où le bruit < -seuil : plus HAUT = MOINS de clairières (forêt plus dense)
 @export var understory_per_ha: float = 900.0    ## fougères, arbustes, herbes (modèles Poly Haven)
 @export var deadfall_per_ha: float = 260.0      ## branches tombées, troncs, souches
 @export var big_deadfall_per_ha: float = 22.0   ## troncs morts et souches (servent de couvert)

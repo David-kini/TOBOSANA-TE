@@ -65,7 +65,7 @@ func setup(profile: String, world_seed: int = 2025) -> void:
 	biome.spacing_m = 8.0
 	biome.grove_strength = 0.9
 	biome.real_keep = 0.6
-	biome.canopy_threshold = 0.1
+	biome.canopy_threshold = -0.3   ## arbres clairsemés en ville (plus bas = moins d arbres)
 	biome.canopy_noise_freq = 0.02
 	biome.big_tree_scale = 0.55
 	biome.real_weights = [0.3, 0.3, 1.0, 0.8, 1.0, 0.4, 1.2, 0.1] as Array[float]
