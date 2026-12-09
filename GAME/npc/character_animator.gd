@@ -12,14 +12,16 @@ const WALK_SPEED: float = 1.24
 const RUN_SPEED: float = 3.45
 const CROUCH_SPEED: float = 0.66
 const CRAWL_SPEED: float = 0.215
-const LOOPS: Array[String] = ["Idle", "Walk", "Run", "CrouchIdle", "CrouchWalk", "Sleep", "WeaponRest", "CinematicAim", "ProneFire", "ProneCrawl"]
+const LOOPS: Array[String] = ["Idle", "Walk", "Run", "CrouchIdle", "CrouchWalk", "Sleep", "WeaponRest", "CinematicAim", "ProneFire", "ProneCrawl", "ProneIdle", "CoverStand", "CoverLow"]
 ## États uniques (une animation) ; Move et Crouch sont des BlendSpace1D.
 const SINGLE: Array[String] = ["Hide", "Sleep", "WeaponRest", "CinematicAim", "CinematicFire", "HitReaction", "Fall", "GetUp", "TurnLeft", "TurnRight",
 	"Dive", "Death", "Vault", "ProneFire", "ProneCrawl",
-	"CoverStand", "CoverLow", "CoverPeek"]
+	"CoverStand", "CoverLow", "CoverPeek", "StandToProne", "ProneToStand", "ProneIdle"]
 ## « Jump » (saut sur place) reste dans le .glb mais n'est plus utilisé : jugé inutile pour un jeu de guerre.
 ## Retour automatique à la fin de l'animation.
-const AUTO_RETURN: Dictionary = {"CinematicFire": "CinematicAim", "HitReaction": "Move", "GetUp": "Move", "TurnLeft": "Move", "TurnRight": "Move", "Vault": "Move", "Dive": "ProneFire", "CoverPeek": "CoverStand"}
+const AUTO_RETURN: Dictionary = {"CinematicFire": "CinematicAim", "HitReaction": "Move", "GetUp": "Move", "TurnLeft": "Move", "TurnRight": "Move", "Vault": "Move", "Dive": "ProneIdle", "CoverPeek": "CoverStand", "StandToProne": "ProneIdle", "ProneToStand": "Move"}
+## États couchés : on y entre par StandToProne et on en sort par ProneToStand (fait automatiquement par go()).
+const PRONE: Array[String] = ["ProneIdle", "ProneFire", "ProneCrawl"]
 ## Déplacement du corps pendant les animations Mixamo jouées « sur place » (mètres, repère du personnage :
 ## x = droite, z = avant). Mesuré sur le bassin des fichiers Mixamo, multiplié par l'échelle 0,892.
 const TRAVEL: Dictionary = {"Vault": Vector3(0.0, 0.0, 3.75), "Dive": Vector3(2.8, 0.0, 0.0)}
@@ -35,6 +37,7 @@ var playback: AnimationNodeStateMachinePlayback
 var weapon: Node3D
 var muzzle: Node3D
 var _last_state: String = ""
+var _pending: String = ""   ## état demandé, joué après la transition couché/debout
 var _flash: OmniLight3D
 var _flash_t: float = 0.0
 
@@ -109,8 +112,20 @@ func set_speed(v: float) -> void:
 
 ## Va vers un état ("Move", "Crouch", "Hide", "Sleep", ...). La transition est un fondu de XFADE s.
 func go(state: String) -> void:
-	if state == "CinematicFire" and current() == "CinematicFire":
+	_pending = ""
+	var cur: String = current()
+	if state == "CinematicFire" and cur == "CinematicFire":
 		playback.start("CinematicFire")
+		return
+	var lying: bool = PRONE.has(cur) or cur == "StandToProne" or cur == "Dive"
+	if PRONE.has(state) and not lying and state != cur:
+		playback.travel("StandToProne")   # se coucher d'abord
+		if state != "ProneIdle":
+			_pending = state
+	elif lying and not PRONE.has(state) and state not in ["ProneToStand", "Death", "HitReaction"]:
+		playback.travel("ProneToStand")   # se relever d'abord
+		if state != "Move":
+			_pending = state
 	else:
 		playback.travel(state)
 
@@ -149,6 +164,10 @@ func _process(delta: float) -> void:
 			if _last_state.begins_with("Turn") and s == "Move":
 				_apply_turn(_last_state)
 		_last_state = s
+		if _pending != "" and (s == "ProneIdle" or s == "Move"):
+			var p: String = _pending
+			_pending = ""
+			playback.travel(p)
 		if weapon != null:
 			weapon.visible = not NO_WEAPON.has(s)
 		set_morphs({"Eyes-Closed": 1.0 if s == "Sleep" else 0.0})

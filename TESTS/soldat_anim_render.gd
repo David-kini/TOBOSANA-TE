@@ -104,18 +104,21 @@ func _run() -> void:
 		["GetUp", 0.0, 1.0, "15_GetUp"], ["Move", 0.0, 1.2, ""], ["Sleep", 0.0, 1.6, "16_Sleep"], ["Move", 0.0, 1.0, "17_Retour_Idle"],
 		["CoverStand", 0.0, 1.4, "22_CoverStand"], ["CoverPeek", 0.0, 1.5, "23_CoverPeek"], ["CoverPeek", 0.0, 1.4, ""], ["CoverStand", 0.0, 1.0, ""],
 		["CoverLow", 0.0, 1.6, "24_CoverLow"], ["Move", 0.0, 0.8, ""],
-		["Dive", 0.0, 1.6, "18_Dive"], ["Dive", 0.0, 1.4, ""], ["ProneFire", 0.0, 0.6, "19_ProneFire"], ["ProneCrawl", 0.0, 1.5, "20_ProneCrawl"],
-		["GetUp", 0.0, 2.0, ""], ["Move", 0.0, 1.0, ""], ["Death", 0.0, 4.6, "21_Death"],
+		["Dive", 0.0, 1.6, "18_Dive"], ["Dive", 0.0, 1.4, "27_ProneIdle"], ["ProneFire", 0.0, 0.6, "19_ProneFire"], ["ProneCrawl", 0.0, 1.5, "20_ProneCrawl"],
+		["Move", 0.0, 0.9, "25_ProneToStand"], ["Move", 0.0, 1.2, ""], ["ProneCrawl", 0.0, 0.7, "26_StandToProne"], ["ProneCrawl", 0.0, 1.5, ""],
+		["Move", 0.0, 2.2, ""], ["Death", 0.0, 4.6, "21_Death"],
 	]
 	var prev: String = ""
-	for step in plan:
+	for si in plan.size():
+		var step: Array = plan[si]
+		var last_of_state: bool = si == plan.size() - 1 or plan[si + 1][0] != step[0]
 		if step[0] != prev:
 			_go(step[0], step[1])
 		prev = step[0]
 		await _wait(step[2], ce)
 		if step[3] != "" and not seq:
 			await _shot(step[3])
-		if step[0] in ["Move", "Crouch", "Hide", "Sleep", "WeaponRest", "CinematicAim", "ProneCrawl", "Death", "CoverStand", "CoverLow"]:
+		if last_of_state and step[0] in ["Move", "Crouch", "Hide", "Sleep", "WeaponRest", "CinematicAim", "ProneCrawl", "ProneIdle", "Death", "CoverStand", "CoverLow"]:
 			_check(step[0])
 
 func _write_log() -> void:

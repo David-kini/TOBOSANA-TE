@@ -131,3 +131,26 @@ Ce n'est pas un résultat parfait : c'est une base fonctionnelle et testée, à 
 - Dans CoverPeek, la main gauche lâche le fusil, comme dans l'original Mixamo.
 - L'Idle Mixamo tient le fusil d'une seule main.
 - Il manque encore Crouch, Rifle Run, Hit Reaction et Getting Up venant de Mixamo. Les versions procédurales sont gardées en attendant.
+
+## 9. Animations faites à la main (09/12, après-midi)
+
+Le développeur n'avait pas le temps de chercher dans Mixamo. Les animations prioritaires manquantes ont donc été faites par script : poses clés, IK à deux os, raccord exact sur les poses Mixamo Idle et ProneFire.
+
+- **StandToProne** (40 images, 1,3 s) : un genou au sol, puis les deux genoux avec la main gauche qui va au sol, puis l'appui sur la main pendant que les jambes partent en arrière, et enfin la pose de tir couché.
+- **ProneToStand** (52 images) : il pousse sur le bras, ramène les genoux, pose un genou, se relève, puis reprend l'Idle.
+- **ProneIdle** (120 images) : couché immobile avec la respiration. ProneFire tire en continu, ce n'est pas une attente.
+- **ProneCrawl** : le fusil tournait dans tous les sens, parce que l'animation Mixamo d'origine est sans arme. Il est maintenant couché sur le côté, canon vers l'avant, tenu par la main droite et toujours au-dessus du sol.
+- **HitReaction** refaite, plus violente : buste projeté en arrière, canon qui monte, pas en arrière, puis il se recroqueville et récupère.
+- **Run** : le corps penche vers l'avant (12°), comme dans une course de combat.
+- **Godot** : `go("ProneFire")` ou `go("ProneCrawl")` depuis la position debout passe d'abord par StandToProne. `go("Move")` (ou tout état debout) depuis la position couchée passe d'abord par ProneToStand. Dive et StandToProne finissent en ProneIdle.
+- **Script** : `TOOLS/blender/personnages/transitions_couche.py` (POSES=transitions_poses.py ou retouches_poses.py), et `crawl_gun.py`.
+
+**Autocritique, 3 tours :**
+1. Le canon s'enfonçait dans le sol quand il était à genoux : le fusil est maintenant placé dans le repère du monde, canon vers l'avant.
+2. La main gauche n'atteignait pas le sol : le buste penche davantage (50°) et la cible de la main a été rapprochée.
+3. Les jambes restaient pliées en l'air : les pieds partent plus loin en arrière, plus bas.
+
+**Ce qui reste imparfait :**
+- Les doigts de la main gauche ne s'ouvrent pas à plat sur le sol.
+- Pendant la reptation, la main droite tient le garde-main de façon approximative : il n'y a pas d'IK des doigts.
+- La réaction aux tirs part de l'Idle Mixamo. Si elle est déclenchée pendant la course, c'est un fondu de 0,25 s.
