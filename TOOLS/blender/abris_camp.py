@@ -15,9 +15,9 @@ import bmesh  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 M.MATS.update({
-    "bache_blanche": (None, 1.0, (0.66, 0.65, 0.61), 0.6, 0.0),
+    "bache_blanche": (None, 1.0, (0.60, 0.59, 0.55), 0.65, 0.0),
     "bache_grise":   (None, 1.0, (0.46, 0.46, 0.43), 0.65, 0.0),
-    "bache_bleue":   (None, 1.0, (0.10, 0.28, 0.55), 0.5, 0.0),
+    "bache_bleue":   (None, 1.0, (0.07, 0.19, 0.38), 0.6, 0.0),
     "bache_sale":    (None, 1.0, (0.50, 0.44, 0.38), 0.8, 0.0),
     "toile":         (None, 1.0, (0.52, 0.46, 0.35), 0.9, 0.0),
     "lave":          (None, 1.0, (0.09, 0.085, 0.08), 0.95, 0.0),
@@ -44,7 +44,7 @@ def sheet(name, corners, nu, nv, mkey, amp=0.05, thick=0.012, sag=0.0):
             # plis : ondulations fines + gonflement large + plis diagonaux (bâche tendue sur des perches)
             amp2 = amp * 2.2
             dz = amp2 * w * (math.sin(u * 17 + ph[0]) * math.sin(v * 11 + ph[1]) + 0.6 * math.sin(u * 37 + v * 23 + ph[2])
-                             + 0.8 * math.sin(u * 5.0 + ph[3]) * math.sin(v * 3.0) + 0.5 * abs(math.sin((u - v) * 9.0 + ph[1])))
+                             + 0.8 * math.sin(u * 5.0 + ph[3]) * math.sin(v * 3.0) + 0.25 * math.sin((u - v) * 6.0 + ph[1]))
             dz -= sag * math.sin(u * math.pi) * math.sin(v * math.pi)
             dz += Ctx.rng.uniform(-amp, amp) * 0.25 * w
             row.append(bm.verts.new(p + Vector((0, 0, dz))))

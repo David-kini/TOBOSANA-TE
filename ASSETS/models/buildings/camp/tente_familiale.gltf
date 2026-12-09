@@ -99,7 +99,7 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":5548,
+			"count":5582,
 			"max":[
 				2.109999895095825,
 				2.299999952316284,
@@ -115,13 +115,13 @@
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":5548,
+			"count":5582,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":5548,
+			"count":5582,
 			"type":"VEC2"
 		},
 		{
@@ -202,80 +202,80 @@
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":66576,
+			"byteLength":66984,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":66576,
-			"byteOffset":66576,
+			"byteLength":66984,
+			"byteOffset":66984,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":44384,
-			"byteOffset":133152,
+			"byteLength":44656,
+			"byteOffset":133968,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":19950,
-			"byteOffset":177536,
+			"byteOffset":178624,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":864,
-			"byteOffset":197488,
+			"byteOffset":198576,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":864,
-			"byteOffset":198352,
+			"byteOffset":199440,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":576,
-			"byteOffset":199216,
+			"byteOffset":200304,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":240,
-			"byteOffset":199792,
+			"byteOffset":200880,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":1728,
-			"byteOffset":200032,
+			"byteOffset":201120,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1728,
-			"byteOffset":201760,
+			"byteOffset":202848,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1152,
-			"byteOffset":203488,
+			"byteOffset":204576,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":480,
-			"byteOffset":204640,
+			"byteOffset":205728,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":205120,
+			"byteLength":206208,
 			"uri":"tente_familiale.bin"
 		}
 	]

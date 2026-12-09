@@ -62,13 +62,13 @@
 			"name":"bache_blanche",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
-					0.3959999978542328,
-					0.38999998569488525,
-					0.3659999966621399,
+					0.36000001430511475,
+					0.3540000021457672,
+					0.33000001311302185,
 					1
 				],
 				"metallicFactor":0,
-				"roughnessFactor":0.6000000238418579
+				"roughnessFactor":0.6499999761581421
 			}
 		},
 		{
@@ -90,13 +90,13 @@
 			"name":"bache_bleue",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
-					0.05999999865889549,
-					0.1679999977350235,
-					0.33000001311302185,
+					0.041999999433755875,
+					0.11400000005960464,
+					0.2280000001192093,
 					1
 				],
 				"metallicFactor":0,
-				"roughnessFactor":0.5
+				"roughnessFactor":0.6000000238418579
 			}
 		},
 		{
@@ -340,7 +340,7 @@
 		{
 			"bufferView":8,
 			"componentType":5126,
-			"count":1302,
+			"count":1306,
 			"max":[
 				2.4000000953674316,
 				2,
@@ -356,13 +356,13 @@
 		{
 			"bufferView":9,
 			"componentType":5126,
-			"count":1302,
+			"count":1306,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":10,
 			"componentType":5126,
-			"count":1302,
+			"count":1306,
 			"type":"VEC2"
 		},
 		{
@@ -513,86 +513,86 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":15624,
+			"byteLength":15672,
 			"byteOffset":10080,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":15624,
-			"byteOffset":25704,
+			"byteLength":15672,
+			"byteOffset":25752,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":10416,
-			"byteOffset":41328,
+			"byteLength":10448,
+			"byteOffset":41424,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9216,
-			"byteOffset":51744,
+			"byteOffset":51872,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":576,
-			"byteOffset":60960,
+			"byteOffset":61088,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":576,
-			"byteOffset":61536,
+			"byteOffset":61664,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":384,
-			"byteOffset":62112,
+			"byteOffset":62240,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":576,
-			"byteOffset":62496,
+			"byteOffset":62624,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":576,
-			"byteOffset":63072,
+			"byteOffset":63200,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":384,
-			"byteOffset":63648,
+			"byteOffset":63776,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":288,
-			"byteOffset":64032,
+			"byteOffset":64160,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":288,
-			"byteOffset":64320,
+			"byteOffset":64448,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":192,
-			"byteOffset":64608,
+			"byteOffset":64736,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":72,
-			"byteOffset":64800,
+			"byteOffset":64928,
 			"target":34963
 		}
 	],
@@ -604,7 +604,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":64872,
+			"byteLength":65000,
 			"uri":"latrines_bloc.bin"
 		}
 	]
