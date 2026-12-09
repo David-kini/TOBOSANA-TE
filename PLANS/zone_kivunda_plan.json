@@ -4,7 +4,7 @@
   1024,
   1024
  ],
- "note": "Monde fictif. Reconstitution des images de référence du développeur. Nom de la ville à confirmer (Kasenga existe en RDC).",
+ "note": "Village fictif (Kivunda) et ville réelle Rutshuru (choix du développeur, 09/12) : le jeu raconte la vraie histoire des massacres liés au M23. Reconstitution des images de référence du développeur.",
  "convention": "Coordonnées Godot (x, z). L'image du plan est une vue de dessus fidèle au jeu : -z en haut, +x à droite.",
  "relief": {
   "riviere": "river_x(z) = 505 + 28 sin(0.0065 z + 0.5) + 10 sin(0.017 z)",

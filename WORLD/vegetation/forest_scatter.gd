@@ -37,6 +37,7 @@ var tree_count: int = 0
 var understory_count: int = 0
 var deadfall_count: int = 0
 var cover_points: Array[Vector3] = []  ## troncs et souches : couvert pour les combats
+var tree_points: Array[Vector3] = []  ## pied de chaque arbre (procédural ou modèle) : sert aux tests (le rendu headless ne relit pas les MultiMesh)
 var triangle_estimate: int = 0
 var build_ms: float = 0.0
 
@@ -98,6 +99,7 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 					real_cells[key] = []
 				(real_cells[key] as Array).append(Transform3D(rb, Vector3(x, rh - 0.1, z)))
 				cover_points.append(Vector3(x, rh, z))
+				tree_points.append(Vector3(x, rh, z))
 				continue
 			var sp: int = _pick(rng, biome.species_weights)
 			var vr: int = rng.randi_range(0, variants - 1)
@@ -105,6 +107,7 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 			var h: float = gen.height_at(x, z)
 			var b: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s, s, s))
 			(buckets[sp * variants + vr] as Array).append(Transform3D(b, Vector3(x, h - 0.15, z)))
+			tree_points.append(Vector3(x, h, z))
 	for sp in n_species:
 		for vr in variants:
 			var arr: Array = buckets[sp * variants + vr]

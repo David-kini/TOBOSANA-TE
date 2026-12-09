@@ -52,15 +52,10 @@ func _run() -> void:
 	# Arbres hors route
 	var bad: int = 0
 	var total: int = 0
-	for c in zone.forest.get_children():
-		if not (c.name as String).begins_with("Arbres_"):
-			continue
-		var mm: MultiMesh = (c as MultiMeshInstance3D).multimesh
-		for i in mm.instance_count:
-			var o: Vector3 = mm.get_instance_transform(i).origin
-			total += 1
-			if road.distance_to_road(o.x, o.z) < 6.9:
-				bad += 1
+	for o in zone.forest.tree_points:
+		total += 1
+		if road.distance_to_road(o.x, o.z) < 6.9:
+			bad += 1
 	check("aucun arbre sur la route", bad == 0 and total > 0, "%d arbres, %d fautifs" % [total, bad])
 
 	# Véhicules et poste sur la route
