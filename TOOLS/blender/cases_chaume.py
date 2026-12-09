@@ -15,6 +15,11 @@ from maisons_africaines import (Ctx, Opening, box, cyl, house_rect, roof_cone, w
                                 opening_details, three_stone_fire, jerrycan, bench, _solid_from_faces)
 from mathutils import Matrix  # noqa: E402
 
+# terre crépie plus claire que les maisons de Kivunda : dans Godot, le pisé des cases sortait brun-rouge très sombre
+M.MATS["pise"] = ("red_plaster_weathered", 2.2, (0.80, 0.60, 0.46), 0.95, 0.0)
+M.MATS["pise_sombre"] = ("red_plaster_weathered", 2.2, (0.55, 0.40, 0.31), 0.95, 0.0)
+M.MATS["adobe"] = ("brown_brick_02", 1.3, (0.95, 0.76, 0.62), 0.95, 0.0)
+
 
 # ---------------------------------------------------------------------------
 # Toit de chaume à deux pans (le « triangle ») : herbe épaisse, bord tombant irrégulier, boudin de faîtage

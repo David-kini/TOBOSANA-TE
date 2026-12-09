@@ -57,6 +57,42 @@ static func fence(parent: Node3D, pts: PackedVector2Array, ground: Callable, gap
 	parent.add_child(_mm(post_mesh, posts, wood, "Piquets"))
 	parent.add_child(_mm(rail_mesh, rails, wood, "Traverses"))
 
+## Clôture de village en branches : palissade de perches fines serrées (hauteurs et inclinaisons irrégulières),
+## liées par une perche horizontale. Plus juste qu'une clôture de planches pour les enclos de cases.
+static func stick_fence(parent: Node3D, pts: PackedVector2Array, ground: Callable, rng_seed: int = 1) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	var wood: StandardMaterial3D = TownMaterials.tri("rough_wood", 1.0, Color(0.62, 0.52, 0.42))
+	var stick: CylinderMesh = CylinderMesh.new()
+	stick.top_radius = 0.025
+	stick.bottom_radius = 0.035
+	stick.height = 1.0
+	stick.radial_segments = 5
+	stick.rings = 1
+	var sticks: Array[Transform3D] = []
+	var ties: Array[Transform3D] = []
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var L: float = a.distance_to(b)
+		var dir: Vector2 = (b - a) / L
+		var yaw: float = atan2(dir.x, dir.y)
+		var s: float = 0.0
+		while s < L:
+			var p: Vector2 = a + dir * s
+			var h: float = rng.randf_range(1.15, 1.75)
+			var tilt: Basis = Basis(Vector3(1, 0, 0), rng.randf_range(-0.09, 0.09)) * Basis(Vector3(0, 0, 1), rng.randf_range(-0.09, 0.09))
+			sticks.append(Transform3D(tilt * Basis.from_scale(Vector3(1, h, 1)), Vector3(p.x, ground.call(p.x, p.y) + h * 0.5 - 0.1, p.y)))
+			s += rng.randf_range(0.14, 0.3)
+		var mid: Vector2 = (a + b) * 0.5
+		var ya: float = ground.call(a.x, a.y)
+		var yb: float = ground.call(b.x, b.y)
+		var pitch: float = atan2(yb - ya, L)
+		var bs: Basis = Basis(Vector3.UP, yaw) * Basis(Vector3(1, 0, 0), -pitch) * Basis(Vector3(1, 0, 0), PI * 0.5)
+		ties.append(Transform3D(bs * Basis.from_scale(Vector3(1.2, L + 0.3, 1.2)), Vector3(mid.x, (ya + yb) * 0.5 + 0.8, mid.y)))
+	parent.add_child(_mm(stick, sticks, wood, "Perches"))
+	parent.add_child(_mm(stick, ties, wood, "Liens"))
+
 ## Mur de parcelle (brique, crépi, parpaing ou pierre de lave) de w x d centré en c, face avant vers +Z local (yaw), portail métallique.
 static func parcel_wall(parent: Node3D, c: Vector2, yaw_deg: float, w: float, d: float, gate_off: float, kind: String, ground: Callable) -> void:
 	var mat: StandardMaterial3D

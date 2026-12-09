@@ -199,7 +199,10 @@ func build_objects() -> void:
 				st.position = Vector3(x, ground(x, z), z)
 				st.rotation.y = deg_to_rad(float(o["yaw"]))
 			"cloture":
-				TownProps.fence(objects_node, _pts(o["points"]), gcall, o.get("ouvertures", []), k)
+				if String(o.get("style", "")) == "branches":
+					TownProps.stick_fence(objects_node, _pts(o["points"]), gcall, k)
+				else:
+					TownProps.fence(objects_node, _pts(o["points"]), gcall, o.get("ouvertures", []), k)
 			"ligne_electrique":
 				TownProps.power_line(objects_node, o["points"], gcall)
 			"vehicule":
