@@ -16,7 +16,7 @@ SIZE = 1024
 rng = random.Random(20261208)
 
 
-# --- Rivière Luhoma (nord-sud), même fonction que KivundaRelief côté Godot
+# --- Rivière Rutshuru (ex-« Luhoma », nord-sud), même fonction que KivundaRelief côté Godot
 def river_x(z):
     return 505.0 + 28.0 * math.sin(z * 0.0065 + 0.5) + 10.0 * math.sin(z * 0.017)
 
@@ -240,7 +240,7 @@ add("champ", 330, 380, -10.0, taille=[70, 45], culture="maïs")
 add("terrain_foot", 150, 640, 10.0, taille=[60, 38], nom="Terrain de football")
 
 # ======================= PONT SUR LA LUHOMA (image 1) =======================
-add("pont_arc", bx, BRIDGE_Z, math.degrees(math.atan2(80, -4)), longueur_m=60.0, largeur_m=9.5, arches=3, nom="Pont de la Luhoma (béton, arches)")
+add("pont_arc", bx, BRIDGE_Z, math.degrees(math.atan2(80, -4)), longueur_m=60.0, largeur_m=9.5, arches=3, nom="Pont sur la rivière Rutshuru (béton, arches)")
 
 # ======================= VILLE (image 1, au-delà de la rivière) =======================
 add("place", 830, 510, 0.0, rayon=0, nom="Centre-ville")
@@ -385,9 +385,9 @@ clear.append({"x": 840, "z": 500, "r": 120})   # centre-ville : pas d'arbres de 
 clear.append({"x": 250, "z": 585, "r": 60})    # carrefour du village
 
 plan = {
-    "nom": "Kivunda et la ville (Zone 1 + pont + Zone 4)",
+    "nom": "Territoire de Rutshuru : village de Kivunda (fictif) et cité de Rutshuru (Zone 1)",
     "taille_m": [SIZE, SIZE],
-    "note": "Monde fictif. Reconstitution des images de référence du développeur. Nom de la ville à confirmer (Kasenga existe en RDC).",
+    "note": "Territoire de Rutshuru (Nord-Kivu). Kivunda est un village FICTIF ; la ville est la cité de Rutshuru (nom réel, WORLD_DESIGN validé le 09/12/2026). Interprétation originale : ne reproduit pas le plan réel de Rutshuru.",
     "convention": "Coordonnées Godot (x, z). L'image du plan est une vue de dessus fidèle au jeu : -z en haut, +x à droite.",
     "relief": {"riviere": "river_x(z) = 505 + 28 sin(0.0065 z + 0.5) + 10 sin(0.017 z)", "colline_village": [240, 660, 24.0, 230.0],
                "vallee_profondeur_m": 14.0, "vallee_largeur_m": 150.0, "plateau_ville": [840, 510, 200.0, 45.0]},
@@ -454,8 +454,8 @@ try:
         small = ImageFont.truetype(fp, 13)
     except Exception:
         font = small = None
-    for (tx, tz, txt, f) in [(110, 345, "VILLAGE DE KIVUNDA (colline)", font), (bx + 18, 40, "Rivière Luhoma", font),
-                             (bx - 20, BRIDGE_Z + 22, "Pont en arc", small), (700, 300, "VILLE (nom à confirmer)", font),
+    for (tx, tz, txt, f) in [(110, 345, "VILLAGE DE KIVUNDA (fictif)", font), (bx + 18, 40, "Rivière Rutshuru", font),
+                             (bx - 20, BRIDGE_Z + 22, "Pont en arc", small), (700, 300, "RUTSHURU (cité)", font),
                              (290, 560, "Marché", small), (160, 625, "École", small), (232, 670, "Église", small),
                              (800, 452, "Marché central", small), (870, 612, "Hôpital", small), (640, 462, "Station", small),
                              (30, 990, "Plan 1024 x 1024 m, vue de dessus comme dans Godot (-z en haut). Tout est fictif.", small)]:

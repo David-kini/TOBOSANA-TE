@@ -1,4 +1,4 @@
-"""Plan de la zone de référence (Forêt de Mabila) : génère PLANS/zone_mabila_plan.json et .png. Mètres, x = est, z = nord."""
+"""Plan de la zone 2 : forêts de Walikale, axe de Buleusa (ex-« Forêt de Mabila ») : génère PLANS/zone_mabila_plan.json et .png. Mètres, x = est, z = nord."""
 import json, math, sys
 from PIL import Image, ImageDraw, ImageFont
 
@@ -30,7 +30,7 @@ add("vehicule", "Convoi civil : minibus", 330, 150, 5, model="microbus (fourni p
 add("vehicule", "Convoi civil : camion", 342, 185, 12, model="camion (assets-vehicules-militaires)")
 add("poste", "Poste de contrôle fictif", 350, 300, 0, contient=["barrière", "sacs de sable", "2 cases", "drapeau"], rayon_degage=28)
 add("mirador", "Mirador (drapeau RDC)", 395, 312, 0, hauteur_m=9)
-add("pont", "Pont en bois sur la rivière Luhoma", 452, 538, 25, longueur_m=18, largeur_m=5, hauteur_tablier_m=2.5)
+add("pont", "Pont en bois sur la rivière", 452, 538, 25, longueur_m=18, largeur_m=5, hauteur_tablier_m=2.5)
 add("mirador", "Mirador du pont", 498, 575, 0, hauteur_m=7)
 def station_for_z(zt):
     lo, hi = 0.0, 1.0
@@ -60,7 +60,7 @@ add("sentier", "Sentier du village à la rivière", 560, 640, 0, points=trail)
 add("civils", "Groupe de civils à protéger A", mx + 28, mz + 6, 0, nombre=5)
 add("civils", "Groupe de civils à protéger B", 540, 655, 0, nombre=3)
 add("civils", "Famille près du pont", 470, 600, 0, nombre=4)
-# ---------------- Ville fictive Mulinga (le long de la route, au nord) et hameaux ----------------
+# ---------------- Cité de Buleusa (interprétation, ex-« Mulinga ») (le long de la route, au nord) et hameaux ----------------
 town_models = ["maison_11_etage_balcon","maison_12_boutique_etage","maison_06_boutique","maison_04_crepie_veranda","maison_03_briques_tole",
                "maison_11_etage_balcon","maison_09_peinte_barreaux","maison_12_boutique_etage","maison_05_planches_appentis","maison_07_longue_adobe",
                "maison_01_pise_chaume","maison_08_cuisine_exterieure","maison_02_case_ronde","maison_10_endommagee"]
@@ -76,10 +76,10 @@ for i in range(n_st):
         for lat0 in rows:
             lat = side * lat0
             x, z = px + math.cos(r) * lat, pz - math.sin(r) * lat
-            add("maison", "Ville %d" % (k + 1), x, z, phi - 90 * side, model=town_models[(k * 5 + i) % len(town_models)], zone_ville="Mulinga")
+            add("maison", "Ville %d" % (k + 1), x, z, phi - 90 * side, model=town_models[(k * 5 + i) % len(town_models)], zone_ville="Buleusa")
             k += 1
 (tmx, tmz), tphi = on_road((tz0 + tz1) / 2)
-add("place", "Marché de Mulinga", tmx + 70, tmz, 0, rayon_degage=34)
+add("place", "Marché de Buleusa", tmx + 70, tmz, 0, rayon_degage=34)
 for j in range(8):
     add("etal", "Étal %d" % (j + 1), tmx + 70 + (-12 + 8 * (j % 4)), tmz + (-8 if j < 4 else 8), 0)
 add("civils", "Foule du marché", tmx + 70, tmz, 0, nombre=12)
@@ -98,8 +98,8 @@ clearings += [{"x": o["x"], "z": o["z"], "r": 13} for o in objects if o["type"] 
 clearings += [{"x": o["x"], "z": o["z"], "r": o["rayon"] + 4} for o in objects if o["type"] == "plateforme"]
 clearings += [{"x": 452, "z": 538, "r": 24}, {"x": 740, "z": 800, "r": 60}, {"x": round(mx + 10), "z": round(mz), "r": 85}]
 
-plan = {"zone": "Forêt de Mabila - Zone 2", "taille_m": SIZE, "taille_z_m": SIZE_Z, "cachettes": 45, "tuiles_512": [[0,0],[1,0],[0,1],[1,1]], "cellule_streaming_m": 128,
-        "route": {"largeur_m": 7, "points": road}, "riviere": {"nom": "Luhoma", "largeur_m": 14, "profondeur_m": 2.5, "points": river},
+plan = {"zone": "Forêts de Walikale, axe Buleusa - Zone 2", "taille_m": SIZE, "taille_z_m": SIZE_Z, "cachettes": 45, "tuiles_512": [[0,0],[1,0],[0,1],[1,1]], "cellule_streaming_m": 128,
+        "route": {"largeur_m": 7, "points": road}, "riviere": {"nom": "rivière (sans nom)", "largeur_m": 14, "profondeur_m": 2.5, "points": river},
         "objets": objects, "clairieres_foret": clearings}
 import os
 os.makedirs(OUT, exist_ok=True)
@@ -146,17 +146,17 @@ for o in objects:
         d.rectangle((x-14, y-14, x+14, y+14), fill=col[t], outline=(255, 255, 255), width=3)
     else:
         d.ellipse((x-10, y-10, x+10, y+10), fill=col[t], outline=(0, 0, 0), width=2)
-labels = {"Départ du joueur": (14, -12), "Poste de contrôle fictif": (-300, -12), "Pont en bois sur la rivière Luhoma": (-470, 18),
+labels = {"Départ du joueur": (14, -12), "Poste de contrôle fictif": (-300, -12), "Pont en bois sur la rivière": (-470, 18),
           "Mirador (drapeau RDC)": (18, -14), "Mirador du pont": (18, -10), "Place du village (étal de marché)": (30, 24),
           "Plantation de bananiers (à venir)": (-110, 52), "Sortie de zone (carrefour nord)": (-420, 8), "Convoi civil : microbus": (0, 0)}
 for n, (dx, dy) in labels.items():
     for o in objects:
         if o["name"] == n:
             x, y = P(o["x"], o["z"]); d.text((x+dx, y+dy), n, fill=(255, 255, 255), font=FS, stroke_width=3, stroke_fill=(0, 0, 0))
-d.text(P(40, 440), "Rivière Luhoma (14 m)", fill=(190, 225, 255), font=F, stroke_width=3, stroke_fill=(0, 0, 0))
+d.text(P(40, 440), "Rivière (14 m)", fill=(190, 225, 255), font=F, stroke_width=3, stroke_fill=(0, 0, 0))
 d.text(P(470, 150), "Route de terre rouge (7 m)", fill=(255, 210, 180), font=F, stroke_width=3, stroke_fill=(0, 0, 0))
 d.text(P(470, 905), "VILLAGE (12 maisons)", fill=(255, 255, 255), font=FB, stroke_width=3, stroke_fill=(0, 0, 0))
-d.text((20, 14), "Zone de référence : plan 1 km x 1,5 km (grille 128 m) : route, rivière, village, ville Mulinga, hameaux", fill=(255, 255, 255), font=FB, stroke_width=3, stroke_fill=(0, 0, 0))
+d.text((20, 14), "Zone de référence : plan 1 km x 1,5 km (grille 128 m) : route, rivière, village, cité de Buleusa, hameaux", fill=(255, 255, 255), font=FB, stroke_width=3, stroke_fill=(0, 0, 0))
 d.text(P(500, 1500), "VILLE MULINGA", fill=(255, 255, 255), font=FB, stroke_width=3, stroke_fill=(0, 0, 0))
 x0 = W + 24
 d.text((x0, 20), "LÉGENDE", fill=(255, 255, 255), font=FB)

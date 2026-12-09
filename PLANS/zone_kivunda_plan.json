@@ -1,10 +1,10 @@
 {
- "nom": "Kivunda et la ville (Zone 1 + pont + Zone 4)",
+ "nom": "Territoire de Rutshuru : village de Kivunda (fictif) et cité de Rutshuru (Zone 1)",
  "taille_m": [
   1024,
   1024
  ],
- "note": "Monde fictif. Reconstitution des images de référence du développeur. Nom de la ville à confirmer (Kasenga existe en RDC).",
+ "note": "Territoire de Rutshuru (Nord-Kivu). Kivunda est un village FICTIF ; la ville est la cité de Rutshuru (nom réel, WORLD_DESIGN validé le 09/12/2026). Interprétation originale : ne reproduit pas le plan réel de Rutshuru.",
  "convention": "Coordonnées Godot (x, z). L'image du plan est une vue de dessus fidèle au jeu : -z en haut, +x à droite.",
  "relief": {
   "riviere": "river_x(z) = 505 + 28 sin(0.0065 z + 0.5) + 10 sin(0.017 z)",
@@ -2444,7 +2444,7 @@
    "longueur_m": 60.0,
    "largeur_m": 9.5,
    "arches": 3,
-   "nom": "Pont de la Luhoma (béton, arches)"
+   "nom": "Pont sur la rivière Rutshuru (béton, arches)"
   },
   {
    "type": "place",

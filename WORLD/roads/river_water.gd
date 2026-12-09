@@ -65,16 +65,14 @@ func build(river: RiverSpec, extra_width: float = 5.0) -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	name = "Eau"
 
-static func _noise_tex(normal: bool) -> NoiseTexture2D:
-	var nt: NoiseTexture2D = NoiseTexture2D.new()
+## Texture de bruit générée tout de suite (NoiseTexture2D se génère en arrière-plan : vide pendant les premières images).
+static func _noise_tex(normal: bool) -> ImageTexture:
 	var fn: FastNoiseLite = FastNoiseLite.new()
 	fn.frequency = 0.02 if normal else 0.01
 	fn.fractal_octaves = 4
-	nt.noise = fn
-	nt.width = 512
-	nt.height = 512
-	nt.seamless = true
-	nt.as_normal_map = normal
-	nt.bump_strength = 6.0
-	nt.generate_mipmaps = true
-	return nt
+	var img: Image = fn.get_seamless_image(512, 512)
+	img.convert(Image.FORMAT_RGBA8)
+	if normal:
+		img.bump_map_to_normal_map(6.0)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)

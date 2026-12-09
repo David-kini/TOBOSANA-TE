@@ -1,5 +1,5 @@
 {
- "zone": "Forêt de Mabila - Zone 2",
+ "zone": "Forêts de Walikale, axe Buleusa - Zone 2",
  "taille_m": 1024,
  "taille_z_m": 1536,
  "cachettes": 45,
@@ -92,7 +92,7 @@
   ]
  },
  "riviere": {
-  "nom": "Luhoma",
+  "nom": "rivière (sans nom)",
   "largeur_m": 14,
   "profondeur_m": 2.5,
   "points": [
@@ -179,7 +179,7 @@
   },
   {
    "type": "pont",
-   "name": "Pont en bois sur la rivière Luhoma",
+   "name": "Pont en bois sur la rivière",
    "x": 452,
    "z": 538,
    "yaw": 25,
@@ -367,7 +367,7 @@
    "z": 1167,
    "yaw": -80,
    "model": "maison_11_etage_balcon",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -376,7 +376,7 @@
    "z": 1173,
    "yaw": 100,
    "model": "maison_11_etage_balcon",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -385,7 +385,7 @@
    "z": 1179,
    "yaw": 100,
    "model": "maison_01_pise_chaume",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -394,7 +394,7 @@
    "z": 1194,
    "yaw": -80,
    "model": "maison_06_boutique",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -403,7 +403,7 @@
    "z": 1189,
    "yaw": -80,
    "model": "maison_12_boutique_etage",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -412,7 +412,7 @@
    "z": 1200,
    "yaw": 100,
    "model": "maison_02_case_ronde",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -421,7 +421,7 @@
    "z": 1221,
    "yaw": -80,
    "model": "maison_03_briques_tole",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -430,7 +430,7 @@
    "z": 1227,
    "yaw": 100,
    "model": "maison_07_longue_adobe",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -439,7 +439,7 @@
    "z": 1233,
    "yaw": 100,
    "model": "maison_11_etage_balcon",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -448,7 +448,7 @@
    "z": 1252,
    "yaw": -90,
    "model": "maison_09_peinte_barreaux",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -457,7 +457,7 @@
    "z": 1252,
    "yaw": -90,
    "model": "maison_08_cuisine_exterieure",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -466,7 +466,7 @@
    "z": 1252,
    "yaw": 90,
    "model": "maison_06_boutique",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -475,7 +475,7 @@
    "z": 1279,
    "yaw": -90,
    "model": "maison_05_planches_appentis",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -484,7 +484,7 @@
    "z": 1279,
    "yaw": 90,
    "model": "maison_10_endommagee",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -493,7 +493,7 @@
    "z": 1279,
    "yaw": 90,
    "model": "maison_03_briques_tole",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -502,7 +502,7 @@
    "z": 1307,
    "yaw": -90,
    "model": "maison_01_pise_chaume",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -511,7 +511,7 @@
    "z": 1307,
    "yaw": -90,
    "model": "maison_12_boutique_etage",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -520,7 +520,7 @@
    "z": 1307,
    "yaw": 90,
    "model": "maison_09_peinte_barreaux",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -529,7 +529,7 @@
    "z": 1335,
    "yaw": -90,
    "model": "maison_02_case_ronde",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -538,7 +538,7 @@
    "z": 1335,
    "yaw": 90,
    "model": "maison_04_crepie_veranda",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -547,7 +547,7 @@
    "z": 1335,
    "yaw": 90,
    "model": "maison_05_planches_appentis",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -556,7 +556,7 @@
    "z": 1364,
    "yaw": -95,
    "model": "maison_11_etage_balcon",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -565,7 +565,7 @@
    "z": 1366,
    "yaw": -95,
    "model": "maison_11_etage_balcon",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -574,7 +574,7 @@
    "z": 1361,
    "yaw": 85,
    "model": "maison_01_pise_chaume",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -583,7 +583,7 @@
    "z": 1391,
    "yaw": -95,
    "model": "maison_06_boutique",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -592,7 +592,7 @@
    "z": 1389,
    "yaw": 85,
    "model": "maison_12_boutique_etage",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -601,7 +601,7 @@
    "z": 1386,
    "yaw": 85,
    "model": "maison_02_case_ronde",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -610,7 +610,7 @@
    "z": 1419,
    "yaw": -95,
    "model": "maison_03_briques_tole",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -619,7 +619,7 @@
    "z": 1421,
    "yaw": -95,
    "model": "maison_07_longue_adobe",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -628,7 +628,7 @@
    "z": 1416,
    "yaw": 85,
    "model": "maison_11_etage_balcon",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -637,7 +637,7 @@
    "z": 1446,
    "yaw": -95,
    "model": "maison_09_peinte_barreaux",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -646,7 +646,7 @@
    "z": 1443,
    "yaw": 85,
    "model": "maison_08_cuisine_exterieure",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -655,7 +655,7 @@
    "z": 1441,
    "yaw": 85,
    "model": "maison_06_boutique",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -664,7 +664,7 @@
    "z": 1474,
    "yaw": -95,
    "model": "maison_05_planches_appentis",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -673,7 +673,7 @@
    "z": 1476,
    "yaw": -95,
    "model": "maison_10_endommagee",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -682,7 +682,7 @@
    "z": 1471,
    "yaw": 85,
    "model": "maison_03_briques_tole",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -691,7 +691,7 @@
    "z": 1501,
    "yaw": -95,
    "model": "maison_01_pise_chaume",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -700,7 +700,7 @@
    "z": 1499,
    "yaw": 85,
    "model": "maison_12_boutique_etage",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "maison",
@@ -709,11 +709,11 @@
    "z": 1496,
    "yaw": 85,
    "model": "maison_09_peinte_barreaux",
-   "zone_ville": "Mulinga"
+   "zone_ville": "Buleusa"
   },
   {
    "type": "place",
-   "name": "Marché de Mulinga",
+   "name": "Marché de Buleusa",
    "x": 830,
    "z": 1335,
    "yaw": 0,

@@ -15,10 +15,10 @@ Sources : projet.txt (zone 4, dimension militaire, décisions politiques, dix pe
 - Dialogues en français, lingala et swahili avec sous-titres ; témoignages fictifs jamais présentés comme réels.
 - Ce document de conception doit être **validé avant toute construction**.
 
-## La ville fictive : Mulinga (nom provisoire, à vérifier qu'il ne désigne aucun lieu réel)
+## La ville : Goma, janvier-février 2025 (WORLD_DESIGN validé le 09/12/2026 ; ancien nom provisoire « Goma »). Quartiers inventés, sans copier le plan réel.
 Ville moyenne de l'Est, inspirée des villes du Kivu sans en copier le plan. Quartiers :
 - **Marché central** : étals, commerces, foule. Cœur de la vie civile.
-- **Hôpital de Mulinga** : dirigé sur le terrain par Eve (infirmière, responsable médicale).
+- **Hôpital de Goma** : dirigé sur le terrain par Eve (infirmière, responsable médicale).
 - **École Saint-Joseph (fictive)** : sert d'abri aux familles déplacées de Dola.
 - **Bâtiments administratifs** : mairie, bureaux ; Creole (conseiller politique) et Fracine (affaires sociales).
 - **Avenue asphaltée** et **quartiers d'habitations** en terre rouge, avec petits commerces.
@@ -54,6 +54,6 @@ La ville n'est pas un champ de bataille vide : chaque tir peut toucher un march�
 Rues étroites avec fossés, marché avec étals (couverts), hôpital avec cour et grille, école avec cour et préau, mairie avec parking, murs bas, toits en tôle, fumées. Peu de bâtiments à intérieur jouable (hôpital, école, mairie). Utiliser les 10 maisons africaines pour les quartiers d'habitations.
 
 ## Questions à valider avant de construire
-1. Nom de la ville, ou autre nom que Mulinga.
+1. ~~Nom de la ville~~ : réglé, Goma (09/12/2026).
 2. La sœur Brunella apparaît-elle dans cette zone ?
 3. Combat dans la ville (zone 4) comme ci-dessus, ou dans le village de la route (zone 2) comme ton plan actuel ?

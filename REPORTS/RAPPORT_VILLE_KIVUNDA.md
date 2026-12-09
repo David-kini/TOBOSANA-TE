@@ -34,7 +34,7 @@ Commandes :
 
 ## Ce que j'ai amélioré par rapport au document ChatGPT
 
-- **Nom de la ville** : « Kasenga » est le nom d'une vraie ville de RDC (Haut-Katanga). Le projet exige un monde fictif. Nom à confirmer par le développeur ; le code n'écrit le nom nulle part dans le décor.
+- **Nom de la ville** : « Kasenga » est le nom d'une vraie ville de RDC (Haut-Katanga). Le projet exige un monde fictif. Réglé le 09/12/2026 : le WORLD_DESIGN aux vrais lieux a été validé, la ville est la cité de **Rutshuru**, Kivunda reste un village fictif du territoire de Rutshuru, et la rivière s'appelle maintenant Rutshuru (ex-« Luhoma »).
 - **Ordre et taille** : le document demande 6 quartiers, banques, hôtels, supermarché, garages… d'un coup. J'ai construit un premier noyau jouable (avenue, damier de 5 × 6 îlots, marché, hôpital, école, église, station, château d'eau) à agrandir quartier par quartier après validation.
 - **Tuile de 512 m** : la règle reste valable pour Kivunda seul, mais les images montrent le village, la rivière et la ville dans une même vue. La carte fait donc 1 024 m (4 tuiles) et reste chargée par cellules de 128 m.
 - **Bananiers** : aucun modèle libre CC0 trouvé ; bananiers procéduraux en attendant un vrai modèle.
@@ -49,3 +49,35 @@ Commandes :
 - Le test Mabila « aucun arbre sur la route » échoue (0 arbre compté) ; l'échec existait déjà avant les changements de cette nuit, à examiner.
 - Les fils électriques fins apparaissent en pointillés dans les captures logicielles (pas d'anticrénelage ici).
 - FPS non mesurés sur une vraie carte graphique (rendus faits en logiciel ici).
+
+## Finition visuelle (9 décembre 2026, mission du développeur)
+
+Rien n'a été reconstruit : le village, la ville, la rivière et le pont existants sont conservés.
+
+**Rivière Rutshuru (ex-« Luhoma »)**
+- Largeur différente sur chaque rive et le long du cours, berges tantôt en pente douce (plages de galets), tantôt en talus raide. Le tronçon du pont reste régulier, car le pont est techniquement correct et a été gardé.
+- Lit à fosses profondes et hauts-fonds, bosses de galets. Trois rapides : l'eau y descend de 1,6 m, le lit est peu profond et des blocs dépassent.
+- Nouveau shader d'eau : la couleur dépend de la profondeur réelle (eau brune peu profonde, fosses sombres), le fond est visible par réfraction, le courant défile, l'écume apparaît le long des berges, autour des blocs et dans les rapides, et le bord de l'eau est fondu.
+- Rochers et galets réels Poly Haven (rock_07, rock_09, stone_01, namaqualand_stones_01) au lieu de sphères déformées. Herbes et orties sur les berges.
+
+**Végétation**
+- Trois nouvelles espèces (island_tree_02, tree_small_02, jacaranda_tree, Poly Haven CC0), allégées en 3 niveaux de détail par TOOLS/lighten_tree.py.
+- Bosquets et espaces ouverts au lieu d'une répartition régulière ; espèces groupées par taches ; largeur et inclinaison propres à chaque arbre.
+- Neuf plantes de sous-bois (fougère, calathea, anthurium, ortie, herbe folle, chiendent, 3 arbustes), groupées par taches. Chaque modèle Poly Haven qui contient plusieurs plantes est séparé en variantes.
+- Le grand jacaranda de la place utilise maintenant le vrai modèle, avec un feuillage mauve.
+- Arbres et plantes écartés des routes, distance comptée depuis le bord de la chaussée. Test Mabila réparé : il compte maintenant aussi les vrais arbres, 5 602 arbres et aucun sur la route.
+
+**Terrain**
+- Seconde terre rouge (red_mud_stones) et sol sec (dry_ground_01) en grandes plaques : la latérite n'est plus uniforme.
+- Talus raides en latérite érodée. Galets de rivière (river_small_rocks) au bord de l'eau et boue caillouteuse (brown_mud_rocks_01) sur les berges.
+
+**Architecture**
+- Quatre nouveaux bâtiments (TOOLS/blender/batiments_ville.py) :
+  - immeuble d'angle R+2 à galerie à arcades ;
+  - immeuble R+3 à balcons et toit de tôle verte à quatre pans ;
+  - rangée de 5 boutiques peintes sous auvent ;
+  - maison R+1 en briques à pignons avec escalier extérieur.
+- Prêts pour des intérieurs : la rangée de boutiques (une pièce par boutique) et la maison R+1 (portes ouvertes, cloisons, plancher, plafond). Elles ont une collision au maillage réel ; les autres bâtiments gardent leur collision en boîte.
+- Le plan de la ville utilise ces modèles, ce qui donne 16 types de bâtiments en ville au lieu de 12.
+
+**Sources** : tous les nouveaux éléments viennent de Poly Haven (CC0) et sont listés dans ASSETS/source/polyhaven/SOURCES.txt. Le fichier .bin du jacaranda (199 Mo) est découpé en morceaux par le workflow GitHub, car GitHub limite les fichiers à 100 Mo.
