@@ -185,6 +185,9 @@ Les noms affichés et les textes des plans ont été changés. La géométrie de
 | `kivunda_zone.gd`, `kivunda_walk.tscn`, `zone_kivunda_plan.json` | Territoire de Rutshuru : village de Kivunda (fictif) et cité de Rutshuru |
 | rivière de la carte Kivunda (ancienne « Luhoma ») | rivière Rutshuru |
 | `mabila_zone.gd`, `mabila_walk.tscn`, `zone_mabila_plan.json` | Forêts de Walikale, axe Buleusa (zone 2) ; la petite ville du plan (ancienne « Mulinga ») = Buleusa ; sa rivière n'a pas de nom |
-| zone 3 (ancienne « Plaine de Nyabisa ») | sites de déplacés de l'ouest de Goma, vers Sake (pas encore construite) |
-| zone 4 (ancienne « Ville de Kasenga ») | Goma (pas encore construite) |
-| zone 5 (ancien « Plateau de Mulenge ») | Hauteurs de Pinga (pas encore construite) |
+| `camps_zone.gd`, `camps_goma_walk.tscn`, `zone_camps_plan.json` (zone 3, ancienne « Plaine de Nyabisa ») | sites de déplacés de l'ouest de Goma, vers Sake : deux sites FICTIFS (construite le 9 déc. 2026, à valider) |
+| `goma_zone.gd`, `goma_walk.tscn`, `zone_goma_plan.json` (zone 4, ancienne « Ville de Kasenga ») | Goma, quartiers inventés ; hôpital, école Saint-Joseph, hôtel de ville FICTIFS (construite le 9 déc. 2026, à valider) |
+| `pinga_zone.gd`, `pinga_walk.tscn`, `zone_pinga_plan.json` (zone 5, ancien « Plateau de Mulenge ») | Hauteurs de Pinga : centre (interprétation) et 6 hameaux FICTIFS de cases de chaume (construite le 9 déc. 2026, à valider) |
+| `sud_kivu_zone.gd`, `sud_kivu_walk.tscn`, `zone_sud_kivu_plan.json` (zone 6, nouvelle) | Sud-Kivu, rive du lac : Minova–Kalehe (interprétation), port, hameaux FICTIFS (construite le 9 déc. 2026, à valider). Bukavu, Walungu et Uvira : cartes à venir |
+
+Ordre de la campagne et enchaînement des cartes : `CAMPAIGN/campagne.json` (23 étapes) et `GAME/core/campaign.gd`.

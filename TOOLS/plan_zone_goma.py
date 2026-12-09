@@ -128,7 +128,7 @@ def frontage(a, b, side, models, setback, gap=(1.5, 4.0), margin=8.0, walls=Fals
                 hx += nx * 0.0
                 add("batiment", cx + nx * 1.0, cz + nz * 1.0, face_yaw, model=model)
                 add("parcelle", cx, cz, face_yaw, largeur=round(pw, 2), profondeur=round(pd, 2), portail=round(rng.uniform(-pw / 4, pw / 4), 2),
-                    mur=rng.choice(["brique", "brique", "crepi", "parpaing"]))
+                    mur=rng.choice(["lave", "lave", "lave", "crepi", "brique", "parpaing"]))
                 s += pw + rng.uniform(*gap) * 0.3
                 continue
         else:

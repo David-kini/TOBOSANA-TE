@@ -57,7 +57,7 @@ static func fence(parent: Node3D, pts: PackedVector2Array, ground: Callable, gap
 	parent.add_child(_mm(post_mesh, posts, wood, "Piquets"))
 	parent.add_child(_mm(rail_mesh, rails, wood, "Traverses"))
 
-## Mur de parcelle (brique, crépi ou parpaing) de w x d centré en c, face avant vers +Z local (yaw), portail métallique.
+## Mur de parcelle (brique, crépi, parpaing ou pierre de lave) de w x d centré en c, face avant vers +Z local (yaw), portail métallique.
 static func parcel_wall(parent: Node3D, c: Vector2, yaw_deg: float, w: float, d: float, gate_off: float, kind: String, ground: Callable) -> void:
 	var mat: StandardMaterial3D
 	match kind:
@@ -65,6 +65,9 @@ static func parcel_wall(parent: Node3D, c: Vector2, yaw_deg: float, w: float, d:
 			mat = TownMaterials.tri("large_red_bricks", 1.0, Color(0.92, 0.80, 0.72))
 		"crepi":
 			mat = TownMaterials.tri("plastered_wall_02", 2.5, Color(0.95, 0.85, 0.70))
+		"lave":
+			# pierres de lave sèches empilées (Goma) : roche grise assombrie
+			mat = TownMaterials.tri("mossy_rock", 1.2, Color(0.36, 0.35, 0.34))
 		_:
 			mat = TownMaterials.tri("concrete_wall_006", 2.0, Color(0.85, 0.83, 0.80))
 	var cap: StandardMaterial3D = TownMaterials.tri("concrete_wall_008", 2.0, Color(0.8, 0.78, 0.75))
