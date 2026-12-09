@@ -34,7 +34,7 @@ Commandes :
 
 ## Ce que j'ai amélioré par rapport au document ChatGPT
 
-- **Nom de la ville** : « Kasenga » est le nom d'une vraie ville de RDC (Haut-Katanga). Le projet exige un monde fictif. Le développeur a choisi le 09/12 le vrai nom **Rutshuru** (Nord-Kivu), car le jeu raconte l'histoire réelle des massacres liés au M23 ; Kasenga n'a pas été touchée par le M23.
+- **Nom de la ville** : « Kasenga » est le nom d'une vraie ville de RDC (Haut-Katanga). Le projet exige un monde fictif. Nom à confirmer par le développeur ; le code n'écrit le nom nulle part dans le décor.
 - **Ordre et taille** : le document demande 6 quartiers, banques, hôtels, supermarché, garages… d'un coup. J'ai construit un premier noyau jouable (avenue, damier de 5 × 6 îlots, marché, hôpital, école, église, station, château d'eau) à agrandir quartier par quartier après validation.
 - **Tuile de 512 m** : la règle reste valable pour Kivunda seul, mais les images montrent le village, la rivière et la ville dans une même vue. La carte fait donc 1 024 m (4 tuiles) et reste chargée par cellules de 128 m.
 - **Bananiers** : aucun modèle libre CC0 trouvé ; bananiers procéduraux en attendant un vrai modèle.

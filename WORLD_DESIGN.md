@@ -11,14 +11,14 @@ Plaine forestière -> Rivière Luhoma -> Vallée agricole -> Collines de Kivunda
 | Collines de Kivunda | Village rural, terre rouge, champs en terrasses, église, école, marché | Zone 1 |
 | Forêt de Mabila | Grande zone forestière, route de terre, ponts, postes de contrôle fictifs | Zone 2 |
 | Plaine de Nyabisa | Zone basse près de la rivière, camp humanitaire | Zone 3 |
-| Ville de Rutshuru (nom réel, choix du développeur le 09/12) | Petite ville : marché, hôpital, quartiers, bâtiments administratifs | Zone 4 |
+| Ville de Kasenga (fictive) | Petite ville : marché, hôpital, quartiers, bâtiments administratifs | Zone 4 |
 | Plateau de Mulenge | Montagne isolée, village abandonné, école détruite | Zone 5 |
 
 ## Rivière
 La Luhoma traverse la vallée du nord au sud, avec deux petits ponts (zone 2) et un gué.
 
 ## Circulation
-Route principale Rutshuru - Nyabisa - Mabila. Route de terre Mabila - Kivunda. Sentiers forestiers et chemins villageois vers Mulenge.
+Route principale Kasenga - Nyabisa - Mabila. Route de terre Mabila - Kivunda. Sentiers forestiers et chemins villageois vers Mulenge.
 
 ## Ressources 3D à produire (premier lot, zone 1)
 Maisons en briques et toitures métalliques, école primaire, église, marché, boutiques, terrasses agricoles, bananeraies, arbres tropicaux, route en terre rouge, panneaux, clôtures.

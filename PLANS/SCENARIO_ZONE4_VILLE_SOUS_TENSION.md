@@ -15,7 +15,7 @@ Sources : projet.txt (zone 4, dimension militaire, décisions politiques, dix pe
 - Dialogues en français, lingala et swahili avec sous-titres ; témoignages fictifs jamais présentés comme réels.
 - Ce document de conception doit être **validé avant toute construction**.
 
-## La ville : Rutshuru (nom réel choisi par le développeur le 09/12 ; ancien nom provisoire : Mulinga)
+## La ville fictive : Mulinga (nom provisoire, à vérifier qu'il ne désigne aucun lieu réel)
 Ville moyenne de l'Est, inspirée des villes du Kivu sans en copier le plan. Quartiers :
 - **Marché central** : étals, commerces, foule. Cœur de la vie civile.
 - **Hôpital de Mulinga** : dirigé sur le terrain par Eve (infirmière, responsable médicale).

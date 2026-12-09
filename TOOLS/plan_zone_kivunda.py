@@ -383,7 +383,7 @@ clear.append({"x": 250, "z": 585, "r": 60})    # carrefour du village
 plan = {
     "nom": "Kivunda et la ville (Zone 1 + pont + Zone 4)",
     "taille_m": [SIZE, SIZE],
-    "note": "Village fictif (Kivunda) et ville réelle Rutshuru (choix du développeur, 09/12) : le jeu raconte la vraie histoire des massacres liés au M23. Reconstitution des images de référence du développeur.",
+    "note": "Monde fictif. Reconstitution des images de référence du développeur. Nom de la ville à confirmer (Kasenga existe en RDC).",
     "convention": "Coordonnées Godot (x, z). L'image du plan est une vue de dessus fidèle au jeu : -z en haut, +x à droite.",
     "relief": {"riviere": "river_x(z) = 505 + 28 sin(0.0065 z + 0.5) + 10 sin(0.017 z)", "colline_village": [240, 660, 24.0, 230.0],
                "vallee_profondeur_m": 14.0, "vallee_largeur_m": 150.0, "plateau_ville": [840, 510, 200.0, 45.0]},
@@ -451,7 +451,7 @@ try:
     except Exception:
         font = small = None
     for (tx, tz, txt, f) in [(110, 345, "VILLAGE DE KIVUNDA (colline)", font), (bx + 18, 40, "Rivière Luhoma", font),
-                             (bx - 20, BRIDGE_Z + 22, "Pont en arc", small), (700, 300, "RUTSHURU", font),
+                             (bx - 20, BRIDGE_Z + 22, "Pont en arc", small), (700, 300, "VILLE (nom à confirmer)", font),
                              (290, 560, "Marché", small), (160, 625, "École", small), (232, 670, "Église", small),
                              (800, 452, "Marché central", small), (870, 612, "Hôpital", small), (640, 462, "Station", small),
                              (30, 990, "Plan 1024 x 1024 m, vue de dessus comme dans Godot (-z en haut). Tout est fictif.", small)]:
