@@ -27,7 +27,18 @@ Nouveaux modèles (Blender, scripts dans `TOOLS/blender/`, textures Poly Haven C
 - Provisoire : touche F9 dans les scènes de marche = « mission terminée ». Lancer : `godot --path . -- --campagne` (ou `--continuer`).
 - `campaign_test.gd` : 6 cartes prêtes, ordre correct, chargement réel de Pinga par la transition (11 s en headless).
 
+## Captures (Godot 4.3, Forward+, rendu logiciel lavapipe)
+`REPORTS/screens/pinga_*`, `camps_*`, `goma_*` : entrée, cour d'enclos, hameau vu d'en haut, passerelle, hameau abandonné,
+vue aérienne (Pinga) ; route, allée, vue haute, volcan (camps) ; entrée, marché, hôpital, vue haute (Goma).
+Temps d'image lavapipe 10 à 45 s (comparaison seulement), 2 000 à 5 200 objets rendus selon la vue.
+
+Corrections faites après les premières captures : pisé des cases plus clair ; clôtures d'enclos en perches de branches ;
+relief de Pinga plus marqué ; bâches moins blanches et sans motif en chevrons ; site est des camps « spontané » ;
+murs en pierre de lave à Goma ; sol des camps et de Goma moins brun.
+
 ## Autocritique (ce qui n'est pas encore bon)
+- Pinga : la forêt reste clairsemée (aspect savane) malgré le réglage plus dense ; à reprendre (densité du biome, espèces).
+- Camps et Goma : le sol est brun-gris foncé, pas encore le noir de la lave ; il faudra une vraie texture de lave.
 - Les cartes de Goma et des camps sont très régulières (damier, rangées) : il faudra casser les alignements.
 - Les bâches des abris paraissent trop propres et trop blanches ; pas de texture de plastique (aucune CC0 trouvée ici).
 - Goma : pas encore de murs en pierre de lave (les parcelles utilisent brique/crépi), pas de fumées, pas d'intérieurs jouables (hôpital, école, mairie à préparer comme dans Kivunda).
