@@ -1,4 +1,20 @@
-# Vrais arbres Poly Haven (CC0), feuillus
-island_tree_01|model
-island_tree_02|model
-island_tree_03|model
+# Lot 2 (09/12) : finition de Kivunda — rivière, végétation variée, sol. Poly Haven, CC0.
+# (lot 1 : island_tree_01/02/03, déjà dans ASSETS/source/polyhaven/models)
+jacaranda_tree|model
+searsia_lucida|model
+tree_small_02|model
+rock_07|model
+rock_09|model
+stone_01|model
+namaqualand_stones_01|model
+grass_bermuda_01|model
+anthurium_botany_01|model
+nettle_plant|model
+shrub_01|model
+weed_plant_02|model
+river_small_rocks|texture
+red_dirt_mud_01|texture
+red_mud_stones|texture
+brown_mud_rocks_01|texture
+dry_ground_01|texture
+mossy_rock|texture
