@@ -16,7 +16,11 @@ const VEG: String = "res://ASSETS/models/vegetation/"
 var streamer: WorldStreamer
 var road: PlanRoad
 ## Bâtiments modélisés avec pièces, portes ouvertes et cloisons : on peut y entrer (collision au maillage).
-const INTERIOR_READY: Array[String] = ["rangee_boutiques", "maison_etage_interieur"]
+const INTERIOR_READY: Array[String] = ["rangee_boutiques", "maison_etage_interieur", "eglise_interieur", "hopital_interieur",
+	"maison_r1_salon", "maison_boutique_r1", "maison_r2_interieur"]
+## Matériau des rampes posées sur les escaliers et les seuils (TOOLS/blender/batiments_interieurs.py) :
+## elles servent de sol au joueur (collision) mais ne sont jamais affichées.
+const HIDDEN_MATERIAL: String = "rampe_invisible"
 var interior_count: int = 0
 var river: RiverSpec
 var streets: StreetNet
@@ -359,15 +363,7 @@ func _build_buildings() -> void:
 		# bâtiments prêts pour des intérieurs : collision au maillage réel (murs, portes ouvertes, cloisons, escalier)
 		var concave: ConcavePolygonShape3D = null
 		if path.get_file().get_basename() in INTERIOR_READY:
-			var faces: PackedVector3Array = PackedVector3Array()
-			for part in plist:
-				var pxf: Transform3D = part["xform"]
-				for v in (part["mesh"] as Mesh).get_faces():
-					faces.append(pxf * v)
-			if faces.size() >= 3:
-				concave = ConcavePolygonShape3D.new()
-				concave.set_faces(faces)
-				concave.backface_collision = true
+			concave = interior_shape(plist)
 		for e in groups[path]:
 			var x: float = e[0]
 			var z: float = e[1]
@@ -401,7 +397,9 @@ func _build_buildings() -> void:
 			tints.append(Color(k * crng.randf_range(0.97, 1.03), k, k * crng.randf_range(0.94, 1.0)))
 		for pi in plist.size():
 			var part: Dictionary = plist[pi]
-			var mesh: Mesh = (part["mesh"] as Mesh).duplicate()
+			var mesh: Mesh = visible_mesh(part["mesh"])
+			if mesh == null:
+				continue
 			for si in mesh.get_surface_count():
 				var sm: Material = mesh.surface_get_material(si)
 				if sm is BaseMaterial3D:
@@ -420,6 +418,38 @@ func _build_buildings() -> void:
 			mi.multimesh = mm
 			mi.name = path.get_file().get_basename() + "_%d" % pi
 			objects_node.add_child(mi)
+
+## Collision au maillage réel (murs, cloisons, dalles, mobilier, rampes d'escalier invisibles).
+static func interior_shape(plist: Array[Dictionary]) -> ConcavePolygonShape3D:
+	var faces: PackedVector3Array = PackedVector3Array()
+	for part in plist:
+		var pxf: Transform3D = part["xform"]
+		for v in (part["mesh"] as Mesh).get_faces():
+			faces.append(pxf * v)
+	if faces.size() < 3:
+		return null
+	var concave: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+	concave.set_faces(faces)
+	concave.backface_collision = true
+	return concave
+
+## Copie du maillage à afficher, sans les surfaces au matériau caché (rampes). null si rien à afficher.
+static func visible_mesh(src: Mesh) -> Mesh:
+	var hidden: bool = false
+	for si in src.get_surface_count():
+		var m: Material = src.surface_get_material(si)
+		if m != null and m.resource_name.begins_with(HIDDEN_MATERIAL):
+			hidden = true
+	if not hidden:
+		return src.duplicate()
+	var out: ArrayMesh = ArrayMesh.new()
+	for si in src.get_surface_count():
+		var m: Material = src.surface_get_material(si)
+		if m != null and m.resource_name.begins_with(HIDDEN_MATERIAL):
+			continue
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(si))
+		out.surface_set_material(out.get_surface_count() - 1, m)
+	return out if out.get_surface_count() > 0 else null
 
 ## Altitude d'assise : un peu au-dessus du point bas (les fondations descendent de 0,6 m sous le sol).
 func _seat_height(x: float, z: float, bas: Basis, aabb: AABB) -> float:

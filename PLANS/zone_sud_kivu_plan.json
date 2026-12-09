@@ -207,7 +207,7 @@
    "x": 455,
    "z": 470,
    "yaw": 90.0,
-   "model": "ville/eglise_clocher",
+   "model": "ville/eglise_interieur",
    "nom": "Église (interprétation)",
    "emprise": [
     17.0,

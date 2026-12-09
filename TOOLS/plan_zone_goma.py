@@ -37,6 +37,8 @@ for z in GZ:
     street("Rue z%d" % z, [(150, z), (900, z)], 8.0)
 
 CAT = {
+    "ville/eglise_interieur": (17.0, 27.0), "ville/hopital_interieur": (31.0, 20.0),
+    "ville/maison_r1_salon": (11.0, 9.0), "ville/maison_boutique_r1": (12.5, 10.5), "ville/maison_r2_interieur": (10.5, 11.5),
     "ville/immeuble_r2_ocre": (12.5, 11.5), "ville/immeuble_r2_blanc": (11.0, 10.5), "ville/immeuble_r3_jaune": (14.5, 12.5),
     "ville/immeuble_r2_inacheve": (12.0, 10.0), "ville/ecole_primaire": (35.0, 13.0), "ville/eglise_clocher": (17.0, 27.0),
     "ville/chateau_eau": (7.0, 7.0), "ville/centre_sante": (23.0, 11.5), "ville/station_service": (16.5, 12.5), "ville/kiosque": (4.0, 4.0),
@@ -158,13 +160,13 @@ for row in range(5):
         add("etal", 383 + col * 7.0, 484 + row * 8.0, 0.0 if row % 2 == 0 else 180.0, variante=(row * 6 + col) % 8)
 place_building("ville/rangee_boutiques", 400, 532, 180.0, check_streets=False, nom="Boutiques du marché")
 place_building("ville/rangee_boutiques", 400, 467, 0.0, check_streets=False, nom="Boutiques du marché")
-place_building("ville/hopital", 720, 505, 180.0, check_streets=False, nom="Hôpital (fictif)")
+place_building("ville/hopital_interieur", 720, 505, 180.0, check_streets=False, nom="Hôpital (fictif)")
 add("parcelle", 720, 505, 180.0, largeur=44.0, profondeur=48.0, portail=4.0, mur="brique")
 place_building("ville/ecole_primaire", 320, 745, 180.0, check_streets=False, nom="École Saint-Joseph (fictive) : abri des déplacés")
 add("parcelle", 320, 745, 180.0, largeur=50.0, profondeur=40.0, portail=0.0, mur="crepi")
 add("place", 320, 765, 0.0, rayon=0, nom="Cour de l'école")
 place_building("ville/mairie", 640, 735, 180.0, check_streets=False, nom="Hôtel de ville (fictif)")
-place_building("ville/eglise_clocher", 480, 420, 90.0, check_streets=False, nom="Église (fictive)")
+place_building("ville/eglise_interieur", 480, 420, 90.0, check_streets=False, nom="Église (fictive)")
 place_building("ville/station_service", 240, 650, 180.0, check_streets=False, nom="Station-service (fictive)")
 place_building("ville/chateau_eau", 860, 420, 0.0, check_streets=False, nom="Château d'eau")
 add("place", 110, 600, 0.0, rayon=20, nom="Gare routière (entrée ouest)")
@@ -255,6 +257,17 @@ for k in range(20):
     park((520, 250), (520, 875), t, rng.choice([-1, 1]), rng.choices(VEH, [3, 2, 4, 5, 2, 1])[0], hw=6.0)
 for k in range(6):
     park((60, 600), (160, 600), k / 6 + 0.05, 1, rng.choice(["microbus", "microbus", "camion", "taxi_break"]), hw=8.0)
+
+# bâtiments où l'on entre (TOOLS/blender/batiments_interieurs.py) : un immeuble sur trois de même gabarit
+# est remplacé par une des trois maisons visitables (le tracé de la ville ne change pas)
+_visitables = ["ville/maison_r1_salon", "ville/maison_boutique_r1", "ville/maison_r2_interieur"]
+_k = 0
+for o in objects:
+    if o["type"] == "batiment" and o["model"] in ("ville/immeuble_r2_ocre", "ville/immeuble_r3_jaune", "ville/immeuble_r2_toit_rouge"):
+        if _k % 3 == 1:
+            o["model"] = _visitables[(_k // 3) % 3]
+            o["nom"] = "Maison visitable"
+        _k += 1
 
 for o in objects:
     if o["type"] == "batiment":

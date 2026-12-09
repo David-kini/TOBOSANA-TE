@@ -350,8 +350,10 @@ def opening_details(ops, w, d, t, style, round_r=None, lintel_key="bois_brut"):
             hgt = o.height * (1 - frac)
             parts.append(box("rideau", (o.width, 0.04, hgt), origin - n * 0.06 + Vector((0, 0, top - hgt / 2)), "rideau_metal", rot=R))
             parts.append(box("caisson", (o.width + 0.1, 0.25, 0.22), origin + n * 0.05 + Vector((0, 0, top + 0.11)), "rouille", rot=R))
-            parts.append(box("fond", (o.width, 0.02, o.height), origin - n * (t * 0.9) + Vector((0, 0, o.sill + o.height / 2)), "vitre_sale", rot=R))
-            parts.append(box("comptoir", (o.width - 0.2, 0.5, 0.9), origin - n * (t + 0.3) + Vector((0, 0, 0.45)), "planches_horiz", rot=R))
+            if not style.get("rideau_entree"):
+                # boutique non visitable : fond sombre et comptoir juste derrière le rideau
+                parts.append(box("fond", (o.width, 0.02, o.height), origin - n * (t * 0.9) + Vector((0, 0, o.sill + o.height / 2)), "vitre_sale", rot=R))
+                parts.append(box("comptoir", (o.width - 0.2, 0.5, 0.9), origin - n * (t + 0.3) + Vector((0, 0, 0.45)), "planches_horiz", rot=R))
     return parts
 
 

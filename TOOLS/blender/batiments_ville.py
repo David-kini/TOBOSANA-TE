@@ -104,6 +104,7 @@ def arch_details(ops, w, d, t, door_key="bois_peint_vert"):
         if not o.kind.endswith("_arc"):
             continue
         origin, u, n = M.side_frame(o.side, w, d)
+        origin = origin + u * o.pos   # (corrigé 09/12 : les détails étaient tous posés au milieu du mur)
         R = M.frame_matrix(u, n)
         Rc = R @ Matrix.Rotation(math.pi / 2, 4, "X")
         top = o.sill + o.height
@@ -616,7 +617,7 @@ def rangee_boutiques():
     n = 5
     bw = w / n
     shops = [Opening("S", -w / 2 + bw * (i + 0.5), 2.6, 2.5, 0.0, "rideau") for i in range(n)]
-    style = {"barreaux": False, "appui_ciment": True, "rideau_ouvert": 0.92}
+    style = {"barreaux": False, "appui_ciment": True, "rideau_ouvert": 0.92, "rideau_entree": True}
     p = M.house_rect(w, d, h, t, "crepi_creme", shops, style, plinth_key="soubassement")
     # bandeaux de couleur au-dessus de chaque devanture (chaque boutique a sa couleur)
     cols = ["crepi_jaune", "bande_bleue", "crepi_rose", "crepi_vert", "crepi_ocre"]

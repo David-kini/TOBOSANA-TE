@@ -52,6 +52,8 @@ def add(kind, x, z, yaw=0.0, **kw):
 
 
 CAT = {
+    "ville/eglise_interieur": (17.0, 27.0), "ville/hopital_interieur": (31.0, 20.0),
+    "ville/maison_r1_salon": (11.0, 9.0), "ville/maison_boutique_r1": (12.5, 10.5), "ville/maison_r2_interieur": (10.5, 11.5),
     # cases de chaume (TOOLS/blender/cases_chaume.py) : emprise avec débord du toit
     "village/case_chaume_01_deux_pans": (6.7, 5.4), "village/case_chaume_02_longue": (9.2, 5.6), "village/case_chaume_03_ronde_petite": (5.0, 5.0),
     "village/case_chaume_04_ronde_grande": (7.6, 7.6), "village/case_chaume_05_torchis": (7.0, 5.4), "village/case_chaume_06_grenier": (3.0, 3.0),
@@ -116,7 +118,7 @@ def face_yaw(x, z, tx, tz):
 # ======================= MINOVA (interprétation) =======================
 add("depart", 120, 548, 90.0, note="route du lac, entrée ouest : regard vers l'est (ville, lac, collines)")
 add("place", 345, 612, 0.0, rayon=18, nom="Marché")
-place_building("ville/eglise_clocher", 455, 470, 90.0, check_streets=False, nom="Église (interprétation)")
+place_building("ville/eglise_interieur", 455, 470, 90.0, check_streets=False, nom="Église (interprétation)")
 place_building("ville/ecole_primaire", 380, 500, 0.0, check_streets=False, nom="École primaire")
 place_building("ville/centre_sante", 600, 530, 180.0, check_streets=False, nom="Centre de santé")
 for k in range(14):

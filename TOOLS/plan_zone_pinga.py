@@ -58,6 +58,8 @@ def add(kind, x, z, yaw=0.0, **kw):
 
 
 CAT = {
+    "ville/eglise_interieur": (17.0, 27.0), "ville/hopital_interieur": (31.0, 20.0),
+    "ville/maison_r1_salon": (11.0, 9.0), "ville/maison_boutique_r1": (12.5, 10.5), "ville/maison_r2_interieur": (10.5, 11.5),
     # cases de chaume (TOOLS/blender/cases_chaume.py) : emprise avec débord du toit
     "village/case_chaume_01_deux_pans": (6.7, 5.4), "village/case_chaume_02_longue": (9.2, 5.6), "village/case_chaume_03_ronde_petite": (5.0, 5.0),
     "village/case_chaume_04_ronde_grande": (7.6, 7.6), "village/case_chaume_05_torchis": (7.0, 5.4), "village/case_chaume_06_grenier": (3.0, 3.0),
@@ -122,7 +124,7 @@ def face_yaw(x, z, tx, tz):
 # ======================= CENTRE DE PINGA (interprétation) =======================
 add("depart", 186, 515, 0.0, note="piste ouest, à l'entrée du hameau ouest : regard vers le sud-est (cases de chaume, centre au loin)")
 add("place", C[0] + 30, C[1] + 30, 0.0, rayon=20, nom="Place du marché")
-place_building("ville/eglise_clocher", 470, 395, 90.0, check_streets=False, nom="Église (interprétation)")
+place_building("ville/eglise_interieur", 470, 395, 90.0, check_streets=False, nom="Église (interprétation)")
 place_building("ville/ecole_primaire", 560, 405, 0.0, check_streets=False, nom="École primaire")
 place_building("ville/centre_sante", 590, 520, 180.0, check_streets=False, nom="Centre de santé")
 for k in range(14):

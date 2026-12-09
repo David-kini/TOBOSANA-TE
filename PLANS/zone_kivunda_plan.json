@@ -710,7 +710,7 @@
    "x": 250,
    "z": 648,
    "yaw": 180.0,
-   "model": "ville/eglise_clocher",
+   "model": "ville/eglise_interieur",
    "nom": "Église de Kivunda",
    "emprise": [
     17.0,
@@ -2507,7 +2507,7 @@
    "x": 950,
    "z": 410,
    "yaw": 0.0,
-   "model": "ville/eglise_clocher",
+   "model": "ville/eglise_interieur",
    "nom": "Église de la ville",
    "emprise": [
     17.0,
@@ -2755,10 +2755,11 @@
    "x": 765.47,
    "z": 486.25,
    "yaw": 0.0,
-   "model": "ville/immeuble_r2_toit_rouge",
+   "model": "ville/maison_r1_salon",
+   "nom": "Maison visitable",
    "emprise": [
-    14.5,
-    11.5
+    11.0,
+    9.0
    ]
   },
   {
@@ -2843,10 +2844,11 @@
    "x": 890.04,
    "z": 513.75,
    "yaw": 180.0,
-   "model": "ville/immeuble_r2_toit_rouge",
+   "model": "ville/maison_boutique_r1",
+   "nom": "Maison visitable",
    "emprise": [
-    14.5,
-    11.5
+    12.5,
+    10.5
    ]
   },
   {
@@ -3591,9 +3593,10 @@
    "x": 888.4,
    "z": 452.25,
    "yaw": 180.0,
-   "model": "ville/immeuble_r2_toit_rouge",
+   "model": "ville/maison_r2_interieur",
+   "nom": "Maison visitable",
    "emprise": [
-    14.5,
+    10.5,
     11.5
    ]
   },
@@ -8117,7 +8120,7 @@
   {
    "x": 765.47,
    "z": 486.25,
-   "r": 12.3
+   "r": 10.1
   },
   {
    "x": 814.25,
@@ -8157,7 +8160,7 @@
   {
    "x": 890.04,
    "z": 513.75,
-   "r": 12.3
+   "r": 11.2
   },
   {
    "x": 906.46,
@@ -8507,7 +8510,7 @@
   {
    "x": 888.4,
    "z": 452.25,
-   "r": 12.3
+   "r": 10.8
   },
   {
    "x": 905.75,
