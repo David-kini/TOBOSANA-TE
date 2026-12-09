@@ -23,7 +23,7 @@
    "scene": "res://SCENES/goma_walk.tscn",
    "nom": "Goma",
    "zone": 4,
-   "etat": "a_construire"
+   "etat": "construite"
   },
   "pinga": {
    "scene": "res://SCENES/pinga_walk.tscn",

@@ -660,6 +660,69 @@ def maison_etage_interieur():
     return p
 
 
+def mairie():
+    """Bâtiment administratif (mairie, fictif) R+1 : façade symétrique, portique à colonnes, mât, escalier, parking."""
+    w, d, hf = 26.0, 12.0, 3.6
+    shops = [Opening("S", 0.0, 2.4, 2.8, 0.0, "porte")]
+    for x in (-10.5, -7.5, -4.5, 4.5, 7.5, 10.5):
+        shops.append(Opening("S", x, 1.4, 1.6, 0.9, "fenetre"))
+    style = {"porte": "bois_peint_vert", "barreaux": True, "appui_ciment": True}
+    p = immeuble(w, d, 2, hf, ["crepi_creme2", "crepi_creme2"], shops, style, roof="hip", win_w=1.4, tank=False, rebars=False,
+                 signs=[("HOTEL DE VILLE", 6.5, 0.8, (0, -d / 2 - 2.45, 2 * hf + 0.15), "panneau_blanc", "texte_noir")])
+    # portique : 6 colonnes, fronton plat, marches
+    for x in (-5.0, -3.0, -1.0, 1.0, 3.0, 5.0):
+        p.append(cyl("colonne", 0.28, 2 * hf, (x, -d / 2 - 2.0, hf), "crepi_blanc", seg=16))
+    p.append(box("entablement", (11.6, 2.8, 0.6), (0, -d / 2 - 1.3, 2 * hf + 0.15), "crepi_blanc"))
+    for k in range(4):
+        p.append(box("marche", (10.0 - k * 0.6, 3.6 - k * 0.5, 0.16), (0, -d / 2 - 1.8 + k * 0.25, 0.08 + k * 0.16), "ciment"))
+    # mât (drapeau générique, sans emblème) et parking
+    p.append(cyl("mat", 0.07, 9.0, (-9.0, -d / 2 - 9.0, 4.5), "metal_blanc", seg=8))
+    p.append(box("drapeau", (1.6, 0.02, 1.0), (-8.15, -d / 2 - 9.0, 8.4), "panneau_bleu"))
+    p.append(box("parking", (24.0, 10.0, 0.08), (0, -d / 2 - 9.5, 0.02), "ciment"))
+    for k in range(9):
+        p.append(box("ligne", (0.12, 4.5, 0.01), (-10.0 + k * 2.6, -d / 2 - 11.5, 0.07), "panneau_blanc"))
+    return p
+
+
+def hopital():
+    """Hôpital (fictif) : deux ailes R+1 en L autour d'une cour, galerie couverte, entrée des urgences, citernes."""
+    p = []
+    w1, d1, hf = 30.0, 10.0, 3.4
+    shops = [Opening("S", -9.0, 2.2, 2.4, 0.0, "porte"), Opening("S", 6.0, 3.0, 2.6, 0.0, "porte")]
+    for x in (-13.0, -5.0, -2.0, 1.0, 10.0, 13.0):
+        shops.append(Opening("S", x, 1.3, 1.4, 1.0, "fenetre"))
+    style = {"porte": "metal_blanc", "barreaux": True, "appui_ciment": True}
+    p += immeuble(w1, d1, 2, hf, ["crepi_blanc", "crepi_blanc"], shops, style, roof="hip", win_w=1.3, tank=False, rebars=False,
+                  signs=[("HOPITAL", 4.0, 0.8, (-9.0, -d1 / 2 - 0.12, 3.05), "panneau_blanc", "panneau_bleu"),
+                         ("URGENCES", 4.0, 0.7, (6.0, -d1 / 2 - 2.65, 3.25), "panneau_rouge", "panneau_blanc")])
+    for k in range(1, 3):
+        p.append(box("bande", (w1 + 0.12, 0.05, 0.4), (0, -d1 / 2 - 0.08, hf * k - 0.4), "bande_bleue"))
+    # auvent des urgences
+    for x in (3.5, 8.5):
+        p.append(box("poteau", (0.3, 0.3, 3.2), (x, -d1 / 2 - 4.5, 1.6), "metal_blanc"))
+    p.append(box("auvent", (6.4, 5.0, 0.25), (6.0, -d1 / 2 - 2.5, 3.3), "metal_blanc"))
+    p.append(box("croix_v", (0.45, 0.06, 1.5), (-13.0, -d1 / 2 - 0.1, 2 * hf + 0.9), "panneau_rouge"))
+    p.append(box("croix_h", (1.5, 0.06, 0.45), (-13.0, -d1 / 2 - 0.1, 2 * hf + 0.9), "panneau_rouge"))
+    # aile arrière (salles), décalée vers le nord, reliée par une galerie couverte
+    w2, d2 = 22.0, 8.0
+    ops2 = [Opening("S", x, 1.2, 1.3, 1.0, "fenetre") for x in (-8.0, -4.0, 0.0, 4.0, 8.0)] + [Opening("S", -10.0, 1.2, 2.2, 0.0, "porte")]
+    wing = house_rect(w2, d2, hf, 0.25, "crepi_blanc", ops2, style, plinth_key="bande_bleue")
+    wing += roof_hip(w2, d2, hf, 1.3, 0.6, "tole_bleue")
+    for o in wing:
+        o.location.y += d1 / 2 + 12.0 + d2 / 2
+        o.location.x += 3.0
+    p += wing
+    for k in range(4):
+        x = -6.0 + k * 1.0
+        p.append(box("poteau_gal", (0.2, 0.2, 2.6), (-6.0, d1 / 2 + 1.5 + k * 3.0, 1.3), "metal_blanc"))
+        p.append(box("poteau_gal", (0.2, 0.2, 2.6), (-3.5, d1 / 2 + 1.5 + k * 3.0, 1.3), "metal_blanc"))
+    p.append(box("galerie", (3.2, 12.0, 0.12), (-4.75, d1 / 2 + 6.0, 2.65), "tole"))
+    for x in (12.0, 14.5):
+        p.append(cyl("cuve", 1.0, 2.2, (x, d1 / 2 + 3.0, 1.35), "citerne_noire", seg=20))
+    p += bench((-2.0, -d1 / 2 - 1.0, 0), 3.0) + bench((-14.0, -d1 / 2 - 1.0, 0), 2.4)
+    return p
+
+
 BATIMENTS = [
     ("immeuble_r2_ocre", immeuble_r2_ocre),
     ("immeuble_r2_blanc", immeuble_r2_blanc),
@@ -677,6 +740,8 @@ BATIMENTS = [
     ("immeuble_r3_balcons", immeuble_r3_balcons),
     ("rangee_boutiques", rangee_boutiques),
     ("maison_etage_interieur", maison_etage_interieur),
+    ("mairie", mairie),
+    ("hopital", hopital),
 ]
 
 
