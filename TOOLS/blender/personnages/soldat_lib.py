@@ -44,7 +44,7 @@ def fingers(side,amt,trigger=False):
         for seg,d in [('Proximal',75),('Intermediate',85),('Distal',55)]: rot_local(side+f+seg,-d*a*k)
     rot_local(side+'ThumbProximal',-22*amt*k);rot_local(side+'ThumbDistal',-25*amt*k)
 import json as _json
-GRIPF={k:Matrix(v) for k,v in _json.load(open('/tmp/soldat/doigts_mixamo.json')).items()} if _os.path.exists('/tmp/soldat/doigts_mixamo.json') else {}
+GRIPF={k:Matrix(v) for k,v in _json.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),'doigts_mixamo.json'))).items()} if _os.path.exists(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),'doigts_mixamo.json')) else {}
 def reset():
     for pb in P: pb.rotation_mode='QUATERNION';pb.matrix_basis=Matrix()
     upd()
