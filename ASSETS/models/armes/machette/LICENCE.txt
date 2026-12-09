@@ -1,0 +1,6 @@
+Machette — source : « PBR Machete CC0 » par Lucian Pavel
+https://opengameart.org/content/pbr-machete-cc0
+Licence : CC0 1.0 (domaine public, aucune attribution obligatoire).
+Adaptation : échelle réelle 60 cm, origine au centre de la poignée, lame vers -Z (avant Godot),
+textures réduites à 1024², ORM recombiné (AO, rugosité = 1 - lissage Unity, métal).
+Scripts : TOOLS/blender/armes/build_machete.py puis finish_machete.py (lancés par le workflow armes-construire).

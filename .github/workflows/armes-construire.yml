@@ -1,0 +1,36 @@
+name: Construire les armes (Blender sans interface)
+on:
+  push:
+    branches: [armes-telechargement]
+    paths: [TOOLS/blender/armes/**, .github/workflows/armes-construire.yml]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Installer Blender (bpy) et Pillow
+        run: pip install bpy==5.3.1 pillow numpy
+      - name: Machette
+        run: |
+          mkdir -p /tmp/src /tmp/out
+          unzip -o -q ASSETS/source/downloads/armes/Machete.zip -d /tmp/src
+          python TOOLS/blender/armes/build_machete.py -- /tmp/src /tmp/out
+          NO_RENDER=1 python TOOLS/blender/armes/finish_machete.py -- /tmp/out
+          mkdir -p ASSETS/models/armes/machette
+          cp /tmp/out/machette.glb ASSETS/models/armes/machette/
+          ls -la ASSETS/models/armes/machette
+      - name: Enregistrer dans la branche (LFS)
+        run: |
+          git lfs install
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ASSETS/models/armes
+          git commit -m "Machette .glb construite par CI" || echo "rien à enregistrer"
+          git push
