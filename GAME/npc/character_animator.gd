@@ -11,11 +11,19 @@ signal state_finished(state: String)
 const WALK_SPEED: float = 1.24
 const RUN_SPEED: float = 3.45
 const CROUCH_SPEED: float = 0.66
-const LOOPS: Array[String] = ["Idle", "Walk", "Run", "CrouchIdle", "CrouchWalk", "Sleep", "WeaponRest", "CinematicAim"]
+const CRAWL_SPEED: float = 0.215
+const LOOPS: Array[String] = ["Idle", "Walk", "Run", "CrouchIdle", "CrouchWalk", "Sleep", "WeaponRest", "CinematicAim", "ProneFire", "ProneCrawl"]
 ## États uniques (une animation) ; Move et Crouch sont des BlendSpace1D.
-const SINGLE: Array[String] = ["Hide", "Sleep", "WeaponRest", "CinematicAim", "CinematicFire", "HitReaction", "Fall", "GetUp", "TurnLeft", "TurnRight", "Jump"]
+const SINGLE: Array[String] = ["Hide", "Sleep", "WeaponRest", "CinematicAim", "CinematicFire", "HitReaction", "Fall", "GetUp", "TurnLeft", "TurnRight",
+	"Dive", "Death", "Vault", "ProneFire", "ProneCrawl",
+	"CoverStand", "CoverLow", "CoverPeek"]
+## « Jump » (saut sur place) reste dans le .glb mais n'est plus utilisé : jugé inutile pour un jeu de guerre.
 ## Retour automatique à la fin de l'animation.
-const AUTO_RETURN: Dictionary = {"CinematicFire": "CinematicAim", "HitReaction": "Move", "GetUp": "Move", "TurnLeft": "Move", "TurnRight": "Move", "Jump": "Move"}
+const AUTO_RETURN: Dictionary = {"CinematicFire": "CinematicAim", "HitReaction": "Move", "GetUp": "Move", "TurnLeft": "Move", "TurnRight": "Move", "Vault": "Move", "Dive": "ProneFire", "CoverPeek": "CoverStand"}
+## Déplacement du corps pendant les animations Mixamo jouées « sur place » (mètres, repère du personnage :
+## x = droite, z = avant). Mesuré sur le bassin des fichiers Mixamo, multiplié par l'échelle 0,892.
+const TRAVEL: Dictionary = {"Vault": Vector3(0.0, 0.0, 3.75), "Dive": Vector3(2.8, 0.0, 0.0)}
+## Mort : on ne sort plus de cet état (pas de retour automatique).
 ## États où l'arme n'est pas tenue (elle est cachée).
 const NO_WEAPON: Array[String] = ["Sleep"]
 const XFADE: float = 0.25
@@ -112,6 +120,15 @@ func fire() -> void:
 
 func current() -> String:
 	return String(playback.get_current_node())
+
+## Vitesse (m/s, repère du personnage) imposée par l'animation en cours : saut d'obstacle, plongeon, reptation.
+func motion_velocity() -> Vector3:
+	var s: String = current()
+	if s == "ProneCrawl":
+		return Vector3(0.0, 0.0, CRAWL_SPEED)
+	if TRAVEL.has(s) and player.has_animation(s):
+		return TRAVEL[s] / player.get_animation(s).length
+	return Vector3.ZERO
 
 ## Couleur de peau / morphologie : poids des morphs (Male, Female, Afro, Muscle, Heavy, Skinny, Older, Young, Angry, Joy, Eyes-Closed, Mouth-Open).
 func set_morphs(weights: Dictionary) -> void:

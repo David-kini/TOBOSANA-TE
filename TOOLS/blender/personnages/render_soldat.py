@@ -8,7 +8,7 @@ w=bpy.data.worlds.new('W');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Backgr
 bpy.ops.mesh.primitive_plane_add(size=8);gr=bpy.context.object;m=bpy.data.materials.new('sol');m.use_nodes=True;m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(0.35,0.3,0.22,1);gr.data.materials.append(m)
 cam=bpy.data.objects.new('Cam',bpy.data.cameras.new('Cam'));sc.collection.objects.link(cam);sc.camera=cam
 l=bpy.data.objects.new('Sun',bpy.data.lights.new('Sun','SUN'));l.data.energy=3.5;l.rotation_euler=(math.radians(45),math.radians(10),math.radians(-30));sc.collection.objects.link(l)
-views={'q':((-2.4,-3.4,1.3),(85,0,-35)),'s':((-4.0,0,1.1),(88,0,-90)),'f':((0,-4.2,1.1),(88,0,0)),'b':((2.6,2.6,1.6),(80,0,135))}
+views={'q':((-2.4,-3.4,1.3),(85,0,-35)),'s':((-5.0,0.6,1.1),(88,0,-90)),'f':((0,-4.2,1.1),(88,0,0)),'b':((2.6,2.6,1.6),(80,0,135))}
 for t in arm.animation_data.nla_tracks: t.mute=True
 for item in spec.split(';'):
     name,frames,vs=item.split(':')

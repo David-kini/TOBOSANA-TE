@@ -6,8 +6,8 @@ ANK=0.085
 FEET_STAND={'Left':(0.12,0.02,ANK,0,8),'Right':(-0.12,0.02,ANK,0,-8)}
 LOWREADY=((-0.11,-0.14,1.13),(35,0,30))
 PORT=((-0.08,-0.17,1.20),(20,0,38))
-AIM=((-0.15,-0.14,1.40),(0,0,3))
-AIM_FEET={'Left':(0.14,-0.18,ANK,0,15),'Right':(-0.15,0.17,ANK,0,-25)}
+AIM=((-0.13,-0.045,1.37),(0,0,0),'world')
+AIM_FEET={'Left':(0.10,-0.20,ANK,0,-5),'Right':(-0.20,0.14,ANK,0,-45)}
 def gait(frames,step=2,L=0.66,s=0.6,lift=0.12,hz=-0.025,bob=0.015,sway=0.02,yaw=5,spine=5,head=0,gun=LOWREADY,fx=0.11,pitch_body=0,hip_y=0.0):
     keys=[]
     for f in range(0,frames+1,step):
@@ -56,9 +56,9 @@ WR=dict(hips=(0.03,0,-0.02),hrot=(0,0,0),feet={'Left':(0.12,0.0,ANK,0,10),'Right
 def wr_extra(kw,ph): kw['head']=(0,15*math.sin(2*math.pi*ph),0)
 make('WeaponRest',breathe(60,WR,extra=wr_extra))
 # ---------- Cinematic Aim / Fire ----------
-AIMP=dict(hips=(0,0.02,-0.03),feet=AIM_FEET,gun=AIM,spine=(8,0,0),head=(6,0,-10))
+AIMP=dict(hips=(-0.02,0.0,-0.03),hrot=(0,0,-28),feet=AIM_FEET,gun=AIM,spine=(8,-8,0),head=(8,30,-12))
 make('CinematicAim',breathe(40,AIMP,amp=0.8,hips_amp=0.003))
-REC=dict(AIMP);REC['gun']=((-0.15,-0.11,1.41),(-5,0,3));REC['spine']=(5,0,0);REC['head']=(3,0,-10)
+REC=dict(AIMP);REC['gun']=((-0.13,-0.04,1.38),(-5,0,0),'world');REC['spine']=(5,-8,0);REC['head']=(5,30,-12)
 make('CinematicFire',[(1,AIMP),(3,REC),(7,dict(AIMP)),(10,AIMP)])
 # ---------- Hit Reaction ----------
 HIT=dict(hips=(0,0.06,-0.03),feet={'Left':(0.12,0.0,ANK,0,8),'Right':(-0.12,0.10,ANK,0,-8)},gun=((-0.09,-0.10,1.18),(15,0,32)),spine=(-14,8,0),head=(-14,10,0))

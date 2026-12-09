@@ -92,3 +92,42 @@ Commande : `godot --path . --fixed-fps 30 res://TESTS/soldat_anim_render.tscn --
 7. Les captures sont à refaire en Forward+ sur un vrai GPU.
 
 Ce n'est pas un résultat parfait : c'est une base fonctionnelle et testée, à valider avant d'aller plus loin.
+
+## 8. Mise à jour du 09/12 : fusil, prise en main, animations Mixamo
+
+**Fusil** : nouveau fusil d'assaut générique sans marque (`TOOLS/blender/personnages/arme_fusil.py`, `tex_arme.py`), environ 6 900 triangles.
+
+**Prise de l'arme** :
+- Les points de prise sont définis dans le repère du fusil (`grips.py`) : la poignée pistolet pour la main droite et le garde-main pour la main gauche.
+- Pour les poses faites par script, le fusil recule jusqu'à ce que la main gauche soit à portée du bras.
+- Pour Mixamo (`retarget_mixamo.py`), le fusil est placé entre les deux paumes. Les bras sont ensuite recollés par IK, avec le coude Mixamo comme pôle.
+- Les doigts reprennent les poses réelles de Mixamo (`doigts_mixamo.json`).
+- Gros plans : `screens/soldat/mains_apres_*.png`.
+
+**Animations Mixamo reciblées** (fichiers fournis par le développeur, jouées sur place) :
+
+| Godot | Fichier Mixamo | Notes |
+|---|---|---|
+| Idle | Rifle Idle (regarde autour) | remplace l'Idle procédural |
+| WeaponRest | Rifle Idle | |
+| Vault | Jumping Over Into Combat | le corps avance de 3,75 m pendant l'animation (`TRAVEL`) |
+| Dive | Jump Away | plongeon de 2,8 m vers la droite, puis passe en ProneFire |
+| Death | Dying | état final, pas de retour |
+| ProneFire | Prone Firing Rifle | boucle |
+| ProneCrawl | Prone Forward | le corps avance à 0,215 m/s |
+| CoverStand | Taking Cover Idle | debout, dos au mur |
+| CoverLow | Cover Idle | accroupi derrière un abri bas |
+| CoverPeek | Stand Cover To Look | regarde par-dessus, puis revient en CoverStand |
+
+`Jump` (saut sur place) reste dans le .glb mais n'est plus dans la machine à états : le développeur l'a jugé inutile.
+
+**Test** : `TESTS/soldat_anim_render` passe en 24 étapes, sans erreur (captures 13 à 24).
+
+**Autocritique** :
+- Le déplacement de Vault et Dive est linéaire. Le vrai mouvement accélère puis freine, donc les pieds glissent un peu au départ et à l'arrivée.
+- Vault et Dive sont filmés sans obstacle : en l'air, le soldat semble flotter.
+- Death fait tomber l'arme sous le corps : on ne la voit plus.
+- Le passage direct de ProneFire à Move est un fondu, pas une vraie animation. Il manque « Prone To Standing » et « Standing To Prone ».
+- Dans CoverPeek, la main gauche lâche le fusil, comme dans l'original Mixamo.
+- L'Idle Mixamo tient le fusil d'une seule main.
+- Il manque encore Crouch, Rifle Run, Hit Reaction et Getting Up venant de Mixamo. Les versions procédurales sont gardées en attendant.

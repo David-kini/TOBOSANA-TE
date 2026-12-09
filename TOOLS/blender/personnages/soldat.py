@@ -69,26 +69,11 @@ for p in hel.data.polygons:p.use_smooth=True
 def bone_parent(o,bone):
     mw=o.matrix_world.copy();o.parent=arm;o.parent_type='BONE';o.parent_bone=bone;bpy.context.view_layer.update();o.matrix_world=mw
 bpy.context.view_layer.update();bone_parent(hel,'Head')
-# fusil générique (formes simples, aucune marque) — construit le long de -Y, crosse à l'origine
-parts=[]
-def box(name,size,loc,m,rot=None):
-    bpy.ops.mesh.primitive_cube_add(size=1,location=loc);o=bpy.context.object;o.name=name;o.scale=size
-    if rot:o.rotation_euler=rot
-    o.data.materials.append(m);parts.append(o);return o
-def cyl(name,r,l,loc,m):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=12,radius=r,depth=l,location=loc,rotation=(math.pi/2,0,0));o=bpy.context.object;o.name=name;o.data.materials.append(m);parts.append(o);return o
-box('crosse',(0.04,0.24,0.10),(0,-0.12,-0.03),mwood)
-box('boitier',(0.05,0.30,0.075),(0,-0.38,0.0),mgun)
-box('poignee',(0.035,0.05,0.10),(0,-0.29,-0.075),mgun,(math.radians(-15),0,0))
-box('chargeur',(0.03,0.07,0.17),(0,-0.43,-0.11),mgun,(math.radians(20),0,0))
-box('garde_main',(0.05,0.22,0.06),(0,-0.64,0.0),mwood)
-cyl('canon',0.011,0.32,(0,-0.89,0.012),mgun)
-bpy.ops.object.select_all(action='DESELECT')
-for o in parts:o.select_set(True)
-bpy.context.view_layer.objects.active=parts[0];bpy.ops.object.join();gun=bpy.context.object;gun.name='Fusil'
-bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
-# bouche du canon (repère pour l'éclair)
-muz=bpy.data.objects.new('BoucheCanon',None);bpy.context.collection.objects.link(muz);muz.location=(0,-1.05,0.012);muz.parent=gun
-gun.location=(0,0,0)
+# fusil générique détaillé (TOOLS/blender/personnages/arme_fusil.py -> fusil.blend)
+import os
+FUSIL=os.environ.get('FUSIL_BLEND','/tmp/arme/fusil.blend')
+with bpy.data.libraries.load(FUSIL,link=False) as (src,dst): dst.objects=[n for n in src.objects if n in ('Fusil','BoucheCanon')]
+for o in dst.objects: bpy.context.collection.objects.link(o)
+gun=bpy.data.objects['Fusil'];gun.location=(0,0,0)
 bpy.ops.wm.save_as_mainfile(filepath=out)
 print('DONE')

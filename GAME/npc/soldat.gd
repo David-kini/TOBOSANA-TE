@@ -35,6 +35,15 @@ func _physics_process(delta: float) -> void:
 	var can_move: bool = st == "Move" or st == "Crouch"
 	if not can_move:
 		flat = Vector3.ZERO
+	if st != "" and animator.motion_velocity() != Vector3.ZERO:
+		var mv: Vector3 = animator.motion_velocity()
+		# repère du personnage : avant = -Z du corps, droite = +X
+		flat = global_transform.basis.x * mv.x - global_transform.basis.z * mv.z
+		velocity.x = flat.x
+		velocity.z = flat.z
+		move_and_slide()
+		animator.set_speed(0.0)
+		return
 	velocity.x = flat.x
 	velocity.z = flat.z
 	if flat.length() > 0.05:

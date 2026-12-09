@@ -44,14 +44,16 @@ PALM_R=REST['RightHand'].to_3x3().inverted()@V(1,0,0)
 FOOT_VEC={s:(REST[s+'Toes'].to_translation()-REST[s+'Foot'].to_translation()) for s in ('Left','Right')}
 ANK0={s:REST[s+'Foot'].to_translation() for s in ('Left','Right')}
 # prises sur le fusil (repère du fusil: crosse à l'origine, canon vers -Y, haut +Z)
-GRIP_R=dict(pos=V(-0.045,-0.245,-0.035),d=V(0.0,-0.45,-1.0),palm=V(1,0,0.0))
-GRIP_L=dict(pos=V(0.05,-0.56,-0.06),d=V(-0.55,-0.75,0.15),palm=V(-0.5,0,1))
+import os as _os
+exec(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),'grips.py')).read())
 def fingers(side,amt,trigger=False):
     k=1 if side=='Left' else -1
     for f in ['Index','Middle','Ring','Little']:
-        a=amt*(0.35 if (trigger and f=='Index') else 1.0)
+        a=amt*(0.25 if (trigger and f=='Index') else 1.0)
         for seg,d in [('Proximal',75),('Intermediate',85),('Distal',55)]: rot_local(side+f+seg,-d*a*k)
-    rot_local(side+'ThumbProximal',-30*amt*k);rot_local(side+'ThumbDistal',-35*amt*k)
+    rot_local(side+'ThumbProximal',-22*amt*k);rot_local(side+'ThumbDistal',-25*amt*k)
+import json as _json
+GRIPF={k:Matrix(v) for k,v in _json.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),'doigts_mixamo.json'))).items()} if _os.path.exists(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),'doigts_mixamo.json')) else {}
 def reset():
     for pb in P: pb.rotation_mode='QUATERNION';pb.matrix_basis=Matrix()
     upd()
@@ -83,6 +85,13 @@ def pose(hips=(0,0,0),hrot=(0,0,0),spine=(0,0,0),head=(0,0,0),feet=None,legsfk=N
     G=None
     if gun is not None:
         gp,gr=gun[0],gun[1];L=Matrix.Translation(gp)@eul(gr).to_4x4();G=L if (len(gun)>2 and gun[2]=='world') else BF@L
+    if G is not None and hands[1]=='gun':
+        upd();S=P['LeftUpperArm'].head;reach=(B['LeftUpperArm'].length+B['LeftLowerArm'].length)*0.96
+        for _ in range(12):
+            exc=(G@GRIP_L['pos']-S).length-reach
+            if exc<=0.002: break
+            back=(G.to_3x3()@V(0,1,0)).normalized()   # vers la crosse
+            G=Matrix.Translation(back*min(exc,0.04)+V(0,0,0.01))@G
     for side,k,grip,palm_l in (('Right',-1,GRIP_R,PALM_R),('Left',1,GRIP_L,PALM_L)):
         mode=hands[0] if side=='Right' else hands[1]
         upd()
@@ -100,8 +109,13 @@ def pose(hips=(0,0,0),hrot=(0,0,0),spine=(0,0,0),head=(0,0,0),feet=None,legsfk=N
             down,fwd,inw,elb=armsfk[side]
             rot(side+'UpperArm',Y,k*down);rot(side+'UpperArm',X,-fwd);rot(side+'UpperArm',Z,-k*inw);rot(side+'LowerArm',X,-elb)
     fg=fing or {}
-    fingers('Right',fg.get('Right',0.85 if hands[0]=='gun' else 0.3),trigger=(hands[0]=='gun'))
-    fingers('Left',fg.get('Left',0.8 if hands[1]=='gun' else 0.3))
+    for side,hm in (('Right',hands[0]),('Left',hands[1])):
+        if hm=='gun' and G is not None and GRIPF and side not in fg:
+            upd();Hm=P[side+'Hand'].matrix.copy()
+            for fb in [n for n in GRIPF if n.startswith(side)]:
+                P[fb].matrix=Hm@GRIPF[fb];upd()
+        else:
+            fingers(side,fg.get(side,0.3))
     if gunR:  # l'arme suit la main droite
         upd();H=P['RightHand'].matrix
         # matrice de prise : repère main -> repère fusil
@@ -127,8 +141,7 @@ def make(name,keys):
             pb.keyframe_insert('rotation_quaternion',frame=f);pb.keyframe_insert('location',frame=f)
     tr=ad.nla_tracks.new();tr.name=name;tr.strips.new(name,1,act);ad.action=None;TRACKS.append(name)
     print('ANIM',name,f)
-import os
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'soldat_poses.py')).read())
+exec(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),'soldat_poses.py')).read())
 for t in arm.animation_data.nla_tracks: t.mute=False
 reset()
 bpy.ops.wm.save_as_mainfile(filepath=out+'.blend')
