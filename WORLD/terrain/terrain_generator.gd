@@ -83,8 +83,7 @@ func add_house_pad(x: float, z: float, r: float, blend: float = 6.0) -> void:
 	add_pad(x, z, r, blend)
 	if pads.size() > before:
 		pads[pads.size() - 1]["yard"] = true
-		if not (road != null and road.distance_to_road(x, z) < r + blend):
-			pads[pads.size() - 1]["h"] = acc / 5.0
+		pads[pads.size() - 1]["h"] = acc / 5.0
 
 func base_height_at(x: float, z: float) -> float:
 	var h: float = natural_height_at(x, z)
@@ -161,6 +160,12 @@ func material_weights(x: float, z: float, h: float, n: Vector3) -> Color:
 	if fb > 0.0:
 		var yard: float = _yard_weight(x, z)
 		fb *= 1.0 - yard
+		# pas de végétation sur la chaussée : la latérite des rues reste nue
+		if road_laterite:
+			var on_street: float = streets.weight(x, z) if streets != null else 0.0
+			if road != null:
+				on_street = maxf(on_street, road.weight(x, z))
+			fb *= 1.0 - on_street
 		red = red * (1.0 - fb * 0.90)
 		brown = brown * (1.0 - fb * 0.55) + fb * 0.08
 		grass = grass + (1.0 - grass - rock) * fb * 0.88

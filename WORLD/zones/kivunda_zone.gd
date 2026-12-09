@@ -44,6 +44,7 @@ func setup(profile: String, world_seed: int = 7311) -> void:
 	tp.forest_weight_bias = 0.92      ## herbe et litière hors des zones bâties (paysage vert des photos)
 	tp.rock_slope_deg = 34.0
 	streamer.generator = TerrainGenerator.new(tp)
+	streamer.extra_radius_cells = 2   ## vue lointaine : le village voit la ville (cellules lointaines en basse résolution)
 	var gen: TerrainGenerator = streamer.generator
 	gen.relief = KivundaRelief.new()
 	gen.road_laterite = true
@@ -57,10 +58,10 @@ func setup(profile: String, world_seed: int = 7311) -> void:
 		sm.set_shader_parameter("laterite_tint", Vector3(1.25, 1.05, 0.95))
 		sm.set_shader_parameter("tex_grass", load(td + "leafy_grass/leafy_grass_Diffuse_1k.jpg"))
 		sm.set_shader_parameter("tex_grass_n", load(td + "leafy_grass/leafy_grass_nor_gl_1k.jpg"))
-		sm.set_shader_parameter("grass_tint", Vector3(0.78, 1.12, 0.62))
+		sm.set_shader_parameter("grass_tint", Vector3(0.60, 1.05, 0.42))
 		sm.set_shader_parameter("grass_amount", 0.9)
 	gen.urban = [Vector3(255, 590, 175), Vector3(835, 515, 215)] as Array[Vector3]
-	gen.urban_keep = 0.45
+	gen.urban_keep = 0.8
 	var biome: ForestBiome = streamer.biome
 	var clears: Array[Vector3] = []
 	for c in plan["clairieres_foret"]:
@@ -69,7 +70,8 @@ func setup(profile: String, world_seed: int = 7311) -> void:
 	biome.road_clearance_m = 9.0
 	biome.spacing_m = 7.0
 	biome.real_keep = 0.85
-	biome.canopy_threshold = 0.12           ## bosquets denses et ~40 % de terrain ouvert (champs, friches)
+	biome.canopy_threshold = -0.12          ## bosquets denses séparés par des champs et des friches (~55 % ouvert)
+	biome.canopy_noise_freq = 0.02
 	biome.big_tree_scale = 0.62             ## arbres de 15 à 22 m (manguiers, avocatiers) et non géants de jungle
 	biome.real_weights = [0.7, 0.7, 1.0, 0.8, 0.9] as Array[float]
 	# route principale
@@ -181,6 +183,7 @@ func build_objects() -> void:
 				_lone_tree(x, z, float(o.get("echelle", 7.0)), String(o.get("nom", "")).contains("jacaranda"))
 	_build_bananas()
 	_build_grass()
+	_build_river_rocks()
 
 # ---------------------------------------------------------------------------
 func _build_bridge() -> void:
@@ -228,7 +231,7 @@ func _ribbon(pts: PackedVector2Array, off0: float, off1: float, lift: float, mat
 		var L: float = a.distance_to(b)
 		var dir: Vector2 = (b - a) / L
 		var nrm: Vector2 = Vector2(-dir.y, dir.x)
-		var n: int = maxi(1, int(L / 3.0))
+		var n: int = maxi(1, int(L / 1.5))
 		for k in n:
 			var p0: Vector2 = a + dir * (L * float(k) / float(n))
 			var p1: Vector2 = a + dir * (L * float(k + 1) / float(n))
@@ -240,8 +243,21 @@ func _ribbon(pts: PackedVector2Array, off0: float, off1: float, lift: float, mat
 			for pp in [[p0, off0], [p1, off0], [p1, off1], [p0, off1]]:
 				var v: Vector2 = (pp[0] as Vector2) + nrm * float(pp[1])
 				q.append(Vector3(v.x, ground(v.x, v.y) + lift, v.y))
-			_tri(st, q[0], q[2], q[1])
-			_tri(st, q[0], q[3], q[2])
+			# subdivision en travers (tous les 1,5 m) : le ruban suit le terrain sans être percé par lui
+			var na: int = maxi(1, int(ceil(absf(off1 - off0) / 1.5)))
+			for m in na:
+				var f0: float = float(m) / float(na)
+				var f1: float = float(m + 1) / float(na)
+				var a0: Vector2 = p0 + nrm * lerpf(off0, off1, f0)
+				var a1: Vector2 = p1 + nrm * lerpf(off0, off1, f0)
+				var b1: Vector2 = p1 + nrm * lerpf(off0, off1, f1)
+				var b0: Vector2 = p0 + nrm * lerpf(off0, off1, f1)
+				var va: Vector3 = Vector3(a0.x, ground(a0.x, a0.y) + lift, a0.y)
+				var vb: Vector3 = Vector3(a1.x, ground(a1.x, a1.y) + lift, a1.y)
+				var vc: Vector3 = Vector3(b1.x, ground(b1.x, b1.y) + lift, b1.y)
+				var vd: Vector3 = Vector3(b0.x, ground(b0.x, b0.y) + lift, b0.y)
+				_tri(st, va, vc, vb)
+				_tri(st, va, vd, vc)
 			if curb_face:
 				# face verticale de la bordure côté chaussée
 				var c0: Vector3 = q[0]
@@ -478,6 +494,58 @@ func _banana_mm(v: int, arr: Array) -> void:
 		objects_node.add_child(mi)
 		banana_count += arr.size()
 
+## Rochers dans le lit et sur les berges de la Luhoma (rapides en aval du pont, comme sur la photo aérienne).
+func _build_river_rocks() -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 2024
+	var sm: SphereMesh = SphereMesh.new()
+	sm.radial_segments = 12
+	sm.rings = 6
+	var arr: Array = sm.get_mesh_arrays()
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	noise.frequency = 1.8
+	for i in verts.size():
+		var v: Vector3 = verts[i]
+		verts[i] = v * (1.0 + 0.35 * noise.get_noise_3dv(v * 2.0)) * Vector3(1.0, 0.62, 1.0)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = null
+	arr[Mesh.ARRAY_TANGENT] = null
+	var st: SurfaceTool = SurfaceTool.new()
+	st.create_from_arrays(arr)
+	st.generate_normals()
+	var rock_mesh: ArrayMesh = st.commit()
+	var xfs: Array[Transform3D] = []
+	var bs: float = river.nearest(bridge_center.x, bridge_center.y).y
+	var s: float = 0.0
+	while s < river.total_length:
+		var p: Vector2 = river.point_at(s)
+		var a: Vector2 = river.point_at(s + 2.0) - river.point_at(s - 2.0)
+		var nrm: Vector2 = Vector2(-a.y, a.x).normalized()
+		var rapids: bool = s > bs + 25.0 and s < bs + 140.0
+		var n: int = 6 if rapids else 2
+		for k in n:
+			var off: float = rng.randf_range(-1.0, 1.0) * (river.width * 0.5 + (2.0 if not rapids else -1.0))
+			if not rapids and absf(off) < river.width * 0.3:
+				off = signf(off + 0.01) * river.width * rng.randf_range(0.3, 0.55)
+			var q: Vector2 = p + nrm * off
+			var r: float = rng.randf_range(0.4, 1.3) * (1.3 if rapids else 1.0)
+			var y: float = minf(ground(q.x, q.y), river.level_at_s(s)) - r * 0.25
+			var b: Basis = Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3(r * rng.randf_range(0.8, 1.4), r, r))
+			xfs.append(Transform3D(b, Vector3(q.x, y, q.y)))
+		s += 9.0 if not rapids else 4.0
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = rock_mesh
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = TownMaterials.tri("concrete_wall_006", 2.0, Color(0.85, 0.85, 0.85))
+	mi.name = "RochersRiviere"
+	objects_node.add_child(mi)
+
 ## Herbe et petites plantes dans les zones bâties (hors rues, cours et bâtiments) : la latérite reste visible par plaques.
 func _build_grass() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -485,7 +553,7 @@ func _build_grass() -> void:
 	var mask: FastNoiseLite = FastNoiseLite.new()
 	mask.seed = 5
 	mask.frequency = 0.035
-	var models: Array = [["grass_medium_02", 1.6, 2.8], ["grass_medium_02", 1.3, 2.2], ["fern_02", 0.9, 1.6], ["shrub_04", 0.6, 1.2]]
+	var models: Array = [["fern_02", 0.9, 1.6], ["calathea_orbifolia_01", 1.2, 2.2], ["shrub_03", 0.5, 1.0], ["shrub_04", 0.5, 1.1]]
 	var per: Array = [{}, {}, {}, {}]   ## par modèle : cellule de 64 m -> transformations (visibilité par cellule)
 	var foot: Array[Vector3] = []
 	for c in plan["clairieres_foret"]:

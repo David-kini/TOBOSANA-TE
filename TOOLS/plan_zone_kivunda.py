@@ -43,8 +43,8 @@ def street(name, pts, w, surface="terre"):
 # village : rue nord-sud du carrefour vers l'église (nord) et vers les champs (sud)
 street("Rue de l'église", [(V[0], V[1]), (252, 600), (251, 626)], 8.0)
 street("Rue du sud", [(V[0], V[1]), (246, 500), (238, 430), (226, 360)], 7.0)
-street("Chemin du marché", [(V[0], V[1]), (205, 600), (170, 640)], 5.5)
-street("Chemin des collines", [(252, 600), (305, 645), (350, 700)], 5.0)
+street("Chemin du marché", [(V[0], V[1]), (296, 600), (332, 640)], 5.5)
+street("Chemin des collines", [(252, 600), (200, 645), (150, 700)], 5.0)
 street("Chemin ouest", [(246, 500), (180, 490), (120, 470)], 5.0)
 street("Sentier de la rivière", [(380, 530), (420, 600), (470, 640)], 3.5)
 # ville : damier (avenue z = 500, déjà la route principale)
@@ -172,20 +172,20 @@ def seg_point(a, b, t):
 add("depart", 247, 492, 0.0, note="sur la rue du sud, regard vers le nord (carrefour, marché, église)")
 # monuments
 place_building("ville/eglise_clocher", 250, 648, 180.0, check_streets=False, nom="Église de Kivunda")
-place_building("ville/chateau_eau", 284, 668, 0.0, check_streets=False, nom="Château d'eau du village")
-place_building("ville/ecole_primaire", 290, 600, -90.0, check_streets=False, nom="École primaire de Kivunda (2 niveaux)")
-add("place", 216, 586, 0.0, rayon=24, nom="Place du marché")
+place_building("ville/chateau_eau", 217, 668, 0.0, check_streets=False, nom="Château d'eau du village")
+place_building("ville/ecole_primaire", 209, 598, 90.0, check_streets=False, nom="École primaire de Kivunda (2 niveaux)")
+add("place", 284, 584, 0.0, rayon=24, nom="Place du marché")
 add("place", 250, 640, 0.0, rayon=24, nom="Parvis de l'église")
-add("place", 300, 600, 0.0, rayon=26, nom="Cour de l'école")
-placed.append((216, 586, 22))
-placed.append((300, 625, 6))
+add("place", 200, 600, 0.0, rayon=26, nom="Cour de l'école")
+placed.append((284, 584, 22))
+placed.append((200, 625, 6))
 # marché : étals en rangées (bâches bleues / beiges)
 for row in range(3):
     for col in range(4):
-        x = 200 + col * 7.5 + (row % 2) * 2.0
-        z = 574 + row * 9.0
+        x = 271 + col * 7.5 + (row % 2) * 2.0
+        z = 572 + row * 9.0
         add("etal", x, z, 90.0 if row % 2 else -90.0, variante=(row * 4 + col) % 8)
-add("arbre_isole", 228, 612, 0.0, espece="island_tree_03", echelle=7.5, nom="Grand jacaranda de la place (feuillage teinté)")
+add("arbre_isole", 274, 612, 0.0, espece="island_tree_03", echelle=7.5, nom="Grand jacaranda de la place (feuillage teinté)")
 # maisons de briques à gauche de la rue du sud (image 2) avec clôtures en bois
 VILLAGE = ["maison_03_briques_tole", "maison_03_briques_tole", "maison_09_peinte_barreaux", "maison_04_crepie_veranda",
            "maison_07_longue_adobe", "maison_08_cuisine_exterieure", "maison_05_planches_appentis", "maison_01_pise_chaume",
@@ -224,7 +224,7 @@ for k in range(70):
     m = vill_model()
     place_building(m, x, z, rng.choice([0, 90, 180, -90]) + rng.uniform(-12, 12))
 # clôtures en bois le long de la rue du sud (image 2), côté ouest et devant l'école
-for (a, b, side) in [((243, 470), (245, 548), 1), ((262, 575), (264, 625), -1), ((200, 520), (243, 522), 1)]:
+for (a, b, side) in [((243, 470), (245, 548), 1), ((244, 575), (243, 622), 1), ((200, 520), (243, 522), 1)]:
     ax, az = a
     bx2, bz2 = b
     L = math.hypot(bx2 - ax, bz2 - az)
@@ -344,7 +344,7 @@ def park(a, b, t, side, model, shift=1.6):
 # village : 4x4 blanc et moto au carrefour (image 2), taxi-moto, pick-up au marché
 park(ROAD[3], ROAD[4], 0.35, -1, "vehicule_4x4_blanc", 2.2)
 park((250, 560), (252, 610), 0.25, -1, "moto_125", 1.0)
-park((250, 560), (205, 600), 0.6, 1, "pickup_gris", 1.6)
+park((250, 560), (296, 600), 0.6, -1, "pickup_gris", 1.6)
 park((246, 500), (238, 430), 0.3, 1, "moto_125", 0.9)
 park((250, 560), (252, 610), 0.7, 1, "microbus", 1.8)
 # ville : véhicules garés le long de l'avenue et des rues
@@ -378,12 +378,13 @@ for o in objects:
     elif o["type"] in ("champ", "terrain_foot"):
         clear.append({"x": o["x"], "z": o["z"], "r": round(0.5 * math.hypot(*o["taille"]) + 2, 1)})
 clear.append({"x": 840, "z": 500, "r": 120})   # centre-ville : pas d'arbres de forêt
-clear.append({"x": 250, "z": 580, "r": 55})    # carrefour du village
+clear.append({"x": 250, "z": 585, "r": 60})    # carrefour du village
 
 plan = {
     "nom": "Kivunda et la ville (Zone 1 + pont + Zone 4)",
     "taille_m": [SIZE, SIZE],
     "note": "Monde fictif. Reconstitution des images de référence du développeur. Nom de la ville à confirmer (Kasenga existe en RDC).",
+    "convention": "x = est, z = nord dans le plan ; dans Godot (repère direct, y vers le haut) l'est apparaît à GAUCHE quand on regarde vers +z : le plan est disposé en conséquence pour reproduire la photo.",
     "relief": {"riviere": "river_x(z) = 505 + 28 sin(0.0065 z + 0.5) + 10 sin(0.017 z)", "colline_village": [240, 660, 24.0, 230.0],
                "vallee_profondeur_m": 14.0, "vallee_largeur_m": 150.0, "plateau_ville": [840, 510, 200.0, 45.0]},
     "route": {"points": [[round(x, 1), round(z, 1)] for x, z in ROAD], "largeur_m": ROAD_W},

@@ -59,6 +59,13 @@ func setup(profile: String = "PC_ULTRA", time_of_day: float = 9.5) -> void:
 		e.volumetric_fog_anisotropy = 0.60
 		e.volumetric_fog_length = 65.0
 		e.volumetric_fog_ambient_inject = 0.0  # brume éclairée seulement par le soleil : rayons, pas de voile
+		if open_land:
+			e.volumetric_fog_density = 0.0015
+	if open_land:
+		# à découvert : air plus clair (vue lointaine nette comme sur la photo aérienne), brume légèrement bleutée
+		e.fog_density = 0.00055
+		e.fog_light_color = Color(0.70, 0.78, 0.90)
+		e.fog_aerial_perspective = 0.35
 	world_env = WorldEnvironment.new()
 	world_env.environment = e
 	add_child(world_env)

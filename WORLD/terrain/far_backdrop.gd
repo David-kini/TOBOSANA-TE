@@ -22,6 +22,12 @@ func build(gen: TerrainGenerator, center: Vector2, half: float = 3500.0, step: f
 			var far_t: float = smoothstep(700.0, 2200.0, d)
 			# au loin : grandes collines et montagnes ajoutées au relief du jeu
 			var h: float = gen.natural_height_at(x, z) - 1.5
+			if d < 760.0:
+				# sous la carte jouable : toujours sous le terrain détaillé (rivière, plateformes comprises)
+				var lo: float = INF
+				for o in [Vector2.ZERO, Vector2(step * 0.5, 0), Vector2(-step * 0.5, 0), Vector2(0, step * 0.5), Vector2(0, -step * 0.5)]:
+					lo = minf(lo, gen.height_at(x + o.x, z + o.y))
+				h = minf(h, lo - 3.0)
 			h += far_t * (noise.get_noise_2d(x, z) * 0.5 + 0.5) * 260.0
 			row.append(h)
 		hs.append(row)

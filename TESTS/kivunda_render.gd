@@ -24,12 +24,16 @@ func _ready() -> void:
 	zone.build_objects()
 	print("objets construits en ", Time.get_ticks_msec() - t0, " ms : ", zone.building_count, " bâtiments, ", zone.vehicle_count, " véhicules")
 	var bc: Vector2 = zone.bridge_center
+	var rs: float = zone.river.nearest(bc.x, bc.y).y + 75.0
+	var rp: Vector2 = zone.river.point_at(rs)
+	var rd: Vector2 = (zone.river.point_at(rs + 2.0) - zone.river.point_at(rs - 2.0)).normalized()
+	var bank: Vector2 = rp + Vector2(-rd.y, rd.x) * (zone.river.width * 0.5 + 9.0)
 	# nom, position caméra (x, z), cible (x, z), hauteur caméra, hauteur cible, rayon supplémentaire
 	var shots: Array = [
 		["rue", Vector2(246, 528), Vector2(251, 640), 1.75, 5.0, 0],
 		["carrefour", Vector2(236, 548), Vector2(292, 598), 1.75, 4.0, 0],
 		["aerienne", Vector2(300, 440), Vector2(760, 545), 75.0, 0.0, 2],
-		["pont", Vector2(bc.x + 25.0, bc.y - 70.0), Vector2(bc.x, bc.y), 3.0, 2.0, 0],
+		["pont", bank, Vector2(bc.x, bc.y), 2.5, 2.0, 0],
 		["avenue", Vector2(706, 497.5), Vector2(900, 500), 1.75, 5.0, 0],
 		["ville_haut", Vector2(720, 400), Vector2(880, 560), 55.0, 0.0, 1],
 		["marche_ville", Vector2(812, 380), Vector2(840, 420), 1.75, 2.0, 0],
@@ -38,7 +42,7 @@ func _ready() -> void:
 		if only != "" and not (s[0] in only.split(",")):
 			continue
 		var p: Vector2 = s[1]
-		zone.streamer.extra_radius_cells = int(s[5])
+		zone.streamer.extra_radius_cells = 2 + int(s[5])
 		for i in 300:
 			zone.streamer.update_streaming(Vector3(p.x, 0, p.y))
 		var t: Vector2 = s[2]
