@@ -37,7 +37,8 @@ relief de Pinga plus marqué ; bâches moins blanches et sans motif en chevrons 
 murs en pierre de lave à Goma ; sol des camps et de Goma moins brun.
 
 ## Autocritique (ce qui n'est pas encore bon)
-- Pinga : la forêt reste clairsemée (aspect savane) malgré le réglage plus dense ; à reprendre (densité du biome, espèces).
+- Pinga : la forêt était clairsemée (aspect savane) à cause d'un seuil de canopée lu à l'envers (même erreur dans le réglage de Kivunda). Corrigé : forêt dense (capture `pinga_aerienne_d`), mais elle paraît encore régulière (même espèce répétée) et cache une partie des hameaux vus d'en haut.
+- Pisé des cases encore brun-rouge sombre dans Godot (plus clair dans Blender).
 - Camps et Goma : le sol est brun-gris foncé, pas encore le noir de la lave ; il faudra une vraie texture de lave.
 - Les cartes de Goma et des camps sont très régulières (damier, rangées) : il faudra casser les alignements.
 - Les bâches des abris paraissent trop propres et trop blanches ; pas de texture de plastique (aucune CC0 trouvée ici).
