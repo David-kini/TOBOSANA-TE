@@ -17,7 +17,7 @@
    "scene": "res://SCENES/camps_goma_walk.tscn",
    "nom": "Sites de déplacés de l'ouest de Goma, vers Sake",
    "zone": 3,
-   "etat": "a_construire"
+   "etat": "construite"
   },
   "goma": {
    "scene": "res://SCENES/goma_walk.tscn",

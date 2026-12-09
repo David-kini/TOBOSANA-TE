@@ -28,11 +28,15 @@ func _ready() -> void:
 	var yard_s: Vector2 = _yard(zone, Vector2(640, 905))
 	var pb: Dictionary = zone.plan["passerelle"]
 	var fb: Vector2 = Vector2(float(pb["x"]), float(pb["z"]))
+	# centre : caméra sur l'axe de la piste (jamais dans une maison), regard vers le carrefour
+	var rs: float = zone.road.nearest(430.0, 478.0).y
+	var rc0: Vector2 = zone.road.point_at(rs)
+	var rc1: Vector2 = zone.road.point_at(rs + 110.0)
 	var shots: Array = [
 		["entree", Vector2(186, 512), Vector2(178, 600), 1.75, 2.0, 0],
 		["cour", yard_w + Vector2(-2.0, 1.5), yard_w + Vector2(12, -6), 1.75, 2.5, 0],
 		["hameau_haut", yard_w + Vector2(-40, -35), yard_w, 22.0, 0.0, 0],
-		["centre", Vector2(440, 486), Vector2(560, 462), 1.75, 4.0, 0],
+		["centre", rc0, rc1, 1.75, 4.0, 0],
 		["aerienne", Vector2(260, 760), Vector2(520, 450), 80.0, 0.0, 2],
 		["passerelle", fb + Vector2(-22, -18), fb, 3.0, 0.0, 0],
 		["abandonne", yard_s + Vector2(3, -3), yard_s + Vector2(-10, 10), 1.75, 2.0, 0],

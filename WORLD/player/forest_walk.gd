@@ -46,6 +46,7 @@ func _start() -> void:
 		match zone_name:
 			"kivunda": zone = KivundaZone.new()
 			"pinga": zone = PingaZone.new()
+			"camps": zone = CampsZone.new()
 			_: zone = MabilaPlanZone.new()
 		add_child(zone)
 		zone.setup(profile)
@@ -56,7 +57,7 @@ func _start() -> void:
 		add_child(streamer)
 		streamer.setup(profile, BIOMES[biome_i], 4242)
 	env = ForestEnvironment.new()
-	env.open_land = zone_mode and zone_name in ["kivunda", "pinga"]
+	env.open_land = zone_mode and zone_name in ["kivunda", "pinga", "camps"]
 	add_child(env)
 	env.setup(profile, 10.5)
 	for i in 300:

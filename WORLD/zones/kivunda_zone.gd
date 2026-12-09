@@ -31,10 +31,12 @@ var vehicle_count: int = 0
 var hiding: HidingSpots = null
 var banana_count: int = 0
 var grass_count: int = 0  ## pas encore de cachettes sur cette carte
+var has_river: bool = true   ## rivière, eau et rochers de berge (faux : carte sans cours d'eau)
 var has_town: bool = true    ## pont en arc et chaussées goudronnées (carte Kivunda / Rutshuru) ; faux pour les cartes de village
 
 func setup(profile: String, world_seed: int = 7311) -> void:
 	plan = JSON.parse_string(FileAccess.get_file_as_string(PLAN_PATH))
+	TerrainSector.reset_material()
 	streamer = WorldStreamer.new()
 	add_child(streamer)
 	streamer.setup(profile, "light_forest", world_seed)
@@ -166,9 +168,10 @@ func build_objects() -> void:
 	var far: FarBackdrop = FarBackdrop.new()
 	far.build(streamer.generator, Vector2(512, 512))
 	objects_node.add_child(far)
-	var water: RiverWater = RiverWater.new()
-	water.build(river)
-	objects_node.add_child(water)
+	if has_river:
+		var water: RiverWater = RiverWater.new()
+		water.build(river)
+		objects_node.add_child(water)
 	if has_town:
 		_build_bridge()
 		_build_paving()
@@ -207,7 +210,8 @@ func build_objects() -> void:
 				_lone_tree(x, z, float(o.get("echelle", 7.0)), String(o.get("nom", "")).contains("jacaranda"))
 	_build_bananas()
 	_build_grass()
-	_build_river_rocks()
+	if has_river:
+		_build_river_rocks()
 
 # ---------------------------------------------------------------------------
 func _build_bridge() -> void:
@@ -330,7 +334,7 @@ func _build_buildings() -> void:
 		if t != "batiment" and t != "kiosque":
 			continue
 		var model: String = "ville/kiosque" if t == "kiosque" else String(o["model"])
-		var path: String = (TOWN_DIR + model + ".gltf") if (model.begins_with("ville/") or model.begins_with("village/")) else (HOUSE_DIR + model + ".gltf")
+		var path: String = (TOWN_DIR + model + ".gltf") if (model.begins_with("ville/") or model.begins_with("village/") or model.begins_with("camp/")) else (HOUSE_DIR + model + ".gltf")
 		if not groups.has(path):
 			groups[path] = []
 		var yaw: float = deg_to_rad(float(o["yaw"]))
@@ -510,7 +514,7 @@ func _build_bananas() -> void:
 	var per_var: Array = [{}, {}, {}, {}]
 	for o in plan["objets"]:
 		var t: String = o["type"]
-		if not ((t == "batiment" and not String(o["model"]).begins_with("ville/")) or t == "champ"):
+		if not ((t == "batiment" and not String(o["model"]).begins_with("ville/") and not String(o["model"]).begins_with("camp/")) or t == "champ"):
 			continue
 		var x: float = float(o["x"])
 		var z: float = float(o["z"])
@@ -648,7 +652,7 @@ func _build_grass() -> void:
 				continue
 			if streets.edge_distance(x, z) < 4.0 or road.distance_to_road(x, z) < road.half_width + 4.0:
 				continue
-			if river.distance_to(x, z) < river.width * 0.5 + 2.0:
+			if has_river and river.distance_to(x, z) < river.width * 0.5 + 2.0:
 				continue
 			var inside: bool = false
 			for f in foot:

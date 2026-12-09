@@ -20,6 +20,11 @@ static var textured: bool = false  ## true : sol texturé (shader), false : coul
 
 const TEX_DIR: String = "res://ASSETS/textures/terrain/"
 
+## Oublie le matériau de sol partagé : chaque carte repart des textures par défaut (sinon, en enchaînant les cartes,
+## une carte hérite des textures réglées par la précédente).
+static func reset_material() -> void:
+	_ground_material = null
+
 static func get_material() -> Material:
 	if textured:
 		if _ground_material == null:

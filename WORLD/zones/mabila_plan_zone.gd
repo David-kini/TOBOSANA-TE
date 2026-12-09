@@ -17,6 +17,7 @@ var objects_node: Node3D
 var hiding: HidingSpots
 
 func setup(profile: String, world_seed: int = 4242) -> void:
+	TerrainSector.reset_material()
 	plan = JSON.parse_string(FileAccess.get_file_as_string(PLAN_PATH))
 	streamer = WorldStreamer.new()
 	add_child(streamer)

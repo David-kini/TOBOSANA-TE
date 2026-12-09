@@ -10,6 +10,7 @@ var footbridge: PlankBridge = null
 
 func setup(profile: String, world_seed: int = 5150) -> void:
 	has_town = false
+	TerrainSector.reset_material()
 	plan = JSON.parse_string(FileAccess.get_file_as_string(PINGA_PLAN))
 	streamer = WorldStreamer.new()
 	add_child(streamer)
