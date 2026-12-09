@@ -1,0 +1,25 @@
+name: Télécharger les armes (machette CC0)
+on:
+  push:
+    branches: [armes-telechargement]
+    paths: [.github/workflows/armes-telechargement.yml]
+permissions:
+  contents: write
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Télécharger Machete.zip (OpenGameArt, Lucian Pavel, CC0)
+        run: |
+          mkdir -p ASSETS/source/downloads/armes
+          curl -fsSL --max-time 300 -o ASSETS/source/downloads/armes/Machete.zip "https://opengameart.org/sites/default/files/Machete.zip"
+          echo "Machete.zip | https://opengameart.org/content/pbr-machete-cc0 | Lucian Pavel | CC0 | $(stat -c %s ASSETS/source/downloads/armes/Machete.zip) octets" >> ASSETS/source/downloads/armes/SOURCES.txt
+          ls -la ASSETS/source/downloads/armes
+      - name: Enregistrer dans la branche
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ASSETS/source/downloads/armes
+          git commit -m "Machette CC0 téléchargée depuis OpenGameArt" || echo "rien à enregistrer"
+          git push
