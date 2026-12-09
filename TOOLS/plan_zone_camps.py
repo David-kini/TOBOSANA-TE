@@ -131,7 +131,19 @@ for (cx, cz, hx, hz, name) in SITES:
     for k in range(5):
         place_building("camp/latrines_bloc", cx - hx + 8, cz - hz + 30 + k * (2 * hz - 50) / 4, 90.0, check_streets=False)
         place_building("camp/latrines_bloc", cx + hx - 8, cz - hz + 30 + k * (2 * hz - 50) / 4, -90.0, check_streets=False)
-    # abris serrés, en rangées un peu désordonnées
+    if "est" in name:
+        # site spontané : abris posés au hasard (pas de rangées), serrés autour des allées et des points d'eau
+        for k in range(9000):
+            a = rng.uniform(0, 2 * math.pi)
+            rr = math.sqrt(rng.random()) * 1.15
+            lim = 1.05 + 0.16 * math.sin(3 * a + cx) + 0.09 * math.sin(7 * a + cz)
+            if rr > lim:
+                continue
+            xx, zz = cx + math.cos(a) * rr * hx, cz + math.sin(a) * rr * hz
+            place_building(rng.choice(SHELTERS), xx, zz, rng.uniform(0, 360), tight=0.74)
+        add("site", cx, cz, 0.0, nom=name, demi=[hx, hz])
+        continue
+    # site planifié : abris serrés, en rangées un peu désordonnées
     z = cz - hz * 1.2
     while z < cz + hz - 8:
         x = cx - hx * 1.2
