@@ -341,14 +341,30 @@ func _build_buildings() -> void:
 			cs.transform = Transform3D(bas, xf * hb.get_center())
 			body.add_child(cs)
 			building_count += 1
+		var crng: RandomNumberGenerator = RandomNumberGenerator.new()
+		crng.seed = hash(path)
+		var tints: Array[Color] = []
+		for i in xfs.size():
+			# légère variation par bâtiment (salissure, peinture plus ou moins passée) : moins de répétition visible
+			var k: float = crng.randf_range(0.86, 1.04)
+			tints.append(Color(k * crng.randf_range(0.97, 1.03), k, k * crng.randf_range(0.94, 1.0)))
 		for pi in plist.size():
 			var part: Dictionary = plist[pi]
+			var mesh: Mesh = (part["mesh"] as Mesh).duplicate()
+			for si in mesh.get_surface_count():
+				var sm: Material = mesh.surface_get_material(si)
+				if sm is BaseMaterial3D:
+					var m2: BaseMaterial3D = (sm as BaseMaterial3D).duplicate()
+					m2.vertex_color_use_as_albedo = true
+					mesh.surface_set_material(si, m2)
 			var mm: MultiMesh = MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = part["mesh"]
+			mm.use_colors = true
+			mm.mesh = mesh
 			mm.instance_count = xfs.size()
 			for i in xfs.size():
 				mm.set_instance_transform(i, xfs[i] * (part["xform"] as Transform3D))
+				mm.set_instance_color(i, tints[i])
 			var mi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 			mi.multimesh = mm
 			mi.name = path.get_file().get_basename() + "_%d" % pi
@@ -567,7 +583,7 @@ func _build_grass() -> void:
 			var z: float = u.y + sin(a) * r
 			if mask.get_noise_2d(x, z) < -0.15:
 				continue
-			if streets.edge_distance(x, z) < 1.2 or road.distance_to_road(x, z) < road.half_width + 1.2:
+			if streets.edge_distance(x, z) < 4.0 or road.distance_to_road(x, z) < road.half_width + 4.0:
 				continue
 			if river.distance_to(x, z) < river.width * 0.5 + 2.0:
 				continue

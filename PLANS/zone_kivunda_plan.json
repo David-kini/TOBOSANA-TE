@@ -5,7 +5,7 @@
   1024
  ],
  "note": "Monde fictif. Reconstitution des images de référence du développeur. Nom de la ville à confirmer (Kasenga existe en RDC).",
- "convention": "x = est, z = nord dans le plan ; dans Godot (repère direct, y vers le haut) l'est apparaît à GAUCHE quand on regarde vers +z : le plan est disposé en conséquence pour reproduire la photo.",
+ "convention": "Coordonnées Godot (x, z). L'image du plan est une vue de dessus fidèle au jeu : -z en haut, +x à droite.",
  "relief": {
   "riviere": "river_x(z) = 505 + 28 sin(0.0065 z + 0.5) + 10 sin(0.017 z)",
   "colline_village": [

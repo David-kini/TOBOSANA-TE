@@ -384,7 +384,7 @@ plan = {
     "nom": "Kivunda et la ville (Zone 1 + pont + Zone 4)",
     "taille_m": [SIZE, SIZE],
     "note": "Monde fictif. Reconstitution des images de référence du développeur. Nom de la ville à confirmer (Kasenga existe en RDC).",
-    "convention": "x = est, z = nord dans le plan ; dans Godot (repère direct, y vers le haut) l'est apparaît à GAUCHE quand on regarde vers +z : le plan est disposé en conséquence pour reproduire la photo.",
+    "convention": "Coordonnées Godot (x, z). L'image du plan est une vue de dessus fidèle au jeu : -z en haut, +x à droite.",
     "relief": {"riviere": "river_x(z) = 505 + 28 sin(0.0065 z + 0.5) + 10 sin(0.017 z)", "colline_village": [240, 660, 24.0, 230.0],
                "vallee_profondeur_m": 14.0, "vallee_largeur_m": 150.0, "plateau_ville": [840, 510, 200.0, 45.0]},
     "route": {"points": [[round(x, 1), round(z, 1)] for x, z in ROAD], "largeur_m": ROAD_W},
@@ -406,7 +406,7 @@ try:
     S = 1.0
     im = Image.new("RGB", (SIZE, SIZE), (70, 105, 55))
     dr = ImageDraw.Draw(im)
-    Y = lambda z: SIZE - z
+    Y = lambda z: z   # vue de dessus conforme à Godot : -z (nord) en haut, +x à droite
     dr.line([(x, Y(z)) for x, z in RIVER], fill=(60, 110, 160), width=int(RIVER_W))
     for s in STREETS:
         col = (60, 60, 60) if s["revetement"] == "goudron" else (170, 95, 60)
@@ -443,6 +443,19 @@ try:
             dr.rectangle([x - w / 2, Y(z) - d / 2, x + w / 2, Y(z) + d / 2], outline=(220, 220, 120))
         elif o["type"] == "depart":
             dr.ellipse([x - 5, Y(z) - 5, x + 5, Y(z) + 5], fill=(255, 0, 0))
+    try:
+        from PIL import ImageFont
+        fp = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+        font = ImageFont.truetype(fp, 18)
+        small = ImageFont.truetype(fp, 13)
+    except Exception:
+        font = small = None
+    for (tx, tz, txt, f) in [(110, 345, "VILLAGE DE KIVUNDA (colline)", font), (bx + 18, 40, "Rivière Luhoma", font),
+                             (bx - 20, BRIDGE_Z + 22, "Pont en arc", small), (700, 300, "VILLE (nom à confirmer)", font),
+                             (290, 560, "Marché", small), (160, 625, "École", small), (232, 670, "Église", small),
+                             (800, 452, "Marché central", small), (870, 612, "Hôpital", small), (640, 462, "Station", small),
+                             (30, 990, "Plan 1024 x 1024 m, vue de dessus comme dans Godot (-z en haut). Tout est fictif.", small)]:
+        dr.text((tx, Y(tz)), txt, fill=(255, 255, 255), font=f, stroke_width=2, stroke_fill=(0, 0, 0))
     im.save(OUT + "/zone_kivunda_plan.png")
 except ImportError:
     pass

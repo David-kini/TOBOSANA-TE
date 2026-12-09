@@ -67,7 +67,11 @@ void fragment() {
 	vec3 col = dirt * w.r + mud * w.g + forest * w.b + rock * w.a;
 	vec3 nrm = tex2(tex_dirt_n, uv * 1.1, b).rgb * w.r + tex2(tex_mud_n, uv * 0.8, b).rgb * w.g + fn * w.b + vec3(0.5, 0.5, 1.0) * w.a;
 	float macro = 0.82 + 0.36 * n1;
+	// au loin, la moyenne des mipmaps de l'herbe paraît paille : on assombrit et on verdit
+	float far_k = smoothstep(180.0, 650.0, length(wpos - CAMERA_POSITION_WORLD)) * w.b;
+	col = mix(col, col * vec3(0.72, 0.88, 0.62), far_k);
 	ALBEDO = col * macro;
+	SPECULAR = mix(0.5, 0.15, far_k);
 	NORMAL_MAP = nrm;
 	NORMAL_MAP_DEPTH = 1.4;
 	ROUGHNESS = mix(0.95, 0.78, wm * w.b + w.g * 0.6);
