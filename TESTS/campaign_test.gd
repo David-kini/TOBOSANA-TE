@@ -30,8 +30,9 @@ func _init() -> void:
 			break
 	res["chargement_pinga_ms"] = Time.get_ticks_msec() - t0
 	res["scene_chargee"] = current_scene.name if current_scene != null else "aucune"
-	var ok: bool = c.steps.size() == 23 and "pinga" in built and "kivunda" in built and "mabila" in built and res["premiere"] == 0 \
-		and res["apres_c1_temoins"] == "c3_kirumba" and res["sautees_apres_c1"] == 3 and res["apres_derniere"] == -1 and ok_scene
+	# les 6 cartes sont construites : plus aucune étape sautée
+	var ok: bool = c.steps.size() == 23 and built.size() == 6 and res["premiere"] == 0 \
+		and res["apres_c1_temoins"] == "c2_eau" and res["sautees_apres_c1"] == 0 and res["apres_derniere"] == -1 and ok_scene
 	res["ok"] = ok
 	print(JSON.stringify(res, "  "))
 	quit(0 if ok else 1)

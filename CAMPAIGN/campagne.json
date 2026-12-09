@@ -33,9 +33,9 @@
   },
   "sud_kivu": {
    "scene": "res://SCENES/sud_kivu_walk.tscn",
-   "nom": "Sud-Kivu (Minova, Bukavu, Walungu, Uvira)",
+   "nom": "Sud-Kivu : rive du lac, Minova–Kalehe (Bukavu, Walungu et Uvira : cartes à venir)",
    "zone": 6,
-   "etat": "a_construire"
+   "etat": "construite"
   }
  },
  "etapes": [
