@@ -601,10 +601,12 @@ func _build_river_rocks() -> void:
 				var sc3: float = rng.randf_range(1.8, 3.0) if g else rng.randf_range(2.0, 3.2)
 				_cell_add(cells_g if g else cells_n, q3, Transform3D(Basis(Vector3.UP, rng.randf_range(0, TAU)) * Basis.from_scale(Vector3.ONE * sc3), Vector3(q3.x, ground(q3.x, q3.y) - 0.03, q3.y)))
 		s += 9.0 if not rapids else 3.0
+	# les textures Poly Haven de ces rochers sont rouge-orangé (grès) : on les ramène vers le gris, le brun et le gris foncé
+	var rock_palette: Array = [Color(0.95, 0.95, 0.97), Color(0.98, 0.90, 0.80), Color(0.62, 0.62, 0.64), Color(0.85, 0.80, 0.74), Color(0.45, 0.45, 0.47)]  ## gris, brun clair, gris foncé, brun, presque noir (rochers mouillés)
 	for bi in 2:
-		_place_models(String(boulders[bi][0]), cells_b[bi], 400.0, true)
-	_place_models("namaqualand_stones_01", cells_p, 90.0, false)
-	_place_models("stone_01", cells_s, 90.0, false)
+		_place_models(String(boulders[bi][0]), cells_b[bi], 400.0, true, rock_palette)
+	_place_models("namaqualand_stones_01", cells_p, 90.0, false, rock_palette)
+	_place_models("stone_01", cells_s, 90.0, false, rock_palette)
 	grass_count += _place_models("grass_bermuda_01", cells_g, 120.0, false)
 	grass_count += _place_models("nettle_plant", cells_n, 120.0, false)
 
@@ -666,10 +668,40 @@ func _build_grass() -> void:
 	for k in models.size():
 		grass_count += _place_models(String(models[k][0]), per[k], 150.0, false)
 
+## Copie des maillages avec matériaux qui lisent la couleur d'instance, texture d'albédo désaturée
+## (garde le grain et les détails, enlève la dominante rouge du grès des rochers Poly Haven).
+static func tinted_parts(plist: Array[Dictionary], saturation: float = 0.22) -> Array[Dictionary]:
+	var tinted: Array[Dictionary] = []
+	for part in plist:
+		var mesh: Mesh = part["mesh"]
+		var mat: Material = null
+		for si in mini(mesh.get_surface_count(), 1):
+			var sm: Material = mesh.surface_get_material(si)
+			if sm is BaseMaterial3D:
+				var m2: BaseMaterial3D = (sm as BaseMaterial3D).duplicate()
+				m2.vertex_color_use_as_albedo = false
+				if m2.albedo_texture != null:
+					var img: Image = m2.albedo_texture.get_image()
+					if img != null:
+						img = img.duplicate()
+						if img.is_compressed():
+							img.decompress()
+						img.clear_mipmaps()
+						img.adjust_bcs(1.0, 1.05, saturation)
+						img.generate_mipmaps()
+						m2.albedo_texture = ImageTexture.create_from_image(img)
+				mat = m2
+		# le matériau passe en material_override de l'instance (surface_set_material sur une copie du maillage
+		# n'était pas pris en compte par le MultiMesh : rochers restés rouges)
+		tinted.append({"mesh": mesh, "xform": part["xform"], "material": mat})
+	return tinted
+
 ## Pose un modèle Poly Haven en MultiMesh, par cellule. Un modèle qui contient plusieurs plantes ou pierres côte à côte
 ## (anthurium, orties, galets…) est séparé : chaque instance reçoit UNE de ses variantes, recentrée.
-func _place_models(id: String, cells: Dictionary, vis: float, shadows: bool) -> int:
+func _place_models(id: String, cells: Dictionary, vis: float, shadows: bool, palette: Array = []) -> int:
 	var plist: Array[Dictionary] = ModelBatch.parts(VEG + "%s/%s_1k.gltf" % [id, id])
+	if not palette.is_empty():
+		plist = tinted_parts(plist)
 	var variants: Array = []  ## chaque variante : liste de {mesh, xform}
 	if plist.size() > 1:
 		for part in plist:
@@ -677,21 +709,30 @@ func _place_models(id: String, cells: Dictionary, vis: float, shadows: bool) -> 
 			var aabb: AABB = (part["mesh"] as Mesh).get_aabb()
 			var c: Vector3 = xf * aabb.get_center()
 			xf.origin -= Vector3(c.x, 0.0, c.z)
-			variants.append([{"mesh": part["mesh"], "xform": xf}])
+			variants.append([{"mesh": part["mesh"], "xform": xf, "material": part.get("material")}])
 	else:
 		variants.append(plist)
+	# teintes : un matériau par couleur de la palette (les rochers Poly Haven ont des couleurs de sommets
+	# photogrammétriques rouge sombre : une couleur d'instance via vertex_color_use_as_albedo les ferait ressortir)
+	var npal: int = maxi(palette.size(), 1)
+	var mats: Dictionary = {}  ## [variante, teinte] -> matériau
 	var count: int = 0
 	for cell in cells:
 		var arr: Array = cells[cell]
 		var by_var: Array = []
-		for v in variants.size():
+		for v in variants.size() * npal:
 			by_var.append([])
 		for i in arr.size():
-			(by_var[(i * 7 + int(cell.x) * 3 + int(cell.y)) % variants.size()] as Array).append(arr[i])
-		for v in variants.size():
-			var list: Array = by_var[v]
+			var ixf0: Transform3D = arr[i]
+			var hsh: int = absi(int(ixf0.origin.x * 13.0) * 73856093 ^ int(ixf0.origin.z * 13.0) * 19349663)
+			var pv: int = (i * 7 + int(cell.x) * 3 + int(cell.y)) % variants.size()
+			(by_var[pv * npal + (hsh % npal)] as Array).append(ixf0)
+		for b in by_var.size():
+			var list: Array = by_var[b]
 			if list.is_empty():
 				continue
+			var v: int = b / npal
+			var pi: int = b % npal
 			for part in variants[v]:
 				var mm: MultiMesh = MultiMesh.new()
 				mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -701,9 +742,16 @@ func _place_models(id: String, cells: Dictionary, vis: float, shadows: bool) -> 
 					mm.set_instance_transform(i, (list[i] as Transform3D) * (part["xform"] as Transform3D))
 				var mi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 				mi.multimesh = mm
+				if part.get("material") != null:
+					var key: String = "%d_%d_%d" % [v, pi, (part["mesh"] as Mesh).get_instance_id()]
+					if not mats.has(key):
+						var mt: BaseMaterial3D = (part["material"] as BaseMaterial3D).duplicate()
+						mt.albedo_color = palette[pi]
+						mats[key] = mt
+					mi.material_override = mats[key]
 				mi.visibility_range_end = vis
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				mi.name = "%s_%d_%d_v%d" % [id, cell.x, cell.y, v]
+				mi.name = "%s_%d_%d_b%d" % [id, cell.x, cell.y, b]
 				objects_node.add_child(mi)
 		count += arr.size()
 	return count

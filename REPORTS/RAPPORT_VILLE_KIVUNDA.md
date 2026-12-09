@@ -81,3 +81,28 @@ Rien n'a été reconstruit : le village, la ville, la rivière et le pont exista
 - Le plan de la ville utilise ces modèles, ce qui donne 16 types de bâtiments en ville au lieu de 12.
 
 **Sources** : tous les nouveaux éléments viennent de Poly Haven (CC0) et sont listés dans ASSETS/source/polyhaven/SOURCES.txt. Le fichier .bin du jacaranda (199 Mo) est découpé en morceaux par le workflow GitHub, car GitHub limite les fichiers à 100 Mo.
+
+## Corrections visuelles de la rivière Rutshuru (9 décembre 2026, après-midi)
+
+Rien n'a été reconstruit. La géométrie du terrain, du pont et des berges est inchangée.
+
+**1. Écume des rapides : diagnostic.** Un mode de débogage du shader (`debug_mode`, et `--water_debug=1,2,3,4` dans TESTS/kivunda_render.gd) affiche séparément le poids du rapide, la profondeur, l'écume et le bruit.
+- Résultat : le poids du rapide et la profondeur étaient corrects. L'écume n'était pas absente : elle valait presque 1 sur TOUT le rapide, car le seuil était trop bas pour la moyenne du bruit. Elle formait donc une couche uniforme qui se lisait comme de l'eau grise.
+- Correction : l'écume suit maintenant des traînées allongées dans le sens du courant, et une collerette se forme là où l'eau est peu profonde devant un rocher ou une berge, découpée par le bruit. L'écume est blanche et mate, avec un léger apport émissif pour rester lisible à l'ombre.
+- Correction précédente, toujours en place : les textures de bruit sont générées tout de suite, alors que NoiseTexture2D était vide pendant les premières images.
+
+**2. Rochers.** Un rendu isolé (TESTS/rock_render.tscn) a montré la cause : les modèles photogrammétriques Poly Haven ont des couleurs de sommets rouge sombre, que `vertex_color_use_as_albedo` faisait ressortir. Une copie du maillage avec `surface_set_material` n'était pas non plus prise en compte par le MultiMesh.
+- Correction : texture d'albédo désaturée (le grain et les détails sont gardés) et un matériau par teinte (gris, brun clair, gris foncé, brun, presque noir), posé en `material_override`.
+
+**3. Couleur de l'eau.**
+- Trois nuances selon la profondeur : brun clair au bord, vert-brun à mi-profondeur, sombre dans les fosses.
+- Le reflet du ciel est atténué selon la distance ET l'angle de vue, ce qui retire l'effet « bleu piscine » en vue rasante.
+- L'eau reste transparente près des berges.
+
+**Validation.** 8 vues avant/après aux mêmes positions : pont, vue des rapides, et chacun des 3 rapides de près et de loin. Les images sont dans REPORTS/screens (`*_avant.png` et `*_apres.png`). Les tests Kivunda, Mabila et forêts passent.
+
+**Performances.** Mesures en rendu logiciel (lavapipe), utiles seulement pour comparer avant et après :
+- appels de dessin : +4 % (vue du pont : 3 608 → 3 762), à cause d'un matériau par teinte de rocher ;
+- objets rendus : 3 727 → 3 881 ;
+- triangles : stables (16,6 M) ;
+- construction des objets : +0,3 s (désaturation de 4 textures au chargement).
