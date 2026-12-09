@@ -14,6 +14,8 @@ jobs:
         run: |
           mkdir -p ASSETS/source/polyhaven
           python3 scripts/polyhaven_download.py DOWNLOADS/arbres_liste.txt ASSETS/source/polyhaven
+          # fichiers > 95 Mo (limite GitHub 100 Mo) : découpés en morceaux de 90 Mo (.partNN), à recoller avec cat
+          find ASSETS/source/polyhaven -type f -size +95M | while read f; do split -b 90m -d "$f" "$f.part" && rm "$f"; done
           du -sh ASSETS/source/polyhaven
       - name: Enregistrer dans la branche
         run: |

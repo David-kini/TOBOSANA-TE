@@ -1,4 +1,4 @@
-# Lot 2 (09/12) : finition de Kivunda — rivière, végétation variée, sol. Poly Haven, CC0.
+# Lot 2 (09/12, essai 2 : gros fichiers découpés) : finition de Kivunda — rivière, végétation variée, sol. Poly Haven, CC0.
 # (lot 1 : island_tree_01/02/03, déjà dans ASSETS/source/polyhaven/models)
 jacaranda_tree|model
 searsia_lucida|model
