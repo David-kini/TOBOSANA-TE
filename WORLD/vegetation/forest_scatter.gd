@@ -19,6 +19,10 @@ const REAL_TREES: Array[Dictionary] = [
 	{"lods": [VEG + "boma/searsia_burchellii/PC_1K/searsia_burchellii_T1.arbre", VEG + "boma/searsia_burchellii/PC_1K/searsia_burchellii_T2.arbre", VEG + "boma/searsia_burchellii/PC_1K/searsia_burchellii_T2.arbre"], "scale": 1.3, "weight": 0.5},
 	{"lods": [VEG + "boma/pachira_aquatica_01/PC_1K/pachira_aquatica_01_T1.arbre", VEG + "boma/pachira_aquatica_01/PC_1K/pachira_aquatica_01_T2.arbre", ""], "scale": 1.0, "weight": 0.4},
 	{"lods": [VEG + "boma/shrub_02/PC_1K/shrub_02_T1.arbre", VEG + "boma/shrub_02/PC_1K/shrub_02_T2.arbre", ""], "scale": 1.0, "weight": 0.9},
+	{"lods": [VEG + "island_tree_02/island_tree_02_lod0.arbre", VEG + "island_tree_02/island_tree_02_lod1.arbre", VEG + "island_tree_02/island_tree_02_lod2.arbre"], "scale": 6.0, "stretch": 1.5, "weight": 0.8},
+	{"lods": [VEG + "tree_small_02/tree_small_02_lod0.arbre", VEG + "tree_small_02/tree_small_02_lod1.arbre", VEG + "tree_small_02/tree_small_02_lod2.arbre"], "scale": 1.6, "weight": 0.6},
+	## jacaranda : taille réelle (19 m), arbre de ville et de village ; 0 en forêt par défaut
+	{"lods": [VEG + "jacaranda_tree/jacaranda_tree_lod0.arbre", VEG + "jacaranda_tree/jacaranda_tree_lod1.arbre", VEG + "jacaranda_tree/jacaranda_tree_lod2.arbre"], "scale": 0.7, "weight": 0.0},
 ]
 ## distances de changement de niveau de détail des vrais arbres (m) : proche < 60 < moyen < 170 < loin. "" = rien au loin (petites plantes).
 const REAL_LOD_RANGES: Array[float] = [0.0, 60.0, 170.0, 100000.0]
@@ -37,6 +41,7 @@ var tree_count: int = 0
 var understory_count: int = 0
 var deadfall_count: int = 0
 var cover_points: Array[Vector3] = []  ## troncs et souches : couvert pour les combats
+var _grove: FastNoiseLite
 var tree_points: Array[Vector3] = []  ## pied de chaque arbre (procédural ou modèle) : sert aux tests (le rendu headless ne relit pas les MultiMesh)
 var triangle_estimate: int = 0
 var build_ms: float = 0.0
@@ -53,6 +58,10 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 	var dead_k: float = float(pr["forest_deadfall"])
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = scatter_seed
+	_grove = FastNoiseLite.new()
+	_grove.seed = (scatter_seed if mask_seed < 0 else mask_seed) + 41
+	_grove.frequency = 0.018
+	_grove.fractal_octaves = 2
 	var mask: FastNoiseLite = FastNoiseLite.new()
 	mask.seed = (scatter_seed if mask_seed < 0 else mask_seed) + 5
 	mask.frequency = biome.canopy_noise_freq
@@ -82,18 +91,25 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 			var z: float = area.position.y + (float(j) + rng.randf()) * step
 			if mask.get_noise_2d(x, z) < -biome.canopy_threshold:
 				continue
+			if biome.grove_strength > 0.0:
+				# bosquets : densité modulée par un second bruit plus fin (fin de l'aspect « verger » régulier)
+				var gv: float = _grove.get_noise_2d(x, z)
+				if rng.randf() > lerpf(1.0, smoothstep(-0.05, 0.35, gv), biome.grove_strength):
+					continue
 			if not _site_ok(gen, x, z, biome.road_clearance_m):
 				continue
 			if real_share > 0.0 and rng.randf() < real_share:
 				if rng.randf() > biome.real_keep:
 					continue
-				var rt: int = _pick_real(rng)
+				var rt: int = _pick_real(rng, x, z)
 				var rs: float = rng.randf_range(biome.scale_range.x, biome.scale_range.y) * float(REAL_TREES[rt]["scale"])
 				if REAL_TREES[rt].has("stretch"):
 					rs *= biome.big_tree_scale
 				var rh: float = gen.height_at(x, z)
 				var rst: float = float(REAL_TREES[rt].get("stretch", 1.0)) * rng.randf_range(0.9, 1.15)
-				var rb: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rs, rs * rst, rs))
+				# silhouettes variées : largeur différente en x et z, légère inclinaison
+				var lean: Basis = Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.07))
+				var rb: Basis = lean * Basis(Vector3.UP, rng.randf_range(0.0, TAU)) * Basis.from_scale(Vector3(rs * rng.randf_range(0.85, 1.15), rs * rst, rs * rng.randf_range(0.85, 1.15)))
 				var key: String = "%d,%d,%d" % [int((x - area.position.x) / REAL_CELL_M), int((z - area.position.y) / REAL_CELL_M), rt]
 				if not real_cells.has(key):
 					real_cells[key] = []
@@ -178,10 +194,14 @@ func _build_real_trees(cells: Dictionary) -> void:
 			if lod == 2:
 				triangle_estimate += arr.size() * ModelBatch.triangle_count(plist)
 
-func _pick_real(rng: RandomNumberGenerator) -> int:
+func _pick_real(rng: RandomNumberGenerator, x: float = 0.0, z: float = 0.0) -> int:
 	var w: Array[float] = []
 	for i in REAL_TREES.size():
-		w.append(biome.real_weights[i] if biome.real_weights.size() == REAL_TREES.size() else float(REAL_TREES[i]["weight"]))
+		var wi: float = biome.real_weights[i] if biome.real_weights.size() == REAL_TREES.size() else float(REAL_TREES[i]["weight"])
+		if biome.grove_strength > 0.0:
+			# espèces groupées par taches de 50 à 100 m, comme dans une vraie savane arborée
+			wi *= lerpf(1.0, 0.15 + 1.7 * (0.5 + 0.5 * _grove.get_noise_2d(x * 0.35 + float(i) * 517.0, z * 0.35 - float(i) * 313.0)), biome.grove_strength)
+		w.append(wi)
 	return _pick(rng, w)
 
 func _compose(list: Array, xf: Transform3D) -> Array:

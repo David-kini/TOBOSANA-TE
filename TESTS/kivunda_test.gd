@@ -18,6 +18,7 @@ func _init() -> void:
 	res["streaming_ms"] = t2 - t1
 	res["objets_ms"] = t3 - t2
 	res["batiments"] = zone.building_count
+	res["batiments_interieur"] = zone.interior_count
 	res["vehicules"] = zone.vehicle_count
 	res["bananiers"] = zone.banana_count
 	res["herbes"] = zone.grass_count

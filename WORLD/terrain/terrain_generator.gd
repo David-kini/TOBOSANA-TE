@@ -15,6 +15,7 @@ var _pad_grid: Dictionary = {}  ## Vector2i -> indices des plateformes qui touch
 var relief: RefCounted = null  ## relief dessiné facultatif (vallée, colline) : doit offrir extra(x, z) -> float
 var streets: StreetNet = null  ## rues secondaires (terre battue)
 var road_laterite: bool = false  ## routes et rues en latérite rouge (village, ville) au lieu de la boue grise
+var slope_red: bool = false  ## pentes raides en latérite rouge érodée (talus de Kivunda) ; la « roche » ne sert plus qu'aux galets des berges
 var urban: Array[Vector3] = []
 var urban_keep: float = 0.0  ## part de couverture végétale gardée au cœur des zones bâties (0 = latérite nue)  ## zones bâties (x, z, rayon) : latérite et herbe rase au lieu de la litière forestière
 
@@ -134,6 +135,9 @@ func material_weights(x: float, z: float, h: float, n: Vector3) -> Color:
 	var red: float = flat * low * (0.45 + 0.55 * (1.0 - patch)) * (1.0 - smoothstep(params.red_earth_max_slope_deg - 5.0, params.red_earth_max_slope_deg + 5.0, slope_deg) * 0.4)
 	var brown: float = flat * low * patch * 0.35
 	var grass: float = flat * (1.0 - low) * 0.9 + flat * low * 0.15
+	if slope_red:
+		red += rock * 0.85
+		rock *= 0.15
 	if road != null:
 		var rw: float = road.weight(x, z)
 		grass *= (1.0 - rw)
@@ -175,6 +179,10 @@ func material_weights(x: float, z: float, h: float, n: Vector3) -> Color:
 			red *= 1.0 - wr
 			grass *= 1.0 - wr
 			brown = brown * (1.0 - wr) + wr * 1.2
+			if river.irregular > 0.0:
+				# galets au bord de l'eau, par plages (bruit), boue humide au-dessus
+				var pb: float = clampf(0.5 + 0.9 * _detail.get_noise_2d(x * 3.0, z * 3.0), 0.0, 1.0)
+				rock = rock * (1.0 - wr) + wr * wr * (0.6 + 1.6 * pb)
 	var total: float = red + brown + grass + rock
 	if total <= 0.0001:
 		return Color(0, 0, 1, 0)

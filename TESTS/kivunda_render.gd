@@ -28,12 +28,18 @@ func _ready() -> void:
 	var rp: Vector2 = zone.river.point_at(rs)
 	var rd: Vector2 = (zone.river.point_at(rs + 2.0) - zone.river.point_at(rs - 2.0)).normalized()
 	var bank: Vector2 = rp + Vector2(-rd.y, rd.x) * (zone.river.width * 0.5 + 9.0)
+	var r2: float = zone.river.nearest(bc.x, bc.y).y + 150.0
+	var rp2: Vector2 = zone.river.point_at(r2)
+	var rd2: Vector2 = (zone.river.point_at(r2 + 2.0) - zone.river.point_at(r2 - 2.0)).normalized()
+	var bank2: Vector2 = rp2 + Vector2(-rd2.y, rd2.x) * (zone.river.width * 0.5 + 6.0)
+	var rap_t: Vector2 = zone.river.point_at(r2 - 70.0)
 	# nom, position caméra (x, z), cible (x, z), hauteur caméra, hauteur cible, rayon supplémentaire
 	var shots: Array = [
 		["rue", Vector2(246, 528), Vector2(251, 640), 1.75, 5.0, 0],
 		["carrefour", Vector2(236, 548), Vector2(292, 598), 1.75, 4.0, 0],
 		["aerienne", Vector2(300, 440), Vector2(760, 545), 75.0, 0.0, 2],
 		["pont", bank, Vector2(bc.x, bc.y), 2.5, 2.0, 0],
+		["rapides", bank2, rap_t, 7.0, 0.0, 0],
 		["avenue", Vector2(706, 497.5), Vector2(900, 500), 1.75, 5.0, 0],
 		["ville_haut", Vector2(720, 400), Vector2(880, 560), 55.0, 0.0, 1],
 		["marche_ville", Vector2(812, 380), Vector2(840, 420), 1.75, 2.0, 0],

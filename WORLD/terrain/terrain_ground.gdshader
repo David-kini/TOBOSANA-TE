@@ -19,6 +19,15 @@ uniform sampler2D tex_grass_n : hint_normal, filter_linear_mipmap_anisotropic, r
 uniform vec3 grass_tint = vec3(1.0);
 uniform float grass_amount = 0.0;  // 0 = sol forestier ; 1 = herbe (village, champs) par plaques
 uniform float tile_size = 3.0;
+// Finition (Kivunda) : galets de rivière pour la roche, seconde terre rouge pour casser la latérite uniforme
+uniform sampler2D tex_rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_rock_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float rock_tex_amount = 0.0;
+uniform sampler2D tex_dirt2 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_dirt2_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float dirt2_amount = 0.0;
+uniform sampler2D tex_dry : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float dry_amount = 0.0;
 uniform vec3 moss_color = vec3(0.14, 0.19, 0.08);
 uniform vec3 laterite_tint = vec3(1.0, 0.78, 0.62);
 varying vec3 wpos;
@@ -62,10 +71,26 @@ void fragment() {
 
 	vec3 mud = tex2(tex_mud, uv * 0.8, b).rgb;
 	vec3 dirt = tex2(tex_dirt, uv * 1.1, b).rgb * laterite_tint;
+	vec3 dirt_n = tex2(tex_dirt_n, uv * 1.1, b).rgb;
+	if (dirt2_amount > 0.0) {
+		// grandes plaques (10-30 m) de terre rouge boueuse / caillouteuse et de sol sec : la latérite n'est plus uniforme
+		float pa = smoothstep(0.42, 0.62, texture(tex_noise, wpos.xz * 0.011 + vec2(0.3, 0.8)).r) * dirt2_amount;
+		dirt = mix(dirt, tex2(tex_dirt2, uv * 0.8, b).rgb * laterite_tint * 0.92, pa);
+		dirt_n = mix(dirt_n, tex2(tex_dirt2_n, uv * 0.8, b).rgb, pa);
+	}
+	if (dry_amount > 0.0) {
+		float pd = smoothstep(0.55, 0.75, texture(tex_noise, wpos.xz * 0.017 + vec2(0.61, 0.15)).r) * dry_amount;
+		forest = mix(forest, tex2(tex_dry, uv * 0.9, b).rgb * vec3(1.0, 0.95, 0.85), pd * 0.6);
+	}
 	vec3 rock = vec3(0.36, 0.35, 0.33) * (0.6 + 0.8 * dot(dirt, vec3(0.333)));
+	vec3 rock_n = vec3(0.5, 0.5, 1.0);
+	if (rock_tex_amount > 0.0) {
+		rock = mix(rock, tex2(tex_rock, uv * 1.4, b).rgb, rock_tex_amount);
+		rock_n = mix(rock_n, tex2(tex_rock_n, uv * 1.4, b).rgb, rock_tex_amount);
+	}
 	vec4 w = COLOR;
 	vec3 col = dirt * w.r + mud * w.g + forest * w.b + rock * w.a;
-	vec3 nrm = tex2(tex_dirt_n, uv * 1.1, b).rgb * w.r + tex2(tex_mud_n, uv * 0.8, b).rgb * w.g + fn * w.b + vec3(0.5, 0.5, 1.0) * w.a;
+	vec3 nrm = dirt_n * w.r + tex2(tex_mud_n, uv * 0.8, b).rgb * w.g + fn * w.b + rock_n * w.a;
 	float macro = 0.82 + 0.36 * n1;
 	// au loin, la moyenne des mipmaps de l'herbe paraît paille : on assombrit et on verdit
 	float far_k = smoothstep(180.0, 650.0, length(wpos - CAMERA_POSITION_WORLD)) * w.b;

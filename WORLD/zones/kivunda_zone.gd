@@ -15,6 +15,9 @@ const VEG: String = "res://ASSETS/models/vegetation/"
 
 var streamer: WorldStreamer
 var road: PlanRoad
+## Bâtiments modélisés avec pièces, portes ouvertes et cloisons : on peut y entrer (collision au maillage).
+const INTERIOR_READY: Array[String] = ["rangee_boutiques", "maison_etage_interieur"]
+var interior_count: int = 0
 var river: RiverSpec
 var streets: StreetNet
 var plan: Dictionary = {}
@@ -60,6 +63,17 @@ func setup(profile: String, world_seed: int = 7311) -> void:
 		sm.set_shader_parameter("tex_grass_n", load(td + "leafy_grass/leafy_grass_nor_gl_1k.jpg"))
 		sm.set_shader_parameter("grass_tint", Vector3(0.60, 1.05, 0.42))
 		sm.set_shader_parameter("grass_amount", 0.9)
+		# finition : galets de rivière (roche), boue caillouteuse des berges, plaques de terre rouge et de sol sec
+		sm.set_shader_parameter("tex_rock", load(td + "river_small_rocks/river_small_rocks_Diffuse_1k.jpg"))
+		sm.set_shader_parameter("tex_rock_n", load(td + "river_small_rocks/river_small_rocks_nor_gl_1k.jpg"))
+		sm.set_shader_parameter("rock_tex_amount", 1.0)
+		sm.set_shader_parameter("tex_mud", load(td + "brown_mud_rocks_01/brown_mud_rocks_01_Diffuse_1k.jpg"))
+		sm.set_shader_parameter("tex_mud_n", load(td + "brown_mud_rocks_01/brown_mud_rocks_01_nor_gl_1k.jpg"))
+		sm.set_shader_parameter("tex_dirt2", load(td + "red_mud_stones/red_mud_stones_Diffuse_1k.jpg"))
+		sm.set_shader_parameter("tex_dirt2_n", load(td + "red_mud_stones/red_mud_stones_nor_gl_1k.jpg"))
+		sm.set_shader_parameter("dirt2_amount", 0.75)
+		sm.set_shader_parameter("tex_dry", load(td + "dry_ground_01/dry_ground_01_Diffuse_1k.jpg"))
+		sm.set_shader_parameter("dry_amount", 0.6)
 	gen.urban = [Vector3(255, 590, 175), Vector3(835, 515, 215)] as Array[Vector3]
 	gen.urban_keep = 0.8
 	var biome: ForestBiome = streamer.biome
@@ -68,12 +82,13 @@ func setup(profile: String, world_seed: int = 7311) -> void:
 		clears.append(Vector3(float(c["x"]), float(c["z"]), float(c["r"])))
 	biome.clearings = clears
 	biome.road_clearance_m = 9.0
-	biome.spacing_m = 7.0
+	biome.spacing_m = 6.0
+	biome.grove_strength = 0.85             ## bosquets et espaces ouverts, espèces par taches (plus de « verger »)
 	biome.real_keep = 0.85
 	biome.canopy_threshold = -0.12          ## bosquets denses séparés par des champs et des friches (~55 % ouvert)
 	biome.canopy_noise_freq = 0.02
 	biome.big_tree_scale = 0.62             ## arbres de 15 à 22 m (manguiers, avocatiers) et non géants de jungle
-	biome.real_weights = [0.7, 0.7, 1.0, 0.8, 0.9] as Array[float]
+	biome.real_weights = [0.4, 0.35, 1.0, 0.8, 1.0, 0.55, 1.4, 0.3] as Array[float]
 	# route principale
 	road = PlanRoad.new()
 	road.half_width = float(plan["route"]["largeur_m"]) * 0.5
@@ -90,6 +105,13 @@ func setup(profile: String, world_seed: int = 7311) -> void:
 	river.depth = float(plan["riviere"]["profondeur_m"])
 	river.bank = 12.0
 	river.set_points(_pts(plan["riviere"]["points"]))
+	# finition : largeur et berges irrégulières, trois rapides (dont celui en aval du pont, comme sur la vue aérienne)
+	river.irregular = 1.0
+	gen.slope_red = true
+	var bc: Dictionary = _first("pont_arc")
+	var rbs: float = river.nearest(float(bc["x"]), float(bc["z"])).y
+	river.calm = Vector2(rbs - 40.0, rbs + 40.0)
+	river.rapids = [Vector2(rbs + 45.0, rbs + 120.0), Vector2(rbs - 330.0, rbs - 285.0), Vector2(rbs + 330.0, rbs + 370.0)]
 	gen.set_river(river)
 	# pont haut : le tablier passe à 8 m au-dessus de l'eau, la route monte en rampe de part et d'autre
 	var b: Dictionary = _first("pont_arc")
@@ -325,6 +347,18 @@ func _build_buildings() -> void:
 			aabb = bb if first else aabb.merge(bb)
 			first = false
 		var xfs: Array[Transform3D] = []
+		# bâtiments prêts pour des intérieurs : collision au maillage réel (murs, portes ouvertes, cloisons, escalier)
+		var concave: ConcavePolygonShape3D = null
+		if path.get_file().get_basename() in INTERIOR_READY:
+			var faces: PackedVector3Array = PackedVector3Array()
+			for part in plist:
+				var pxf: Transform3D = part["xform"]
+				for v in (part["mesh"] as Mesh).get_faces():
+					faces.append(pxf * v)
+			if faces.size() >= 3:
+				concave = ConcavePolygonShape3D.new()
+				concave.set_faces(faces)
+				concave.backface_collision = true
 		for e in groups[path]:
 			var x: float = e[0]
 			var z: float = e[1]
@@ -333,6 +367,14 @@ func _build_buildings() -> void:
 			var y: float = _seat_height(x, z, bas, aabb)
 			var xf: Transform3D = Transform3D(bas, Vector3(x, y, z))
 			xfs.append(xf)
+			if concave != null:
+				var cc: CollisionShape3D = CollisionShape3D.new()
+				cc.shape = concave
+				cc.transform = xf
+				body.add_child(cc)
+				interior_count += 1
+				building_count += 1
+				continue
 			var cs: CollisionShape3D = CollisionShape3D.new()
 			var sh: BoxShape3D = BoxShape3D.new()
 			var hb: AABB = AABB(Vector3(aabb.position.x, 0.0, aabb.position.z), Vector3(aabb.size.x, aabb.end.y, aabb.size.z))
@@ -510,57 +552,67 @@ func _banana_mm(v: int, arr: Array) -> void:
 		objects_node.add_child(mi)
 		banana_count += arr.size()
 
-## Rochers dans le lit et sur les berges de la Luhoma (rapides en aval du pont, comme sur la photo aérienne).
+## Rochers, galets et plantes de berge de la Luhoma (modèles Poly Haven, CC0).
+## Blocs dans tout le lit des rapides, galets au bord de l'eau, herbes et orties sur les berges.
 func _build_river_rocks() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 2024
-	var sm: SphereMesh = SphereMesh.new()
-	sm.radial_segments = 12
-	sm.rings = 6
-	var arr: Array = sm.get_mesh_arrays()
-	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var noise: FastNoiseLite = FastNoiseLite.new()
-	noise.frequency = 1.8
-	for i in verts.size():
-		var v: Vector3 = verts[i]
-		verts[i] = v * (1.0 + 0.35 * noise.get_noise_3dv(v * 2.0)) * Vector3(1.0, 0.62, 1.0)
-	arr[Mesh.ARRAY_VERTEX] = verts
-	arr[Mesh.ARRAY_NORMAL] = null
-	arr[Mesh.ARRAY_TANGENT] = null
-	var st: SurfaceTool = SurfaceTool.new()
-	st.create_from_arrays(arr)
-	st.generate_normals()
-	var rock_mesh: ArrayMesh = st.commit()
-	var xfs: Array[Transform3D] = []
-	var bs: float = river.nearest(bridge_center.x, bridge_center.y).y
+	# [modèle, taille de référence du modèle (m)] : rock_07 ≈ 0,17 m, rock_09 ≈ 0,08 m à l'échelle 1
+	var boulders: Array = [["rock_07", 0.17], ["rock_09", 0.08]]
+	var cells_b: Array = [{}, {}]
+	var cells_p: Dictionary = {}   ## galets (namaqualand_stones_01)
+	var cells_s: Dictionary = {}   ## pierres (stone_01)
+	var cells_g: Dictionary = {}   ## herbe de berge
+	var cells_n: Dictionary = {}   ## orties / herbes folles
 	var s: float = 0.0
 	while s < river.total_length:
 		var p: Vector2 = river.point_at(s)
 		var a: Vector2 = river.point_at(s + 2.0) - river.point_at(s - 2.0)
 		var nrm: Vector2 = Vector2(-a.y, a.x).normalized()
-		var rapids: bool = s > bs + 25.0 and s < bs + 140.0
-		var n: int = 6 if rapids else 2
+		var rw: float = river.rapid_weight(s)
+		var rapids: bool = rw > 0.3
+		var lvl: float = river.level_at_s(s)
+		var n: int = 7 if rapids else 2
 		for k in n:
-			var off: float = rng.randf_range(-1.0, 1.0) * (river.width * 0.5 + (2.0 if not rapids else -1.0))
-			if not rapids and absf(off) < river.width * 0.3:
-				off = signf(off + 0.01) * river.width * rng.randf_range(0.3, 0.55)
+			var side: float = 1.0 if rng.randf() < 0.5 else -1.0
+			var hw: float = river.half_width_at(s, side)
+			var off: float = side * (rng.randf_range(0.0, hw - 1.0) if rapids else hw * rng.randf_range(0.75, 1.15))
 			var q: Vector2 = p + nrm * off
-			var r: float = rng.randf_range(0.4, 1.3) * (1.3 if rapids else 1.0)
-			var y: float = minf(ground(q.x, q.y), river.level_at_s(s)) - r * 0.25
-			var b: Basis = Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3(r * rng.randf_range(0.8, 1.4), r, r))
-			xfs.append(Transform3D(b, Vector3(q.x, y, q.y)))
-		s += 9.0 if not rapids else 4.0
-	var mm: MultiMesh = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = rock_mesh
-	mm.instance_count = xfs.size()
-	for i in xfs.size():
-		mm.set_instance_transform(i, xfs[i])
-	var mi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.material_override = TownMaterials.tri("concrete_wall_006", 2.0, Color(0.85, 0.85, 0.85))
-	mi.name = "RochersRiviere"
-	objects_node.add_child(mi)
+			var r: float = rng.randf_range(0.35, 1.2) * (1.4 if rapids else 1.0)
+			# dans les rapides, les blocs dépassent de l'eau (c'est ce qui fait l'écume) ; ailleurs ils sont au pied des berges
+			var y: float = (lvl - r * 0.45) if rapids else (minf(ground(q.x, q.y), lvl) - r * 0.35)
+			var bi: int = rng.randi_range(0, 1)
+			var sc: float = r / float(boulders[bi][1])
+			var b: Basis = Basis(Vector3.UP, rng.randf_range(0, TAU)) * Basis.from_scale(Vector3(sc * rng.randf_range(0.8, 1.4), sc * rng.randf_range(0.7, 1.2), sc))
+			_cell_add(cells_b[bi], q, Transform3D(b, Vector3(q.x, y, q.y)))
+		# berges : galets au ras de l'eau, herbes et orties au-dessus
+		for side in [-1.0, 1.0]:
+			var hw2: float = river.half_width_at(s, side)
+			var bk: float = river.bank_at(s, side)
+			for k in 3:
+				var q2: Vector2 = p + nrm * side * (hw2 + rng.randf_range(-0.5, 2.5))
+				var t2: Transform3D = Transform3D(Basis(Vector3.UP, rng.randf_range(0, TAU)) * Basis.from_scale(Vector3.ONE * rng.randf_range(1.5, 3.5)), Vector3(q2.x, ground(q2.x, q2.y) - 0.04, q2.y))
+				_cell_add(cells_p if rng.randf() < 0.6 else cells_s, q2, t2)
+			for k in 4:
+				var q3: Vector2 = p + nrm * side * (hw2 + rng.randf_range(1.5, bk + 4.0))
+				if road.distance_to_road(q3.x, q3.y) < road.half_width + 3.0 or streets.edge_distance(q3.x, q3.y) < 3.0:
+					continue
+				var g: bool = rng.randf() < 0.6
+				var sc3: float = rng.randf_range(1.8, 3.0) if g else rng.randf_range(2.0, 3.2)
+				_cell_add(cells_g if g else cells_n, q3, Transform3D(Basis(Vector3.UP, rng.randf_range(0, TAU)) * Basis.from_scale(Vector3.ONE * sc3), Vector3(q3.x, ground(q3.x, q3.y) - 0.03, q3.y)))
+		s += 9.0 if not rapids else 3.0
+	for bi in 2:
+		_place_models(String(boulders[bi][0]), cells_b[bi], 400.0, true)
+	_place_models("namaqualand_stones_01", cells_p, 90.0, false)
+	_place_models("stone_01", cells_s, 90.0, false)
+	grass_count += _place_models("grass_bermuda_01", cells_g, 120.0, false)
+	grass_count += _place_models("nettle_plant", cells_n, 120.0, false)
+
+func _cell_add(cells: Dictionary, q: Vector2, xf: Transform3D) -> void:
+	var cell: Vector2i = Vector2i(int(q.x / 64.0), int(q.y / 64.0))
+	if not cells.has(cell):
+		cells[cell] = []
+	(cells[cell] as Array).append(xf)
 
 ## Herbe et petites plantes dans les zones bâties (hors rues, cours et bâtiments) : la latérite reste visible par plaques.
 func _build_grass() -> void:
@@ -569,8 +621,15 @@ func _build_grass() -> void:
 	var mask: FastNoiseLite = FastNoiseLite.new()
 	mask.seed = 5
 	mask.frequency = 0.035
-	var models: Array = [["fern_02", 0.9, 1.6], ["calathea_orbifolia_01", 1.2, 2.2], ["shrub_03", 0.5, 1.0], ["shrub_04", 0.5, 1.1]]
-	var per: Array = [{}, {}, {}, {}]   ## par modèle : cellule de 64 m -> transformations (visibilité par cellule)
+	# [modèle, échelle min, échelle max, poids] : fougères, plantes tropicales (calathea, anthurium), orties, herbes folles, arbustes
+	var models: Array = [["fern_02", 0.9, 1.6, 0.30], ["calathea_orbifolia_01", 1.2, 2.2, 0.14], ["shrub_03", 0.5, 1.0, 0.07], ["shrub_04", 0.5, 1.1, 0.07],
+		["anthurium_botany_01", 1.4, 2.4, 0.08], ["nettle_plant", 2.0, 3.2, 0.12], ["weed_plant_02", 0.9, 1.6, 0.12], ["grass_bermuda_01", 1.5, 2.5, 0.16], ["shrub_01", 0.5, 0.9, 0.04]]
+	var per: Array = []   ## par modèle : cellule de 64 m -> transformations (visibilité par cellule)
+	for m in models:
+		per.append({})
+	var patch: FastNoiseLite = FastNoiseLite.new()
+	patch.seed = 19
+	patch.frequency = 0.05
 	var foot: Array[Vector3] = []
 	for c in plan["clairieres_foret"]:
 		foot.append(Vector3(float(c["x"]), float(c["z"]), float(c["r"]) - 3.5))
@@ -594,32 +653,78 @@ func _build_grass() -> void:
 					break
 			if inside:
 				continue
-			var k: int = 0 if rng.randf() < 0.45 else (1 if rng.randf() < 0.7 else rng.randi_range(2, 3))
+			# espèces groupées par taches (comme dans la nature) plutôt que mélangées au hasard
+			var wts: Array[float] = []
+			for mi_ in models.size():
+				wts.append(float(models[mi_][3]) * (0.2 + 1.6 * (0.5 + 0.5 * patch.get_noise_2d(x + float(mi_) * 911.0, z - float(mi_) * 577.0))))
+			var k: int = _pick_w(rng, wts)
 			var s: float = rng.randf_range(models[k][1], models[k][2]) * (1.0 if mask.get_noise_2d(x, z) > 0.2 else 0.7)
 			var cell: Vector2i = Vector2i(int(x / 64.0), int(z / 64.0))
 			if not (per[k] as Dictionary).has(cell):
 				per[k][cell] = []
 			(per[k][cell] as Array).append(Transform3D(Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3(s, s, s)), Vector3(x, ground(x, z) - 0.03, z)))
-	for k in 4:
-		var plist: Array[Dictionary] = ModelBatch.parts(VEG + "%s/%s_1k.gltf" % [models[k][0], models[k][0]])
-		for cell in per[k]:
-			var arr: Array = per[k][cell]
-			for part in plist:
+	for k in models.size():
+		grass_count += _place_models(String(models[k][0]), per[k], 150.0, false)
+
+## Pose un modèle Poly Haven en MultiMesh, par cellule. Un modèle qui contient plusieurs plantes ou pierres côte à côte
+## (anthurium, orties, galets…) est séparé : chaque instance reçoit UNE de ses variantes, recentrée.
+func _place_models(id: String, cells: Dictionary, vis: float, shadows: bool) -> int:
+	var plist: Array[Dictionary] = ModelBatch.parts(VEG + "%s/%s_1k.gltf" % [id, id])
+	var variants: Array = []  ## chaque variante : liste de {mesh, xform}
+	if plist.size() > 1:
+		for part in plist:
+			var xf: Transform3D = part["xform"]
+			var aabb: AABB = (part["mesh"] as Mesh).get_aabb()
+			var c: Vector3 = xf * aabb.get_center()
+			xf.origin -= Vector3(c.x, 0.0, c.z)
+			variants.append([{"mesh": part["mesh"], "xform": xf}])
+	else:
+		variants.append(plist)
+	var count: int = 0
+	for cell in cells:
+		var arr: Array = cells[cell]
+		var by_var: Array = []
+		for v in variants.size():
+			by_var.append([])
+		for i in arr.size():
+			(by_var[(i * 7 + int(cell.x) * 3 + int(cell.y)) % variants.size()] as Array).append(arr[i])
+		for v in variants.size():
+			var list: Array = by_var[v]
+			if list.is_empty():
+				continue
+			for part in variants[v]:
 				var mm: MultiMesh = MultiMesh.new()
 				mm.transform_format = MultiMesh.TRANSFORM_3D
 				mm.mesh = part["mesh"]
-				mm.instance_count = arr.size()
-				for i in arr.size():
-					mm.set_instance_transform(i, (arr[i] as Transform3D) * (part["xform"] as Transform3D))
+				mm.instance_count = list.size()
+				for i in list.size():
+					mm.set_instance_transform(i, (list[i] as Transform3D) * (part["xform"] as Transform3D))
 				var mi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 				mi.multimesh = mm
-				mi.visibility_range_end = 150.0
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.visibility_range_end = vis
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.name = "%s_%d_%d_v%d" % [id, cell.x, cell.y, v]
 				objects_node.add_child(mi)
-			grass_count += arr.size()
+		count += arr.size()
+	return count
+
+func _pick_w(rng: RandomNumberGenerator, w: Array[float]) -> int:
+	var tot: float = 0.0
+	for v in w:
+		tot += v
+	var r: float = rng.randf() * tot
+	for i in w.size():
+		r -= w[i]
+		if r <= 0.0:
+			return i
+	return w.size() - 1
 
 func _lone_tree(x: float, z: float, s: float, jacaranda: bool = false) -> void:
-	var plist: Array[Dictionary] = ModelBatch.parts_runtime(VEG + "island_tree_03/island_tree_03_lod0.arbre")
+	# jacaranda : vrai modèle Poly Haven (19 m à l'échelle 1), feuillage teinté mauve comme l'arbre en fleurs de la photo
+	var path: String = VEG + ("jacaranda_tree/jacaranda_tree_lod0.arbre" if jacaranda else "island_tree_03/island_tree_03_lod0.arbre")
+	if jacaranda:
+		s = 0.6
+	var plist: Array[Dictionary] = ModelBatch.parts_runtime(path)
 	for part in plist:
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		mi.mesh = part["mesh"]
@@ -629,7 +734,9 @@ func _lone_tree(x: float, z: float, s: float, jacaranda: bool = false) -> void:
 				var sm: Material = (part["mesh"] as Mesh).surface_get_material(si)
 				if sm is BaseMaterial3D and (sm as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 					var m2: BaseMaterial3D = (sm as BaseMaterial3D).duplicate()
-					m2.albedo_color = Color(0.78, 0.55, 1.25)
+					# une texture verte ne devient pas mauve par multiplication : couleur unie mauve, relief de la feuille conservé
+					m2.albedo_texture = null
+					m2.albedo_color = Color(0.50, 0.36, 0.78)
 					mi.set_surface_override_material(si, m2)
-		mi.transform = Transform3D(Basis().scaled(Vector3(s, s * 1.2, s)), Vector3(x, ground(x, z) - 0.1, z)) * (part["xform"] as Transform3D)
+		mi.transform = Transform3D(Basis().scaled(Vector3(s, s * (1.0 if jacaranda else 1.2), s)), Vector3(x, ground(x, z) - 0.1, z)) * (part["xform"] as Transform3D)
 		objects_node.add_child(mi)

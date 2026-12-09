@@ -76,6 +76,8 @@ CAT = {
     "ville/immeuble_r2_inacheve": (12.0, 10.0), "ville/ecole_primaire": (35.0, 13.0), "ville/eglise_clocher": (17.0, 27.0),
     "ville/chateau_eau": (7.0, 7.0), "ville/centre_sante": (23.0, 11.5), "ville/station_service": (16.5, 12.5), "ville/kiosque": (4.0, 4.0),
     "ville/immeuble_r2_toit_rouge": (14.5, 11.5), "ville/immeuble_r4_bureaux": (17.0, 13.5),
+    "ville/immeuble_r2_arcades": (16.0, 14.5), "ville/immeuble_r3_balcons": (13.5, 12.5), "ville/rangee_boutiques": (21.5, 9.5),
+    "ville/maison_etage_interieur": (13.5, 9.5),
     "maison_01_pise_chaume": (7.0, 7.5), "maison_02_case_ronde": (6.0, 6.0), "maison_03_briques_tole": (8.0, 7.0),
     "maison_04_crepie_veranda": (9.0, 9.0), "maison_05_planches_appentis": (8.0, 7.0), "maison_06_boutique": (12.0, 7.0),
     "maison_07_longue_adobe": (7.0, 7.0), "maison_08_cuisine_exterieure": (9.0, 9.5), "maison_09_peinte_barreaux": (8.0, 7.0),
@@ -242,16 +244,18 @@ add("pont_arc", bx, BRIDGE_Z, math.degrees(math.atan2(80, -4)), longueur_m=60.0,
 
 # ======================= VILLE (image 1, au-delà de la rivière) =======================
 add("place", 830, 510, 0.0, rayon=0, nom="Centre-ville")
-CENTER = ["ville/immeuble_r2_ocre", "ville/immeuble_r2_blanc", "ville/immeuble_r3_jaune", "ville/immeuble_r2_inacheve", "maison_12_boutique_etage", "ville/immeuble_r2_toit_rouge", "ville/immeuble_r4_bureaux"]
-CW = [3, 3, 2, 2, 1, 3, 1]
+CENTER = ["ville/immeuble_r2_ocre", "ville/immeuble_r2_blanc", "ville/immeuble_r3_jaune", "ville/immeuble_r2_inacheve", "maison_12_boutique_etage", "ville/immeuble_r2_toit_rouge", "ville/immeuble_r4_bureaux",
+          "ville/immeuble_r2_arcades", "ville/immeuble_r3_balcons", "ville/rangee_boutiques"]
+CW = [3, 3, 2, 2, 1, 3, 1, 3, 3, 2]
 
 
 def center_model():
     return rng.choices(CENTER, CW)[0]
 
 
-MID = ["maison_11_etage_balcon", "maison_12_boutique_etage", "maison_06_boutique", "ville/immeuble_r2_inacheve", "maison_09_peinte_barreaux", "maison_04_crepie_veranda", "ville/immeuble_r2_toit_rouge"]
-MW = [3, 3, 2, 1, 2, 2, 2]
+MID = ["maison_11_etage_balcon", "maison_12_boutique_etage", "maison_06_boutique", "ville/immeuble_r2_inacheve", "maison_09_peinte_barreaux", "maison_04_crepie_veranda", "ville/immeuble_r2_toit_rouge",
+       "ville/rangee_boutiques", "ville/maison_etage_interieur", "ville/immeuble_r3_balcons"]
+MW = [3, 3, 2, 1, 2, 2, 2, 2, 3, 1]
 
 
 def mid_model():

@@ -561,6 +561,105 @@ def kiosque():
     return p
 
 
+# ---------------------------------------------------------------------------
+# Finition (09/12) : plus de diversité, façades détaillées, toitures variées, bâtiments prêts pour des intérieurs
+# ---------------------------------------------------------------------------
+def interior_room_walls(w, d, h, t, z0, splits, key="crepi_blanc", door_w=1.0):
+    """Cloisons intérieures (prêt pour intérieurs accessibles) : murs nord-sud à x donné, avec un passage de porte."""
+    parts = []
+    for x in splits:
+        seg = (d - 2 * t - door_w) / 2
+        for sgn in (-1, 1):
+            parts.append(box("cloison", (0.12, seg, h - 0.05), (x, sgn * (door_w / 2 + seg / 2), z0 + (h - 0.05) / 2), key))
+        parts.append(box("cloison_linteau", (0.12, door_w, 0.4), (x, 0, z0 + h - 0.25), key))
+    return parts
+
+
+def immeuble_r2_arcades():
+    """Immeuble d'angle R+2 : galerie couverte à arcades au rez (piliers), volets peints aux étages, toit-terrasse."""
+    w, d, hf = 15.0, 11.0, 3.3
+    shops = [Opening("S", -5.0, 2.8, 2.5, 0.0, "rideau"), Opening("S", -1.2, 2.8, 2.5, 0.0, "rideau"), Opening("S", 2.6, 1.1, 2.3, 0.0, "porte"),
+             Opening("S", 5.4, 2.4, 2.5, 0.0, "rideau"), Opening("E", -2.0, 2.6, 2.5, 0.0, "rideau")]
+    style = {"porte": "porte_metal", "barreaux": True, "appui_ciment": True, "rideau_ouvert": 0.85, "volets": "bois_peint_vert"}
+    p = immeuble(w, d, 3, hf, ["crepi_creme2", "crepi_vert", "crepi_vert"], shops, style, plinth="soubassement",
+                 balconies=[(-5.0, 2, 1.0, False)],
+                 signs=[("MULTI-SERVICES", 4.6, 0.6, (-3.1, -d / 2 - 2.75, 3.0), "panneau_bleu", "panneau_blanc")])
+    # galerie : dalle de l'étage prolongée de 2,5 m sur la rue, portée par des piliers (abri contre la pluie)
+    g = 2.5
+    p.append(box("dalle_galerie", (w + 0.4, g, 0.25), (0, -d / 2 - g / 2, hf - 0.12), "beton_brut"))
+    for i in range(6):
+        x = -w / 2 + 0.2 + i * (w - 0.4) / 5
+        p.append(box("pilier", (0.4, 0.4, hf - 0.2), (x, -d / 2 - g + 0.25, (hf - 0.2) / 2), "crepi_creme2"))
+    p.append(box("trottoir_galerie", (w + 0.4, g, 0.18), (0, -d / 2 - g / 2, 0.09), "ciment"))
+    p += jerrycan((4.0, -d / 2 - 1.2, 0.18), 0.3) + barrel((6.8, -d / 2 - 0.8, 0.18))
+    p += clothes(-6.0, -d / 2 - 0.95, 2 * hf + 1.5, 3)
+    return p
+
+
+def immeuble_r3_balcons():
+    """Immeuble R+3 bleu ciel : un balcon à garde-corps par logement et par étage, toit de tôle verte à quatre pans."""
+    w, d, hf = 12.0, 10.0, 3.1
+    shops = [Opening("S", -3.2, 2.6, 2.4, 0.0, "rideau"), Opening("S", 0.4, 1.0, 2.2, 0.0, "porte"), Opening("S", 3.4, 2.4, 2.4, 0.0, "rideau")]
+    style = {"porte": "porte_metal", "barreaux": True, "appui_ciment": True, "rideau_ouvert": 0.4, "volets": "bois_peint_bleu"}
+    balc = [(-3.0, k, 1.1, False) for k in (1, 2, 3)] + [(3.0, k, 1.1, k == 2) for k in (1, 2, 3)]
+    p = immeuble(w, d, 4, hf, ["crepi_blanc", "crepi_bleu", "crepi_bleu", "crepi_bleu"], shops, style, roof="none",
+                 balconies=balc, signs=[("COIFFURE", 3.0, 0.6, (-3.2, -d / 2 - 0.12, 2.8), "panneau_rouge", "panneau_blanc")])
+    p += M.roof_hip(w, d, hf * 4, 1.6, 0.6, "tole_verte", rocks=0)
+    p += clothes(-3.8, -d / 2 - 1.05, hf * 2 + 1.5) + clothes(2.4, -d / 2 - 1.05, hf * 3 + 1.5, 3)
+    return p
+
+
+def rangee_boutiques():
+    """Rangée de 5 boutiques de plain-pied, façades peintes de couleurs différentes, auvent de tôle sur poteaux.
+    PRÊT POUR INTÉRIEURS : chaque boutique est une pièce séparée par une cloison, accessible par son rideau levé."""
+    w, d, h, t = 20.0, 6.0, 3.2, 0.22
+    n = 5
+    bw = w / n
+    shops = [Opening("S", -w / 2 + bw * (i + 0.5), 2.6, 2.5, 0.0, "rideau") for i in range(n)]
+    style = {"barreaux": False, "appui_ciment": True, "rideau_ouvert": 0.92}
+    p = M.house_rect(w, d, h, t, "crepi_creme", shops, style, plinth_key="soubassement")
+    # bandeaux de couleur au-dessus de chaque devanture (chaque boutique a sa couleur)
+    cols = ["crepi_jaune", "bande_bleue", "crepi_rose", "crepi_vert", "crepi_ocre"]
+    labels = [("DEPOT BOISSONS", "panneau_rouge"), ("ATELIER COUTURE", "panneau_bleu"), ("MOTO PIECES", "panneau_jaune"),
+              ("COIFFURE", "panneau_vert"), ("PHONE ET TRANSFERT", "panneau_bleu")]
+    for i in range(n):
+        x = -w / 2 + bw * (i + 0.5)
+        p.append(box("facade_peinte", (bw - 0.1, 0.03, h - 0.05), (x, -d / 2 - 0.015, h / 2), cols[i]))
+        p += sign(labels[i][0], bw - 0.5, 0.55, (x, -d / 2 - 0.14, h - 0.45), labels[i][1], "panneau_blanc", size=0.28)
+    for i in range(1, n):
+        x = -w / 2 + bw * i
+        p.append(box("mur_mitoyen", (0.14, d - 2 * t, h - 0.05), (x, 0, (h - 0.05) / 2), "crepi_blanc"))
+    p.append(box("plafond", (w - 0.1, d - 0.1, 0.1), (0, 0, h - 0.02), "ciment"))
+    p += M.roof_lean_to(w, d, h + 0.3, h + 0.9, 0.4, "tole_rouille")
+    p += M.veranda(w, 2.2, h - 0.3, -d / 2, 6, "tole", post_key="bois_brut")
+    p += jerrycan((-6.0, -d / 2 - 1.2, 0), 0.4) + barrel((7.5, -d / 2 - 1.0, 0)) + bench((1.0, -d / 2 - 1.5, 0))
+    return p
+
+
+def maison_etage_interieur():
+    """Maison R+1 en briques à pignons et tôle bleue, escalier extérieur.
+    PRÊT POUR INTÉRIEURS : portes ouvertes (sans battant), 3 pièces au rez et 2 à l'étage, plancher et plafonds."""
+    w, d, h1, h2, t = 11.0, 8.0, 3.0, 2.8, 0.25
+    ops = [Opening("S", -1.0, 1.0, 2.2, 0.0, "porte"), Opening("S", -3.8, 1.2, 1.2, 0.9, "fenetre"), Opening("S", 2.2, 1.2, 1.2, 0.9, "fenetre"),
+           Opening("S", 4.3, 1.0, 2.2, 0.0, "porte"), Opening("N", 1.5, 1.0, 1.1, 1.0, "fenetre"), Opening("E", 0.0, 1.0, 1.1, 1.0, "fenetre")]
+    style = {"porte": None, "volets": "bois_peint_bleu", "barreaux": True, "appui_ciment": True}
+    p = M.house_rect(w, d, h1, t, "brique", ops, style, plinth_key="soubassement")
+    p += interior_room_walls(w, d, h1, t, 0.0, [-2.3, 3.0])
+    up = [Opening("S", -3.0, 1.2, 1.2, h1 + 0.9, "fenetre"), Opening("S", 1.0, 1.2, 1.2, h1 + 0.9, "fenetre"), Opening("E", 1.8, 0.9, 2.1, h1 + 0.05, "porte"),
+          Opening("N", -1.5, 1.0, 1.1, h1 + 1.0, "fenetre")]
+    p += M.upper_floor(w, d, h1, h2, t, "brique", up, {"porte": None, "volets": "bois_peint_bleu", "appui_ciment": True})
+    p += interior_room_walls(w, d, h2, t, h1, [0.0])
+    p.append(box("plafond", (w - 0.1, d - 0.1, 0.1), (0, 0, h1 + h2 - 0.02), "ciment"))
+    p += M.roof_gable(w, d, h1 + h2, 1.5, 0.5, "tole_bleue", gable_key="brique")
+    # escalier extérieur le long du pignon est, palier devant la porte de l'étage
+    for i in range(12):
+        hh = h1 * (i + 1) / 12
+        p.append(box("marche", (1.0, 0.3, hh + 0.6), (w / 2 + 0.7, -d / 2 + 0.4 + 0.3 * i, -0.6 + (hh + 0.6) / 2), "ciment"))
+    p.append(box("palier", (1.2, 1.6, 0.2), (w / 2 + 0.7, 1.8, h1 - 0.1), "ciment"))
+    p += M.clothesline((-w / 2 - 1.0, -d / 2 - 2.5, 0), (-w / 2 - 1.0, d / 2, 0))
+    return p
+
+
 BATIMENTS = [
     ("immeuble_r2_ocre", immeuble_r2_ocre),
     ("immeuble_r2_blanc", immeuble_r2_blanc),
@@ -574,6 +673,10 @@ BATIMENTS = [
     ("kiosque", kiosque),
     ("immeuble_r2_toit_rouge", immeuble_r2_toit_rouge),
     ("immeuble_r4_bureaux", immeuble_r4_bureaux),
+    ("immeuble_r2_arcades", immeuble_r2_arcades),
+    ("immeuble_r3_balcons", immeuble_r3_balcons),
+    ("rangee_boutiques", rangee_boutiques),
+    ("maison_etage_interieur", maison_etage_interieur),
 ]
 
 
