@@ -42,7 +42,7 @@ func setup(profile: String, world_seed: int = 2025) -> void:
 		sm.set_shader_parameter("laterite_tint", Vector3(0.34, 0.33, 0.31))
 		sm.set_shader_parameter("tex_dirt2", load(td + "brown_mud_rocks_01/brown_mud_rocks_01_Diffuse_1k.jpg"))
 		sm.set_shader_parameter("tex_dirt2_n", load(td + "brown_mud_rocks_01/brown_mud_rocks_01_nor_gl_1k.jpg"))
-		sm.set_shader_parameter("dirt2_amount", 0.5)
+		sm.set_shader_parameter("dirt2_amount", 0.3)
 		sm.set_shader_parameter("tex_rock", load(td + "mossy_rock/mossy_rock_Diffuse_1k.jpg"))
 		sm.set_shader_parameter("tex_rock_n", load(td + "mossy_rock/mossy_rock_nor_gl_1k.jpg"))
 		sm.set_shader_parameter("rock_tex_amount", 1.0)
@@ -51,6 +51,9 @@ func setup(profile: String, world_seed: int = 2025) -> void:
 		sm.set_shader_parameter("grass_tint", Vector3(0.45, 0.62, 0.32))
 		sm.set_shader_parameter("grass_amount", 0.3)
 		sm.set_shader_parameter("dry_amount", 0.0)
+		# chemins et sol boueux : roche sombre (la boue brune par défaut ne ressemble pas à la lave)
+		sm.set_shader_parameter("tex_mud", load(td + "mossy_rock/mossy_rock_Diffuse_1k.jpg"))
+		sm.set_shader_parameter("tex_mud_n", load(td + "mossy_rock/mossy_rock_nor_gl_1k.jpg"))
 	gen.urban = [Vector3(520, 570, 400)] as Array[Vector3]
 	gen.urban_keep = 0.9
 	var biome: ForestBiome = streamer.biome
