@@ -2,7 +2,7 @@ name: Construire les armes (Blender sans interface)
 on:
   push:
     branches: [armes-telechargement]
-    paths: [TOOLS/blender/armes/**, .github/workflows/armes-construire.yml]
+    paths: [TOOLS/blender/armes/**, ASSETS/source/downloads/armes/*.b64, .github/workflows/armes-construire.yml]
 permissions:
   contents: write
 jobs:
@@ -27,11 +27,16 @@ jobs:
           python TOOLS/blender/armes/machette_legere.py -- /tmp/out
           cp /tmp/out/machette.glb /tmp/out/machette_legere.glb ASSETS/models/armes/machette/
           ls -la ASSETS/models/armes/machette
+      - name: Fusil (décoder les .glb transmis en base64)
+        run: |
+          mkdir -p ASSETS/models/armes/fusil
+          for f in fusil fusil_legere; do base64 -d ASSETS/source/downloads/armes/$f.glb.b64 > ASSETS/models/armes/fusil/$f.glb; done
+          ls -la ASSETS/models/armes/fusil
       - name: Enregistrer dans la branche (LFS)
         run: |
           git lfs install
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add ASSETS/models/armes
-          git commit -m "Machette .glb construite par CI" || echo "rien à enregistrer"
+          git commit -m "Armes .glb construites par CI" || echo "rien à enregistrer"
           git push

@@ -1,0 +1,8 @@
+Fusil d'assaut (type AK) — source : « AK47 model with PBR texture » par 3DHArt
+https://sketchfab.com/3d-models/ak47-model-with-pbr-texture-bcc1e3ed2cce48299999f0377ea99375
+Licence : CC BY 4.0 -> ATTRIBUTION OBLIGATOIRE dans les crédits du jeu :
+  « AK47 model with PBR texture » par 3DHArt (Sketchfab), CC BY 4.0
+Adaptation : échelle réelle 88 cm, origine au centre de la poignée pistolet, canon vers -Z (avant Godot),
+textures 1024² (fusil.glb) ou 512² JPEG (fusil_legere.glb). 1 352 triangles.
+Les .glb sont décodés par le workflow armes-construire depuis ASSETS/source/downloads/armes/*.b64
+(les .glb binaires ne passent pas par LFS depuis l'environnement de Claude). Script : TOOLS/blender/armes/build_fusil.py.
