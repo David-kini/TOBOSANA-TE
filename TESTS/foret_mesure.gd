@@ -1,0 +1,50 @@
+extends Node3D
+## Mesure du coût de la forêt par profil : même vue, mêmes graines ; relève triangles, appels de dessin, objets,
+## et le nombre d'arbres / sous-bois. Rendu Forward+ (lavapipe en test) : xvfb-run godot --rendering-method forward_plus res://TESTS/foret_mesure.tscn
+## Arguments : --profils=ANDROID,PC_LIGHT --tag=a --biome=dense_jungle
+func _ready() -> void:
+	var profils: Array = ["PC_LIGHT", "ANDROID", "ANDROID_FORET_LEGERE"]
+	var tag: String = "a"
+	var biome: String = "dense_jungle"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--profils="): profils = Array(a.substr(10).split(","))
+		if a.begins_with("--tag="): tag = a.substr(6)
+		if a.begins_with("--biome="): biome = a.substr(8)
+	var env: ForestEnvironment = ForestEnvironment.new()
+	add_child(env)
+	env.setup("PC_LIGHT", 10.5)
+	var cam: Camera3D = Camera3D.new()
+	cam.fov = 75.0
+	cam.far = 1200.0
+	add_child(cam)
+	var results: Array = []
+	for prof in profils:
+		var ws: WorldStreamer = WorldStreamer.new()
+		add_child(ws)
+		ws.setup(prof, biome, 4242)
+		var p: Vector3 = Vector3(300, 0, 300)
+		for i in 400:
+			ws.update_streaming(p)
+		var h: float = ws.generator.height_at(p.x, p.z)
+		cam.global_position = Vector3(p.x, h + 1.7, p.z)
+		cam.look_at(Vector3(p.x + 60, h + 6.0, p.z + 80))
+		for i in 12:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png("res://REPORTS/screens/foret_%s_%s.png" % [prof, tag])
+		var tf: int = Time.get_ticks_usec()
+		for i in 3:
+			await get_tree().process_frame
+		var r: Dictionary = {
+			"profil": prof,
+			"triangles": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+			"appels_de_dessin": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			"objets": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
+			"cellules": ws.loaded_count(), "cellules_foret": ws.vegetation_count(),
+			"ms_image_logiciel": snappedf(float(Time.get_ticks_usec() - tf) / 3000.0, 0.1),
+		}
+		results.append(r)
+		print("MESURE ", JSON.stringify(r))
+		ws.queue_free()
+		await get_tree().process_frame
+		await get_tree().process_frame
+	get_tree().quit()

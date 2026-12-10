@@ -26,6 +26,9 @@ const HIDDEN_MATERIAL: String = "rampe_invisible"
 const INTERIOR_SUFFIX: String = "_dedans"
 var interior_draw_distance: float = 40.0   ## 0 = intérieurs toujours dessinés (comparaison)
 var interior_nodes: int = 0
+var window_materials: Array[BaseMaterial3D] = []   ## vitres : s'allument la nuit (émission, aucune lumière réelle)
+var night_lights: NightLights = null
+var lamp_min_x: float = 690.0   ## lampadaires le long de la route principale à partir de cette abscisse (la ville)
 var interior_count: int = 0
 var river: RiverSpec
 var streets: StreetNet
@@ -185,6 +188,7 @@ func build_objects() -> void:
 		_build_bridge()
 		_build_paving()
 	_build_buildings()
+	_build_night_lights()
 	var gcall: Callable = Callable(self, "ground")
 	TownMaterials.begin_batch()
 	var k: int = 0
@@ -422,6 +426,11 @@ func _build_buildings() -> void:
 				if sm is BaseMaterial3D:
 					var m2: BaseMaterial3D = (sm as BaseMaterial3D).duplicate()
 					m2.vertex_color_use_as_albedo = true
+					if m2.resource_name.begins_with("vitre"):
+						m2.emission_enabled = true
+						m2.emission = Color(1.0, 0.70, 0.36)
+						m2.emission_energy_multiplier = 0.0
+						window_materials.append(m2)
 					mesh.surface_set_material(si, m2)
 			var mm: MultiMesh = MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -435,6 +444,56 @@ func _build_buildings() -> void:
 			mi.multimesh = mm
 			mi.name = path.get_file().get_basename() + "_%d" % pi
 			objects_node.add_child(mi)
+
+## Feux de camp (camps, hameaux) et lampadaires (villes) : positions tirées du plan, déterministes.
+func _build_night_lights() -> void:
+	var fires: PackedVector3Array = PackedVector3Array()
+	var lamps: PackedVector3Array = PackedVector3Array()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 90210
+	var k: int = 0
+	for o in plan["objets"]:
+		var t: String = String(o["type"])
+		if t == "hameau":
+			for i in 5:
+				var a: float = rng.randf() * TAU
+				var r: float = rng.randf_range(4.0, 20.0)
+				var x: float = float(o["x"]) + cos(a) * r
+				var z: float = float(o["z"]) + sin(a) * r
+				fires.append(Vector3(x, ground(x, z), z))
+		elif t == "batiment" and String(o["model"]).begins_with("camp/"):
+			k += 1
+			if k % 14 == 0:
+				var yaw: float = deg_to_rad(float(o["yaw"]))
+				var x2: float = float(o["x"]) + sin(yaw) * 3.6
+				var z2: float = float(o["z"]) + cos(yaw) * 3.6
+				fires.append(Vector3(x2, ground(x2, z2), z2))
+	if has_town and road != null:
+		var s: float = 30.0
+		var side: float = 1.0
+		while s < road.total_length - 30.0:
+			var p: Vector2 = road.point_at(s)
+			if p.x >= lamp_min_x:
+				var yaw_r: float = road.yaw_at(s)
+				var off: float = (road.half_width + 2.2) * side
+				var lx: float = p.x + cos(yaw_r) * off
+				var lz: float = p.y - sin(yaw_r) * off
+				lamps.append(Vector3(lx, ground(lx, lz), lz))
+				side = -side
+			s += 38.0
+	if fires.is_empty() and lamps.is_empty():
+		return
+	night_lights = NightLights.new()
+	night_lights.name = "LumieresDeNuit"
+	add_child(night_lights)
+	night_lights.setup(fires, lamps)
+
+## À appeler quand l'heure change : 0 = jour, 1 = nuit noire.
+func set_night(k: float) -> void:
+	for m in window_materials:
+		m.emission_energy_multiplier = 1.1 * smoothstep(0.15, 0.7, k)
+	if night_lights != null:
+		night_lights.set_night(k)
 
 ## Collision au maillage réel (murs, cloisons, dalles, mobilier, rampes d'escalier invisibles).
 static func interior_shape(plist: Array[Dictionary]) -> ConcavePolygonShape3D:

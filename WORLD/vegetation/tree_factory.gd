@@ -67,9 +67,9 @@ func _build(species: int, variant: int, lod: int) -> ArrayMesh:
 			reach = 2.0
 	var bark: Color = Color(0.27, 0.19, 0.12)
 	var lean: Vector3 = Vector3(_rng.randf_range(-0.04, 0.04), 0.0, _rng.randf_range(-0.04, 0.04))
-	var sides: int = 8 if lod == 0 else 5
+	var sides: int = 8 if lod == 0 else (6 if lod == 2 else 5)
 	# Tronc : 3 tronçons légèrement courbés, base évasée.
-	var segs: int = 3 if lod == 0 else 1
+	var segs: int = 3 if lod == 0 else (2 if lod == 2 else 1)
 	var prev: Vector3 = Vector3.ZERO
 	var pr: float = r0 * 1.35
 	for s in range(1, segs + 1):
@@ -92,6 +92,17 @@ func _build(species: int, variant: int, lod: int) -> ArrayMesh:
 			_blob((start + end) * 0.5 + Vector3(0, blob_r * 0.35, 0), blob_r * 0.75, 0.62, 1, leaf_lo.lerp(leaf_hi, _rng.randf()))
 			_blob(end + Vector3(0, blob_r * 0.25, 0), blob_r * 0.9, 0.62, 1, leaf_lo.lerp(leaf_hi, _rng.randf()))
 		_blob(top + Vector3(0, blob_r * 0.5, 0), blob_r, 0.7, 1, leaf_hi)
+	elif lod == 2:
+		# Android léger (~150 triangles) : houppier en 4 blobs (le niveau 1 en a 3 et pas de branches), deux branches
+		for b in 2:
+			var ang2: float = TAU * (float(b) + _rng.randf_range(-0.2, 0.2)) / 2.0
+			var dir2: Vector3 = Vector3(cos(ang2), _rng.randf_range(0.5, 0.8), sin(ang2)).normalized()
+			var st2: Vector3 = top * _rng.randf_range(0.7, 0.9)
+			_tube(st2, st2 + dir2 * reach * 0.9, r0 * 0.35, r0 * 0.14, 4, bark)
+		_blob(top + Vector3(0, blob_r * 0.55, 0), blob_r * 1.2, 0.66, 0, leaf_hi)
+		_blob(top + Vector3(blob_r * 0.8, blob_r * 0.05, 0.3 * blob_r), blob_r * 0.9, 0.66, 0, leaf_lo.lerp(leaf_hi, 0.4))
+		_blob(top + Vector3(-blob_r * 0.7, blob_r * 0.0, -blob_r * 0.5), blob_r * 0.9, 0.66, 0, leaf_lo)
+		_blob(top + Vector3(-blob_r * 0.2, blob_r * 0.15, blob_r * 0.8), blob_r * 0.8, 0.66, 0, leaf_lo.lerp(leaf_hi, 0.7))
 	else:
 		_blob(top + Vector3(0, blob_r * 0.5, 0), blob_r * 1.5, 0.65, 0, leaf_lo.lerp(leaf_hi, 0.6))
 		_blob(top + Vector3(blob_r * 0.7, blob_r * 0.1, 0), blob_r * 1.0, 0.65, 0, leaf_lo)
@@ -194,3 +205,123 @@ static func make_fallen_branch(variant: int) -> ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(0, get_material())
 	return mesh
+
+# ---------------------------------------------------------------------------
+# Forêt allégée (Android) : sous-bois et bois mort entièrement procéduraux, quelques dizaines de triangles chacun
+# (les modèles Poly Haven du sous-bois font 6 000 à 27 000 triangles pièce, un tronc mort 100 000).
+# ---------------------------------------------------------------------------
+static var _light_cache: Dictionary = {}
+static var _material_2sides: StandardMaterial3D
+
+static func get_material_2sides() -> StandardMaterial3D:
+	if _material_2sides == null:
+		_material_2sides = StandardMaterial3D.new()
+		_material_2sides.vertex_color_use_as_albedo = true
+		_material_2sides.roughness = 0.95
+		_material_2sides.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _material_2sides
+
+## kind : "fern" | "shrub" | "grass" | "log" | "stump". Mis en cache.
+static func make_light(kind: String, variant: int) -> ArrayMesh:
+	var ck: String = "%s/%d" % [kind, variant]
+	if _light_cache.has(ck):
+		return _light_cache[ck]
+	var f: TreeFactory = TreeFactory.new()
+	f._rng.seed = 7000 + variant * 31 + kind.hash() % 997
+	f._noise.seed = f._rng.seed
+	f._noise.frequency = 0.9
+	var double_sided: bool = false
+	match kind:
+		"fern":
+			f._fern()
+			double_sided = true
+		"grass":
+			f._grass()
+			double_sided = true
+		"shrub":
+			f._shrub()
+		"log":
+			f._log()
+		_:
+			f._stump()
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = f._verts
+	arrays[Mesh.ARRAY_NORMAL] = f._norms
+	arrays[Mesh.ARRAY_COLOR] = f._cols
+	arrays[Mesh.ARRAY_INDEX] = f._idx
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, get_material_2sides() if double_sided else get_material())
+	_light_cache[ck] = mesh
+	return mesh
+
+## Ruban courbe (une fronde ou une lame d'herbe) : n segments, largeur décroissante, du sol vers le haut.
+func _ribbon(base: Vector3, dir: Vector3, length: float, rise: float, droop: float, w0: float, segs: int, c0: Color, c1: Color) -> void:
+	var side: Vector3 = Vector3(-dir.z, 0.0, dir.x)
+	var first: int = _verts.size()
+	for i in segs + 1:
+		var t: float = float(i) / float(segs)
+		var p: Vector3 = base + dir * length * t + Vector3(0, rise * sin(t * PI * 0.55) - droop * t * t, 0)
+		var w: float = w0 * (1.0 - 0.85 * t)
+		var n: Vector3 = Vector3(0, 1, 0)
+		var c: Color = c0.lerp(c1, t)
+		_verts.append(p - side * w)
+		_norms.append(n)
+		_cols.append(c)
+		_verts.append(p + side * w)
+		_norms.append(n)
+		_cols.append(c)
+	for i in segs:
+		var a: int = first + i * 2
+		_idx.append_array(PackedInt32Array([a, a + 1, a + 2, a + 2, a + 1, a + 3]))
+
+func _fern() -> void:
+	var n: int = _rng.randi_range(7, 9)
+	var dark: Color = Color(0.10, 0.24, 0.07)
+	var light: Color = Color(0.30, 0.50, 0.15)
+	for i in n:
+		var a: float = TAU * (float(i) + _rng.randf_range(-0.3, 0.3)) / float(n)
+		var d: Vector3 = Vector3(cos(a), 0, sin(a))
+		_ribbon(Vector3.ZERO, d, _rng.randf_range(0.8, 1.3), _rng.randf_range(0.35, 0.7), _rng.randf_range(0.0, 0.35), 0.16, 3, dark, light.lerp(dark, _rng.randf() * 0.4))
+
+func _grass() -> void:
+	var n: int = _rng.randi_range(12, 16)
+	var dark: Color = Color(0.18, 0.30, 0.09)
+	var light: Color = Color(0.46, 0.55, 0.20)
+	for i in n:
+		var a: float = _rng.randf() * TAU
+		var r: float = _rng.randf_range(0.0, 0.18)
+		var d: Vector3 = Vector3(cos(a), 0, sin(a))
+		_ribbon(Vector3(cos(a + 1.0) * r, 0, sin(a + 1.0) * r), d * _rng.randf_range(0.3, 0.6), 1.0, _rng.randf_range(0.45, 0.85), _rng.randf_range(0.0, 0.2), 0.035, 1, dark, light)
+
+func _shrub() -> void:
+	var g1: Color = Color(0.13, 0.30, 0.10)
+	var g2: Color = Color(0.25, 0.42, 0.14)
+	_blob(Vector3(0, 0.45, 0), _rng.randf_range(0.55, 0.75), 0.8, 0, g1.lerp(g2, _rng.randf()))
+	_blob(Vector3(_rng.randf_range(0.3, 0.5), 0.35, _rng.randf_range(-0.3, 0.3)), _rng.randf_range(0.35, 0.5), 0.8, 0, g1.lerp(g2, _rng.randf()))
+	_blob(Vector3(-_rng.randf_range(0.3, 0.5), 0.3, _rng.randf_range(-0.3, 0.3)), _rng.randf_range(0.3, 0.45), 0.8, 0, g1.lerp(g2, _rng.randf()))
+
+func _log() -> void:
+	var len: float = _rng.randf_range(3.0, 5.0)
+	var r: float = _rng.randf_range(0.2, 0.32)
+	var bark: Color = Color(0.17, 0.12, 0.08).lerp(Color(0.26, 0.19, 0.12), _rng.randf())
+	_tube(Vector3(0, r * 0.9, 0), Vector3(len, r * 0.8, _rng.randf_range(-0.2, 0.2)), r, r * 0.75, 6, bark)
+	_tube(Vector3(len * 0.45, r * 0.9, 0), Vector3(len * 0.6, r * 1.9, _rng.randf_range(0.3, 0.7)), r * 0.35, r * 0.15, 4, bark)
+
+func _stump() -> void:
+	var r: float = _rng.randf_range(0.3, 0.45)
+	var h: float = _rng.randf_range(0.5, 0.9)
+	var bark: Color = Color(0.20, 0.14, 0.09)
+	_tube(Vector3(0, -0.05, 0), Vector3(0, h, 0), r * 1.25, r, 6, bark)
+	var base: int = _verts.size()
+	_verts.append(Vector3(0, h, 0))
+	_norms.append(Vector3.UP)
+	_cols.append(Color(0.42, 0.33, 0.22))
+	for i in 6:
+		var ang: float = TAU * float(i) / 6.0
+		_verts.append(Vector3(cos(ang) * r, h, sin(ang) * r))
+		_norms.append(Vector3.UP)
+		_cols.append(Color(0.38, 0.29, 0.19))
+	for i in 6:
+		_idx.append_array(PackedInt32Array([base, base + 1 + (i + 1) % 6, base + 1 + i]))

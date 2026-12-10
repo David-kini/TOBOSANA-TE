@@ -28,6 +28,20 @@ const REAL_TREES: Array[Dictionary] = [
 const REAL_LOD_RANGES: Array[float] = [0.0, 60.0, 170.0, 100000.0]
 const REAL_CELL_M: float = 64.0
 const REAL_NEAR_M: float = 70.0
+## Forêt allégée (profil ANDROID_FORET_LEGERE) : mêmes emplacements, mais des maillages procéduraux de quelques dizaines de triangles,
+## masqués au-delà de LIGHT_VIS_END mètres. Ajoutée à côté de la forêt actuelle, qui n'est pas modifiée.
+const LIGHT_UNDERSTORY: Array[Dictionary] = [
+	{"kind": "fern", "variants": 3, "weight": 0.34},
+	{"kind": "shrub", "variants": 3, "weight": 0.22},
+	{"kind": "grass", "variants": 3, "weight": 0.44},
+]
+const LIGHT_BIGDEAD: Array[Dictionary] = [
+	{"kind": "log", "variants": 3, "weight": 0.6},
+	{"kind": "stump", "variants": 2, "weight": 0.4},
+]
+const LIGHT_VIS_END: float = 80.0
+const LIGHT_TREE_CELL: float = 48.0   ## les arbres sont groupés par carrés de 48 m : chaque carré choisit son niveau de détail
+const LIGHT_TREE_NEAR: float = 100.0  ## au-delà : arbre à 70 triangles
 const SMALL_DEADFALL: Array[String] = ["dry_branches_medium_01"]
 const BIG_DEADFALL: Array[String] = ["dead_tree_trunk", "dead_tree_trunk_02", "tree_stump_01", "tree_stump_02"]
 
@@ -56,6 +70,7 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 	var tree_lod: int = int(pr["forest_tree_lod"])
 	var under_k: float = float(pr["forest_understory"])
 	var dead_k: float = float(pr["forest_deadfall"])
+	var light_style: bool = String(pr.get("forest_style", "standard")) == "legere"   ## forêt allégée (Android) : sous-bois et bois mort procéduraux
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = scatter_seed
 	_grove = FastNoiseLite.new()
@@ -77,6 +92,7 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 	var variants: int = variants_per_species
 	var real_share: float = clampf(biome.real_tree_share * float(pr.get("forest_real", 0.0)), 0.0, 1.0)
 	var real_cells: Dictionary = {}  ## "ix,iz,type" -> Array[Transform3D]
+	var light_cells: Dictionary = {}  ## forêt allégée : "ix,iz,espèce,variante" -> Array[Transform3D]
 	var buckets: Array = []
 	for i in n_species * variants:
 		buckets.append([] as Array[Transform3D])
@@ -122,6 +138,13 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 			var s: float = rng.randf_range(biome.scale_range.x, biome.scale_range.y)
 			var h: float = gen.height_at(x, z)
 			var b: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s, s, s))
+			if light_style:
+				var lk: String = "%d,%d,%d,%d" % [int((x - area.position.x) / LIGHT_TREE_CELL), int((z - area.position.y) / LIGHT_TREE_CELL), sp, vr]
+				if not light_cells.has(lk):
+					light_cells[lk] = []
+				(light_cells[lk] as Array).append(Transform3D(b, Vector3(x, h - 0.15, z)))
+				tree_points.append(Vector3(x, h, z))
+				continue
 			(buckets[sp * variants + vr] as Array).append(Transform3D(b, Vector3(x, h - 0.15, z)))
 			tree_points.append(Vector3(x, h, z))
 	for sp in n_species:
@@ -134,12 +157,17 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 			tree_count += arr.size()
 			triangle_estimate += arr.size() * _tris(mesh)
 
+	if light_style:
+		_build_light_trees(light_cells, variants)
 	_build_real_trees(real_cells)
 
 	# --- Sous-bois : modèles Poly Haven (fougères, arbustes, herbes).
 	var want_under: int = int(biome.understory_per_ha * ha * under_k)
 	if want_under > 0:
-		understory_count = _scatter_models(gen, rng, UNDERSTORY, want_under, 0.0, 1.5, 0.0, false)
+		if light_style:
+			understory_count = _scatter_light(gen, rng, LIGHT_UNDERSTORY, want_under, Vector2(0.7, 1.3), false, false, LIGHT_VIS_END, 0.0)
+		else:
+			understory_count = _scatter_models(gen, rng, UNDERSTORY, want_under, 0.0, 1.5, 0.0, false)
 
 	# --- Branches tombées : modèles + branches procédurales.
 	var want_small: int = int(biome.deadfall_per_ha * ha * dead_k)
@@ -148,16 +176,53 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 		for id in SMALL_DEADFALL:
 			small_models.append({"id": id, "weight": 1.0})
 		var n_models: int = int(want_small * 0.25)
-		deadfall_count += _scatter_models(gen, rng, small_models, n_models, 0.0, 1.2, 0.05, true)
+		if light_style:
+			n_models = 0   # le modèle de branches fait 16 000 triangles : on ne garde que les branches procédurales
+		else:
+			deadfall_count += _scatter_models(gen, rng, small_models, n_models, 0.0, 1.2, 0.05, true)
 		deadfall_count += _scatter_branches(gen, rng, want_small - n_models)
 	var want_big: int = int(biome.big_deadfall_per_ha * ha * dead_k)
-	if want_big > 0:
+	if want_big > 0 and light_style:
+		deadfall_count += _scatter_light(gen, rng, LIGHT_BIGDEAD, want_big, Vector2(0.8, 1.2), true, true, LIGHT_VIS_END * 1.6, 0.05)
+	elif want_big > 0:
 		var big_models: Array[Dictionary] = []
 		for id in BIG_DEADFALL:
 			big_models.append({"id": id, "weight": 1.0})
 		deadfall_count += _scatter_models(gen, rng, big_models, want_big, 0.0, 0.9, 0.1, true, true)
 	build_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 	return tree_count
+
+## Forêt allégée : un MultiMesh par carré de 48 m, espèce et variante, en deux niveaux (~150 triangles près, 70 triangles loin).
+func _build_light_trees(cells: Dictionary, variants: int) -> void:
+	for key in cells:
+		var kp: PackedStringArray = (key as String).split(",")
+		var sp: int = int(kp[2])
+		var vr: int = int(kp[3])
+		var arr: Array = cells[key]
+		var center: Vector3 = Vector3.ZERO
+		for t in arr:
+			center += (t as Transform3D).origin
+		center /= float(arr.size())
+		var local: Array = []
+		for t in arr:
+			var tt: Transform3D = t
+			tt.origin -= center
+			local.append(tt)
+		for lod in [2, 1]:
+			var mesh: ArrayMesh = TreeFactory.make(sp, vr, lod)
+			var mi: MultiMeshInstance3D = _multimesh(mesh, local, "ArbreLeger_%s_%d" % [key, lod])
+			mi.position = center
+			if lod == 2:
+				mi.visibility_range_end = LIGHT_TREE_NEAR
+				mi.visibility_range_end_margin = 12.0
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			else:
+				mi.visibility_range_begin = LIGHT_TREE_NEAR
+				mi.visibility_range_begin_margin = 12.0
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
+		tree_count += arr.size()
+		triangle_estimate += arr.size() * _tris(TreeFactory.make(sp, vr, 1))
 
 ## Un MultiMesh par cellule de 64 m et par type d'arbre, en deux niveaux de détail (visibility_range sur le nœud).
 func _build_real_trees(cells: Dictionary) -> void:
@@ -282,6 +347,47 @@ func _scatter_models(gen: TerrainGenerator, rng: RandomNumberGenerator, models: 
 				final.append((t as Transform3D) * xf)
 			add_child(_multimesh(part["mesh"], final, "%s_%d" % [id, pi]))
 		triangle_estimate += arr.size() * ModelBatch.triangle_count(plist)
+	return placed
+
+## Comme _scatter_models mais avec les maillages procéduraux de TreeFactory.make_light ; un MultiMesh par maillage.
+func _scatter_light(gen: TerrainGenerator, rng: RandomNumberGenerator, kinds: Array[Dictionary], count: int, scale_range: Vector2, tilt: bool, cover: bool, vis_end: float, sink: float) -> int:
+	var meshes: Array[ArrayMesh] = []
+	var weights: Array[float] = []
+	for k in kinds:
+		for v in int(k["variants"]):
+			meshes.append(TreeFactory.make_light(String(k["kind"]), v))
+			weights.append(float(k["weight"]) / float(k["variants"]))
+	var per: Array = []
+	for m in meshes:
+		per.append([] as Array[Transform3D])
+	var placed: int = 0
+	var tries: int = 0
+	while placed < count and tries < count * 6:
+		tries += 1
+		var x: float = rng.randf_range(area.position.x, area.end.x)
+		var z: float = rng.randf_range(area.position.y, area.end.y)
+		if not _site_ok(gen, x, z, 4.0 if not cover else 4.0):
+			continue
+		var k: int = _pick(rng, weights)
+		var sc: float = rng.randf_range(scale_range.x, scale_range.y)
+		var n: Vector3 = gen.normal_at(x, z) if tilt else Vector3.UP
+		var b: Basis = Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(sc, sc, sc))
+		var pos: Vector3 = Vector3(x, gen.height_at(x, z) - sink, z)
+		(per[k] as Array).append(Transform3D(b, pos))
+		if cover:
+			cover_points.append(pos)
+		placed += 1
+	for k in meshes.size():
+		var arr: Array = per[k]
+		if arr.is_empty():
+			continue
+		var mi: MultiMeshInstance3D = _multimesh(meshes[k], arr, "Leger_%d" % k)
+		mi.visibility_range_end = vis_end
+		mi.visibility_range_end_margin = 10.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		triangle_estimate += arr.size() * _tris(meshes[k])
 	return placed
 
 func _scatter_branches(gen: TerrainGenerator, rng: RandomNumberGenerator, count: int) -> int:

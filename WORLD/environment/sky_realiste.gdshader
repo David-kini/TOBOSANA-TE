@@ -81,9 +81,9 @@ void sky() {
 		vec2 muv = vec2(dot(d, tx), dot(d, ty)) * 38.0;
 		float maria = texture(cloud_tex, muv * 0.5 + 0.5).r;
 		vec3 mcol = vec3(0.86, 0.88, 0.95) * (0.65 + 0.45 * maria);
-		// phase : un croissant s'obtient en décalant un second disque noir
-		float cut = smoothstep(0.99962, 0.99978, dot(d, normalize(moon_dir + tx * (1.0 - moon_phase) * 0.0016)));
-		float lit = mix(mdisc * (1.0 - 0.0), mdisc * cut, 1.0 - step(0.95, moon_phase));
+		// phase : disque sombre décalé (phase 1 = hors du disque = pleine lune ; phase 0 = sur le disque = nouvelle lune)
+		float dark = smoothstep(0.99962, 0.99978, dot(d, normalize(moon_dir + tx * moon_phase * 0.07)));
+		float lit = mdisc * (1.0 - dark);
 		col += mcol * lit * 1.5 * moon_vis;
 	}
 	col += vec3(0.35, 0.42, 0.60) * pow(max(md, 0.0), 220.0) * 0.18 * moon_vis * moon_phase;

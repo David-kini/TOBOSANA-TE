@@ -4,13 +4,18 @@ extends Node3D
 ## éclairage indirect écran, bloom léger, étalonnage chaud. À ajouter une fois dans la scène de jeu.
 ## Les réglages lourds (volumétrique, SSIL) ne s'activent que sur PC_ULTRA / PC_LIGHT.
 
+signal night_changed(night: float)   ## 0 = jour, 1 = nuit : les cartes allument fenêtres, feux et lampadaires
+
 var sun: DirectionalLight3D
 var world_env: WorldEnvironment
 var sky_mat: ShaderMaterial
 var env_res: Environment
 var hour: float = 10.5
 var cloud_cover: float = 0.55   ## 0 = très nuageux, 1 = ciel dégagé
+var moon_age: float = 11.0       ## jours depuis la nouvelle lune (0 à 29,5) : 14,8 = pleine lune
+var cycle_minutes: float = 0.0   ## > 0 : le jour dure autant de minutes réelles (cycle automatique) ; 0 = heure fixe
 var _clouds_t: float = 0.0
+var _cycle_acc: float = 0.0
 var _pc: bool = true
 var _open: bool = false
 var _profile: String = "PC_LIGHT"
@@ -109,7 +114,8 @@ func set_time(t: float) -> void:
 	var elev_sun: float = sin((hour - 6.0) / 12.0 * PI)          # -1..1 (1 à midi)
 	var elev_moon: float = sin((fposmod(hour - 18.0, 24.0)) / 12.0 * PI)   # >0 de 18 h à 6 h
 	var yaw_sun: float = -35.0 + (hour - 12.0) * 12.0
-	var yaw_moon: float = yaw_sun + 180.0   # lune pleine : à l'opposé du soleil
+	# la lune est à l'opposé du soleil quand elle est pleine, et se rapproche de lui (en azimut) vers la nouvelle lune
+	var yaw_moon: float = yaw_sun + 180.0 - (1.0 - 0.5 * (1.0 - cos(TAU * moon_age / 29.53))) * 150.0
 	var sun_vec: Vector3 = Vector3(sin(deg_to_rad(yaw_sun)) * cos(asin(elev_sun * 0.94)), elev_sun * 0.94, cos(deg_to_rad(yaw_sun)) * cos(asin(elev_sun * 0.94))).normalized()
 	var moon_e: float = maxf(elev_moon, -0.3) * 0.85 + 0.0
 	var moon_vec: Vector3 = Vector3(sin(deg_to_rad(yaw_moon)) * cos(asin(moon_e)), moon_e, cos(deg_to_rad(yaw_moon)) * cos(asin(moon_e))).normalized()
@@ -121,6 +127,8 @@ func set_time(t: float) -> void:
 	sky_mat.set_shader_parameter("sun_dir", sun_vec)
 	sky_mat.set_shader_parameter("moon_dir", moon_vec)
 	sky_mat.set_shader_parameter("cloud_cover", cloud_cover)
+	var phase: float = 0.5 * (1.0 - cos(TAU * moon_age / 29.53))   # 0 nouvelle lune, 1 pleine lune
+	sky_mat.set_shader_parameter("moon_phase", phase)
 	# une seule lumière directionnelle (ombres : un seul passage) : soleil le jour, lune la nuit
 	var use_sun: bool = elev_sun > -0.06
 	var dir_to_light: Vector3 = sun_vec if use_sun else moon_vec
@@ -133,23 +141,33 @@ func set_time(t: float) -> void:
 		sun.light_energy = 2.4 * sun_k
 	else:
 		sun.light_color = Color(0.55, 0.65, 0.95)
-		sun.light_energy = 0.75 * moon_k
+		sun.light_energy = 0.9 * moon_k * (0.30 + 0.70 * phase)
 	sun.light_volumetric_fog_energy = 1.4 if use_sun else 0.5
 	sun.shadow_enabled = _profile != "ANDROID_ULTRA_LIGHT" and sun.light_energy > 0.02
 	# ambiance : le jour comme avant, la nuit bleu sombre (la lune éclaire un peu le sol)
 	var e: Environment = env_res
 	var day_amb: Color = Color(0.62, 0.62, 0.66) if _open else Color(0.42, 0.50, 0.32)
-	var night_amb: Color = Color(0.22, 0.26, 0.38)
+	var night_amb: Color = Color(0.26, 0.30, 0.42)
 	e.ambient_light_color = day_amb.lerp(night_amb, night)
-	e.ambient_light_energy = lerpf(1.1 if _open else 1.4, 1.0 + 0.45 * moon_k, night)
+	e.ambient_light_energy = lerpf(1.1 if _open else 1.4, 1.35 + 0.45 * moon_k * (0.4 + 0.6 * phase), night)
 	e.ambient_light_sky_contribution = lerpf(0.6 if _open else 0.35, 0.5, night)
 	e.tonemap_exposure = lerpf(1.15, 1.85, night)
 	var day_fog: Color = Color(0.70, 0.78, 0.90) if _open else Color(0.72, 0.76, 0.64)
 	e.fog_light_color = day_fog.lerp(Color(0.025, 0.035, 0.07), night).lerp(Color(0.80, 0.55, 0.42), twi * 0.5)
 	e.volumetric_fog_albedo = Color(0.90, 0.92, 0.84).lerp(Color(0.08, 0.10, 0.18), night)
 	e.glow_intensity = lerpf(0.35, 0.55, night)
+	night_changed.emit(night)
 
 func _process(dt: float) -> void:
+	if cycle_minutes > 0.0 and env_res != null:
+		# cycle automatique : l'heure avance en continu ; le ciel et la lumière sont recalculés une fois par seconde
+		var adv: float = dt * 24.0 / (cycle_minutes * 60.0)
+		hour += adv
+		moon_age = fposmod(moon_age + adv / 24.0, 29.53)
+		_cycle_acc += dt
+		if _cycle_acc >= 1.0:
+			_cycle_acc = 0.0
+			set_time(hour)
 	# nuages : dérive très lente, un simple paramètre de shader (ciel dessiné de toute façon)
 	_clouds_t += dt * 0.0015
 	if sky_mat != null:

@@ -8,6 +8,10 @@ const PROFILES: Dictionary = {
 		"terrain_cells_per_sector": 32, "terrain_load_radius": 2, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 2, "forest_tree_lod": 0, "forest_real": 1.0, "forest_understory": 0.5, "forest_deadfall": 0.6, "terrain_textured": true},
 	"ANDROID": {"shadow_distance": 40.0, "view_distance": 400.0, "vegetation_density": 0.3, "max_npcs": 20, "texture_scale": 0.5,
 		"terrain_cells_per_sector": 16, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 1, "forest_tree_lod": 1, "forest_real": 0.0, "forest_understory": 0.12, "forest_deadfall": 0.25, "terrain_textured": false},
+	## Android avec forêt ALLÉGÉE (ajouté à côté d'ANDROID, qui reste inchangé) : arbres procéduraux ~300 triangles,
+	## sous-bois et bois mort procéduraux (quelques dizaines de triangles), masqués au-delà de 80 m.
+	"ANDROID_FORET_LEGERE": {"shadow_distance": 40.0, "view_distance": 400.0, "vegetation_density": 0.3, "max_npcs": 20, "texture_scale": 0.5,
+		"terrain_cells_per_sector": 16, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 0.0, "forest_understory": 0.3, "forest_deadfall": 0.4, "forest_style": "legere", "terrain_textured": false},
 	"ANDROID_ULTRA_LIGHT": {"shadow_distance": 0.0, "view_distance": 200.0, "vegetation_density": 0.1, "max_npcs": 10, "texture_scale": 0.25,
 		"terrain_cells_per_sector": 8, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 0, "terrain_max_loads_per_update": 1, "forest_tree_lod": 1, "forest_real": 0.0, "forest_understory": 0.0, "forest_deadfall": 0.08, "terrain_textured": false},
 }
