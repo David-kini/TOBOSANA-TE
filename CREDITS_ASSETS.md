@@ -11,7 +11,6 @@ Légende : ✅ source et licence connues · ⚠️ à compléter ou à vérifier
 
 | Asset | Problème | Que faire |
 |---|---|---|
-| ⛔ Fusil Lebel « coupe d'instruction » (Sketchfab, Alienor.org) | Licence **CC BY-NC-ND 4.0** : pas d'usage commercial, pas de modification. Le découper ou l'alléger pour le jeu est interdit. | Ne pas l'utiliser dans le jeu (garder comme référence visuelle seulement), ou demander l'autorisation à Alienor.org. |
 | ⚠️ Maison de village `african-village-house.glb` | Fichier fourni par dev, aucun auteur ni licence dans le fichier. Introuvable sur 3dassets.dev. | Retrouver le site d'origine, ou remplacer (maisons faites par script). |
 | ⚠️ Microbus `egyptian-microbus.glb` | Même cas : aucune métadonnée, introuvable sur 3dassets.dev. | Retrouver le site d'origine, ou remplacer. |
 | ⚠️ Human ZBuilder et GAZ Tigr (TurboSquid) | Page produit exacte non retrouvée. | Garder le reçu / la page TurboSquid du téléchargement. |
@@ -92,7 +91,7 @@ Auteur et licence lus directement dans les métadonnées des fichiers `.glb` té
 | « AK-47 » (détaillé, usé) → `fusil_ak_detaille.glb` | Quantek Studio | CC BY 4.0 | https://sketchfab.com/3d-models/ak-47-c8af6108004f48f382960373987597ec | ✅ **Crédit obligatoire** (auteur trouvé aujourd'hui, avant noté « inconnu ») |
 | « Stylized Ak 47 low Poly » (voxel) | RETENEIZER | CC BY 4.0 | https://sketchfab.com/3d-models/stylized-ak-47-low-poly-5a10da679f9c475e82e09e2dcf9a2f74 | ✅ Reçu, pas utilisé. Crédit obligatoire si utilisé |
 | « Axe stylized psx/ps1 » (hache) | martlab | CC BY 4.0 | https://sketchfab.com/3d-models/axe-stylized-psxps1-4d5d9123379d4817b928d0e189154834 | ✅ Reçu, pas utilisé. Crédit obligatoire si utilisé |
-| « Coupe d'instruction du fusil Lebel » | Alienor.org, Conseil des musées | **CC BY-NC-ND 4.0** | https://sketchfab.com/3d-models/coupe-dinstruction-du-fusil-lebel-16e2d6159c95494fb5df37cd7109a718 | ⛔ Voir section 1 |
+| « Coupe d'instruction du fusil Lebel » | Alienor.org, Conseil des musées | **CC BY-NC-ND 4.0** | https://sketchfab.com/3d-models/coupe-dinstruction-du-fusil-lebel-16e2d6159c95494fb5df37cd7109a718 | ⛔ Supprimé le 10/12 (licence interdisant l'usage commercial et la modification). Ne pas le retélécharger. |
 
 ---
 
