@@ -1,0 +1,3 @@
+fusil_ak_detaille.glb : AK-47 réaliste usé (500 000 triangles à l'origine, réduit à 20 000), fourni par dev via un lien Sketchfab.
+LICENCE ET AUTEUR NON VÉRIFIÉS : le nom exact de la page Sketchfab est à confirmer avant publication du jeu.
+Adaptation : 88 cm, origine au centre de la poignée, canon vers -Z, textures 1024² JPEG. Scripts : build_fusil2.py puis finish_fusil2.py.

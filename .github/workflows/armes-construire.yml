@@ -30,7 +30,7 @@ jobs:
       - name: Fusil (décoder les .glb transmis en base64)
         run: |
           mkdir -p ASSETS/models/armes/fusil
-          for f in fusil fusil_legere; do base64 -d ASSETS/source/downloads/armes/$f.glb.b64 > ASSETS/models/armes/fusil/$f.glb; done
+          for f in fusil fusil_legere fusil_ak_detaille; do base64 -d ASSETS/source/downloads/armes/$f.glb.b64 > ASSETS/models/armes/fusil/$f.glb; done
           ls -la ASSETS/models/armes/fusil
       - name: Enregistrer dans la branche (LFS)
         run: |
