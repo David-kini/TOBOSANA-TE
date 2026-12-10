@@ -11,8 +11,8 @@ Légende : ✅ source et licence connues · ⚠️ à compléter ou à vérifier
 
 | Asset | Problème | Que faire |
 |---|---|---|
-| ⚠️ Maison de village `african-village-house.glb` | Fichier fourni par dev, aucun auteur ni licence dans le fichier. Introuvable sur 3dassets.dev. | Retrouver le site d'origine, ou remplacer (maisons faites par script). |
-| ⚠️ Microbus `egyptian-microbus.glb` | Même cas : aucune métadonnée, introuvable sur 3dassets.dev. | Retrouver le site d'origine, ou remplacer. |
+| ⚠️ Maison de village `african-village-house.glb` | Site : **Sketchfab** (selon dev, 10/12). Le fichier a été réenregistré (pygltflib) : auteur, page et licence effacés. Sur Sketchfab, la licence change d'un modèle à l'autre. | Retrouver le lien de la page Sketchfab, ou remplacer (maisons faites par script). |
+| ⚠️ Microbus `egyptian-microbus.glb` | Site : **Sketchfab** (selon dev, 10/12). Même cas : auteur, page et licence effacés. | Retrouver le lien de la page Sketchfab, ou remplacer. |
 | ⚠️ Human ZBuilder et GAZ Tigr (TurboSquid) | Page produit exacte non retrouvée. | Garder le reçu / la page TurboSquid du téléchargement. |
 | ⚠️ Textures Poly Haven des bâtiments | Licence CC0 sûre, mais l'auteur de chaque texture n'est pas noté (l'API Poly Haven n'est pas joignable d'ici). | Facultatif (CC0 n'exige pas de crédit). Compléter depuis polyhaven.com si on veut créditer tout le monde. |
 | ⚠️ Véhicules 3dassets.dev | CC0 selon le catalogue, modèles générés par IA. Décision du 08/12 : ne plus utiliser ce site. | Remplacer à terme. |
