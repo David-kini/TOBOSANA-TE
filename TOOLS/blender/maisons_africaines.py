@@ -925,10 +925,42 @@ def build_house(idx, name, fn):
     return ob
 
 
-def export_gltf(ob, out_dir):
+def _cleanup(ob):
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
+    bm.to_mesh(ob.data)
+    bm.free()
+    world_uv(ob)
+    for p in ob.data.polygons:
+        p.use_smooth = False
+
+
+def build_house_split(idx, name, fn, half_x, half_y, top=1e9):
+    """Comme build_house, mais range à part les pièces entièrement à l'intérieur du rectangle intérieur
+    (|x| < half_x, |y| < half_y, z < top) : cloisons, mobilier, escaliers, revêtements. Retourne (coque, intérieur)
+    ; l'intérieur s'appelle <name>_dedans (le jeu ne le dessine que près du joueur)."""
+    Ctx.rng = random.Random(1000 + idx)
+    parts = [o for o in fn() if o is not None]
+    bpy.context.view_layer.update()
+    shell, inside = [], []
+    for o in parts:
+        bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        inn = all(abs(v.x) <= half_x + 0.02 and abs(v.y) <= half_y + 0.02 and v.z <= top for v in bb)
+        (inside if inn else shell).append(o)
+    sh = join(shell, name)
+    _cleanup(sh)
+    ins = None
+    if inside:
+        ins = join(inside, name + "_dedans")
+        _cleanup(ins)
+    return sh, ins
+
+
+def export_gltf(ob, out_dir, extra=None):
     os.makedirs(out_dir, exist_ok=True)
     for o in bpy.context.scene.objects:
-        o.select_set(o == ob)
+        o.select_set(o == ob or (extra is not None and o == extra))
     bpy.context.view_layer.objects.active = ob
     path = os.path.join(out_dir, ob.name + ".gltf")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLTF_SEPARATE", export_texture_dir="textures",

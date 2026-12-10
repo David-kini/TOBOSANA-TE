@@ -47,7 +47,7 @@ static func _walk(n: Node, parent_xf: Transform3D, out: Array[Dictionary]) -> vo
 	if n is Node3D:
 		xf = parent_xf * (n as Node3D).transform
 	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
-		out.append({"mesh": (n as MeshInstance3D).mesh, "xform": xf})
+		out.append({"mesh": (n as MeshInstance3D).mesh, "xform": xf, "name": String(n.name)})
 	for c in n.get_children():
 		_walk(c, xf, out)
 

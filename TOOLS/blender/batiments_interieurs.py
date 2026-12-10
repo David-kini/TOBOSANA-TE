@@ -883,6 +883,26 @@ def cut_above(ob, zc):
     return cp
 
 
+# demi-dimensions intérieures (nu intérieur des murs) et hauteur max des pièces « intérieur »
+INNER = {
+    "eglise_interieur": (5.65, 11.65, 6.0),
+    "hopital_interieur": (11.75, 5.75, 1e9),
+    "maison_r1_salon": (4.75, 3.75, 1e9),
+    "maison_boutique_r1": (5.75, 4.25, 1e9),
+    "maison_r2_interieur": (4.75, 4.75, 1e9),
+}
+
+
+def _net_alpha(ob):
+    if ob is None:
+        return
+    for m in ob.data.materials:
+        if m and m.name.startswith("moustiquaire"):
+            # tulle de moustiquaire : semi-transparent (exporté en glTF alphaMode BLEND)
+            m.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.35
+            m.blend_method = "BLEND"
+
+
 def main():
     import argparse
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
@@ -900,6 +920,17 @@ def main():
         if a.only and a.only != i:
             continue
         M.clear_scene()
+        if not a.render:
+            # export du jeu : coque + intérieur séparés (l'intérieur n'est dessiné que près du joueur)
+            hx, hy, top = INNER[name]
+            ob, ins = M.build_house_split(200 + i, name, fn, hx, hy, top)
+            _net_alpha(ob)
+            _net_alpha(ins)
+            tc = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+            ti = sum(len(p.vertices) - 2 for p in ins.data.polygons) if ins else 0
+            path = M.export_gltf(ob, a.out, ins)
+            print(f"{name}: coque {tc} + intérieur {ti} triangles -> {path}", flush=True)
+            continue
         ob = M.build_house(200 + i, name, fn)
         for m in ob.data.materials:
             if m and m.name.startswith("moustiquaire"):

@@ -70,7 +70,7 @@ func _init() -> void:
 			ok = ok and good
 			routes.append(out)
 		res[name] = {"faces_collision": shape.get_faces().size() / 3, "surfaces_cachees": hidden_surfaces, "trajets": routes}
-		ok = ok and hidden_surfaces == 1
+		ok = ok and hidden_surfaces >= 1
 		st.queue_free()
 		await physics_frame
 	res["ok"] = ok

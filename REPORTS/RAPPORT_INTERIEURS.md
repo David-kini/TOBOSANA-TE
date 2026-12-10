@@ -54,3 +54,20 @@ mobilier, rampes) et `visible_mesh()` retire la rampe de l'affichage.
 - Pas de portes à ouvrir (passages ouverts) ; pas d'éclairage intérieur (lampes) : les pièces du fond sont sombres.
 - Clocher non visitable ; murs intérieurs des façades de la même couleur que l'extérieur.
 - Mobilier en boîtes simples (lits, bancs, étagères) : lisible mais peu détaillé.
+
+## Allègement (10/12) : coque et intérieur séparés
+
+Chaque bâtiment visitable (les 5 nouveaux + rangee_boutiques + maison_etage_interieur) est exporté en deux parties :
+la coque (murs, toit, dalles, fenêtres, toujours dessinée, en MultiMesh) et `<modèle>_dedans` (cloisons, mobilier,
+escaliers, revêtements), dessinée seulement à moins de 40 m de la caméra (`KivundaZone.interior_draw_distance`).
+La collision reste complète (forme partagée par toutes les copies d'un modèle).
+
+Goma, Forward+ (lavapipe), intérieurs toujours dessinés -> coupés au-delà de 40 m :
+
+| Vue | Appels de dessin | Triangles |
+|---|---|---|
+| avenue | 3 667 -> 3 377 | 11,30 M -> 11,25 M |
+| hôpital (à ~40 m) | 2 887 -> 2 758 | 10,86 M -> 10,81 M |
+| vue haute | 4 286 -> 4 082 | 12,23 M -> 12,18 M |
+
+Le gros du coût reste la forêt et le terrain (plus de 10 M de triangles), pas les bâtiments.

@@ -746,6 +746,10 @@ BATIMENTS = [
 ]
 
 
+# bâtiments visitables : demi-dimensions intérieures, hauteur max des pièces « intérieur »
+INNER = {"rangee_boutiques": (9.78, 2.78, 1e9), "maison_etage_interieur": (5.25, 3.75, 1e9)}
+
+
 def main():
     import argparse
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
@@ -761,6 +765,12 @@ def main():
         if a.only and a.only != i:
             continue
         M.clear_scene()
+        if name in INNER and not a.render:
+            # bâtiment visitable : coque + intérieur séparés (l'intérieur n'est dessiné que près du joueur)
+            ob, ins = M.build_house_split(100 + i, name, fn, *INNER[name])
+            path = M.export_gltf(ob, a.out, ins)
+            print(f"{name}: coque + intérieur -> {path}", flush=True)
+            continue
         ob = M.build_house(100 + i, name, fn)
         tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
         path = M.export_gltf(ob, a.out)

@@ -21,6 +21,11 @@ const INTERIOR_READY: Array[String] = ["rangee_boutiques", "maison_etage_interie
 ## Matériau des rampes posées sur les escaliers et les seuils (TOOLS/blender/batiments_interieurs.py) :
 ## elles servent de sol au joueur (collision) mais ne sont jamais affichées.
 const HIDDEN_MATERIAL: String = "rampe_invisible"
+## Partie « intérieur » d'un bâtiment visitable (nœud <modèle>_dedans dans le glTF) : dessinée seulement
+## à moins de interior_draw_distance m de la caméra (la coque, elle, est toujours dessinée).
+const INTERIOR_SUFFIX: String = "_dedans"
+var interior_draw_distance: float = 40.0   ## 0 = intérieurs toujours dessinés (comparaison)
+var interior_nodes: int = 0
 var interior_count: int = 0
 var river: RiverSpec
 var streets: StreetNet
@@ -399,6 +404,18 @@ func _build_buildings() -> void:
 			var part: Dictionary = plist[pi]
 			var mesh: Mesh = visible_mesh(part["mesh"])
 			if mesh == null:
+				continue
+			if String(part.get("name", "")).ends_with(INTERIOR_SUFFIX):
+				# intérieur (cloisons, mobilier, escaliers) : un nœud par bâtiment, dessiné seulement près du joueur
+				for i in xfs.size():
+					var imi: MeshInstance3D = MeshInstance3D.new()
+					imi.mesh = mesh
+					imi.transform = xfs[i] * (part["xform"] as Transform3D)
+					imi.visibility_range_end = interior_draw_distance
+					imi.visibility_range_end_margin = 4.0
+					imi.name = path.get_file().get_basename() + "_dedans_%d" % i
+					objects_node.add_child(imi)
+					interior_nodes += 1
 				continue
 			for si in mesh.get_surface_count():
 				var sm: Material = mesh.surface_get_material(si)

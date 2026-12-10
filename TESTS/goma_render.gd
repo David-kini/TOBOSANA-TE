@@ -5,14 +5,18 @@ func _ready() -> void:
 	var profile: String = "PC_ULTRA"
 	var tag: String = "a"
 	var only: String = ""
+	var draw_all: bool = false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--profile="): profile = a.substr(10)
 		if a.begins_with("--tag="): tag = a.substr(6)
 		if a.begins_with("--only="): only = a.substr(7)
+		if a == "--interieurs_partout": draw_all = true
 	var t0: int = Time.get_ticks_msec()
 	var zone: GomaZone = GomaZone.new()
 	add_child(zone)
 	zone.setup(profile)
+	if draw_all:
+		zone.interior_draw_distance = 0.0
 	var env: ForestEnvironment = ForestEnvironment.new()
 	env.open_land = true
 	add_child(env)
@@ -47,5 +51,5 @@ func _ready() -> void:
 		var tf: int = Time.get_ticks_usec()
 		for i in 5:
 			await get_tree().process_frame
-		print("capture ", s[0], " ms_image=", snappedf(float(Time.get_ticks_usec() - tf) / 5000.0, 0.1), " objets_rendus=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), " draw_calls=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		print("capture ", s[0], " ms_image=", snappedf(float(Time.get_ticks_usec() - tf) / 5000.0, 0.1), " objets_rendus=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), " draw_calls=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " primitives=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " interieurs=", zone.interior_nodes)
 	get_tree().quit()
