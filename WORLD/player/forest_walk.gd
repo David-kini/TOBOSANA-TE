@@ -1,6 +1,6 @@
 extends Node3D
 ## Scène jouable : marche à la première personne dans la forêt en monde ouvert (chargement par zones, sans écran de chargement).
-## ZQSD/WASD marcher, Maj courir, Espace sauter, souris regarder, F1 changer de profil (PC_LIGHT/PC_ULTRA), F2 changer de biome, Échap libérer la souris.
+## ZQSD/WASD marcher, Maj courir, Espace sauter, souris regarder, F1 changer de profil (PC_LIGHT/PC_ULTRA), F2 changer de biome, F3 / Maj+F3 heure +1 / -1 (jour, crépuscule, nuit), Échap libérer la souris.
 const WALK: float = 4.5
 const RUN: float = 8.5
 const GRAVITY: float = 20.0
@@ -11,6 +11,7 @@ const BIOMES: Array[String] = ["dense_jungle", "light_forest", "mountain_forest"
 var streamer: WorldStreamer
 var zone: Node3D
 var env: ForestEnvironment
+var hour: float = 10.5   ## heure du jour (F3 / Maj+F3 ou --heure=22)
 var body: CharacterBody3D
 var cam: Camera3D
 var label: Label
@@ -23,6 +24,7 @@ var pitch: float = 0.0
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--profile="): profile = a.substr(10)
+		if a.begins_with("--heure="): hour = float(a.substr(8))
 	var l: CanvasLayer = CanvasLayer.new()
 	label = Label.new()
 	label.position = Vector2(12, 8)
@@ -61,7 +63,7 @@ func _start() -> void:
 	env = ForestEnvironment.new()
 	env.open_land = zone_mode and zone_name in ["kivunda", "pinga", "camps", "goma", "sud_kivu"]
 	add_child(env)
-	env.setup(profile, 10.5)
+	env.setup(profile, hour)
 	for i in 300:
 		streamer.update_streaming(start)
 	if zone != null:
@@ -98,6 +100,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.keycode == KEY_F2:
 			biome_i = (biome_i + 1) % BIOMES.size()
 			_start()
+		elif e.keycode == KEY_F3:
+			hour = fposmod(hour + (-1.0 if e.shift_pressed else 1.0), 24.0)   # F3 : +1 h, Maj+F3 : -1 h
+			env.set_time(hour)
+			print("heure ", hour)
 		elif e.keycode == KEY_F9 and has_node("/root/Campaign"):
 			# provisoire (pas encore de missions jouables) : marque la mission comme terminée -> carte suivante
 			get_node("/root/Campaign").finish_mission()
