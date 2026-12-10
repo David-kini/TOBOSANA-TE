@@ -30,11 +30,32 @@ const TRAVEL: Dictionary = {"Vault": Vector3(0.0, 0.0, 3.75), "Dive": Vector3(2.
 const NO_WEAPON: Array[String] = ["Sleep"]
 const XFADE: float = 0.25
 
+## Armes disponibles. « hold » : position/orientation de l'arme dans le repère de l'os « Arme » (axe +Z = avant, +Y = haut,
+## origine = crosse du fusil générique). La poignée pistolet de la main droite est en (0, -0.058, 0.178).
+## Les modèles du dossier armes ont leur origine dans la main et leur canon (ou lame) vers -Z.
+## « one_handed » : la main gauche quitte l'arme (bras le long du corps) ; « muzzle » : bout du canon dans le repère de l'arme.
+const GRIP_POINT: Vector3 = Vector3(0.0, -0.058, 0.178)
+const WEAPONS: Dictionary = {
+	"fusil_generique": {"label": "Fusil générique", "path": "", "one_handed": false},
+	"ak_simple": {"label": "AK simple", "path": "res://ASSETS/models/armes/fusil/fusil_legere.glb", "one_handed": false, "muzzle": Vector3(0, 0.03, -0.6)},
+	"ak_detaille": {"label": "AK détaillé", "path": "res://ASSETS/models/armes/fusil/fusil_ak_detaille.glb", "one_handed": false, "muzzle": Vector3(0, 0.03, -0.6)},
+	"machette": {"label": "Machette", "path": "res://ASSETS/models/armes/machette/machette_legere.glb", "one_handed": true, "blade_dir": Vector3(0.0, -0.5, 0.87)},
+}
+const WEAPON_ORDER: Array[String] = ["fusil_generique", "ak_simple", "ak_detaille", "machette"]
+const LEFT_ARM_BONES: Array[String] = ["LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+	"LeftThumbMetacarpal", "LeftThumbProximal", "LeftThumbDistal", "LeftIndexProximal", "LeftIndexIntermediate", "LeftIndexDistal",
+	"LeftMiddleProximal", "LeftMiddleIntermediate", "LeftMiddleDistal", "LeftRingProximal", "LeftRingIntermediate", "LeftRingDistal",
+	"LeftLittleProximal", "LeftLittleIntermediate", "LeftLittleDistal"]
+
 var model: Node3D
 var player: AnimationPlayer
 var tree: AnimationTree
 var playback: AnimationNodeStateMachinePlayback
 var weapon: Node3D
+var weapon_id: String = "fusil_generique"
+var _weapon_mesh: Node3D        ## fusil générique d'origine (maillage)
+var _extra_weapon: Node3D       ## arme chargée à la place
+var _left_arm_rest: LeftArmRest
 var muzzle: Node3D
 var _last_state: String = ""
 var _pending: String = ""   ## état demandé, joué après la transition couché/debout
@@ -47,6 +68,10 @@ func setup(model_root: Node3D) -> void:
 	assert(player != null, "Pas d'AnimationPlayer dans le modèle")
 	weapon = _find_name(model_root, "Fusil") as Node3D
 	muzzle = _find_name(model_root, "BoucheCanon") as Node3D
+	if weapon != null:
+		for c in weapon.get_children():
+			if c is MeshInstance3D:
+				_weapon_mesh = c
 	for n in LOOPS:
 		if player.has_animation(n):
 			player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
@@ -129,9 +154,71 @@ func go(state: String) -> void:
 	else:
 		playback.travel(state)
 
+## Change d'arme (voir WEAPONS). Renvoie false si le modèle est introuvable (l'arme actuelle est alors conservée).
+func set_weapon(id: String) -> bool:
+	if not WEAPONS.has(id) or weapon == null:
+		return false
+	var def: Dictionary = WEAPONS[id]
+	var path: String = def["path"]
+	if path != "" and not ResourceLoader.exists(path):
+		push_warning("Arme introuvable : " + path)
+		return false
+	if _extra_weapon != null:
+		_extra_weapon.queue_free()
+		_extra_weapon = null
+	if _flash != null and _flash.get_parent() != null:
+		_flash.get_parent().remove_child(_flash)
+	if path == "":
+		if _weapon_mesh != null:
+			_weapon_mesh.visible = true
+		muzzle = _find_name(model, "BoucheCanon") as Node3D
+	else:
+		if _weapon_mesh != null:
+			_weapon_mesh.visible = false
+		var pivot: Node3D = Node3D.new()
+		pivot.name = "ArmeChargee"
+		var inst: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+		pivot.add_child(inst)
+		var basis: Basis
+		if def.has("blade_dir"):
+			basis = Basis.looking_at((def["blade_dir"] as Vector3).normalized(), Vector3.RIGHT)
+		else:
+			basis = Basis(Vector3.UP, PI)    # canon -Z -> +Z
+		pivot.transform = Transform3D(basis, GRIP_POINT)
+		weapon.add_child(pivot)
+		_extra_weapon = pivot
+		var mz: Node3D = Node3D.new()
+		mz.name = "BoucheArme"
+		mz.position = def.get("muzzle", Vector3(0, 0, -0.5))
+		pivot.add_child(mz)
+		muzzle = mz
+	if _flash != null and muzzle != null:
+		muzzle.add_child(_flash)
+	weapon_id = id
+	_set_one_handed(def["one_handed"])
+	return true
+
+func cycle_weapon() -> String:
+	var i: int = WEAPON_ORDER.find(weapon_id)
+	for k in WEAPON_ORDER.size():
+		var nid: String = WEAPON_ORDER[(i + 1 + k) % WEAPON_ORDER.size()]
+		if set_weapon(nid):
+			return nid
+	return weapon_id
+
+func _set_one_handed(on: bool) -> void:
+	var sk: Skeleton3D = _find(model, "Skeleton3D") as Skeleton3D
+	if sk == null:
+		return
+	if _left_arm_rest == null:
+		_left_arm_rest = LeftArmRest.new()
+		_left_arm_rest.name = "LeftArmRest"
+		sk.add_child(_left_arm_rest)
+	_left_arm_rest.active = on
+
 func fire() -> void:
 	go("CinematicFire")
-	_flash_t = 0.06
+	_flash_t = 0.0 if weapon_id == "machette" else 0.06
 
 func current() -> String:
 	return String(playback.get_current_node())
@@ -180,6 +267,28 @@ func _apply_turn(state: String) -> void:
 	var body: Node3D = model.get_parent() as Node3D
 	if body != null:
 		body.rotate_y(deg_to_rad(90.0 if state == "TurnLeft" else -90.0))
+
+## Une arme à une main (machette) : le bras gauche est ramené à sa pose de repos (le long du corps) après l'animation.
+class LeftArmRest extends SkeletonModifier3D:
+	const ARM_IN_DEG: float = 22.0
+	var _idx: PackedInt32Array = PackedInt32Array()
+	func _process_modification() -> void:
+		var sk: Skeleton3D = get_skeleton()
+		if sk == null:
+			return
+		if _idx.is_empty():
+			for n in CharacterAnimator.LEFT_ARM_BONES:
+				var i: int = sk.find_bone(n)
+				if i >= 0:
+					_idx.append(i)
+		for i in _idx:
+			sk.set_bone_pose_rotation(i, sk.get_bone_rest(i).basis.get_rotation_quaternion())
+		# l'épaule gauche en pose de repos écarte le bras : on le rapproche du corps (rotation autour de l'axe avant du personnage)
+		var ua: int = sk.find_bone("LeftUpperArm")
+		if ua >= 0:
+			var pg: Quaternion = sk.get_bone_global_rest(sk.get_bone_parent(ua)).basis.get_rotation_quaternion()
+			var delta: Quaternion = Quaternion(Vector3(0, 0, 1), deg_to_rad(-ARM_IN_DEG))
+			sk.set_bone_pose_rotation(ua, pg.inverse() * delta * pg * sk.get_bone_rest(ua).basis.get_rotation_quaternion())
 
 static func _find(root: Node, cls: String) -> Node:
 	for c in root.find_children("*", cls, true, false):

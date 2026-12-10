@@ -154,3 +154,17 @@ Le développeur n'avait pas le temps de chercher dans Mixamo. Les animations pri
 - Les doigts de la main gauche ne s'ouvrent pas à plat sur le sol.
 - Pendant la reptation, la main droite tient le garde-main de façon approximative : il n'y a pas d'IK des doigts.
 - La réaction aux tirs part de l'Idle Mixamo. Si elle est déclenchée pendant la course, c'est un fondu de 0,25 s.
+
+## 10. Changement d'arme (10/12)
+
+`CharacterAnimator.set_weapon(id)` et `cycle_weapon()` changent l'arme tenue. Les modèles viennent de la branche armes-telechargement (dossier `ASSETS/models/armes/`, origine dans la main, canon ou lame vers -Z). Les .glb ne sont pas dans cette branche : à fusionner avec armes-telechargement.
+
+- Armes : fusil générique (d'origine), AK simple (3DHArt, CC BY), AK détaillé (Quantek Studio, CC BY, 20 000 triangles), machette (CC0). Le Lebel n'est pas utilisé (licence CC BY-NC-ND).
+- Le modèle est posé dans le repère de l'os « Arme », avec la poignée pistolet dans la main droite (`GRIP_POINT`). Le bout du canon sert au flash.
+- Machette : arme à une main. Le bras gauche est ramené le long du corps par un `SkeletonModifier3D` (`LeftArmRest`). La lame pointe vers l'avant et le bas.
+- Test : `TESTS/soldat_anim_render` photographie chaque arme au repos, en visée, en course, accroupi et couché (planche `changement_arme_godot.png`). Sans erreur.
+
+**Autocritique** :
+- Les animations sont celles du fusil. La machette est donc portée mais ne frappe pas : il manque une animation de coup.
+- Le bras gauche de la machette est raide.
+- La main gauche tient le garde-main du fusil générique. Sur l'AK, la distance est proche mais pas exacte.

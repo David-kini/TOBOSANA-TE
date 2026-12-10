@@ -20,7 +20,10 @@ func _ready() -> void:
 	soldat = Soldat.new()
 	add_child(soldat)
 	await get_tree().physics_frame
-	await _run()
+	if not ("--only-machette" in OS.get_cmdline_user_args()):
+		await _run()
+	if not seq:
+		await _run_weapons()
 	_write_log()
 	get_tree().quit()
 
@@ -120,6 +123,24 @@ func _run() -> void:
 			await _shot(step[3])
 		if last_of_state and step[0] in ["Move", "Crouch", "Hide", "Sleep", "WeaponRest", "CinematicAim", "ProneCrawl", "ProneIdle", "Death", "CoverStand", "CoverLow"]:
 			_check(step[0])
+
+## Changement d'arme : chaque arme est photographiée au repos, en visée, en course et accroupie.
+func _run_weapons() -> void:
+	_go("Move", 0.0)
+	await _wait(0.6)
+	for id in (["machette"] if "--only-machette" in OS.get_cmdline_user_args() else CharacterAnimator.WEAPON_ORDER):
+		if not soldat.animator.set_weapon(id):
+			errors.append("arme introuvable : " + id)
+			continue
+		log_lines.append("arme -> " + id)
+		for st in [["Move", 0.0, "idle"], ["CinematicAim", 0.0, "vise"], ["Move", 3.45, "course"], ["Crouch", 0.0, "accroupi"], ["ProneIdle", 0.0, "couche"]]:
+			_go(st[0], st[1])
+			await _wait(1.3 if st[0] != "ProneIdle" else 2.2)
+			await _shot("arme_%s_%s" % [id, st[2]])
+		_go("Move", 0.0)
+		await _wait(2.0)
+		soldat.global_position = Vector3(0, 0.05, 0)
+	soldat.animator.set_weapon("fusil_generique")
 
 func _write_log() -> void:
 	var f: FileAccess = FileAccess.open(out_dir.path_join("journal.txt"), FileAccess.WRITE)
