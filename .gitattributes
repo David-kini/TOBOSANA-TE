@@ -21,3 +21,5 @@ PLANS/** -filter -diff -merge text=auto
 ASSETS/models/vehicles/ville/** -filter -diff -merge text=auto
 ASSETS/models/vehicles/lac/** -filter -diff -merge text=auto
 ASSETS/textures/imposters/** -filter -diff -merge binary
+ASSETS/models/armes/** -filter -diff -merge binary
+ASSETS/models/characters/** -filter -diff -merge binary
