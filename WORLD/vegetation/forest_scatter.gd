@@ -45,8 +45,17 @@ const LIGHT_TREE_NEAR: float = 100.0  ## au-delà : arbre à 70 triangles
 ## Forêt MOYENNE (profil PC_FORET_MOYENNE) : vrais arbres Poly Haven SANS leur niveau 0 (150 k triangles) :
 ## niveau 1 (~20 k) jusqu'à MID_NEAR_M, niveau 2 (~4 k, feuillage en cartes alpha) jusqu'à MID_FAR_M, puis arbre procédural à 70 triangles.
 ## Sous-bois et bois mort procéduraux visibles jusqu'à MID_VIS_END.
-const MID_NEAR_M: float = 20.0
-const MID_FAR_M: float = 110.0
+const MID_NEAR_M: float = 12.0
+## Imposteurs (forêt moyenne, au-delà de MID_FAR_M) : 2 cartes croisées (4 triangles) portant une image du vrai arbre (TESTS/bake_imposters.gd).
+## Même échelle que le modèle : l'instance reprend la transformation du vrai arbre. rt -> [image, carte_m, cx, cz, base_y]
+const IMPOSTERS: Dictionary = {
+	0: ["island_tree_03", 2.9934, 0.766, 0.2229, 0.0207],
+	1: ["island_tree_01", 5.1135, -0.01, -0.2261, 0.0218],
+	5: ["island_tree_02", 4.2023, 0.0716, 0.9206, 0.0256],
+	6: ["tree_small_02", 4.6751, 0.3674, 0.7695, 0.0173],
+}
+static var _imposter_cache: Dictionary = {}
+const MID_FAR_M: float = 75.0
 const MID_VIS_END: float = 120.0
 const SMALL_DEADFALL: Array[String] = ["dry_branches_medium_01"]
 const BIG_DEADFALL: Array[String] = ["dead_tree_trunk", "dead_tree_trunk_02", "tree_stump_01", "tree_stump_02"]
@@ -143,13 +152,11 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 				(real_cells[key] as Array).append(Transform3D(rb, Vector3(x, rh - 0.1, z)))
 				cover_points.append(Vector3(x, rh, z))
 				tree_points.append(Vector3(x, rh, z))
-				if _mid:
-					var fsp: int = _pick(rng, biome.species_weights)
-					var fs: float = rng.randf_range(biome.scale_range.x, biome.scale_range.y)
-					var fk: String = "%d,%d,%d,0" % [int((x - area.position.x) / LIGHT_TREE_CELL), int((z - area.position.y) / LIGHT_TREE_CELL), fsp]
-					if not far_cells.has(fk):
-						far_cells[fk] = []
-					(far_cells[fk] as Array).append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(fs, fs, fs)), Vector3(x, rh - 0.15, z)))
+				if _mid and IMPOSTERS.has(rt):
+					var ik: String = "%d,%d,%d" % [int((x - area.position.x) / REAL_CELL_M), int((z - area.position.y) / REAL_CELL_M), rt]
+					if not far_cells.has(ik):
+						far_cells[ik] = []
+					(far_cells[ik] as Array).append(Transform3D(rb, Vector3(x, rh - 0.1, z)))
 				continue
 			var sp: int = _pick(rng, biome.species_weights)
 			var vr: int = rng.randi_range(0, variants - 1)
@@ -178,7 +185,7 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 	if light_style:
 		_build_light_trees(light_cells, variants)
 	if _mid:
-		_build_light_trees(far_cells, variants, MID_FAR_M)
+		_build_imposters(far_cells)
 	_build_real_trees(real_cells)
 
 	# --- Sous-bois : modèles Poly Haven (fougères, arbustes, herbes).
@@ -202,7 +209,20 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 			deadfall_count += _scatter_models(gen, rng, small_models, n_models, 0.0, 1.2, 0.05, true)
 		deadfall_count += _scatter_branches(gen, rng, want_small - n_models)
 	var want_big: int = int(biome.big_deadfall_per_ha * ha * dead_k)
-	if want_big > 0 and light_style:
+	if want_big > 0 and _mid:
+		# forêt moyenne : vrais troncs et souches Poly Haven décimés à ~3 000 triangles (originaux gardés dans leurs dossiers)
+		var lm: Array[Dictionary] = []
+		for id in BIG_DEADFALL:
+			lm.append({"id": id + "_leger", "weight": 1.0})
+		var c0: int = get_child_count()
+		deadfall_count += _scatter_models(gen, rng, lm, want_big, 0.0, 0.9, 0.1, true, true)
+		for ci in range(c0, get_child_count()):
+			var cn: MultiMeshInstance3D = get_child(ci) as MultiMeshInstance3D
+			if cn != null:
+				cn.visibility_range_end = MID_VIS_END * 1.0
+				cn.visibility_range_end_margin = 10.0
+				cn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	elif want_big > 0 and light_style:
 		deadfall_count += _scatter_light(gen, rng, LIGHT_BIGDEAD, want_big, Vector2(0.8, 1.2), true, true, vis_end * 1.6, 0.05)
 	elif want_big > 0:
 		var big_models: Array[Dictionary] = []
@@ -251,6 +271,63 @@ func _build_light_trees(cells: Dictionary, variants: int, far_begin: float = -1.
 		if far_begin < 0.0:
 			tree_count += arr.size()
 			triangle_estimate += arr.size() * _tris(TreeFactory.make(sp, vr, 1))
+
+## Forêt moyenne : un MultiMesh d'imposteurs par cellule de 64 m et par type d'arbre, visible au-delà de MID_FAR_M.
+func _build_imposters(cells: Dictionary) -> void:
+	for key in cells:
+		var rt: int = int((key as String).split(",")[2])
+		var arr: Array = cells[key]
+		var center: Vector3 = Vector3.ZERO
+		for t in arr:
+			center += (t as Transform3D).origin
+		center /= float(arr.size())
+		var local: Array = []
+		for t in arr:
+			var tt: Transform3D = t
+			tt.origin -= center
+			local.append(tt)
+		var mi: MultiMeshInstance3D = _multimesh(_imposter_mesh(rt), local, "Imposteur_%s" % key)
+		mi.position = center
+		mi.visibility_range_begin = MID_FAR_M
+		mi.visibility_range_begin_margin = 10.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+
+static func _imposter_mesh(rt: int) -> ArrayMesh:
+	if _imposter_cache.has(rt):
+		return _imposter_cache[rt]
+	var d: Array = IMPOSTERS[rt]
+	var side: float = float(d[1])
+	var cx: float = float(d[2])
+	var cz: float = float(d[3])
+	var y0: float = float(d[4])
+	var h: float = side * 0.5
+	var verts: PackedVector3Array = PackedVector3Array([
+		Vector3(cx - h, y0, cz), Vector3(cx + h, y0, cz), Vector3(cx + h, y0 + side, cz), Vector3(cx - h, y0 + side, cz),
+		Vector3(cx, y0, cz - h), Vector3(cx, y0, cz + h), Vector3(cx, y0 + side, cz + h), Vector3(cx, y0 + side, cz - h)])
+	var uvs: PackedVector2Array = PackedVector2Array([Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)])
+	var norms: PackedVector3Array = PackedVector3Array()
+	for i in 8:
+		norms.append(Vector3.UP)
+	var idx: PackedInt32Array = PackedInt32Array([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7])
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_texture = load("res://ASSETS/textures/imposters/%s.png" % String(d[0]))
+	mat.albedo_color = Color(1.25, 1.25, 1.2)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.3
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = 1.0
+	mesh.surface_set_material(0, mat)
+	_imposter_cache[rt] = mesh
+	return mesh
 
 ## Un MultiMesh par cellule de 64 m et par type d'arbre, en deux niveaux de détail (visibility_range sur le nœud).
 func _build_real_trees(cells: Dictionary) -> void:

@@ -20,3 +20,4 @@ REPORTS/screens/** -filter -diff -merge binary
 PLANS/** -filter -diff -merge text=auto
 ASSETS/models/vehicles/ville/** -filter -diff -merge text=auto
 ASSETS/models/vehicles/lac/** -filter -diff -merge text=auto
+ASSETS/textures/imposters/** -filter -diff -merge text
