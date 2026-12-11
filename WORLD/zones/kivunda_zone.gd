@@ -421,29 +421,54 @@ func _build_buildings() -> void:
 					objects_node.add_child(imi)
 					interior_nodes += 1
 				continue
+			# fenêtres : 3 groupes d'instances (éteintes / faibles / vives) tirés au hasard, chacun avec sa copie du matériau :
+			# +2 appels de dessin seulement pour les parties qui ont des vitres, aucune lumière réelle.
+			var has_win: bool = false
 			for si in mesh.get_surface_count():
-				var sm: Material = mesh.surface_get_material(si)
-				if sm is BaseMaterial3D:
-					var m2: BaseMaterial3D = (sm as BaseMaterial3D).duplicate()
-					m2.vertex_color_use_as_albedo = true
-					if m2.resource_name.begins_with("vitre"):
-						m2.emission_enabled = true
-						m2.emission = Color(1.0, 0.70, 0.36)
-						m2.emission_energy_multiplier = 0.0
-						window_materials.append(m2)
-					mesh.surface_set_material(si, m2)
-			var mm: MultiMesh = MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_colors = true
-			mm.mesh = mesh
-			mm.instance_count = xfs.size()
+				var sm0: Material = mesh.surface_get_material(si)
+				if sm0 != null and sm0.resource_name.begins_with("vitre"):
+					has_win = true
+			var n_groups: int = 3 if has_win else 1
+			var wrng: RandomNumberGenerator = RandomNumberGenerator.new()
+			wrng.seed = hash(path) + pi
+			var group_of: PackedInt32Array = PackedInt32Array()
 			for i in xfs.size():
-				mm.set_instance_transform(i, xfs[i] * (part["xform"] as Transform3D))
-				mm.set_instance_color(i, tints[i])
-			var mi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-			mi.multimesh = mm
-			mi.name = path.get_file().get_basename() + "_%d" % pi
-			objects_node.add_child(mi)
+				var u: float = wrng.randf()
+				group_of.append(0 if (n_groups == 1 or u < 0.25) else (1 if u < 0.65 else 2))
+			for g in n_groups:
+				var gm: Mesh = mesh
+				if has_win:
+					gm = mesh.duplicate()
+				for si in gm.get_surface_count():
+					var sm: Material = gm.surface_get_material(si)
+					if sm is BaseMaterial3D:
+						var m2: BaseMaterial3D = (sm as BaseMaterial3D).duplicate()
+						m2.vertex_color_use_as_albedo = true
+						if m2.resource_name.begins_with("vitre"):
+							m2.emission_enabled = true
+							m2.emission = Color(1.0, 0.70, 0.36)
+							m2.emission_energy_multiplier = 0.0
+							m2.set_meta("win_factor", [0.0, 0.6, 1.15][g])
+							window_materials.append(m2)
+						gm.surface_set_material(si, m2)
+				var idx: Array[int] = []
+				for i in xfs.size():
+					if n_groups == 1 or group_of[i] == g:
+						idx.append(i)
+				if idx.is_empty():
+					continue
+				var mm: MultiMesh = MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.use_colors = true
+				mm.mesh = gm
+				mm.instance_count = idx.size()
+				for j in idx.size():
+					mm.set_instance_transform(j, xfs[idx[j]] * (part["xform"] as Transform3D))
+					mm.set_instance_color(j, tints[idx[j]])
+				var mi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+				mi.multimesh = mm
+				mi.name = path.get_file().get_basename() + "_%d_%d" % [pi, g]
+				objects_node.add_child(mi)
 
 ## Feux de camp (camps, hameaux) et lampadaires (villes) : positions tirées du plan, déterministes.
 func _build_night_lights() -> void:
@@ -491,7 +516,7 @@ func _build_night_lights() -> void:
 ## À appeler quand l'heure change : 0 = jour, 1 = nuit noire.
 func set_night(k: float) -> void:
 	for m in window_materials:
-		m.emission_energy_multiplier = 1.1 * smoothstep(0.15, 0.7, k)
+		m.emission_energy_multiplier = 1.1 * float(m.get_meta("win_factor", 1.0)) * smoothstep(0.15, 0.7, k)
 	if night_lights != null:
 		night_lights.set_night(k)
 

@@ -12,6 +12,13 @@ const PROFILES: Dictionary = {
 	## sous-bois et bois mort procéduraux (quelques dizaines de triangles), masqués au-delà de 80 m.
 	"ANDROID_FORET_LEGERE": {"shadow_distance": 40.0, "view_distance": 400.0, "vegetation_density": 0.3, "max_npcs": 20, "texture_scale": 0.5,
 		"terrain_cells_per_sector": 16, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 0.0, "forest_understory": 0.3, "forest_deadfall": 0.4, "forest_style": "legere", "terrain_textured": false},
+	## PC avec forêt ALLÉGÉE (ajouté à côté de PC_LIGHT, inchangé) : calibré pour un Intel HD 4600
+	## (cible <= 1-2 M triangles, <= 800 appels). Forêt procédurale légère, ombres courtes, vue 500 m.
+	"PC_FORET_LEGERE": {"shadow_distance": 50.0, "view_distance": 500.0, "vegetation_density": 0.5, "max_npcs": 30, "texture_scale": 0.5,
+		"terrain_cells_per_sector": 16, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 0.0, "forest_understory": 0.4, "forest_deadfall": 0.5, "forest_style": "legere", "terrain_textured": true},
+	## Android ultra léger avec forêt allégée (ajouté à côté d'ANDROID_ULTRA_LIGHT, inchangé).
+	"ANDROID_ULTRA_LIGHT_FORET_LEGERE": {"shadow_distance": 0.0, "view_distance": 200.0, "vegetation_density": 0.1, "max_npcs": 10, "texture_scale": 0.25,
+		"terrain_cells_per_sector": 8, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 0, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 0.0, "forest_understory": 0.15, "forest_deadfall": 0.15, "forest_style": "legere", "terrain_textured": false},
 	"ANDROID_ULTRA_LIGHT": {"shadow_distance": 0.0, "view_distance": 200.0, "vegetation_density": 0.1, "max_npcs": 10, "texture_scale": 0.25,
 		"terrain_cells_per_sector": 8, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 0, "terrain_max_loads_per_update": 1, "forest_tree_lod": 1, "forest_real": 0.0, "forest_understory": 0.0, "forest_deadfall": 0.08, "terrain_textured": false},
 }

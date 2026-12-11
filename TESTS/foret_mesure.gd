@@ -32,10 +32,17 @@ func _ready() -> void:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png("res://REPORTS/screens/foret_%s_%s.png" % [prof, tag])
 		var tf: int = Time.get_ticks_usec()
+		env.sun.shadow_enabled = true
+		for i in 3:
+			await get_tree().process_frame
+		var tri_ombres: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+		var dc_ombres: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		env.sun.shadow_enabled = false
 		for i in 3:
 			await get_tree().process_frame
 		var r: Dictionary = {
 			"profil": prof,
+			"triangles_avec_ombres": tri_ombres, "appels_avec_ombres": dc_ombres,
 			"triangles": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 			"appels_de_dessin": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			"objets": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),

@@ -17,9 +17,14 @@ func _init() -> void:
 	res["lampadaires"] = nl.lamps.size() if nl != null else 0
 	res["feux"] = nl.fires.size() if nl != null else 0
 	env.set_time(12.0)
-	res["emission_jour"] = zone.window_materials[0].emission_energy_multiplier if zone.window_materials.size() > 0 else -1.0
+	res["emission_jour"] = _max_em(zone)
 	env.set_time(22.0)
-	res["emission_nuit"] = zone.window_materials[0].emission_energy_multiplier if zone.window_materials.size() > 0 else -1.0
+	res["emission_nuit"] = _max_em(zone)
+	var eteintes: int = 0
+	for m in zone.window_materials:
+		if m.emission_energy_multiplier < 0.01:
+			eteintes += 1
+	res["groupes_eteints"] = eteintes
 	res["flammes_visibles_nuit"] = nl != null and nl.visible
 	var lights: int = 0
 	for c in nl.get_children():
@@ -41,3 +46,9 @@ func _init() -> void:
 		and lights <= NightLights.MAX_LIGHTS and phases[0] < 0.05 and phases[2] > 0.95 and absf(res["cycle_heures_en_60s"] - 2.4) < 0.1
 	print(JSON.stringify(res, "  "))
 	quit(0 if res["ok"] else 1)
+
+func _max_em(zone) -> float:
+	var mx: float = -1.0
+	for m in zone.window_materials:
+		mx = maxf(mx, m.emission_energy_multiplier)
+	return mx
