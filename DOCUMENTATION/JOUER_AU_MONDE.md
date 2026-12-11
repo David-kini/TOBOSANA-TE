@@ -59,3 +59,11 @@ Raccourci pour tester une carte directement (sans menu) :
 (cartes : kivunda, mabila, camps, goma, pinga, sud_kivu). 27 vérifications : sol, habitants, fuite, recharge,
 soldats (repérage, mort, munitions), santé, véhicule (monter, rouler, rester au sol, descendre), sauvegarde,
 chargement, historique, mort et reprise. Ajouter `--captures=/dossier` (avec rendu) pour des images.
+
+## Mise à jour du 11/12 soir
+- Habitants : vraie carte de navigation (NavigationLocale, 150 m autour du joueur, recuite en arrière-plan quand il s'éloigne de 40 m) ; ils contournent les murs.
+- Soldats M23 : cherchent un couvert sur le flanc d'un bâtiment (10 à 60 m du joueur), s'y accroupissent puis sortent tirer ; restent en combat 6 s après avoir perdu le joueur de vue.
+- Patrick : manches, mains et pouces visibles autour de l'AK et de la machette (environ 250 triangles).
+- Véhicules : un conducteur (PNJ assis) apparaît quand on monte, disparaît quand on descend. Les vitres opaques du microbus le cachent de l'extérieur.
+- Piège : les glb des PNJ contiennent des StaticBody3D ; ils sont retirés à l'instanciation (sinon ils bloquent les voitures).
+- Tests : 33 vérifications par carte, 6/6 cartes à 33/33.

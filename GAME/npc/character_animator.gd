@@ -82,6 +82,8 @@ var _pending: String = ""   ## état demandé, joué après la transition couch�
 var _flash: OmniLight3D
 var _flash_t: float = 0.0
 
+static var _MACHINES: Dictionary = {}
+
 func setup(model_root: Node3D) -> void:
 	model = model_root
 	player = _find(model_root, "AnimationPlayer") as AnimationPlayer
@@ -109,7 +111,12 @@ func setup(model_root: Node3D) -> void:
 	tree.name = "AnimationTree"
 	model_root.add_child(tree)
 	tree.anim_player = tree.get_path_to(player)
-	tree.tree_root = _build_state_machine()
+	# la machine à états (≈ 60 états, 3 600 transitions) est partagée entre tous les personnages qui ont les mêmes
+	# animations : la construire une seule fois évite un à-coup à chaque apparition d'un soldat (monde jouable)
+	var cle: String = "%s|%s|%s" % [has_hand_anims, has_armed_move, ",".join(pnj_anims)]
+	if not _MACHINES.has(cle):
+		_MACHINES[cle] = _build_state_machine()
+	tree.tree_root = _MACHINES[cle] as AnimationNodeStateMachine
 	tree.active = true
 	playback = tree.get("parameters/playback")
 	playback.start("Move")

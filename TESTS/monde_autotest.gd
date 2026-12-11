@@ -100,12 +100,19 @@ func _lancer() -> void:
 	var hp: Vector3 = j.global_position + Vector3(8.0, 0.0, 8.0)
 	ht.position = Vector3(hp.x, float(monde.call("_sol", hp.x, hp.z)) + 0.1, hp.z)
 	ht.abris = pop._abris_pres(Vector2(hp.x, hp.z), 70.0)
+	var t_h: int = Time.get_ticks_usec()
 	pop.add_child(ht)
+	print("MESURE création d'un habitant : %.1f ms" % (float(Time.get_ticks_usec() - t_h) / 1000.0))
 	pop.habitants.append(ht)
 	await attendre(1.0)
 	var y_h: float = ht.global_position.y
 	verif("habitant posé au sol", absf(y_h - float(monde.call("_sol", ht.global_position.x, ht.global_position.z))) < 1.0, "y=%.2f" % y_h)
 	await capture("%s_2_habitants" % carte)
+	var nv: NavigationLocale = monde.get("nav")
+	verif("carte de navigation prête", nv.pret and nv.nb_cuissons >= 1, "%d obstacles, cuisson %.0f ms" % [nv.obstacles.size(), nv.derniere_ms])
+	var ch: PackedVector3Array = nv.chemin(j.global_position, j.global_position + Vector3(20.0, 0.0, 15.0))
+	verif("un chemin est trouvé", ch.size() >= 2, "%d points" % ch.size())
+	verif("bras de Patrick visibles avec l'AK", j._arme_ak != null and j._arme_ak.get_child_count() >= 4)
 	# 4. tirs du joueur -> fuite
 	j.choisir_arme("ak")
 	var mun0: int = j.munitions
@@ -133,15 +140,28 @@ func _lancer() -> void:
 	var c: Vector3 = j.global_position + avant * 22.0
 	var grp: Dictionary = {"id": "test", "centre": Vector3(c.x, 0.0, c.z), "nombre": 2, "actif": false}
 	pop.groupes.append(grp)
+	var t_us: int = Time.get_ticks_usec()
 	pop._creer_groupe(grp)
+	print("MESURE création de 2 soldats M23 : %.1f ms" % (float(Time.get_ticks_usec() - t_us) / 1000.0))
 	var soldats: Array = pop.soldats.get("test", [])
 	verif("un groupe M23 est créé", soldats.size() == 2)
-	j.sante = 100.0
+	j.sante = 100000.0   # le test ne doit pas mourir sous les rafales pendant qu'il observe les soldats
+	var t_us2: int = Time.get_ticks_usec()
+	var grp2: Dictionary = {"id": "test2", "centre": Vector3(c.x + 3.0, 0.0, c.z), "nombre": 1, "actif": false}
+	pop.groupes.append(grp2)
+	pop._creer_groupe(grp2)
+	print("MESURE création d'un 3e soldat (machine à états déjà construite) : %.1f ms" % (float(Time.get_ticks_usec() - t_us2) / 1000.0))
 	await attendre(5.0)
 	var s0: SoldatM23 = soldats[0]
 	var id_s0: String = s0.id_soldat
 	verif("le soldat est posé au sol", absf(s0.global_position.y - float(monde.call("_sol", s0.global_position.x, s0.global_position.z))) < 1.2, "y=%.2f" % s0.global_position.y)
 	verif("le soldat repère le joueur", s0.etat == SoldatM23.Etat.COMBAT or s0.etat == SoldatM23.Etat.ALERTE, "état %d" % s0.etat)
+	var couverts: int = 0
+	var abris_proches: int = nv.abris_pres(Vector2(c.x, c.z), 22.0).size()
+	for so in soldats:
+		if (so as SoldatM23).phase in ["approche", "cache"] or ((so as SoldatM23).couvert != Vector3.INF):
+			couverts += 1
+	verif("les soldats cherchent un couvert (s'il y a des bâtiments)", abris_proches == 0 or couverts >= 1, "%d soldats au couvert, %d abris à 22 m" % [couverts, abris_proches])
 	await capture("%s_4_soldats" % carte)
 	j.sante = 100.0
 	s0.recevoir_tir(500.0, s0.global_position + Vector3(0, 1.0, 0), j.global_position)
@@ -150,6 +170,8 @@ func _lancer() -> void:
 	verif("il laisse des munitions", (monde.get("munitions_au_sol") as Array).size() >= 1)
 	var s1: SoldatM23 = soldats[1]
 	s1.recevoir_tir(500.0, s1.global_position + Vector3(0, 1.0, 0), j.global_position)
+	for s2 in pop.soldats.get("test2", []):
+		(s2 as SoldatM23).recevoir_tir(500.0, (s2 as SoldatM23).global_position + Vector3(0, 1.0, 0), j.global_position)
 	await attendre(0.5)
 	# 7. dégâts et santé
 	j.sante = 100.0
@@ -177,12 +199,18 @@ func _lancer() -> void:
 		verif("proposition « monter »", String(monde.get("_action")).begins_with("E : monter"), String(monde.get("_action")))
 		monde.call("monter", v)
 		verif("le joueur est au volant", monde.get("vehicule") == v)
+		verif("conducteur visible dans le véhicule", v._chauffeur != null and v._chauffeur.visible)
 		v.conducteur = false   # le test conduit à la place du clavier
 		for i in 180:
 			v.conduire(1.0 / 60.0, 1.0, 0.25 if i > 90 else 0.0, false)
 			await get_tree().physics_frame
+			if OS.has_environment("TRACE_VEH") and i % 15 == 0:
+				print("  conduite ", i, " pos ", v.global_position, " vit ", v.vitesse, " rot ", v.rotation)
 		var dist: float = Vector2(v.global_position.x - vp0.x, v.global_position.z - vp0.z).length()
-		verif("le véhicule roule", dist > 5.0, "%.1f m" % dist)
+		var cols: Array = []
+		for k in v.get_slide_collision_count():
+			cols.append("%s %s" % [(v.get_slide_collision(k).get_collider() as Node).name, v.get_slide_collision(k).get_normal()])
+		verif("le véhicule roule", dist > 5.0, "%.1f m, %s, vitesse %.1f, chocs %s" % [dist, v.modele, v.vitesse, cols])
 		var gv: float = float(monde.call("_sol", v.global_position.x, v.global_position.z))
 		verif("le véhicule reste sur le sol", absf(v.global_position.y - gv) < 1.5, "y=%.2f sol=%.2f" % [v.global_position.y, gv])
 		await capture("%s_5_conduite" % carte)
@@ -191,6 +219,7 @@ func _lancer() -> void:
 			await get_tree().physics_frame
 		monde.call("descendre")
 		await attendre(0.5)
+		verif("le conducteur disparaît quand on descend", v._chauffeur == null or not v._chauffeur.visible)
 		verif("descendre du véhicule", monde.get("vehicule") == null and j.actif and j.global_position.distance_to(v.global_position) < 5.0,
 			"vitesse %.1f, joueur %s, véhicule %s" % [v.vitesse, j.global_position, v.global_position])
 	# 9. sauvegarde puis retour en arrière

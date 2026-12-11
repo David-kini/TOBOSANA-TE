@@ -22,6 +22,9 @@ var age: bool = false
 var nom_affiche: String = "Habitant"
 var abris: PackedVector3Array = PackedVector3Array()   ## bâtiments proches : x, z, demi-taille
 var sol: Callable                                       ## hauteur du terrain (x, z)
+var nav: NavigationLocale                               ## carte de navigation autour du joueur (peut être nulle)
+var chemin: PackedVector3Array = PackedVector3Array()
+var i_chemin: int = 0
 var etat: int = Etat.CALME
 var ap: AnimationPlayer
 var modele: Node3D
@@ -56,6 +59,10 @@ func _ready() -> void:
 	add_child(col)
 	if modele_path != "" and ResourceLoader.exists(modele_path):
 		modele = (load(modele_path) as PackedScene).instantiate() as Node3D
+		# les .glb des PNJ contiennent un corps statique (couche « monde ») : il gênerait le déplacement et les tirs
+		for co in modele.find_children("*", "CollisionObject3D", true, false):
+			co.get_parent().remove_child(co)
+			co.queue_free()
 	else:
 		modele = Node3D.new()
 	add_child(modele)
@@ -85,7 +92,7 @@ func _joue(a: String, fondu: float = 0.25, v: float = 1.0) -> void:
 func _nouvelle_occupation() -> void:
 	t_etat = rng.randf_range(5.0, 12.0)
 	if rng.randf() < 0.5:
-		but = maison + Vector3(rng.randf_range(-9.0, 9.0), 0.0, rng.randf_range(-9.0, 9.0))
+		_cible(maison + Vector3(rng.randf_range(-9.0, 9.0), 0.0, rng.randf_range(-9.0, 9.0)))
 		vitesse = 0.8 if age else 1.15
 		_joue("Marche_triste" if age else "Marche")
 	else:
@@ -174,12 +181,23 @@ func _fuir() -> void:
 	if meilleur == Vector3.INF:
 		var loin: Vector3 = global_position + (global_position - danger).normalized() * 25.0
 		meilleur = loin
-	but = meilleur
+	_cible(meilleur)
 	vitesse = 2.0 if age else (3.0 if enfant else 3.4)
 	var courses: Array[String] = ["Courir", "Courir", "Courir_2", "Fuir_bagage"]
 	if age:
 		courses = ["Marche_peur", "Boiter"]
 	_joue(courses[rng.randi() % courses.size()], 0.15, 1.1)
+
+## Nouvelle destination : chemin calculé sur la carte de navigation (sinon tout droit + contournement).
+func _cible(p: Vector3) -> void:
+	but = p
+	chemin = PackedVector3Array()
+	i_chemin = 0
+	if nav != null and is_inside_tree():
+		chemin = nav.chemin(global_position, p)
+		if chemin.size() > 0:
+			but = Vector3(chemin[-1].x, p.y, chemin[-1].z)   # point atteignable le plus proche
+			i_chemin = 1 if chemin.size() > 1 else 0
 
 func _regarde(p: Vector3) -> void:
 	var d: Vector3 = p - global_position
@@ -203,8 +221,9 @@ func _physics_process(dt: float) -> void:
 			t_controle += dt
 			if t_controle > 1.5:
 				if global_position.distance_to(pos_controle) < 0.8:
-					detour = 1.0   # bloqué (mur, coin) : on contourne
+					detour = 1.0   # bloqué (mur, coin, autre habitant) : on contourne puis on recalcule le chemin
 					detour_signe = -detour_signe
+					_cible(but)
 				pos_controle = global_position
 				t_controle = 0.0
 			if _arrive() or t_fuite > 18.0:
@@ -230,7 +249,7 @@ func _physics_process(dt: float) -> void:
 		Etat.RETOUR:
 			if t_etat <= 0.0:
 				etat = Etat.CALME
-				but = maison
+				_cible(maison)
 				vitesse = 0.9
 				_joue("Marche_prudente")
 				t_etat = 14.0
@@ -238,7 +257,14 @@ func _physics_process(dt: float) -> void:
 			pass
 	var v: Vector3 = Vector3.ZERO
 	if vitesse > 0.0 and etat != Etat.SURSAUT and etat != Etat.CACHE and etat != Etat.BLESSE and not _arrive():
-		var d: Vector3 = but - global_position
+		var vise: Vector3 = but
+		if i_chemin < chemin.size():
+			vise = chemin[i_chemin]
+			if Vector2(vise.x - global_position.x, vise.z - global_position.z).length() < 0.6:
+				i_chemin += 1
+				if i_chemin < chemin.size():
+					vise = chemin[i_chemin]
+		var d: Vector3 = vise - global_position
 		d.y = 0.0
 		var dir: Vector3 = d.normalized()
 		if detour > 0.0:

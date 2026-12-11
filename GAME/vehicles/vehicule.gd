@@ -69,9 +69,35 @@ func _ready() -> void:
 	floor_snap_length = 1.0
 	set_physics_process(false)   # garé : ne coûte rien
 
+const MODELE_CONDUCTEUR: String = "res://ASSETS/models/characters/pnj/jeune_pere_android_leger.glb"   ## en attendant le modèle de Patrick civil
+var _chauffeur: Node3D
+
 func demarrer(oui: bool) -> void:
 	conducteur = oui
 	set_physics_process(true)
+	_montrer_chauffeur(oui)
+
+## Patrick assis au volant (visible depuis la caméra de poursuite).
+func _montrer_chauffeur(oui: bool) -> void:
+	if _chauffeur == null and oui and ResourceLoader.exists(MODELE_CONDUCTEUR):
+		_chauffeur = (load(MODELE_CONDUCTEUR) as PackedScene).instantiate() as Node3D
+		# le modèle importé contient des corps de collision (os) : on les retire, sinon ils bloquent le véhicule
+		for co in _chauffeur.find_children("*", "CollisionObject3D", true, false):
+			co.get_parent().remove_child(co)
+			co.queue_free()
+		add_child(_chauffeur)
+		var moto: bool = modele.contains("moto")
+		var grand: bool = modele.contains("camion") or modele.contains("microbus")
+		# modèle tourné vers +Z comme le véhicule ; conduite à gauche : côté +X
+		_chauffeur.position = Vector3(0.0 if moto else taille.x * 0.2, 0.62 if moto else (1.15 if grand else 0.5), taille.z * (-0.05 if moto else 0.12))
+		var aps: Array[Node] = _chauffeur.find_children("*", "AnimationPlayer", true, false)
+		if aps.size() > 0:
+			var ap: AnimationPlayer = aps[0] as AnimationPlayer
+			var a: String = "Assis_sol" if ap.has_animation("Assis_sol") else "Attente"
+			ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+			ap.play(a)
+	if _chauffeur != null:
+		_chauffeur.visible = oui
 
 ## Position où le conducteur descend (côté gauche).
 func point_sortie() -> Vector3:

@@ -16,6 +16,7 @@ var joueur: Joueur
 var hud: Hud
 var pause: MenuPause
 var population: Population
+var nav: NavigationLocale
 var cam_vehicule: Camera3D
 var vehicule: Vehicule = null        ## véhicule conduit (null = à pied)
 var vehicules: Dictionary = {}       ## id -> Vehicule
@@ -107,8 +108,14 @@ func _construire() -> void:
 	cam_vehicule.fov = 70.0
 	add_child(cam_vehicule)
 	joueur.cam.current = true
+	# carte de navigation légère autour du joueur
+	nav = NavigationLocale.new()
+	add_child(nav)
+	nav.setup(zone, Callable(zone, "ground"))
+	nav.cuire(depart)
 	# habitants et soldats
 	population = Population.new()
+	population.nav = nav
 	add_child(population)
 	population.setup(carte_id, Callable(zone, "ground"), lieux)
 	population.cible = joueur
@@ -222,6 +229,7 @@ func _process(dt: float) -> void:
 	var pos: Vector3 = vehicule.global_position if vehicule != null else joueur.global_position
 	streamer.update_streaming(pos)
 	population.maj(pos, dt)
+	nav.maj(pos)
 	if vehicule != null:
 		_camera_vehicule(dt)
 	# points de sauvegarde

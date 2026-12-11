@@ -71,12 +71,16 @@ func _ready() -> void:
 		_arme_ak.position = Vector3(0.16, -0.21, -0.36)
 		_arme_ak.scale = Vector3.ONE * 0.62   # vue à la 1re personne : arme réduite (sinon elle mange un tiers de l'écran)
 		_pivot_arme.add_child(_arme_ak)
+		# bras de Patrick (civil : chemise) : main droite sur la poignée, main gauche sous le garde-main
+		_bras(_arme_ak, Vector3(0.0, -0.06, 0.03), Vector3(0.10, -0.42, 0.50))
+		_bras(_arme_ak, Vector3(-0.01, -0.05, -0.34), Vector3(-0.34, -0.42, 0.05))
 	_arme_machette = _charger_modele("res://ASSETS/models/armes/machette/machette_legere.glb")
 	if _arme_machette != null:
 		_arme_machette.position = Vector3(0.22, -0.24, -0.40)
 		_arme_machette.scale = Vector3.ONE * 0.8
 		_arme_machette.rotation = Vector3(deg_to_rad(-20.0), deg_to_rad(10.0), 0.0)
 		_pivot_arme.add_child(_arme_machette)
+		_bras(_arme_machette, Vector3(0.0, -0.02, 0.06), Vector3(0.06, -0.40, 0.45))
 	_flash = OmniLight3D.new()
 	_flash.light_color = Color(1.0, 0.75, 0.4)
 	_flash.omni_range = 5.0
@@ -106,6 +110,75 @@ func _charger_modele(p: String) -> Node3D:
 	for mi in n.find_children("*", "GeometryInstance3D", true, false):
 		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
+
+const COULEUR_MANCHE: Color = Color(0.20, 0.26, 0.40)   ## chemise bleu sombre (Patrick civil, en attendant son modèle)
+const COULEUR_PEAU: Color = Color(0.26, 0.16, 0.11)
+
+## Avant-bras (manche) + main, en primitives très légères (~200 triangles), attachés à l'arme : ils suivent ses mouvements.
+func _bras(arme_n: Node3D, main: Vector3, coude: Vector3) -> void:
+	var mm: StandardMaterial3D = StandardMaterial3D.new()
+	mm.albedo_color = COULEUR_MANCHE
+	mm.roughness = 0.9
+	var mp: StandardMaterial3D = StandardMaterial3D.new()
+	mp.albedo_color = COULEUR_PEAU
+	mp.roughness = 0.6
+	var poignet: Vector3 = main + (coude - main).normalized() * 0.09
+	var manche: MeshInstance3D = MeshInstance3D.new()
+	var cap: CapsuleMesh = CapsuleMesh.new()
+	cap.radius = 0.055
+	cap.height = poignet.distance_to(coude) + 0.11
+	cap.radial_segments = 10
+	cap.rings = 2
+	cap.material = mm
+	manche.mesh = cap
+	arme_n.add_child(manche)
+	manche.position = (poignet + coude) * 0.5
+	manche.basis = _base_vers(coude - poignet)
+	var avant_bras: MeshInstance3D = MeshInstance3D.new()
+	var cap2: CapsuleMesh = CapsuleMesh.new()
+	cap2.radius = 0.038
+	cap2.height = 0.16
+	cap2.radial_segments = 8
+	cap2.rings = 2
+	cap2.material = mp
+	avant_bras.mesh = cap2
+	arme_n.add_child(avant_bras)
+	avant_bras.position = main + (coude - main).normalized() * 0.07
+	avant_bras.basis = _base_vers(coude - main)
+	var m: MeshInstance3D = MeshInstance3D.new()
+	# poing arrondi (sphère aplatie) plutôt qu'une boîte
+	var sm: SphereMesh = SphereMesh.new()
+	sm.radius = 0.05
+	sm.height = 0.12
+	sm.radial_segments = 10
+	sm.rings = 6
+	sm.material = mp
+	m.mesh = sm
+	arme_n.add_child(m)
+	m.position = main
+	m.basis = _base_vers(coude - main).scaled(Vector3(1.0, 1.0, 0.8))
+	# pouce posé le long de l'arme
+	var pouce: MeshInstance3D = MeshInstance3D.new()
+	var cp: CapsuleMesh = CapsuleMesh.new()
+	cp.radius = 0.016
+	cp.height = 0.07
+	cp.radial_segments = 6
+	cp.rings = 1
+	cp.material = mp
+	pouce.mesh = cp
+	arme_n.add_child(pouce)
+	pouce.position = main + Vector3(0.0, 0.035, -0.03)
+	pouce.basis = _base_vers(Vector3(0.0, 0.3, -1.0))
+	pouce.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for g in [manche, avant_bras, m]:
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## Base dont l'axe Y suit la direction d.
+static func _base_vers(d: Vector3) -> Basis:
+	var y: Vector3 = d.normalized()
+	var x: Vector3 = y.cross(Vector3.FORWARD if absf(y.dot(Vector3.FORWARD)) < 0.95 else Vector3.RIGHT).normalized()
+	var z: Vector3 = x.cross(y).normalized()
+	return Basis(x, y, z)
 
 func choisir_arme(a: String) -> void:
 	arme = a

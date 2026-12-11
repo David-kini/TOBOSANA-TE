@@ -32,8 +32,10 @@ var groupes: Array[Dictionary] = []   ## {id, centre: Vector3, nombre, actif: bo
 var habitants: Array[Habitant] = []
 var soldats: Dictionary = {}          ## id groupe -> Array[SoldatM23]
 var actif_ennemis: bool = true
+var nav: NavigationLocale
 var _t: float = 0.0
 var _t_proches: float = 0.0
+var _file: Array = []   ## soldats à créer : [groupe, indice]
 var _proches: PackedVector2Array = PackedVector2Array()   ## points habités entre 25 et 80 m du joueur (recalculés toutes les 2 s)
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -86,15 +88,24 @@ func maj(pos: Vector3, dt: float) -> void:
 				_proches.append(h2)
 	if habitants.size() < nb_habitants and _proches.size() > 0:
 		_ajouter_habitant(pos)
-	# soldats
+	# soldats : un seul créé par passage (0,4 s)
 	if not actif_ennemis:
+		return
+	if not _file.is_empty():
+		var e: Array = _file.pop_front()
+		var ge: Dictionary = e[0]
+		if bool(ge["actif"]):
+			_creer_groupe(ge, int(e[1]))
 		return
 	for g in groupes:
 		var c: Vector3 = g["centre"]
 		var d: float = Vector2(c.x - pos.x, c.z - pos.z).length()
 		if not bool(g["actif"]) and d > 70.0 and d < 170.0:
-			_creer_groupe(g)
-			return   # un groupe par passage : pas d'à-coup
+			for k in int(g["nombre"]):
+				_file.append([g, k])
+			g["actif"] = true
+			soldats[String(g["id"])] = []
+			break
 		elif bool(g["actif"]) and d > 240.0:
 			_retirer_groupe(g)
 
@@ -114,22 +125,32 @@ func _ajouter_habitant(pos: Vector3) -> void:
 		var off: Vector2 = Vector2(_rng.randf_range(-4.0, 4.0), _rng.randf_range(-4.0, 4.0))
 		h.position = Vector3(p.x + off.x, _hauteur(p.x + off.x, p.y + off.y) + 0.1, p.y + off.y)
 		h.abris = _abris_pres(Vector2(p.x, p.y), 70.0)
+		h.nav = nav
 		add_child(h)
 		habitants.append(h)
 		return
 
 func _abris_pres(c: Vector2, r: float) -> PackedVector3Array:
+	if nav != null and not nav.obstacles.is_empty():
+		return nav.abris_pres(c, r)   # vraies empreintes des bâtiments (collisions)
 	var out: PackedVector3Array = PackedVector3Array()
 	for b in batiments:
 		if Vector2(b.x, b.y).distance_to(c) < r:
 			out.append(b)
 	return out
 
-func _creer_groupe(g: Dictionary) -> void:
+## Crée les soldats d'un groupe. `seulement` >= 0 : un seul soldat (apparition étalée, un par passage, pas d'à-coup).
+func _creer_groupe(g: Dictionary, seulement: int = -1) -> void:
 	g["actif"] = true
+	var gid0: String = String(g["id"])
 	var liste: Array[SoldatM23] = []
+	if soldats.has(gid0):
+		for s0 in soldats[gid0]:
+			liste.append(s0 as SoldatM23)
 	var c: Vector3 = g["centre"]
 	for k in int(g["nombre"]):
+		if seulement >= 0 and k != seulement:
+			continue
 		var sid: String = "%s_%d" % [String(g["id"]), k]
 		if morts.has(sid):
 			continue
@@ -144,6 +165,7 @@ func _creer_groupe(g: Dictionary) -> void:
 		s.poste = Vector3(x, 0.0, z)
 		s.cible = cible
 		s.sol = sol
+		s.nav = nav
 		s.tue.connect(_sur_mort)
 		add_child(s)
 		liste.append(s)
@@ -151,6 +173,7 @@ func _creer_groupe(g: Dictionary) -> void:
 
 func _retirer_groupe(g: Dictionary) -> void:
 	g["actif"] = false
+	_file = _file.filter(func(e: Array) -> bool: return e[0] != g)
 	var gid: String = String(g["id"])
 	for s in soldats.get(gid, []):
 		var sm: SoldatM23 = s

@@ -65,12 +65,16 @@ func _lancer() -> void:
 	var grp: Dictionary = {"id": "photo", "centre": Vector3(c.x, 0.0, c.z), "nombre": 3, "actif": false}
 	pop.groupes.append(grp)
 	pop._creer_groupe(grp)
-	j.sante = 100.0
+	j.sante = 100000.0
 	await attendre(4.0)
-	j.sante = 100.0
 	regarder(j, c + Vector3(0, 1.2, 0))
 	await attendre(0.5)
 	await photo("5_m23")
+	await attendre(5.0)
+	j.sante = 100.0
+	await photo("5b_m23_couvert")
+	j.sante = 100000.0
+	j.sante = 100.0
 	for s in pop.soldats.get("photo", []):
 		(s as SoldatM23).mourir()
 	j.sante = 100.0
@@ -98,6 +102,19 @@ func _lancer() -> void:
 			await get_tree().physics_frame
 			t += get_physics_process_delta_time()
 		await photo("6_conduite")
+		# vue de l'extérieur : le conducteur au volant
+		var cam_ext: Camera3D = Camera3D.new()
+		monde.add_child(cam_ext)
+		var cote: Vector3 = v.global_transform.basis.x.normalized()
+		var av: Vector3 = v.global_transform.basis.z.normalized()
+		var centre_v: Vector3 = v._chauffeur.global_position if v._chauffeur != null else v.global_position
+		cam_ext.global_position = centre_v + cote * 5.0 + av * 2.5 + Vector3(0, 1.2, 0)
+		cam_ext.look_at(centre_v + Vector3(0, 0.6, 0))
+		print("chauffeur visible : ", v._chauffeur != null and v._chauffeur.visible, " pos ", centre_v)
+		cam_ext.current = true
+		await attendre(0.3)
+		await photo("6b_conducteur")
+		cam_ext.queue_free()
 		print("vitesse au moment de la photo : ", v.vitesse)
 		v.vitesse = 0.0
 		monde.call("descendre")

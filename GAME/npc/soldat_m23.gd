@@ -10,6 +10,15 @@ var id_soldat: String = ""
 var poste: Vector3 = Vector3.ZERO
 var cible: Node3D                    ## le joueur (ou son véhicule)
 var sol: Callable
+var nav: NavigationLocale
+## Couvert : point au flanc d'un bâtiment, côté joueur. Phases : "" (pas de couvert), "approche", "cache", "tir".
+var couvert: Vector3 = Vector3.INF
+var phase: String = ""
+var _t_phase: float = 0.0
+var _chemin: PackedVector3Array = PackedVector3Array()
+var _i_chemin: int = 0
+var _etat_cache: String = "Crouch"
+var _t_sans_vue: float = 0.0
 var hp: float = 100.0
 var etat: int = Etat.PATROUILLE
 var _but: Vector3 = Vector3.ZERO
@@ -34,6 +43,10 @@ func _ready() -> void:
 		(g as GeometryInstance3D).visibility_range_end = 160.0
 	if animator.has_hand_anims:
 		_etat_tir = "debout_tir"
+	if animator.player.has_animation("CoverLow"):
+		_etat_cache = "CoverLow"
+	elif animator.has_hand_anims:
+		_etat_cache = "accroupi_arme"
 	_vers_patrouille()
 
 func _marche() -> String:
@@ -111,20 +124,95 @@ func _physics_process(dt: float) -> void:
 			if _t_alerte > 25.0:
 				_vers_patrouille()
 		Etat.COMBAT:
-			move_dir = Vector3.ZERO
-			var vers: Vector3 = cible.global_position - global_position
-			rotation.y = lerp_angle(rotation.y, atan2(-vers.x, -vers.z), clampf(dt * 6.0, 0.0, 1.0))
-			if animator.current() != _etat_tir and animator.current() != "HitReaction":
-				animator.go(_etat_tir)
-			_t_tir -= dt
-			if _t_tir <= 0.0 and _voit:
-				_tirer()
+			_combat(dt)
 	super._physics_process(dt)
 	if sol.is_valid():
 		var g: float = float(sol.call(global_position.x, global_position.z))
 		if (not is_on_floor() and global_position.y < g - 0.3) or global_position.y < g - 2.0:
 			global_position.y = g + 0.3
 			velocity = Vector3.ZERO
+
+## Combat : rejoindre un couvert (flanc d'un bâtiment), s'y cacher accroupi, sortir tirer une rafale, se recacher.
+func _combat(dt: float) -> void:
+	var vers: Vector3 = cible.global_position - global_position
+	_t_phase -= dt
+	match phase:
+		"approche":
+			if animator.current() != _marche():
+				animator.go(_marche())
+			if _suivre(couvert, 3.4) or _t_phase <= 0.0:
+				phase = "cache"
+				_t_phase = _rng.randf_range(1.2, 2.5)
+				move_dir = Vector3.ZERO
+			return
+		"cache":
+			move_dir = Vector3.ZERO
+			rotation.y = lerp_angle(rotation.y, atan2(-vers.x, -vers.z), clampf(dt * 6.0, 0.0, 1.0))
+			if animator.current() != _etat_cache and animator.current() != "HitReaction":
+				animator.go(_etat_cache)
+			if _t_phase <= 0.0:
+				phase = "tir"
+				_t_phase = _rng.randf_range(2.0, 3.5)
+				_t_tir = 0.35
+				_rafale = 0
+			return
+	# "tir" (au couvert ou à découvert)
+	move_dir = Vector3.ZERO
+	rotation.y = lerp_angle(rotation.y, atan2(-vers.x, -vers.z), clampf(dt * 6.0, 0.0, 1.0))
+	if animator.current() != _etat_tir and animator.current() != "HitReaction":
+		animator.go(_etat_tir)
+	_t_tir -= dt
+	if _t_tir <= 0.0 and _voit:
+		_tirer()
+	if phase == "tir" and _t_phase <= 0.0:
+		phase = "cache"
+		_t_phase = _rng.randf_range(1.5, 3.0)
+
+## Suit le chemin de navigation vers p ; renvoie vrai à l'arrivée.
+func _suivre(p: Vector3, v: float) -> bool:
+	var vise: Vector3 = p
+	if _i_chemin < _chemin.size():
+		vise = _chemin[_i_chemin]
+		if Vector2(vise.x - global_position.x, vise.z - global_position.z).length() < 0.6:
+			_i_chemin += 1
+	var d: Vector3 = vise - global_position
+	d.y = 0.0
+	if Vector2(p.x - global_position.x, p.z - global_position.z).length() < 0.8:
+		move_dir = Vector3.ZERO
+		return true
+	move_dir = d.normalized() * v
+	return false
+
+## Cherche un couvert : flanc d'un bâtiment proche, à 10-60 m du joueur, pas plus loin que 22 m.
+func _choisir_couvert() -> void:
+	phase = "tir"
+	_t_phase = 3.0
+	if nav == null:
+		return
+	var moi: Vector2 = Vector2(global_position.x, global_position.z)
+	var j: Vector2 = Vector2(cible.global_position.x, cible.global_position.z)
+	var best: Vector2 = Vector2.INF
+	var score: float = INF
+	for b in nav.abris_pres(moi, 22.0):
+		var c: Vector2 = Vector2(b.x, b.y)
+		var vj: Vector2 = (j - c).normalized()
+		for signe in [-1.0, 1.0]:
+			var cote: Vector2 = vj.rotated(float(signe) * deg_to_rad(80.0))
+			var p: Vector2 = c + cote * (b.z + 1.0)
+			var dj: float = p.distance_to(j)
+			if dj < 10.0 or dj > 60.0:
+				continue
+			var s: float = p.distance_to(moi) + 0.3 * absf(dj - 25.0)
+			if s < score:
+				score = s
+				best = p
+	if best == Vector2.INF or score > 30.0:
+		return
+	couvert = Vector3(best.x, float(sol.call(best.x, best.y)) if sol.is_valid() else global_position.y, best.y)
+	_chemin = nav.chemin(global_position, couvert)
+	_i_chemin = 1 if _chemin.size() > 1 else 0
+	phase = "approche"
+	_t_phase = 8.0
 
 func _penser() -> void:
 	if cible == null or not is_instance_valid(cible):
@@ -142,14 +230,20 @@ func _penser() -> void:
 			q.collision_mask = Joueur.COUCHE_MONDE
 			_voit = get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 	if _voit:
+		_t_sans_vue = 0.0
 		_derniere_vue = cible.global_position
 		if etat != Etat.COMBAT:
 			etat = Etat.COMBAT
 			_t_tir = _rng.randf_range(0.6, 1.4)   # temps de réaction
 			_rafale = 0
+			_choisir_couvert()
 	elif etat == Etat.COMBAT:
-		etat = Etat.ALERTE
-		_t_alerte = 0.0
+		_t_sans_vue += 0.25
+		# au couvert, on ne voit pas toujours le joueur : on n'abandonne qu'après 6 s sans le voir
+		if phase == "" or _t_sans_vue > 6.0 or dist > 80.0:
+			etat = Etat.ALERTE
+			phase = ""
+			_t_alerte = 0.0
 
 func _tirer() -> void:
 	var m: Node = get_tree().current_scene
