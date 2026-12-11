@@ -14,14 +14,24 @@ const CROUCH_SPEED: float = 0.66
 const CRAWL_SPEED: float = 0.215
 const LOOPS: Array[String] = ["Idle", "Walk", "Run", "CrouchIdle", "CrouchWalk", "Sleep", "WeaponRest", "CinematicAim", "ProneFire", "ProneCrawl", "ProneIdle", "CoverStand", "CoverLow"]
 ## États uniques (une animation) ; Move et Crouch sont des BlendSpace1D.
-const SINGLE: Array[String] = ["Hide", "Sleep", "WeaponRest", "CinematicAim", "CinematicFire", "HitReaction", "Fall", "GetUp", "TurnLeft", "TurnRight",
+const SINGLE: Array[String] = ["Jump", "Hide", "Sleep", "WeaponRest", "CinematicAim", "CinematicFire", "HitReaction", "Fall", "GetUp", "TurnLeft", "TurnRight",
 	"Dive", "Death", "Vault", "ProneFire", "ProneCrawl",
 	"CoverStand", "CoverLow", "CoverPeek", "StandToProne", "ProneToStand", "ProneIdle"]
-## « Jump » (saut sur place) reste dans le .glb mais n'est plus utilisé : jugé inutile pour un jeu de guerre.
+## « Jump » : bouton SAUT des commandes joueur (10/12).
 ## Retour automatique à la fin de l'animation.
-const AUTO_RETURN: Dictionary = {"CinematicFire": "CinematicAim", "HitReaction": "Move", "GetUp": "Move", "TurnLeft": "Move", "TurnRight": "Move", "Vault": "Move", "Dive": "ProneIdle", "CoverPeek": "CoverStand", "StandToProne": "ProneIdle", "ProneToStand": "Move"}
+const AUTO_RETURN: Dictionary = {"Jump": "Move", "CinematicFire": "CinematicAim", "HitReaction": "Move", "GetUp": "Move", "TurnLeft": "Move", "TurnRight": "Move", "Vault": "Move", "Dive": "ProneIdle", "CoverPeek": "CoverStand", "StandToProne": "ProneIdle", "ProneToStand": "Move", "debout_saut": "MoveArme"}
 ## États couchés : on y entre par StandToProne et on en sort par ProneToStand (fait automatiquement par go()).
-const PRONE: Array[String] = ["ProneIdle", "ProneFire", "ProneCrawl"]
+const PRONE: Array[String] = ["ProneIdle", "ProneFire", "ProneCrawl", "couche_arme", "couche_rampe"]
+## Déplacements « arme tenue à deux mains » (11/12) : marche, course, saut, couché, reptation.
+const ARMED_SINGLE: Array[String] = ["debout_saut", "couche_arme", "couche_rampe"]
+## Animations de guerre « PNJ » (captures CMU recalées, script guerre.py du fil PNJ) : panique, fuite, se cacher, parler, pleurer...
+## L'arme est cachée pendant ces animations (elles ne la tiennent pas).
+const PNJ_ANIMS: Array[String] = ["Courir", "Courir_2", "Marche_peur", "Marche_triste", "Marche_prudente", "Boiter", "Blesse_ventre",
+	"Fuir_bagage", "Ramper", "Pleurer_debout", "Pleurer_2", "Peur", "Panique", "Triste", "Parler", "Parler_agite", "Dispute",
+	"Faire_signe", "Appeler", "Se_baisser", "Se_cacher", "Assis_sol", "Consoler_genou", "Chute_face", "Se_relever",
+	"Pleurer_genoux", "Pleurer_sol"]
+const PNJ_ONCE: Array[String] = ["Se_baisser", "Chute_face", "Se_relever"]
+var pnj_anims: Array[String] = []
 ## Déplacement du corps pendant les animations Mixamo jouées « sur place » (mètres, repère du personnage :
 ## x = droite, z = avant). Mesuré sur le bassin des fichiers Mixamo, multiplié par l'échelle 0,892.
 const TRAVEL: Dictionary = {"Vault": Vector3(0.0, 0.0, 3.75), "Dive": Vector3(2.8, 0.0, 0.0)}
@@ -41,7 +51,17 @@ const WEAPONS: Dictionary = {
 	"ak_detaille": {"label": "AK détaillé", "path": "res://ASSETS/models/armes/fusil/fusil_ak_detaille.glb", "one_handed": false, "muzzle": Vector3(0, 0.03, -0.6)},
 	"machette": {"label": "Machette", "path": "res://ASSETS/models/armes/machette/machette_legere.glb", "one_handed": true, "blade_dir": Vector3(0.0, -0.5, 0.87)},
 }
-const WEAPON_ORDER: Array[String] = ["fusil_generique", "ak_simple", "ak_detaille", "machette"]
+const WEAPON_ORDER: Array[String] = ["ak_detaille", "ak_simple", "machette"]   ## le fusil générique (fictif) reste dans le .glb mais n'est plus proposé
+## Animations faites à la main sur le modèle complet : l'arme (os « Arme ») est vraiment tenue à deux mains.
+const HAND_STATES: Array[String] = ["debout_arme", "debout_tir", "debout_changer_arme", "debout_machette",
+	"accroupi_arme", "accroupi_tir", "accroupi_changer_arme", "accroupi_marche", "accroupi_machette"]
+const HAND_LOOPS: Array[String] = ["debout_arme", "debout_tir", "debout_machette", "accroupi_arme", "accroupi_tir", "accroupi_marche", "accroupi_machette",
+	"debout_marche", "debout_course", "couche_arme", "couche_rampe"]
+const SWAP_STATES: Array[String] = ["debout_changer_arme", "accroupi_changer_arme"]
+var has_hand_anims: bool = false
+var has_armed_move: bool = false
+var _swap_next: String = ""
+var _swap_done: bool = false
 const LEFT_ARM_BONES: Array[String] = ["LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
 	"LeftThumbMetacarpal", "LeftThumbProximal", "LeftThumbDistal", "LeftIndexProximal", "LeftIndexIntermediate", "LeftIndexDistal",
 	"LeftMiddleProximal", "LeftMiddleIntermediate", "LeftMiddleDistal", "LeftRingProximal", "LeftRingIntermediate", "LeftRingDistal",
@@ -75,6 +95,16 @@ func setup(model_root: Node3D) -> void:
 	for n in LOOPS:
 		if player.has_animation(n):
 			player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+	has_hand_anims = player.has_animation("accroupi_arme")
+	has_armed_move = player.has_animation("debout_marche") and player.has_animation("couche_rampe")
+	for n in PNJ_ANIMS:
+		if player.has_animation(n):
+			pnj_anims.append(n)
+			if not PNJ_ONCE.has(n):
+				player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+	for n in HAND_LOOPS:
+		if player.has_animation(n):
+			player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	tree = AnimationTree.new()
 	tree.name = "AnimationTree"
 	model_root.add_child(tree)
@@ -89,21 +119,24 @@ func setup(model_root: Node3D) -> void:
 		_flash.omni_range = 4.0
 		_flash.light_energy = 0.0
 		muzzle.add_child(_flash)
+	set_weapon("ak_detaille")   # vraie arme par défaut
+	if has_hand_anims:
+		playback.start("debout_arme")
 
 func _build_state_machine() -> AnimationNodeStateMachine:
 	var sm: AnimationNodeStateMachine = AnimationNodeStateMachine.new()
 	var move: AnimationNodeBlendSpace1D = AnimationNodeBlendSpace1D.new()
 	move.min_space = 0.0
 	move.max_space = RUN_SPEED
-	move.add_blend_point(_anim("Idle"), 0.0)
-	move.add_blend_point(_anim("Walk"), WALK_SPEED)
-	move.add_blend_point(_anim("Run"), RUN_SPEED)
+	move.add_blend_point(_anim("Idle"), 0.0, -1, &"Idle")
+	move.add_blend_point(_anim("Walk"), WALK_SPEED, -1, &"Walk")
+	move.add_blend_point(_anim("Run"), RUN_SPEED, -1, &"Run")
 	sm.add_node("Move", move, Vector2(0, 0))
 	var crouch: AnimationNodeBlendSpace1D = AnimationNodeBlendSpace1D.new()
 	crouch.min_space = 0.0
 	crouch.max_space = CROUCH_SPEED
-	crouch.add_blend_point(_anim("CrouchIdle"), 0.0)
-	crouch.add_blend_point(_anim("CrouchWalk"), CROUCH_SPEED)
+	crouch.add_blend_point(_anim("CrouchIdle"), 0.0, -1, &"CrouchIdle")
+	crouch.add_blend_point(_anim("CrouchWalk"), CROUCH_SPEED, -1, &"CrouchWalk")
 	sm.add_node("Crouch", crouch, Vector2(0, 200))
 	var i: int = 0
 	for n in SINGLE:
@@ -111,6 +144,28 @@ func _build_state_machine() -> AnimationNodeStateMachine:
 		i += 1
 	var all: Array[String] = ["Move", "Crouch"]
 	all.append_array(SINGLE)
+	if has_hand_anims:
+		for n in HAND_STATES:
+			sm.add_node(n, _anim(n), Vector2(600, i * 80))
+			i += 1
+		all.append_array(HAND_STATES)
+	if has_armed_move:
+		var ma: AnimationNodeBlendSpace1D = AnimationNodeBlendSpace1D.new()
+		ma.min_space = 0.0
+		ma.max_space = RUN_SPEED
+		ma.add_blend_point(_anim("debout_arme"), 0.0, -1, &"Arret")
+		ma.add_blend_point(_anim("debout_marche"), WALK_SPEED, -1, &"Marche")
+		ma.add_blend_point(_anim("debout_course"), RUN_SPEED, -1, &"Course")
+		sm.add_node("MoveArme", ma, Vector2(900, 0))
+		all.append("MoveArme")
+		for n in ARMED_SINGLE:
+			sm.add_node(n, _anim(n), Vector2(900, i * 80))
+			i += 1
+		all.append_array(ARMED_SINGLE)
+	for n in pnj_anims:
+		sm.add_node(n, _anim(n), Vector2(1200, i * 80))
+		i += 1
+	all.append_array(pnj_anims)
 	for a in all:
 		for b in all:
 			if a == b:
@@ -134,6 +189,8 @@ func _anim(n: String) -> AnimationNodeAnimation:
 func set_speed(v: float) -> void:
 	tree.set("parameters/Move/blend_position", clampf(v, 0.0, RUN_SPEED))
 	tree.set("parameters/Crouch/blend_position", clampf(v, 0.0, CROUCH_SPEED))
+	if has_armed_move:
+		tree.set("parameters/MoveArme/blend_position", clampf(v, 0.0, RUN_SPEED))
 
 ## Va vers un état ("Move", "Crouch", "Hide", "Sleep", ...). La transition est un fondu de XFADE s.
 func go(state: String) -> void:
@@ -196,7 +253,39 @@ func set_weapon(id: String) -> bool:
 		muzzle.add_child(_flash)
 	weapon_id = id
 	_set_one_handed(def["one_handed"])
+	_fit_blade()
 	return true
+
+## Machette : dans les animations faites à la main, la lame part vers l'avant et un peu vers le haut.
+func _fit_blade() -> void:
+	if _extra_weapon == null or not WEAPONS[weapon_id].has("blade_dir"):
+		return
+	var d: Vector3 = Vector3(0.0, 0.35, 0.94) if is_hand_state() else (WEAPONS[weapon_id]["blade_dir"] as Vector3)
+	_extra_weapon.basis = Basis.looking_at(d.normalized(), Vector3.RIGHT)
+
+## Changement d'arme AVEC le geste (modèle complet) : l'arme est rangée puis la nouvelle sortie ; l'échange se fait à mi-geste.
+func request_weapon(crouched: bool) -> String:
+	var i: int = WEAPON_ORDER.find(_swap_next if _swap_next != "" else weapon_id)
+	var nid: String = WEAPON_ORDER[(i + 1) % WEAPON_ORDER.size()]
+	if not has_hand_anims:
+		set_weapon(nid)
+		return nid
+	_swap_next = nid
+	_swap_done = false
+	var st: String = "accroupi_changer_arme" if crouched else "debout_changer_arme"
+	if current() == st:
+		playback.start(st)
+	else:
+		playback.travel(st)
+	return nid
+
+## État « arme en main » adapté à l'arme actuelle (machette : main gauche libre).
+func ready_state(crouched: bool) -> String:
+	var base: String = "accroupi_" if crouched else "debout_"
+	return base + ("machette" if weapon_id == "machette" else "arme")
+
+func is_hand_state() -> bool:
+	return HAND_STATES.has(current())
 
 func cycle_weapon() -> String:
 	var i: int = WEAPON_ORDER.find(weapon_id)
@@ -226,7 +315,7 @@ func current() -> String:
 ## Vitesse (m/s, repère du personnage) imposée par l'animation en cours : saut d'obstacle, plongeon, reptation.
 func motion_velocity() -> Vector3:
 	var s: String = current()
-	if s == "ProneCrawl":
+	if s == "ProneCrawl" or s == "couche_rampe":
 		return Vector3(0.0, 0.0, CRAWL_SPEED)
 	if TRAVEL.has(s) and player.has_animation(s):
 		return TRAVEL[s] / player.get_animation(s).length
@@ -245,6 +334,18 @@ func _process(delta: float) -> void:
 	if playback == null:
 		return
 	var s: String = current()
+	if weapon != null and not SWAP_STATES.has(s):
+		weapon.visible = not pnj_anims.has(s)
+	if SWAP_STATES.has(s) and weapon != null:
+		var pos: float = playback.get_current_play_position()
+		var ln: float = maxf(0.01, playback.get_current_length())
+		weapon.visible = not (pos / ln > 0.44 and pos / ln < 0.56)
+		if pos / ln >= 0.5 and not _swap_done and _swap_next != "":
+			_swap_done = true
+			set_weapon(_swap_next)
+			_swap_next = ""
+		if pos >= ln - 0.06:
+			playback.travel(ready_state(s.begins_with("accroupi")))
 	if s != _last_state:
 		if _last_state != "":
 			state_finished.emit(_last_state)
@@ -257,6 +358,10 @@ func _process(delta: float) -> void:
 			playback.travel(p)
 		if weapon != null:
 			weapon.visible = not NO_WEAPON.has(s)
+		# la main gauche est posée par l'animation elle-même dans les états « arme en main »
+		if _left_arm_rest != null:
+			_left_arm_rest.active = WEAPONS[weapon_id]["one_handed"] and not HAND_STATES.has(s)
+		_fit_blade()
 		set_morphs({"Eyes-Closed": 1.0 if s == "Sleep" else 0.0})
 	if _flash != null:
 		_flash_t -= delta
