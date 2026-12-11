@@ -42,6 +42,12 @@ const LIGHT_BIGDEAD: Array[Dictionary] = [
 const LIGHT_VIS_END: float = 80.0
 const LIGHT_TREE_CELL: float = 48.0   ## les arbres sont groupés par carrés de 48 m : chaque carré choisit son niveau de détail
 const LIGHT_TREE_NEAR: float = 100.0  ## au-delà : arbre à 70 triangles
+## Forêt MOYENNE (profil PC_FORET_MOYENNE) : vrais arbres Poly Haven SANS leur niveau 0 (150 k triangles) :
+## niveau 1 (~20 k) jusqu'à MID_NEAR_M, niveau 2 (~4 k, feuillage en cartes alpha) jusqu'à MID_FAR_M, puis arbre procédural à 70 triangles.
+## Sous-bois et bois mort procéduraux visibles jusqu'à MID_VIS_END.
+const MID_NEAR_M: float = 20.0
+const MID_FAR_M: float = 110.0
+const MID_VIS_END: float = 120.0
 const SMALL_DEADFALL: Array[String] = ["dry_branches_medium_01"]
 const BIG_DEADFALL: Array[String] = ["dead_tree_trunk", "dead_tree_trunk_02", "tree_stump_01", "tree_stump_02"]
 
@@ -55,6 +61,7 @@ var tree_count: int = 0
 var understory_count: int = 0
 var deadfall_count: int = 0
 var cover_points: Array[Vector3] = []  ## troncs et souches : couvert pour les combats
+var _mid: bool = false
 var _grove: FastNoiseLite
 var tree_points: Array[Vector3] = []  ## pied de chaque arbre (procédural ou modèle) : sert aux tests (le rendu headless ne relit pas les MultiMesh)
 var triangle_estimate: int = 0
@@ -70,7 +77,11 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 	var tree_lod: int = int(pr["forest_tree_lod"])
 	var under_k: float = float(pr["forest_understory"])
 	var dead_k: float = float(pr["forest_deadfall"])
-	var light_style: bool = String(pr.get("forest_style", "standard")) == "legere"   ## forêt allégée (Android) : sous-bois et bois mort procéduraux
+	var style: String = String(pr.get("forest_style", "standard"))
+	_mid = style == "moyenne"
+	var light_style: bool = style == "legere" or _mid
+	var vis_end: float = MID_VIS_END if _mid else LIGHT_VIS_END
+	var far_cells: Dictionary = {}   ## forêt moyenne : arbres à 70 triangles pour le lointain, à la place des vrais arbres   ## forêt allégée (Android) : sous-bois et bois mort procéduraux
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = scatter_seed
 	_grove = FastNoiseLite.new()
@@ -132,6 +143,13 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 				(real_cells[key] as Array).append(Transform3D(rb, Vector3(x, rh - 0.1, z)))
 				cover_points.append(Vector3(x, rh, z))
 				tree_points.append(Vector3(x, rh, z))
+				if _mid:
+					var fsp: int = _pick(rng, biome.species_weights)
+					var fs: float = rng.randf_range(biome.scale_range.x, biome.scale_range.y)
+					var fk: String = "%d,%d,%d,0" % [int((x - area.position.x) / LIGHT_TREE_CELL), int((z - area.position.y) / LIGHT_TREE_CELL), fsp]
+					if not far_cells.has(fk):
+						far_cells[fk] = []
+					(far_cells[fk] as Array).append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(fs, fs, fs)), Vector3(x, rh - 0.15, z)))
 				continue
 			var sp: int = _pick(rng, biome.species_weights)
 			var vr: int = rng.randi_range(0, variants - 1)
@@ -159,13 +177,15 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 
 	if light_style:
 		_build_light_trees(light_cells, variants)
+	if _mid:
+		_build_light_trees(far_cells, variants, MID_FAR_M)
 	_build_real_trees(real_cells)
 
 	# --- Sous-bois : modèles Poly Haven (fougères, arbustes, herbes).
 	var want_under: int = int(biome.understory_per_ha * ha * under_k)
 	if want_under > 0:
 		if light_style:
-			understory_count = _scatter_light(gen, rng, LIGHT_UNDERSTORY, want_under, Vector2(0.7, 1.3), false, false, LIGHT_VIS_END, 0.0)
+			understory_count = _scatter_light(gen, rng, LIGHT_UNDERSTORY, want_under, Vector2(0.7, 1.3), false, false, vis_end, 0.0)
 		else:
 			understory_count = _scatter_models(gen, rng, UNDERSTORY, want_under, 0.0, 1.5, 0.0, false)
 
@@ -183,7 +203,7 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 		deadfall_count += _scatter_branches(gen, rng, want_small - n_models)
 	var want_big: int = int(biome.big_deadfall_per_ha * ha * dead_k)
 	if want_big > 0 and light_style:
-		deadfall_count += _scatter_light(gen, rng, LIGHT_BIGDEAD, want_big, Vector2(0.8, 1.2), true, true, LIGHT_VIS_END * 1.6, 0.05)
+		deadfall_count += _scatter_light(gen, rng, LIGHT_BIGDEAD, want_big, Vector2(0.8, 1.2), true, true, vis_end * 1.6, 0.05)
 	elif want_big > 0:
 		var big_models: Array[Dictionary] = []
 		for id in BIG_DEADFALL:
@@ -193,7 +213,7 @@ func build(gen: TerrainGenerator, profile_name: String, p_biome: ForestBiome = n
 	return tree_count
 
 ## Forêt allégée : un MultiMesh par carré de 48 m, espèce et variante, en deux niveaux (~150 triangles près, 70 triangles loin).
-func _build_light_trees(cells: Dictionary, variants: int) -> void:
+func _build_light_trees(cells: Dictionary, variants: int, far_begin: float = -1.0) -> void:
 	for key in cells:
 		var kp: PackedStringArray = (key as String).split(",")
 		var sp: int = int(kp[2])
@@ -208,21 +228,29 @@ func _build_light_trees(cells: Dictionary, variants: int) -> void:
 			var tt: Transform3D = t
 			tt.origin -= center
 			local.append(tt)
-		for lod in [2, 1]:
+		for lod in ([1] if far_begin > 0.0 else ([0, 2, 1] if _mid else [2, 1])):
 			var mesh: ArrayMesh = TreeFactory.make(sp, vr, lod)
 			var mi: MultiMeshInstance3D = _multimesh(mesh, local, "ArbreLeger_%s_%d" % [key, lod])
 			mi.position = center
-			if lod == 2:
+			if lod == 0:
+				# forêt moyenne : arbre procédural détaillé (~800 triangles) seulement près du joueur
+				mi.visibility_range_end = 45.0
+				mi.visibility_range_end_margin = 6.0
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			elif lod == 2:
 				mi.visibility_range_end = LIGHT_TREE_NEAR
+				if _mid:
+					mi.visibility_range_begin = 45.0
 				mi.visibility_range_end_margin = 12.0
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			else:
-				mi.visibility_range_begin = LIGHT_TREE_NEAR
+				mi.visibility_range_begin = far_begin if far_begin > 0.0 else LIGHT_TREE_NEAR
 				mi.visibility_range_begin_margin = 12.0
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi)
-		tree_count += arr.size()
-		triangle_estimate += arr.size() * _tris(TreeFactory.make(sp, vr, 1))
+		if far_begin < 0.0:
+			tree_count += arr.size()
+			triangle_estimate += arr.size() * _tris(TreeFactory.make(sp, vr, 1))
 
 ## Un MultiMesh par cellule de 64 m et par type d'arbre, en deux niveaux de détail (visibility_range sur le nœud).
 func _build_real_trees(cells: Dictionary) -> void:
@@ -240,6 +268,8 @@ func _build_real_trees(cells: Dictionary) -> void:
 			tt.origin -= center
 			local.append(tt)
 		for lod in 3:
+			if _mid and lod == 0:
+				continue
 			var path: String = REAL_TREES[rt]["lods"][lod]
 			if path == "":
 				continue
@@ -249,7 +279,12 @@ func _build_real_trees(cells: Dictionary) -> void:
 				mmi.position = center
 				mmi.visibility_range_begin = REAL_LOD_RANGES[lod]
 				mmi.visibility_range_end = REAL_LOD_RANGES[lod + 1] if (lod < 2 and REAL_TREES[rt]["lods"][lod + 1] != "") or lod == 2 else 260.0
-				if lod == 0:
+				if _mid:
+					mmi.visibility_range_begin = 0.0 if lod == 1 else MID_NEAR_M
+					mmi.visibility_range_end = MID_NEAR_M if lod == 1 else MID_FAR_M
+					mmi.visibility_range_end_margin = 4.0
+					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				elif lod == 0:
 					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 				elif lod == 2:
 					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

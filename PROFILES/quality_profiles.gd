@@ -16,6 +16,10 @@ const PROFILES: Dictionary = {
 	## (cible <= 1-2 M triangles, <= 800 appels). Forêt procédurale légère, ombres courtes, vue 500 m.
 	"PC_FORET_LEGERE": {"shadow_distance": 50.0, "view_distance": 500.0, "vegetation_density": 0.5, "max_npcs": 30, "texture_scale": 0.5,
 		"terrain_cells_per_sector": 16, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 0.0, "forest_understory": 0.4, "forest_deadfall": 0.5, "forest_style": "legere", "terrain_textured": true},
+	## PC forêt MOYENNE (à côté de PC_FORET_LEGERE, inchangé) : vrais arbres Poly Haven en niveaux 1-2 (sans le niveau 0), feuillage en
+	## cartes alpha, sous-bois et bois mort procéduraux visibles à 120 m ; ombres limitées à 40 m. Cible ~1 M triangles, < 800 appels.
+	"PC_FORET_MOYENNE": {"shadow_distance": 40.0, "view_distance": 500.0, "vegetation_density": 0.55, "max_npcs": 30, "texture_scale": 0.5,
+		"terrain_cells_per_sector": 16, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 0.5, "forest_understory": 0.7, "forest_deadfall": 0.8, "forest_style": "moyenne", "terrain_textured": true},
 	## Android ultra léger avec forêt allégée (ajouté à côté d'ANDROID_ULTRA_LIGHT, inchangé).
 	"ANDROID_ULTRA_LIGHT_FORET_LEGERE": {"shadow_distance": 0.0, "view_distance": 200.0, "vegetation_density": 0.1, "max_npcs": 10, "texture_scale": 0.25,
 		"terrain_cells_per_sector": 8, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 0, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 0.0, "forest_understory": 0.15, "forest_deadfall": 0.15, "forest_style": "legere", "terrain_textured": false},

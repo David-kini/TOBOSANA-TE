@@ -25,12 +25,39 @@ func _ready() -> void:
 		var p: Vector3 = Vector3(300, 0, 300)
 		for i in 400:
 			ws.update_streaming(p)
+		# point dégagé : au moins 6 m de tout arbre (sinon la caméra se retrouve dans un tronc et la capture ne montre rien)
+		var pts: Array[Vector3] = []
+		for c in ws._cells.values():
+			if c["veg"] != null:
+				pts.append_array((c["veg"] as ForestScatter).tree_points)
+		var best: Vector3 = p
+		var best_d: float = -1.0
+		for dx in range(-24, 25, 4):
+			for dz in range(-24, 25, 4):
+				var q: Vector3 = Vector3(p.x + dx, 0, p.z + dz)
+				var md: float = 1e9
+				for t in pts:
+					md = minf(md, Vector2(t.x - q.x, t.z - q.z).length())
+				if md > best_d:
+					best_d = md
+					best = q
+		p = best
 		var h: float = ws.generator.height_at(p.x, p.z)
 		cam.global_position = Vector3(p.x, h + 1.7, p.z)
 		cam.look_at(Vector3(p.x + 60, h + 6.0, p.z + 80))
 		for i in 12:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png("res://REPORTS/screens/foret_%s_%s.png" % [prof, tag])
+		var hp: Vector3 = Vector3(p.x - 40, h + 70.0, p.z - 40)
+		cam.global_position = hp
+		cam.look_at(Vector3(p.x + 40, h, p.z + 70))
+		for i in 8:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png("res://REPORTS/screens/foret_%s_%s_haute.png" % [prof, tag])
+		cam.global_position = Vector3(p.x, h + 1.7, p.z)
+		cam.look_at(Vector3(p.x + 60, h + 6.0, p.z + 80))
+		for i in 4:
+			await get_tree().process_frame
 		var tf: int = Time.get_ticks_usec()
 		env.sun.shadow_enabled = true
 		for i in 3:
