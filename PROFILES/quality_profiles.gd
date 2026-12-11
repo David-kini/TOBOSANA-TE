@@ -14,7 +14,7 @@ const PROFILES: Dictionary = {
 		"terrain_cells_per_sector": 16, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 0.0, "forest_understory": 0.3, "forest_deadfall": 0.4, "forest_style": "legere", "terrain_textured": false},
 	## PC avec forêt ALLÉGÉE (ajouté à côté de PC_LIGHT, inchangé) : calibré pour un Intel HD 4600
 	## (cible <= 1-2 M triangles, <= 800 appels). Forêt procédurale légère, ombres courtes, vue 500 m.
-	"PC_FORET_LEGERE": {"shadow_distance": 50.0, "view_distance": 500.0, "vegetation_density": 0.5, "max_npcs": 30, "texture_scale": 0.5,
+	"PC_FORET_LEGERE": {"shadow_distance": 50.0, "view_distance": 500.0, "vegetation_density": 0.45, "max_npcs": 30, "texture_scale": 0.5,
 		"terrain_cells_per_sector": 16, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 0.0, "forest_understory": 0.4, "forest_deadfall": 0.5, "forest_style": "legere", "terrain_textured": true},
 	## PC forêt MOYENNE (à côté de PC_FORET_LEGERE, inchangé) : vrais arbres Poly Haven en niveaux 1-2 (sans le niveau 0), feuillage en
 	## cartes alpha, sous-bois et bois mort procéduraux visibles à 120 m ; ombres limitées à 40 m. Cible ~1 M triangles, < 800 appels.

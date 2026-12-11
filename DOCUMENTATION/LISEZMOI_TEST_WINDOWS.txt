@@ -1,0 +1,16 @@
+L'EST N'OUBLIE PAS - version de test des profils graphiques (Windows 64 bits)
+
+1. Dezipper tout dans un dossier (l'exe fait ~550 Mo : tout est dedans, pas d'installation).
+2. Sur ton PC Intel HD 4600 : double-clique "1_Jouer_Compatibilite_(Intel_HD).bat".
+   (Le rendu "Compatibilite" est le plus sur sur une vieille carte Intel. Le fichier 2_ utilise Vulkan, pour une carte recente.)
+3. Ecran de lancement : choisis le PROFIL, l'HEURE, puis la CARTE.
+   Pour ton PC, commence par PC_FORET_LEGERE, puis essaie PC_FORET_MOYENNE.
+4. En jeu, en haut a gauche : images par seconde (FPS), profil, biome.
+   Note les FPS de chaque profil et dis-les moi.
+   Touches : ZQSD/WASD marcher, Maj courir, Espace sauter, C accroupi, F3 / Maj+F3 heure,
+   F4 cycle jour-nuit, F10 retour a l'ecran de lancement, Echap libere la souris.
+
+Remarques :
+- Le premier chargement d'une carte prend 10 a 20 secondes (batiments construits d'un coup).
+- Rendu Compatibilite : ombres et couleurs un peu differentes (plus claires), c'est normal.
+- Si rien ne s'affiche avec le 1_, essaie le 2_, et inversement.

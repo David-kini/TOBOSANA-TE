@@ -58,6 +58,20 @@ func _ready() -> void:
 		cam.look_at(Vector3(p.x + 60, h + 6.0, p.z + 80))
 		for i in 4:
 			await get_tree().process_frame
+		# marche vers la lisière : 3 vues à 15 m d'intervalle, regard horizontal (transition entre niveaux de détail)
+		var dir: Vector3 = Vector3(60, 0, 80).normalized()
+		for st in 3:
+			var q: Vector3 = p + dir * 15.0 * float(st)
+			var hq: float = ws.generator.height_at(q.x, q.z)
+			cam.global_position = Vector3(q.x, hq + 55.0, q.z)
+			cam.look_at(Vector3(q.x + dir.x * 100.0, hq + 55.0 - 50.0, q.z + dir.z * 100.0))
+			for i in 4:
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png("res://REPORTS/screens/foret_%s_%s_marche%d.png" % [prof, tag, st])
+		cam.global_position = Vector3(p.x, h + 1.7, p.z)
+		cam.look_at(Vector3(p.x + 60, h + 6.0, p.z + 80))
+		for i in 4:
+			await get_tree().process_frame
 		var tf: int = Time.get_ticks_usec()
 		env.sun.shadow_enabled = true
 		for i in 3:

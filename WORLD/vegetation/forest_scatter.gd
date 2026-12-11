@@ -45,7 +45,7 @@ const LIGHT_TREE_NEAR: float = 100.0  ## au-delà : arbre à 70 triangles
 ## Forêt MOYENNE (profil PC_FORET_MOYENNE) : vrais arbres Poly Haven SANS leur niveau 0 (150 k triangles) :
 ## niveau 1 (~20 k) jusqu'à MID_NEAR_M, niveau 2 (~4 k, feuillage en cartes alpha) jusqu'à MID_FAR_M, puis arbre procédural à 70 triangles.
 ## Sous-bois et bois mort procéduraux visibles jusqu'à MID_VIS_END.
-const MID_NEAR_M: float = 12.0
+const MID_NEAR_M: float = 9.0
 ## Imposteurs (forêt moyenne, au-delà de MID_FAR_M) : 2 cartes croisées (4 triangles) portant une image du vrai arbre (TESTS/bake_imposters.gd).
 ## Même échelle que le modèle : l'instance reprend la transformation du vrai arbre. rt -> [image, carte_m, cx, cz, base_y]
 const IMPOSTERS: Dictionary = {
@@ -55,7 +55,7 @@ const IMPOSTERS: Dictionary = {
 	6: ["tree_small_02", 4.6751, 0.3674, 0.7695, 0.0173],
 }
 static var _imposter_cache: Dictionary = {}
-const MID_FAR_M: float = 75.0
+const MID_FAR_M: float = 70.0
 const MID_VIS_END: float = 120.0
 const SMALL_DEADFALL: Array[String] = ["dry_branches_medium_01"]
 const BIG_DEADFALL: Array[String] = ["dead_tree_trunk", "dead_tree_trunk_02", "tree_stump_01", "tree_stump_02"]
@@ -290,6 +290,7 @@ func _build_imposters(cells: Dictionary) -> void:
 		mi.position = center
 		mi.visibility_range_begin = MID_FAR_M
 		mi.visibility_range_begin_margin = 10.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 
@@ -359,7 +360,9 @@ func _build_real_trees(cells: Dictionary) -> void:
 				if _mid:
 					mmi.visibility_range_begin = 0.0 if lod == 1 else MID_NEAR_M
 					mmi.visibility_range_end = MID_NEAR_M if lod == 1 else MID_FAR_M
-					mmi.visibility_range_end_margin = 4.0
+					mmi.visibility_range_end_margin = 4.0 if lod == 1 else 8.0
+					mmi.visibility_range_begin_margin = 4.0
+					mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF   # fondu par tramage entre niveaux : pas de saut visible
 					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				elif lod == 0:
 					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

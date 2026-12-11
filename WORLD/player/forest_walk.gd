@@ -23,6 +23,9 @@ var crouching: bool = false
 var pitch: float = 0.0
 
 func _ready() -> void:
+	if Engine.has_meta("profil_choisi"):   # choix fait dans l'écran de lancement (SCENES/lanceur.tscn)
+		profile = String(Engine.get_meta("profil_choisi"))
+		hour = float(Engine.get_meta("heure_choisie", hour))
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--profile="): profile = a.substr(10)
 		if a.begins_with("--heure="): hour = float(a.substr(8))
@@ -106,6 +109,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.keycode == KEY_F2:
 			biome_i = (biome_i + 1) % BIOMES.size()
 			_start()
+		elif e.keycode == KEY_F10 and ResourceLoader.exists("res://SCENES/lanceur.tscn"):
+			get_tree().change_scene_to_file("res://SCENES/lanceur.tscn")
 		elif e.keycode == KEY_F4:
 			env.cycle_minutes = 0.0 if env.cycle_minutes > 0.0 else 20.0
 			cycle_minutes = env.cycle_minutes

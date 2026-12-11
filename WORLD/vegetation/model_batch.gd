@@ -24,9 +24,17 @@ static func parts_runtime(file_path: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var doc: GLTFDocument = GLTFDocument.new()
 	var st: GLTFState = GLTFState.new()
-	if doc.append_from_file(ProjectSettings.globalize_path(file_path), st) != OK:
-		push_warning("Modèle introuvable: " + file_path)
-		return out
+	var gpath: String = ProjectSettings.globalize_path(file_path)
+	if FileAccess.file_exists(gpath):
+		if doc.append_from_file(gpath, st) != OK:
+			push_warning("Modèle illisible: " + file_path)
+			return out
+	else:
+		# jeu exporté : res:// est dans le .pck, pas sur le disque -> lecture par FileAccess, ressources voisines (.bin, textures) relues depuis le pck
+		var bytes: PackedByteArray = _absolutise(FileAccess.get_file_as_bytes(file_path), file_path.get_base_dir())
+		if bytes.is_empty() or doc.append_from_buffer(bytes, "res://", st) != OK:
+			push_warning("Modèle introuvable: " + file_path)
+			return out
 	var root: Node = doc.generate_scene(st)
 	_walk(root, Transform3D.IDENTITY, out)
 	for part in out:
@@ -41,6 +49,21 @@ static func parts_runtime(file_path: String) -> Array[Dictionary]:
 	root.free()
 	_runtime_cache[file_path] = out
 	return out
+
+## Dans un .pck les chemins « dossier/../autre » ne se résolvent pas : on réécrit les uri du glTF en chemins res:// simplifiés.
+static func _absolutise(bytes: PackedByteArray, base: String) -> PackedByteArray:
+	if bytes.is_empty():
+		return bytes
+	var data: Variant = JSON.parse_string(bytes.get_string_from_utf8())
+	if not (data is Dictionary):
+		return bytes
+	for key in ["buffers", "images"]:
+		if data.has(key):
+			for e in data[key]:
+				var u: String = String(e.get("uri", ""))
+				if u != "" and not u.begins_with("data:") and not u.begins_with("res://"):
+					e["uri"] = base.path_join(u.uri_decode()).simplify_path().trim_prefix("res://")   # relatif à la racine res://
+	return JSON.stringify(data).to_utf8_buffer()
 
 static func _walk(n: Node, parent_xf: Transform3D, out: Array[Dictionary]) -> void:
 	var xf: Transform3D = parent_xf
