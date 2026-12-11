@@ -18,6 +18,7 @@ var _dialogue: Label
 var _t_dialogue: float = 0.0
 var _rouge: float = 0.0
 var _aide: Label
+var bas_g: VBoxContainer
 
 func _ready() -> void:
 	layer = 5
@@ -28,9 +29,7 @@ func _ready() -> void:
 	add_child(_voile)
 	_viseur = _label("+", 26, Control.PRESET_CENTER)
 	_viseur.position -= Vector2(8, 18)
-	var bas_g: VBoxContainer = VBoxContainer.new()
-	bas_g.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	bas_g.position = Vector2(24, -86)
+	bas_g = VBoxContainer.new()
 	add_child(bas_g)
 	_sante_txt = Label.new()
 	_sante_txt.add_theme_font_size_override("font_size", 18)
@@ -75,8 +74,6 @@ func _ready() -> void:
 	_dialogue.position = Vector2(-420, -180)
 	_dialogue.size = Vector2(840, 60)
 	_messages = VBoxContainer.new()
-	_messages.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_messages.position = Vector2(-300, 48)
 	_messages.custom_minimum_size = Vector2(600, 0)
 	add_child(_messages)
 	_aide = _label("ZQSD marcher · Maj courir · C accroupi · clic tirer · clic droit viser · R recharger · 1/2 armes · E monter / parler · F5 sauver · F8 charger · Échap menu", 13, Control.PRESET_BOTTOM_LEFT)
@@ -92,7 +89,7 @@ func _label(t: String, taille: int, ancre: int) -> Label:
 	l.text = t
 	l.add_theme_font_size_override("font_size", taille)
 	_ombre(l)
-	l.set_anchors_preset(ancre)
+	l.set_meta("ancre", ancre)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(l)
 	return l
@@ -136,7 +133,25 @@ func maj(j: Joueur, en_vehicule: Vehicule, lieu: String, heure: float, action: S
 	_action.text = action
 	_fps.text = "%d images/s" % Engine.get_frames_per_second()
 
+## Place les éléments selon la taille réelle de l'écran (les ancres ne marchent pas sous un CanvasLayer sans Control parent).
+func _disposer() -> void:
+	var t: Vector2 = get_viewport().get_visible_rect().size
+	_voile.size = t
+	_viseur.position = t * 0.5 - Vector2(8, 18)
+	bas_g.position = Vector2(24, t.y - 86)
+	_munitions.position = Vector2(t.x - 300, t.y - 70)
+	_vitesse.position = Vector2(t.x - 300, t.y - 120)
+	_boussole.position = Vector2(t.x * 0.5 - 260, 8)
+	_boussole.size = Vector2(520, 50)
+	_lieu.position = Vector2(16, 12)
+	_fps.position = Vector2(t.x - 190, 10)
+	_action.position = Vector2(t.x * 0.5 - 300, t.y * 0.72)
+	_dialogue.position = Vector2(t.x * 0.5 - 420, t.y - 180)
+	_messages.position = Vector2(t.x * 0.5 - 300, 64)
+	_aide.position = Vector2(24, t.y - 22)
+
 func _process(dt: float) -> void:
+	_disposer()
 	_rouge = maxf(0.0, _rouge - dt * 0.8)
 	_voile.color.a = _rouge
 	if _t_dialogue > 0.0:
@@ -149,7 +164,7 @@ func _texte_boussole(yaw: float) -> String:
 	var cap: float = fposmod(rad_to_deg(-yaw), 360.0)
 	var points: Array[String] = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
 	var s: String = ""
-	for k in range(-3, 4):
+	for k in range(-2, 3):
 		var a: float = fposmod(round(cap / 45.0) * 45.0 + float(k) * 45.0, 360.0)
 		var p: String = points[int(a / 45.0) % 8]
 		s += ("[ %s ]" % p) if k == 0 else ("   %s   " % p)

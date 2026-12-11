@@ -131,18 +131,30 @@ func _construire() -> void:
 		Partie.a_charger = {}
 	else:
 		lieu_courant = Partie.lieu if Partie.lieu != "" else "Entrée de la carte"
+		for dr in drapeaux:
+			if (dr["pos"] as Vector3).distance_to(joueur.global_position) < 20.0:
+				dr["t"] = temps_jeu
 		hud.message(Partie.nom_carte(carte_id), 5.0)
 		await get_tree().create_timer(1.0).timeout
 		sauvegarder_auto("Arrivée : " + lieu_courant)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if "--autotest" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://TESTS/monde_autotest.gd"):
-		var t: Node = (load("res://TESTS/monde_autotest.gd") as GDScript).new()
+	# outils de test (dossier TESTS) : -- --autotest (vérifications) ou -- --photos=DOSSIER (captures d'écran)
+	var outil: String = ""
+	for a in OS.get_cmdline_user_args():
+		if a == "--autotest":
+			outil = "res://TESTS/monde_autotest.gd"
+		elif a.begins_with("--photos="):
+			outil = "res://TESTS/monde_photos.gd"
+	if outil != "" and ResourceLoader.exists(outil):
+		var t: Node = (load(outil) as GDScript).new()
 		t.set("monde", self)
 		add_child(t)
 
-func _sol(x: float, z: float) -> float:
-	# rayon vers le bas (bâtiments, ponts, routes) ; sinon hauteur du terrain
-	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(x, 400.0, z), Vector3(x, -100.0, z))
+## Hauteur du sol praticable en (x, z) : rayon vers le bas qui part de `depuis` (par défaut 2,5 m au-dessus du terrain,
+## donc SOUS les toits : on ne fait pas apparaître le joueur sur une case), sinon hauteur du terrain.
+func _sol(x: float, z: float, depuis: float = NAN) -> float:
+	var haut: float = depuis if not is_nan(depuis) else float(zone.call("ground", x, z)) + 2.5
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(x, haut, z), Vector3(x, haut - 60.0, z))
 	q.collision_mask = Joueur.COUCHE_MONDE
 	var r: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
 	if not r.is_empty():
@@ -153,6 +165,7 @@ func _vehicules_conduisibles() -> void:
 	var i: int = 0
 	for n in get_tree().get_nodes_in_group("vehicule_gare"):
 		var v: Vehicule = Vehicule.depuis_gare(n as Node3D, "v%d" % i)
+		v.sol = Callable(zone, "ground")
 		vehicules[v.id_vehicule] = v
 		i += 1
 
@@ -161,9 +174,9 @@ func _poser_drapeaux() -> void:
 	var mat_mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat_mat.albedo_color = Color(0.35, 0.3, 0.25)
 	var mat_drap: StandardMaterial3D = StandardMaterial3D.new()
-	mat_drap.albedo_color = Color(0.1, 0.75, 0.35)
+	mat_drap.albedo_color = Color(0.05, 0.55, 0.22)
 	mat_drap.emission_enabled = true
-	mat_drap.emission = Color(0.05, 0.5, 0.2)
+	mat_drap.emission = Color(0.0, 0.25, 0.08)
 	mat_drap.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for l in lieux:
 		var x: float = float(l["x"]) + 3.5
@@ -182,11 +195,20 @@ func _poser_drapeaux() -> void:
 		n.add_child(mat)
 		var dr: MeshInstance3D = MeshInstance3D.new()
 		var q: QuadMesh = QuadMesh.new()
-		q.size = Vector2(0.9, 0.55)
+		q.size = Vector2(0.7, 0.42)
 		q.material = mat_drap
 		dr.mesh = q
-		dr.position = Vector3(0.47, 2.65, 0.0)
+		dr.position = Vector3(0.37, 2.72, 0.0)
 		n.add_child(dr)
+		var txt: Label3D = Label3D.new()
+		txt.text = "Point de sauvegarde\n" + String(l["nom"])
+		txt.font_size = 40
+		txt.pixel_size = 0.006
+		txt.outline_size = 8
+		txt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		txt.position = Vector3(0.0, 3.35, 0.0)
+		txt.visibility_range_end = 25.0
+		n.add_child(txt)
 		add_child(n)
 		n.global_position = Vector3(x, y, z)
 		drapeaux.append({"nom": String(l["nom"]), "pos": Vector3(x, y, z), "t": -999.0})
@@ -227,7 +249,7 @@ func _process(dt: float) -> void:
 	hud.maj(joueur, vehicule, _texte_lieu(), heure, _action)
 
 func _texte_lieu() -> String:
-	return "%s\n%s" % [Partie.nom_carte(carte_id), lieu_courant]
+	return "%s\n%s" % [Partie.nom_court(carte_id), lieu_courant]
 
 func _chercher_action() -> void:
 	_cible_action = null
@@ -282,6 +304,8 @@ func interagir() -> void:
 
 # ------------------------------------------------------------------ véhicules
 func monter(v: Vehicule) -> void:
+	for i in 40:
+		streamer.update_streaming(v.global_position)
 	vehicule = v
 	v.demarrer(true)
 	joueur.actif = false
@@ -301,7 +325,7 @@ func descendre() -> void:
 	vehicule = null
 	var p: Vector3 = v.point_sortie()
 	joueur.process_mode = Node.PROCESS_MODE_INHERIT
-	joueur.global_position = Vector3(p.x, _sol(p.x, p.z) + 0.3, p.z)
+	joueur.global_position = Vector3(p.x, _sol(p.x, p.z, v.global_position.y + 2.0) + 0.3, p.z)
 	joueur.velocity = Vector3.ZERO
 	joueur.yaw = v.rotation.y + PI
 	joueur.visible = true

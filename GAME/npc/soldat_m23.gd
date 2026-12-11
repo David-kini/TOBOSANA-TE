@@ -122,7 +122,7 @@ func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
 	if sol.is_valid():
 		var g: float = float(sol.call(global_position.x, global_position.z))
-		if global_position.y < g - 2.0:
+		if (not is_on_floor() and global_position.y < g - 0.3) or global_position.y < g - 2.0:
 			global_position.y = g + 0.3
 			velocity = Vector3.ZERO
 

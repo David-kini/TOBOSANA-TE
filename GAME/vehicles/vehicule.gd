@@ -15,6 +15,7 @@ var braquage: float = 1.6
 var empattement: float = 3.0
 var taille: Vector3 = Vector3(2.0, 1.8, 4.5)
 var deplace: bool = false          ## le joueur l'a déplacé (à sauvegarder)
+var sol: Callable                  ## hauteur du terrain (x, z) : filet si le terrain n'est pas encore chargé sous le véhicule
 var _cs: CollisionShape3D
 
 ## Transforme un véhicule garé (StaticBody3D ou Node3D d'une carte) en véhicule conduisible, au même endroit.
@@ -113,8 +114,12 @@ func conduire(dt: float, gaz: float, dir: float, frein: bool) -> void:
 	if get_slide_collision_count() > 0:
 		for i in get_slide_collision_count():
 			var c: KinematicCollision3D = get_slide_collision(i)
-			if absf(c.get_normal().y) < 0.5:
-				vitesse *= 0.5   # choc contre un mur
+			var n: Vector3 = c.get_normal()
+			if absf(n.y) < 0.5:
+				# choc : on perd la part de vitesse qui va dans le mur (on peut longer un mur ou repartir en arrière)
+				var dans_mur: float = -avant.dot(Vector3(n.x, 0.0, n.z).normalized()) * signf(vitesse)
+				if dans_mur > 0.2:
+					vitesse *= 1.0 - 0.8 * dans_mur
 				break
 	_poser_au_sol(dt)
 	if absf(vitesse) > 0.5:
@@ -134,11 +139,21 @@ func _poser_au_sol(dt: float) -> void:
 		q.collision_mask = Joueur.COUCHE_MONDE
 		q.exclude = [get_rid()]
 		var r: Dictionary = esp.intersect_ray(q)
-		hs.append(float((r["position"] as Vector3).y) if not r.is_empty() else global_position.y)
+		if not r.is_empty():
+			hs.append(float((r["position"] as Vector3).y))
+		elif sol.is_valid():
+			hs.append(float(sol.call(p.x, p.z)))
+		else:
+			hs.append(global_position.y)
 	var pente: float = atan2(hs[0] - hs[1], hl * 2.0)
 	rotation.x = lerpf(rotation.x, -pente, clampf(8.0 * dt, 0.0, 1.0))
 	rotation.z = lerpf(rotation.z, 0.0, clampf(8.0 * dt, 0.0, 1.0))
 	var h: float = (hs[0] + hs[1]) * 0.5
+	if sol.is_valid():
+		var g: float = float(sol.call(global_position.x, global_position.z))
+		if global_position.y < g - 1.0:   # passé sous le terrain (pas encore chargé) : on remonte
+			global_position.y = g + 0.2
+			velocity.y = 0.0
 	if global_position.y < h - 0.3 or global_position.y > h + 0.6:
 		global_position.y = lerpf(global_position.y, h + 0.02, clampf(10.0 * dt, 0.0, 1.0))
 

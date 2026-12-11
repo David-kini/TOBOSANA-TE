@@ -48,6 +48,12 @@ func _ready() -> void:
 		elif a.begins_with("--profil="): profil = a.substr(9)
 		elif a.begins_with("--heure="): heure = float(a.substr(8))
 
+const NOMS_COURTS: Dictionary = {"kivunda": "Rutshuru (zone 1)", "mabila": "Walikale / Buleusa (zone 2)", "camps": "Camps ouest de Goma (zone 3)",
+	"goma": "Goma (zone 4)", "pinga": "Pinga (zone 5)", "sud_kivu": "Minova (zone 6)"}
+
+static func nom_court(id: String) -> String:
+	return String(NOMS_COURTS.get(id, id))
+
 static func nom_carte(id: String) -> String:
 	for c in CARTES:
 		if String(c[0]) == id:

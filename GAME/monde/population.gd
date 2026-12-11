@@ -33,6 +33,8 @@ var habitants: Array[Habitant] = []
 var soldats: Dictionary = {}          ## id groupe -> Array[SoldatM23]
 var actif_ennemis: bool = true
 var _t: float = 0.0
+var _t_proches: float = 0.0
+var _proches: PackedVector2Array = PackedVector2Array()   ## points habités entre 25 et 80 m du joueur (recalculés toutes les 2 s)
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 func setup(p_carte: String, p_sol: Callable, lieux: Array[Dictionary]) -> void:
@@ -73,7 +75,16 @@ func maj(pos: Vector3, dt: float) -> void:
 		if h.global_position.distance_to(pos) > 120.0:
 			habitants.erase(h)
 			h.queue_free()
-	if habitants.size() < nb_habitants and habitats.size() > 0:
+	_t_proches -= 0.4
+	if _t_proches <= 0.0:
+		_t_proches = 2.0
+		_proches.clear()
+		var p2: Vector2 = Vector2(pos.x, pos.z)
+		for h2 in habitats:
+			var d2: float = h2.distance_to(p2)
+			if d2 > 25.0 and d2 < 80.0:
+				_proches.append(h2)
+	if habitants.size() < nb_habitants and _proches.size() > 0:
 		_ajouter_habitant(pos)
 	# soldats
 	if not actif_ennemis:
@@ -88,8 +99,8 @@ func maj(pos: Vector3, dt: float) -> void:
 			_retirer_groupe(g)
 
 func _ajouter_habitant(pos: Vector3) -> void:
-	for essai in 12:
-		var p: Vector2 = habitats[_rng.randi() % habitats.size()]
+	for essai in 6:
+		var p: Vector2 = _proches[_rng.randi() % _proches.size()]
 		var d: float = p.distance_to(Vector2(pos.x, pos.z))
 		if d < 25.0 or d > 80.0:
 			continue

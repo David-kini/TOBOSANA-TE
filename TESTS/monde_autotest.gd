@@ -18,8 +18,8 @@ func _ready() -> void:
 		if a.begins_with("--captures="):
 			captures = a.substr(11)
 	# garde-fou : une erreur de script ne doit pas laisser le test tourner sans fin
-	get_tree().create_timer(300.0, true).timeout.connect(func() -> void:
-		print("BILAN délai dépassé (300 s)")
+	get_tree().create_timer(900.0 if captures != "" else 300.0, true).timeout.connect(func() -> void:
+		print("BILAN délai dépassé")
 		get_tree().quit(2))
 	_lancer()
 
@@ -55,6 +55,8 @@ func _lancer() -> void:
 	var pop: Population = monde.get("population")
 	var carte: String = String(monde.get("carte_id"))
 	print("=== Test du monde : ", carte)
+	pop.actif_ennemis = false   # pas de groupes M23 « naturels » pendant le test (le test crée son propre groupe)
+	pop.vider()
 	await attendre(2.5)
 	# 1. sol
 	var g: float = float(monde.call("_sol", j.global_position.x, j.global_position.z))
@@ -69,6 +71,19 @@ func _lancer() -> void:
 		await get_tree().physics_frame
 	verif("le joueur ne passe pas sous le sol", j.global_position.y > float(monde.call("_sol", j.global_position.x, j.global_position.z)) - 1.0)
 	# 3. habitants
+	await attendre(2.5)
+	if pop._proches.is_empty():
+		# carte sans maisons autour de l'entrée (forêt) : on va au point habité le plus proche
+		var best: Vector2 = Vector2.INF
+		for hp2 in pop.habitats:
+			if hp2.distance_to(Vector2(j.global_position.x, j.global_position.z)) < best.distance_to(Vector2(j.global_position.x, j.global_position.z)):
+				best = hp2
+		var lp: Vector3 = Vector3(best.x + 30.0, 0.0, best.y)
+		for i in 300:
+			(monde.get("streamer") as WorldStreamer).update_streaming(lp)
+		j.global_position = Vector3(lp.x, float(monde.call("_sol", lp.x, lp.z)) + 0.5, lp.z)
+		print("  (pas de maisons près de l'entrée : test déplacé en ", lp, ")")
+		await attendre(1.0)
 	var t: float = 0.0
 	while pop.habitants.size() < 3 and t < 15.0:
 		await attendre(0.5)
@@ -155,6 +170,8 @@ func _lancer() -> void:
 				v = vv
 		var vp0: Vector3 = v.global_position
 		j.global_position = v.point_sortie()
+		for i in 300:
+			(monde.get("streamer") as WorldStreamer).update_streaming(vp0)
 		await attendre(0.5)
 		monde.call("_chercher_action")
 		verif("proposition « monter »", String(monde.get("_action")).begins_with("E : monter"), String(monde.get("_action")))
@@ -174,7 +191,8 @@ func _lancer() -> void:
 			await get_tree().physics_frame
 		monde.call("descendre")
 		await attendre(0.5)
-		verif("descendre du véhicule", monde.get("vehicule") == null and j.actif and j.global_position.distance_to(v.global_position) < 5.0)
+		verif("descendre du véhicule", monde.get("vehicule") == null and j.actif and j.global_position.distance_to(v.global_position) < 5.0,
+			"vitesse %.1f, joueur %s, véhicule %s" % [v.vitesse, j.global_position, v.global_position])
 	# 9. sauvegarde puis retour en arrière
 	await attendre(0.5)
 	var pos_sauve: Vector3 = j.global_position
@@ -185,7 +203,7 @@ func _lancer() -> void:
 	await attendre(0.3)
 	Partie.charger("test_auto")
 	await attendre(1.0)
-	verif("chargement : position retrouvée", j.global_position.distance_to(pos_sauve) < 1.5, "écart %.2f m" % j.global_position.distance_to(pos_sauve))
+	verif("chargement : position retrouvée", j.global_position.distance_to(pos_sauve) < 1.5, "écart %.2f m (sauvé %s, chargé %s)" % [j.global_position.distance_to(pos_sauve), pos_sauve, j.global_position])
 	verif("chargement : soldat mort reste mort", pop.morts.has(id_s0))
 	verif("historique « revenir en arrière » non vide", Partie.liste("auto_").size() >= 1, "%d points" % Partie.liste("auto_").size())
 	# 10. mort puis reprise au dernier point de sauvegarde

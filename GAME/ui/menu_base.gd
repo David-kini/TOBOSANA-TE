@@ -8,23 +8,54 @@ var fond: ColorRect
 var _pages: Array[Callable] = []   ## pile des pages (bouton « Retour »)
 
 func _construire(couleur_fond: Color) -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_viewport().size_changed.connect(_plein_ecran)
+	_plein_ecran()
 	fond = ColorRect.new()
 	fond.color = couleur_fond
-	fond.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fond.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(fond)
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 	var centre: CenterContainer = CenterContainer.new()
 	centre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	centre.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(centre)
+	theme = _theme()
 	boite = VBoxContainer.new()
 	boite.custom_minimum_size = Vector2(640, 0)
 	boite.add_theme_constant_override("separation", 8)
 	centre.add_child(boite)
+
+static func _style(c: Color, bord: Color) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = c
+	sb.border_color = bord
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 14.0
+	sb.content_margin_right = 14.0
+	return sb
+
+## Thème sobre : boutons vert sombre bien visibles sur fond sombre ou sur le jeu.
+static func _theme() -> Theme:
+	var t: Theme = Theme.new()
+	t.set_stylebox("normal", "Button", _style(Color(0.13, 0.19, 0.15, 0.95), Color(0.35, 0.45, 0.35)))
+	t.set_stylebox("hover", "Button", _style(Color(0.22, 0.33, 0.24, 0.98), Color(0.7, 0.8, 0.6)))
+	t.set_stylebox("pressed", "Button", _style(Color(0.30, 0.45, 0.30, 1.0), Color(0.8, 0.9, 0.7)))
+	t.set_stylebox("focus", "Button", _style(Color(0.0, 0.0, 0.0, 0.0), Color(0.85, 0.75, 0.35)))
+	t.set_stylebox("disabled", "Button", _style(Color(0.1, 0.1, 0.1, 0.7), Color(0.25, 0.25, 0.25)))
+	t.set_color("font_color", "Button", Color(0.93, 0.93, 0.88))
+	t.set_color("font_disabled_color", "Button", Color(0.5, 0.5, 0.5))
+	return t
+
+## Sous un CanvasLayer, un Control n'a pas de parent qui lui donne sa taille : on la règle sur celle de l'écran.
+func _plein_ecran() -> void:
+	if get_parent() is CanvasLayer:
+		position = Vector2.ZERO
+		size = get_viewport_rect().size
 
 func vider() -> void:
 	for c in boite.get_children():

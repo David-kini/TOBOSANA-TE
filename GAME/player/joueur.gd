@@ -68,18 +68,20 @@ func _ready() -> void:
 	cam.add_child(_pivot_arme)
 	_arme_ak = _charger_modele("res://ASSETS/models/armes/fusil/fusil_ak_detaille.glb")
 	if _arme_ak != null:
-		_arme_ak.position = Vector3(0.17, -0.19, -0.30)
+		_arme_ak.position = Vector3(0.16, -0.21, -0.36)
+		_arme_ak.scale = Vector3.ONE * 0.62   # vue à la 1re personne : arme réduite (sinon elle mange un tiers de l'écran)
 		_pivot_arme.add_child(_arme_ak)
 	_arme_machette = _charger_modele("res://ASSETS/models/armes/machette/machette_legere.glb")
 	if _arme_machette != null:
-		_arme_machette.position = Vector3(0.24, -0.26, -0.42)
+		_arme_machette.position = Vector3(0.22, -0.24, -0.40)
+		_arme_machette.scale = Vector3.ONE * 0.8
 		_arme_machette.rotation = Vector3(deg_to_rad(-20.0), deg_to_rad(10.0), 0.0)
 		_pivot_arme.add_child(_arme_machette)
 	_flash = OmniLight3D.new()
 	_flash.light_color = Color(1.0, 0.75, 0.4)
 	_flash.omni_range = 5.0
 	_flash.light_energy = 0.0
-	_flash.position = Vector3(0.17, -0.12, -0.95)
+	_flash.position = Vector3(0.16, -0.16, -0.75)
 	cam.add_child(_flash)
 	_flash_mesh = MeshInstance3D.new()
 	var q: QuadMesh = QuadMesh.new()
@@ -91,7 +93,7 @@ func _ready() -> void:
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	q.material = m
 	_flash_mesh.mesh = q
-	_flash_mesh.position = Vector3(0.17, -0.12, -0.95)
+	_flash_mesh.position = Vector3(0.16, -0.16, -0.75)
 	_flash_mesh.visible = false
 	cam.add_child(_flash_mesh)
 	choisir_arme(arme)
@@ -178,7 +180,7 @@ func _physics_process(dt: float) -> void:
 	move_and_slide()
 	if sol_secours.is_valid():
 		var g: float = float(sol_secours.call(global_position.x, global_position.z))
-		if global_position.y < g - 2.5:   # passé sous le terrain : on remonte
+		if (not is_on_floor() and global_position.y < g - 0.3) or global_position.y < g - 2.5:   # sous le terrain (pas encore chargé) : on remonte
 			global_position.y = g + 0.5
 			velocity = Vector3.ZERO
 	# arme : viser, tirer, recharger
@@ -246,7 +248,7 @@ func _animer_arme(dt: float, bouge: bool, court: bool) -> void:
 	var amp: float = (0.025 if court else 0.012) * (1.0 if bouge else 0.0)
 	var p: Vector3 = Vector3(sin(_balancement) * amp, -absf(cos(_balancement)) * amp, _recul * 0.03)
 	if vise:
-		p += Vector3(-0.17, 0.07, 0.05)
+		p += Vector3(-0.16, 0.085, 0.06)
 	if _recharge > 0.0:
 		p += Vector3(0.0, -0.18 * sin(clampf(_recharge / 2.2, 0.0, 1.0) * PI), 0.0)
 	if court:
