@@ -1,0 +1,207 @@
+extends Node
+## Test automatique du jeu assemblé (lancé par Monde avec « -- --autotest ») :
+## sol, habitants, fuite sous les tirs, soldats M23 (repérage, tir, mort, munitions), dégâts et santé,
+## véhicule (monter, conduire, descendre), sauvegarde / chargement / retour en arrière, mort et reprise.
+## Exemple : godot --path . res://SCENES/monde.tscn -- --autotest --carte=kivunda [--captures=/chemin]
+## Résultat : lignes « TEST OK / TEST ECHEC » puis « BILAN n/m » ; code de sortie 0 si tout passe.
+
+var monde: Node
+var ok: int = 0
+var total: int = 0
+var echecs: Array[String] = []
+var captures: String = ""
+var fps: Array[float] = []
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--captures="):
+			captures = a.substr(11)
+	# garde-fou : une erreur de script ne doit pas laisser le test tourner sans fin
+	get_tree().create_timer(300.0, true).timeout.connect(func() -> void:
+		print("BILAN délai dépassé (300 s)")
+		get_tree().quit(2))
+	_lancer()
+
+func verif(nom: String, cond: bool, detail: String = "") -> void:
+	total += 1
+	if cond:
+		ok += 1
+		print("TEST OK     ", nom, "  ", detail)
+	else:
+		echecs.append(nom)
+		print("TEST ECHEC  ", nom, "  ", detail)
+
+func attendre(s: float) -> void:
+	var t: float = 0.0
+	while t < s:
+		await get_tree().process_frame
+		var dt: float = get_process_delta_time()
+		t += dt
+		if dt > 0.0:
+			fps.append(1.0 / dt)
+
+func capture(nom: String) -> void:
+	if captures == "":
+		return
+	await RenderingServer.frame_post_draw
+	var img: Image = get_viewport().get_texture().get_image()
+	if img != null and not img.is_empty():
+		DirAccess.make_dir_recursive_absolute(captures)
+		img.save_png(captures.path_join(nom + ".png"))
+
+func _lancer() -> void:
+	var j: Joueur = monde.get("joueur")
+	var pop: Population = monde.get("population")
+	var carte: String = String(monde.get("carte_id"))
+	print("=== Test du monde : ", carte)
+	await attendre(2.5)
+	# 1. sol
+	var g: float = float(monde.call("_sol", j.global_position.x, j.global_position.z))
+	verif("joueur posé sur le sol", absf(j.global_position.y - g) < 1.5, "y=%.2f sol=%.2f" % [j.global_position.y, g])
+	await capture("%s_1_arrivee" % carte)
+	# 2. marcher (2 s vers l'avant)
+	var p0: Vector3 = j.global_position
+	Input.action_press("ui_up")   # sans effet : on pousse directement la vitesse
+	for i in 60:
+		j.velocity.x = -sin(j.yaw) * 4.0
+		j.velocity.z = -cos(j.yaw) * 4.0
+		await get_tree().physics_frame
+	verif("le joueur ne passe pas sous le sol", j.global_position.y > float(monde.call("_sol", j.global_position.x, j.global_position.z)) - 1.0)
+	# 3. habitants
+	var t: float = 0.0
+	while pop.habitants.size() < 3 and t < 15.0:
+		await attendre(0.5)
+		t += 0.5
+	verif("des habitants apparaissent", pop.habitants.size() >= 3, "%d habitants" % pop.habitants.size())
+	var proches: int = 0
+	for h in pop.habitants:
+		if h.global_position.distance_to(j.global_position) < 70.0:
+			proches += 1
+	# un habitant de test à 12 m pour vérifier la fuite à coup sûr
+	var ht: Habitant = Habitant.new()
+	ht.modele_path = Population.DOSSIER_PNJ + "homme_android_leger.glb"
+	ht.sol = Callable(monde.get("zone"), "ground")
+	var hp: Vector3 = j.global_position + Vector3(8.0, 0.0, 8.0)
+	ht.position = Vector3(hp.x, float(monde.call("_sol", hp.x, hp.z)) + 0.1, hp.z)
+	ht.abris = pop._abris_pres(Vector2(hp.x, hp.z), 70.0)
+	pop.add_child(ht)
+	pop.habitants.append(ht)
+	await attendre(1.0)
+	var y_h: float = ht.global_position.y
+	verif("habitant posé au sol", absf(y_h - float(monde.call("_sol", ht.global_position.x, ht.global_position.z))) < 1.0, "y=%.2f" % y_h)
+	await capture("%s_2_habitants" % carte)
+	# 4. tirs du joueur -> fuite
+	j.choisir_arme("ak")
+	var mun0: int = j.munitions
+	for i in 5:
+		j.tirer()
+		await attendre(0.12)
+	verif("le tir consomme des balles", j.munitions == mun0 - 5, "%d -> %d" % [mun0, j.munitions])
+	await attendre(1.5)
+	var en_fuite: int = 0
+	for h in pop.habitants:
+		if is_instance_valid(h) and h.etat in [Habitant.Etat.SURSAUT, Habitant.Etat.FUITE, Habitant.Etat.CACHE]:
+			en_fuite += 1
+	verif("les habitants réagissent aux tirs", ht.etat != Habitant.Etat.CALME and en_fuite >= 1, "%d en alerte (habitant de test : état %d)" % [en_fuite, ht.etat])
+	var d0: float = ht.global_position.distance_to(j.global_position)
+	await attendre(4.0)
+	verif("l'habitant de test s'est enfui ou caché", ht.etat == Habitant.Etat.CACHE or ht.global_position.distance_to(j.global_position) > d0 + 2.0,
+		"état %d, distance %.1f -> %.1f" % [ht.etat, d0, ht.global_position.distance_to(j.global_position)])
+	await capture("%s_3_fuite" % carte)
+	# 5. recharge
+	j.recharger()
+	await attendre(2.6)
+	verif("recharger remplit le chargeur", j.munitions == Joueur.CHARGEUR, "%d / réserve %d" % [j.munitions, j.reserve])
+	# 6. soldats M23 : un groupe de test à 22 m devant
+	var avant: Vector3 = -j.global_transform.basis.z
+	var c: Vector3 = j.global_position + avant * 22.0
+	var grp: Dictionary = {"id": "test", "centre": Vector3(c.x, 0.0, c.z), "nombre": 2, "actif": false}
+	pop.groupes.append(grp)
+	pop._creer_groupe(grp)
+	var soldats: Array = pop.soldats.get("test", [])
+	verif("un groupe M23 est créé", soldats.size() == 2)
+	j.sante = 100.0
+	await attendre(5.0)
+	var s0: SoldatM23 = soldats[0]
+	var id_s0: String = s0.id_soldat
+	verif("le soldat est posé au sol", absf(s0.global_position.y - float(monde.call("_sol", s0.global_position.x, s0.global_position.z))) < 1.2, "y=%.2f" % s0.global_position.y)
+	verif("le soldat repère le joueur", s0.etat == SoldatM23.Etat.COMBAT or s0.etat == SoldatM23.Etat.ALERTE, "état %d" % s0.etat)
+	await capture("%s_4_soldats" % carte)
+	j.sante = 100.0
+	s0.recevoir_tir(500.0, s0.global_position + Vector3(0, 1.0, 0), j.global_position)
+	await attendre(0.5)
+	verif("le soldat touché meurt", s0.etat == SoldatM23.Etat.MORT and pop.morts.has(s0.id_soldat))
+	verif("il laisse des munitions", (monde.get("munitions_au_sol") as Array).size() >= 1)
+	var s1: SoldatM23 = soldats[1]
+	s1.recevoir_tir(500.0, s1.global_position + Vector3(0, 1.0, 0), j.global_position)
+	await attendre(0.5)
+	# 7. dégâts et santé
+	j.sante = 100.0
+	j.recevoir_degats(30.0, Vector3.ZERO)
+	verif("les dégâts baissent la santé", absf(j.sante - 70.0) < 0.01)
+	await attendre(6.5)
+	verif("la santé revient à l'abri", j.sante > 75.0, "%.1f" % j.sante)
+	# 8. véhicule
+	var vs: Dictionary = monde.get("vehicules")
+	verif("la carte a des véhicules conduisibles", vs.size() > 0, "%d" % vs.size())
+	if vs.size() > 0:
+		var v: Vehicule = null
+		var best: float = INF
+		for vv in vs.values():
+			var d: float = (vv as Vehicule).global_position.distance_to(j.global_position)
+			if d < best:
+				best = d
+				v = vv
+		var vp0: Vector3 = v.global_position
+		j.global_position = v.point_sortie()
+		await attendre(0.5)
+		monde.call("_chercher_action")
+		verif("proposition « monter »", String(monde.get("_action")).begins_with("E : monter"), String(monde.get("_action")))
+		monde.call("monter", v)
+		verif("le joueur est au volant", monde.get("vehicule") == v)
+		v.conducteur = false   # le test conduit à la place du clavier
+		for i in 180:
+			v.conduire(1.0 / 60.0, 1.0, 0.25 if i > 90 else 0.0, false)
+			await get_tree().physics_frame
+		var dist: float = Vector2(v.global_position.x - vp0.x, v.global_position.z - vp0.z).length()
+		verif("le véhicule roule", dist > 5.0, "%.1f m" % dist)
+		var gv: float = float(monde.call("_sol", v.global_position.x, v.global_position.z))
+		verif("le véhicule reste sur le sol", absf(v.global_position.y - gv) < 1.5, "y=%.2f sol=%.2f" % [v.global_position.y, gv])
+		await capture("%s_5_conduite" % carte)
+		for i in 120:
+			v.conduire(1.0 / 60.0, 0.0, 0.0, true)
+			await get_tree().physics_frame
+		monde.call("descendre")
+		await attendre(0.5)
+		verif("descendre du véhicule", monde.get("vehicule") == null and j.actif and j.global_position.distance_to(v.global_position) < 5.0)
+	# 9. sauvegarde puis retour en arrière
+	await attendre(0.5)
+	var pos_sauve: Vector3 = j.global_position
+	monde.call("sauvegarder", "test_auto", "Test")
+	verif("fichier de sauvegarde écrit", not Partie.lire("test_auto").is_empty())
+	j.global_position += Vector3(30.0, 5.0, 0.0)
+	j.sante = 40.0
+	await attendre(0.3)
+	Partie.charger("test_auto")
+	await attendre(1.0)
+	verif("chargement : position retrouvée", j.global_position.distance_to(pos_sauve) < 1.5, "écart %.2f m" % j.global_position.distance_to(pos_sauve))
+	verif("chargement : soldat mort reste mort", pop.morts.has(id_s0))
+	verif("historique « revenir en arrière » non vide", Partie.liste("auto_").size() >= 1, "%d points" % Partie.liste("auto_").size())
+	# 10. mort puis reprise au dernier point de sauvegarde
+	j.recevoir_degats(500.0, Vector3.ZERO)
+	await attendre(2.0)
+	var pause: MenuPause = monde.get("pause")
+	verif("mort : écran « Patrick est tombé »", j.est_mort and get_tree().paused and pause.visible)
+	Partie.charger(String(Partie.liste("auto_")[0]["emplacement"]))
+	await attendre(1.0)
+	verif("reprise après la mort", not j.est_mort and not get_tree().paused and j.sante > 0.0)
+	Partie.effacer("test_auto")
+	# bilan
+	var moy: float = 0.0
+	for f in fps:
+		moy += f
+	moy /= maxf(1.0, float(fps.size()))
+	print("FPS moyen pendant le test : %.1f (rendu logiciel, non représentatif)" % moy)
+	print("BILAN %s %d/%d %s" % [carte, ok, total, ("" if echecs.is_empty() else "échecs : " + ", ".join(echecs))])
+	get_tree().quit(0 if echecs.is_empty() else 1)

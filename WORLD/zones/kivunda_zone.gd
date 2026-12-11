@@ -594,6 +594,8 @@ func _vehicle(model: String, x: float, z: float, yaw_deg: float) -> void:
 	var yr: float = ground(x - fwd.x, z - fwd.z)
 	node.position = Vector3(x, (yf + yr) * 0.5 + 0.02, z)
 	node.rotation = Vector3(-atan2(yf - yr, 3.2), yaw, 0.0)
+	node.add_to_group("vehicule_gare")   # le jeu (GAME/monde) les rend conduisibles
+	node.set_meta("modele", model)
 	objects_node.add_child(node)
 	vehicle_count += 1
 

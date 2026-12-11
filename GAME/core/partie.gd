@@ -1,0 +1,188 @@
+extends Node
+## Autoload « Partie » : état de la partie en cours (carte, lieu, réglages) et SAUVEGARDES.
+##
+## Emplacements (dossier user://sauvegardes/) :
+##   - manuel_1.json … manuel_3.json : sauvegardes choisies par le joueur (menu pause) ;
+##   - rapide.json : F5 (F8 recharge) ;
+##   - auto_<n>.json : points de sauvegarde automatiques (drapeaux sur la carte, changement de lieu, toutes les 3 min).
+##     On garde les AUTO_MAX derniers : c'est l'historique « Revenir en arrière ».
+## Chaque fichier a une vignette .png à côté (capture de l'écran au moment de la sauvegarde).
+
+const DOSSIER: String = "user://sauvegardes/"
+const AUTO_MAX: int = 12
+const VERSION: int = 1
+
+## Cartes jouables : id -> [nom affiché, classe de zone]
+const CARTES: Array[Array] = [
+	["kivunda", "Territoire de Rutshuru : Kivunda et la cité de Rutshuru (zone 1)"],
+	["mabila", "Forêts de Walikale / Buleusa (zone 2)"],
+	["camps", "Camps de déplacés à l'ouest de Goma (zone 3)"],
+	["goma", "Goma (zone 4)"],
+	["pinga", "Hauteurs de Pinga (zone 5)"],
+	["sud_kivu", "Rive du lac Kivu : Minova (zone 6)"],
+]
+const PROFILS: Array[Array] = [
+	["PC_FORET_LEGERE", "PC léger (conseillé pour Intel HD 4600)"],
+	["PC_FORET_MOYENNE", "PC moyen (vrais arbres allégés)"],
+	["PC_LIGHT", "PC complet (carte graphique dédiée conseillée)"],
+	["PC_ULTRA", "PC ultra (carte graphique puissante)"],
+	["ANDROID_ULTRA_LIGHT_FORET_LEGERE", "Le plus léger possible (test)"],
+]
+
+var carte: String = "kivunda"
+var lieu: String = ""            ## nom du lieu de départ choisi (vide = départ de la carte)
+var profil: String = "PC_FORET_LEGERE"
+var heure: float = 10.5
+var sensibilite: float = 1.0
+var nb_habitants: int = 14       ## habitants autour du joueur (PC modeste : 10-14)
+## Données d'une sauvegarde à appliquer quand la carte est prête (vide = nouvelle arrivée sur la carte).
+var a_charger: Dictionary = {}
+
+func _ready() -> void:
+	DirAccess.make_dir_recursive_absolute(DOSSIER)
+	_lire_options()
+	# lancement direct d'une carte (tests, raccourcis) : -- --carte=goma --lieu="Marché central" --profil=PC_LIGHT --heure=22
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--carte="): carte = a.substr(8)
+		elif a.begins_with("--lieu="): lieu = a.substr(7)
+		elif a.begins_with("--profil="): profil = a.substr(9)
+		elif a.begins_with("--heure="): heure = float(a.substr(8))
+
+static func nom_carte(id: String) -> String:
+	for c in CARTES:
+		if String(c[0]) == id:
+			return String(c[1])
+	return id
+
+# ------------------------------------------------------------------ options
+func ecrire_options() -> void:
+	var d: Dictionary = {"profil": profil, "heure": heure, "sensibilite": sensibilite, "nb_habitants": nb_habitants}
+	var f: FileAccess = FileAccess.open(DOSSIER + "options.json", FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(d, "\t"))
+
+func _lire_options() -> void:
+	var d: Dictionary = _lire_json(DOSSIER + "options.json")
+	if d.is_empty():
+		return
+	profil = String(d.get("profil", profil))
+	heure = float(d.get("heure", heure))
+	sensibilite = float(d.get("sensibilite", sensibilite))
+	nb_habitants = int(d.get("nb_habitants", nb_habitants))
+
+# ------------------------------------------------------------------ sauvegardes
+func _lire_json(chemin: String) -> Dictionary:
+	if not FileAccess.file_exists(chemin):
+		return {}
+	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(chemin))
+	if v is Dictionary:
+		return v as Dictionary
+	return {}
+
+## Écrit une sauvegarde. `etat` vient de Monde.etat_pour_sauvegarde(). `vignette` peut être nulle.
+func ecrire(emplacement: String, etat: Dictionary, vignette: Image = null) -> bool:
+	var d: Dictionary = etat.duplicate(true)
+	d["version"] = VERSION
+	d["emplacement"] = emplacement
+	d["date_unix"] = Time.get_unix_time_from_system()
+	d["date_texte"] = Time.get_datetime_string_from_system(false, true)
+	var f: FileAccess = FileAccess.open(DOSSIER + emplacement + ".json", FileAccess.WRITE)
+	if f == null:
+		push_error("Sauvegarde impossible : " + DOSSIER + emplacement)
+		return false
+	f.store_string(JSON.stringify(d, "\t"))
+	f.close()
+	if vignette != null:
+		vignette.save_png(DOSSIER + emplacement + ".png")
+	return true
+
+## Point de sauvegarde automatique : décale l'historique (auto_0 = le plus récent).
+func ecrire_auto(etat: Dictionary, vignette: Image = null) -> void:
+	var dir: DirAccess = DirAccess.open(DOSSIER)
+	if dir == null:
+		return
+	for i in range(AUTO_MAX - 1, 0, -1):
+		for ext in [".json", ".png"]:
+			var src: String = "auto_%d%s" % [i - 1, ext]
+			if dir.file_exists(src):
+				dir.rename(src, "auto_%d%s" % [i, ext])
+	if dir.file_exists("auto_0.png"):
+		dir.remove("auto_0.png")
+	ecrire("auto_0", etat, vignette)
+
+func lire(emplacement: String) -> Dictionary:
+	return _lire_json(DOSSIER + emplacement + ".json")
+
+func vignette(emplacement: String) -> Texture2D:
+	var p: String = DOSSIER + emplacement + ".png"
+	if not FileAccess.file_exists(p):
+		return null
+	var img: Image = Image.load_from_file(ProjectSettings.globalize_path(p))
+	if img == null:
+		return null
+	return ImageTexture.create_from_image(img)
+
+## Liste des sauvegardes existantes, la plus récente d'abord : [{emplacement, nom, carte, date_texte, date_unix}].
+func liste(filtre: String = "") -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var dir: DirAccess = DirAccess.open(DOSSIER)
+	if dir == null:
+		return out
+	for f in dir.get_files():
+		if not f.ends_with(".json") or f == "options.json":
+			continue
+		var emp: String = f.get_basename()
+		if filtre != "" and not emp.begins_with(filtre):
+			continue
+		var d: Dictionary = lire(emp)
+		if d.is_empty():
+			continue
+		out.append({"emplacement": emp, "nom": String(d.get("nom", emp)), "carte": String(d.get("carte", "")),
+			"date_texte": String(d.get("date_texte", "")), "date_unix": float(d.get("date_unix", 0.0))})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["date_unix"]) > float(b["date_unix"]))
+	return out
+
+func plus_recente() -> String:
+	var l: Array[Dictionary] = liste()
+	return "" if l.is_empty() else String(l[0]["emplacement"])
+
+func effacer(emplacement: String) -> void:
+	var dir: DirAccess = DirAccess.open(DOSSIER)
+	if dir == null:
+		return
+	for ext in [".json", ".png"]:
+		if dir.file_exists(emplacement + ext):
+			dir.remove(emplacement + ext)
+
+# ------------------------------------------------------------------ navigation entre scènes
+const SCENE_MONDE: String = "res://SCENES/monde.tscn"
+const SCENE_MENU: String = "res://SCENES/menu_principal.tscn"
+
+## Aller sur une carte (nouvelle arrivée). lieu_nom vide = départ de la carte.
+func aller(id_carte: String, lieu_nom: String = "") -> void:
+	carte = id_carte
+	lieu = lieu_nom
+	a_charger = {}
+	get_tree().paused = false
+	get_tree().change_scene_to_file(SCENE_MONDE)
+
+## Charger une sauvegarde. Si la carte est déjà ouverte, le monde applique l'état sans tout reconstruire.
+func charger(emplacement: String) -> bool:
+	var d: Dictionary = lire(emplacement)
+	if d.is_empty():
+		return false
+	get_tree().paused = false
+	var monde: Node = get_tree().current_scene
+	if monde != null and monde.has_method("appliquer_sauvegarde") and String(monde.get("carte_id")) == String(d.get("carte", "")):
+		monde.call("appliquer_sauvegarde", d)
+		return true
+	carte = String(d.get("carte", "kivunda"))
+	lieu = ""
+	a_charger = d
+	get_tree().change_scene_to_file(SCENE_MONDE)
+	return true
+
+func menu_principal() -> void:
+	get_tree().paused = false
+	a_charger = {}
+	get_tree().change_scene_to_file(SCENE_MENU)

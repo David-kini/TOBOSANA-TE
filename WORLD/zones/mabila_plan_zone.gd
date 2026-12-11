@@ -122,6 +122,8 @@ func build_objects() -> void:
 					var q: Vector2 = road.point_at(s2)
 					v.position = Vector3(q.x + 1.6, ground(q.x, q.y), q.y)
 					v.rotation.y = road.yaw_at(s2)
+					v.add_to_group("vehicule_gare")   # le jeu (GAME/monde) les rend conduisibles
+					v.set_meta("modele", "microbus" if path == MICROBUS else "camion")
 					objects_node.add_child(v)
 	_build_bridge()
 	objects_node.add_child(hiding)

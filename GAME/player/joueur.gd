@@ -1,0 +1,304 @@
+class_name Joueur
+extends CharacterBody3D
+## Patrick, à la première personne : marcher, courir, sauter, s'accroupir, tirer (AK), machette, recharger, santé.
+## ZQSD/WASD (touches physiques : marche en AZERTY et QWERTY), Maj courir, Espace sauter, C s'accroupir,
+## clic gauche tirer, clic droit viser, R recharger, 1 / 2 / molette changer d'arme.
+
+signal tir(origine: Vector3)            ## un coup de feu (les habitants et les soldats l'entendent)
+signal touche(degats: float)
+signal mort()
+
+const MARCHE: float = 4.2
+const COURSE: float = 7.8
+const ACCROUPI: float = 2.0
+const GRAVITE: float = 20.0
+const SANTE_MAX: float = 100.0
+const CHARGEUR: int = 30
+const COUCHE_MONDE: int = 1
+const COUCHE_JOUEUR: int = 2
+const COUCHE_HABITANT: int = 4
+const COUCHE_ENNEMI: int = 8
+const COUCHE_VEHICULE: int = 16
+
+var cam: Camera3D
+var yaw: float = 0.0
+var pitch: float = 0.0
+var sante: float = SANTE_MAX
+var munitions: int = CHARGEUR        ## dans le chargeur
+var reserve: int = 120               ## balles de réserve
+var arme: String = "ak"              ## "ak" ou "machette"
+var accroupi: bool = false
+var vise: bool = false
+var actif: bool = true               ## faux pendant la conduite, la pause ou la mort
+var est_mort: bool = false
+var sol_secours: Callable            ## hauteur du terrain (x, z) : filet de sécurité si on passe sous le sol
+var _cadence: float = 0.0
+var _recharge: float = 0.0
+var _dernier_coup: float = 100.0
+var _recul: float = 0.0
+var _balancement: float = 0.0
+var _arme_ak: Node3D
+var _arme_machette: Node3D
+var _pivot_arme: Node3D
+var _flash: OmniLight3D
+var _flash_mesh: MeshInstance3D
+var _flash_t: float = 0.0
+var _coup_machette: float = 0.0
+var _cs: CollisionShape3D
+
+func _ready() -> void:
+	collision_layer = COUCHE_JOUEUR
+	collision_mask = COUCHE_MONDE | COUCHE_ENNEMI | COUCHE_VEHICULE | COUCHE_HABITANT
+	floor_snap_length = 0.4
+	floor_max_angle = deg_to_rad(50.0)
+	_cs = CollisionShape3D.new()
+	var cap: CapsuleShape3D = CapsuleShape3D.new()
+	cap.radius = 0.33
+	cap.height = 1.8
+	_cs.shape = cap
+	_cs.position.y = 0.9
+	add_child(_cs)
+	cam = Camera3D.new()
+	cam.position.y = 1.65
+	cam.fov = 75.0
+	cam.near = 0.04
+	cam.far = 900.0
+	add_child(cam)
+	_pivot_arme = Node3D.new()
+	cam.add_child(_pivot_arme)
+	_arme_ak = _charger_modele("res://ASSETS/models/armes/fusil/fusil_ak_detaille.glb")
+	if _arme_ak != null:
+		_arme_ak.position = Vector3(0.17, -0.19, -0.30)
+		_pivot_arme.add_child(_arme_ak)
+	_arme_machette = _charger_modele("res://ASSETS/models/armes/machette/machette_legere.glb")
+	if _arme_machette != null:
+		_arme_machette.position = Vector3(0.24, -0.26, -0.42)
+		_arme_machette.rotation = Vector3(deg_to_rad(-20.0), deg_to_rad(10.0), 0.0)
+		_pivot_arme.add_child(_arme_machette)
+	_flash = OmniLight3D.new()
+	_flash.light_color = Color(1.0, 0.75, 0.4)
+	_flash.omni_range = 5.0
+	_flash.light_energy = 0.0
+	_flash.position = Vector3(0.17, -0.12, -0.95)
+	cam.add_child(_flash)
+	_flash_mesh = MeshInstance3D.new()
+	var q: QuadMesh = QuadMesh.new()
+	q.size = Vector2(0.16, 0.16)
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.8, 0.35)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	q.material = m
+	_flash_mesh.mesh = q
+	_flash_mesh.position = Vector3(0.17, -0.12, -0.95)
+	_flash_mesh.visible = false
+	cam.add_child(_flash_mesh)
+	choisir_arme(arme)
+
+func _charger_modele(p: String) -> Node3D:
+	if not ResourceLoader.exists(p):
+		push_warning("Modèle d'arme introuvable : " + p)
+		return null
+	var n: Node3D = (load(p) as PackedScene).instantiate() as Node3D
+	for mi in n.find_children("*", "GeometryInstance3D", true, false):
+		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
+
+func choisir_arme(a: String) -> void:
+	arme = a
+	if _arme_ak != null:
+		_arme_ak.visible = a == "ak"
+	if _arme_machette != null:
+		_arme_machette.visible = a == "machette"
+	_recharge = 0.0
+
+func visible_premiere_personne(v: bool) -> void:
+	_pivot_arme.visible = v
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not actif or est_mort:
+		return
+	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var mm: InputEventMouseMotion = e
+		var k: float = 0.0022 * Partie.sensibilite * (0.55 if vise else 1.0)
+		yaw -= mm.relative.x * k
+		pitch = clampf(pitch - mm.relative.y * k, -1.45, 1.45)
+	elif e is InputEventMouseButton and e.pressed:
+		var mb: InputEventMouseButton = e
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			choisir_arme("machette" if arme == "ak" else "ak")
+	elif e is InputEventKey and e.pressed and not e.echo:
+		var ke: InputEventKey = e
+		match ke.physical_keycode:
+			KEY_R:
+				recharger()
+			KEY_1:
+				choisir_arme("ak")
+			KEY_2:
+				choisir_arme("machette")
+			KEY_C:
+				accroupi = not accroupi
+
+func recharger() -> void:
+	if arme != "ak" or _recharge > 0.0 or munitions >= CHARGEUR or reserve <= 0:
+		return
+	_recharge = 2.2
+
+func _physics_process(dt: float) -> void:
+	_dernier_coup += dt
+	if est_mort:
+		return
+	if _dernier_coup > 5.0 and sante < SANTE_MAX:
+		sante = minf(SANTE_MAX, sante + 10.0 * dt)   # la santé revient doucement quand on est à l'abri
+	rotation.y = yaw
+	cam.rotation.x = pitch
+	if not actif:
+		return
+	var d: Vector2 = Vector2.ZERO
+	if Input.is_physical_key_pressed(KEY_W): d.y -= 1.0
+	if Input.is_physical_key_pressed(KEY_S): d.y += 1.0
+	if Input.is_physical_key_pressed(KEY_A): d.x -= 1.0
+	if Input.is_physical_key_pressed(KEY_D): d.x += 1.0
+	d = d.normalized()
+	var court: bool = Input.is_physical_key_pressed(KEY_SHIFT) and not vise and d.y < 0.0
+	if court:
+		accroupi = false
+	var vitesse: float = ACCROUPI if accroupi else (COURSE if court else MARCHE)
+	if vise:
+		vitesse = minf(vitesse, 2.6)
+	cam.position.y = lerpf(cam.position.y, 1.0 if accroupi else 1.65, 10.0 * dt)
+	var dir: Vector3 = global_transform.basis * Vector3(d.x, 0.0, d.y)
+	velocity.x = dir.x * vitesse
+	velocity.z = dir.z * vitesse
+	if is_on_floor():
+		velocity.y = 6.0 if Input.is_physical_key_pressed(KEY_SPACE) and not accroupi else -0.5
+	else:
+		velocity.y -= GRAVITE * dt
+	move_and_slide()
+	if sol_secours.is_valid():
+		var g: float = float(sol_secours.call(global_position.x, global_position.z))
+		if global_position.y < g - 2.5:   # passé sous le terrain : on remonte
+			global_position.y = g + 0.5
+			velocity = Vector3.ZERO
+	# arme : viser, tirer, recharger
+	vise = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and arme == "ak" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	cam.fov = lerpf(cam.fov, 50.0 if vise else 75.0, 12.0 * dt)
+	_cadence -= dt
+	if _recharge > 0.0:
+		_recharge -= dt
+		if _recharge <= 0.0:
+			var n: int = mini(CHARGEUR - munitions, reserve)
+			munitions += n
+			reserve -= n
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _cadence <= 0.0:
+		tirer()
+	_animer_arme(dt, d.length() > 0.0, court)
+
+## Un tir (ou un coup de machette). Public pour les tests automatiques.
+func tirer() -> void:
+	if est_mort:
+		return
+	if arme == "machette":
+		_cadence = 0.55
+		_coup_machette = 0.35
+		var hit: Dictionary = _rayon(2.4)
+		if not hit.is_empty() and (hit["collider"] as Object).has_method("recevoir_tir"):
+			(hit["collider"] as Object).call("recevoir_tir", 70.0, hit["position"], global_position)
+		return
+	if _recharge > 0.0:
+		return
+	if munitions <= 0:
+		recharger()
+		_cadence = 0.25
+		return
+	munitions -= 1
+	_cadence = 0.1
+	_recul = minf(_recul + 1.0, 3.0)
+	_flash_t = 0.05
+	var dispersion: float = (0.004 if vise else 0.014) + (0.02 if velocity.length() > 5.0 else 0.0)
+	var hit2: Dictionary = _rayon(400.0, dispersion)
+	tir.emit(global_position)
+	pitch = clampf(pitch + 0.006, -1.45, 1.45)   # petit relèvement du canon
+	var fin: Vector3 = cam.global_position - cam.global_transform.basis.z * 120.0
+	if not hit2.is_empty():
+		fin = hit2["position"]
+		var col: Object = hit2["collider"]
+		if col.has_method("recevoir_tir"):
+			col.call("recevoir_tir", 34.0, hit2["position"], global_position)
+		else:
+			Effets.impact(get_tree().current_scene, fin, hit2["normal"])
+	Effets.trace(get_tree().current_scene, _flash.global_position, fin)
+
+func _rayon(portee: float, dispersion: float = 0.0) -> Dictionary:
+	var o: Vector3 = cam.global_position
+	var dir: Vector3 = -cam.global_transform.basis.z
+	if dispersion > 0.0:
+		dir = (dir + cam.global_transform.basis.x * randf_range(-dispersion, dispersion) + cam.global_transform.basis.y * randf_range(-dispersion, dispersion)).normalized()
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(o, o + dir * portee)
+	q.collision_mask = COUCHE_MONDE | COUCHE_HABITANT | COUCHE_ENNEMI | COUCHE_VEHICULE
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(q)
+
+func _animer_arme(dt: float, bouge: bool, court: bool) -> void:
+	_recul = maxf(0.0, _recul - dt * 12.0)
+	_balancement += dt * (11.0 if court else 7.0) * (1.0 if bouge else 0.0)
+	var amp: float = (0.025 if court else 0.012) * (1.0 if bouge else 0.0)
+	var p: Vector3 = Vector3(sin(_balancement) * amp, -absf(cos(_balancement)) * amp, _recul * 0.03)
+	if vise:
+		p += Vector3(-0.17, 0.07, 0.05)
+	if _recharge > 0.0:
+		p += Vector3(0.0, -0.18 * sin(clampf(_recharge / 2.2, 0.0, 1.0) * PI), 0.0)
+	if court:
+		_pivot_arme.rotation = _pivot_arme.rotation.lerp(Vector3(-0.25, 0.5, 0.0), 8.0 * dt)
+	else:
+		_pivot_arme.rotation = _pivot_arme.rotation.lerp(Vector3.ZERO, 10.0 * dt)
+	if _coup_machette > 0.0:
+		_coup_machette -= dt
+		var k: float = sin(clampf(1.0 - _coup_machette / 0.35, 0.0, 1.0) * PI)
+		_pivot_arme.rotation = Vector3(-1.1 * k, 0.4 * k, -0.6 * k)
+	_pivot_arme.position = _pivot_arme.position.lerp(p, 18.0 * dt)
+	_flash_t -= dt
+	_flash.light_energy = 3.0 if _flash_t > 0.0 else 0.0
+	_flash_mesh.visible = _flash_t > 0.0 and not vise
+
+## Appelé par les soldats ennemis.
+func recevoir_degats(n: float, _depuis: Vector3) -> void:
+	if est_mort:
+		return
+	sante -= n
+	_dernier_coup = 0.0
+	touche.emit(n)
+	if sante <= 0.0:
+		sante = 0.0
+		est_mort = true
+		mort.emit()
+
+func temps_depuis_coup() -> float:
+	return _dernier_coup
+
+func ramasser_munitions(n: int) -> void:
+	reserve = mini(reserve + n, 300)
+
+func reanimer() -> void:
+	est_mort = false
+	sante = SANTE_MAX
+	_dernier_coup = 100.0
+	velocity = Vector3.ZERO
+
+func etat() -> Dictionary:
+	return {"pos": [global_position.x, global_position.y, global_position.z], "yaw": yaw, "pitch": pitch, "sante": sante,
+		"munitions": munitions, "reserve": reserve, "arme": arme, "accroupi": accroupi}
+
+func appliquer(d: Dictionary) -> void:
+	var p: Array = d.get("pos", [0.0, 0.0, 0.0])
+	global_position = Vector3(float(p[0]), float(p[1]) + 0.2, float(p[2]))
+	velocity = Vector3.ZERO
+	yaw = float(d.get("yaw", 0.0))
+	pitch = float(d.get("pitch", 0.0))
+	sante = maxf(1.0, float(d.get("sante", SANTE_MAX)))
+	munitions = int(d.get("munitions", CHARGEUR))
+	reserve = int(d.get("reserve", 120))
+	accroupi = bool(d.get("accroupi", false))
+	est_mort = false
+	choisir_arme(String(d.get("arme", "ak")))

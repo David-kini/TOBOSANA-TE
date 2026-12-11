@@ -4,17 +4,20 @@ config_version=5
 [application]
 config/name="L'EST N'OUBLIE PAS"
 config/description="FPS narratif cinématographique - univers fictif inspiré de l'Est de la RDC"
-run/main_scene="res://GAME/core/main.tscn"
+run/main_scene="res://SCENES/menu_principal.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
 
 [autoload]
 Settings="*res://GAME/core/settings.gd"
 QualityProfiles="*res://PROFILES/quality_profiles.gd"
 Campaign="*res://GAME/core/campaign.gd"
+Partie="*res://GAME/core/partie.gd"
 
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [rendering]
 renderer/rendering_method="forward_plus"
