@@ -99,6 +99,20 @@ func _montrer_chauffeur(oui: bool) -> void:
 	if _chauffeur != null:
 		_chauffeur.visible = oui
 
+## Yeux du conducteur (caméra à la première personne au volant) : os de la tête du conducteur, un peu en avant.
+func oeil_conducteur() -> Vector3:
+	var avant: Vector3 = global_transform.basis.z.normalized()
+	if _chauffeur != null:
+		var sks: Array[Node] = _chauffeur.find_children("*", "Skeleton3D", true, false)
+		if sks.size() > 0:
+			var sk: Skeleton3D = sks[0] as Skeleton3D
+			var i: int = sk.find_bone("Head")
+			if i >= 0:
+				# voiture : un peu plus bas que la tête du conducteur assis (sinon on voit par-dessus le toit)
+				var bas: float = 0.08 if modele.contains("moto") else -0.28
+				return sk.to_global(sk.get_bone_global_pose(i).origin) + global_transform.basis.y * bas + avant * 0.2
+	return to_global(Vector3(taille.x * 0.2, taille.y * 0.75, taille.z * 0.12))
+
 ## Position où le conducteur descend (côté gauche).
 func point_sortie() -> Vector3:
 	return global_position + global_transform.basis.x * (taille.x * 0.5 + 0.9) + Vector3(0.0, 0.3, 0.0)

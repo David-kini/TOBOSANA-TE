@@ -113,6 +113,21 @@ func _lancer() -> void:
 	var ch: PackedVector3Array = nv.chemin(j.global_position, j.global_position + Vector3(20.0, 0.0, 15.0))
 	verif("un chemin est trouvé", ch.size() >= 2, "%d points" % ch.size())
 	verif("bras de Patrick visibles avec l'AK", j._arme_ak != null and j._arme_ak.get_child_count() >= 4)
+	# caméra troisième personne (genre GTA) puis retour à la première personne (genre Call of Duty)
+	var t_av: int = Time.get_ticks_usec()
+	j.regler_vue(true)
+	print("MESURE création du corps de Patrick (3e personne) : %.1f ms" % (float(Time.get_ticks_usec() - t_av) / 1000.0))
+	await attendre(0.6)
+	var d_cam: float = j.cam.global_position.distance_to(j.global_position + Vector3(0.0, 1.6, 0.0))
+	verif("3e personne : corps de Patrick visible, arme 1re personne cachée", j.avatar != null and j.avatar.visible and j.avatar.model != null and not j._pivot_arme.visible)
+	verif("3e personne : caméra derrière l'épaule", d_cam > 0.4 and d_cam < 3.5, "%.2f m" % d_cam)
+	var m_tps: int = j.munitions
+	j.tirer()
+	await attendre(0.15)
+	verif("3e personne : le tir marche", j.munitions == m_tps - 1 and j.avatar.animator.current() != "")
+	j.regler_vue(false)
+	await attendre(0.2)
+	verif("retour 1re personne", not j.avatar.visible and j._pivot_arme.visible and j.cam.position.distance_to(Vector3(0.0, 1.65, 0.0)) < 0.7)
 	# 4. tirs du joueur -> fuite
 	j.choisir_arme("ak")
 	var mun0: int = j.munitions
@@ -201,6 +216,10 @@ func _lancer() -> void:
 		verif("le joueur est au volant", monde.get("vehicule") == v)
 		verif("conducteur visible dans le véhicule", v._chauffeur != null and v._chauffeur.visible)
 		v.conducteur = false   # le test conduit à la place du clavier
+		monde.call("_camera_vehicule", 0.016)
+		var oeil: Vector3 = (monde.get("cam_vehicule") as Camera3D).global_position - v._chauffeur.global_position
+		var oeil_h: float = Vector2(oeil.x, oeil.z).length()
+		verif("caméra 1re personne au volant (yeux du conducteur)", oeil_h < 0.7 and oeil.y > 0.4 and oeil.y < 2.0, "écart horizontal %.2f m, hauteur %.2f m" % [oeil_h, oeil.y])
 		for i in 180:
 			v.conduire(1.0 / 60.0, 1.0, 0.25 if i > 90 else 0.0, false)
 			await get_tree().physics_frame

@@ -55,6 +55,15 @@ func _options() -> void:
 		nl.text = str(int(v))
 		Partie.ecrire_options())
 	boite.add_child(n)
+	texte("Caméra (touche V en jeu)")
+	var vu: OptionButton = OptionButton.new()
+	vu.add_item("Première personne (genre Call of Duty)")
+	vu.add_item("Troisième personne, derrière l'épaule (genre GTA)")
+	vu.select(1 if Partie.vue == "tps" else 0)
+	vu.item_selected.connect(func(i: int) -> void:
+		Partie.vue = "tps" if i == 1 else "fps"
+		Partie.ecrire_options())
+	boite.add_child(vu)
 	texte("Sensibilité de la souris")
 	var s: HSlider = HSlider.new()
 	s.min_value = 0.3

@@ -96,6 +96,7 @@ func _construire() -> void:
 	_poser_drapeaux()
 	# joueur
 	joueur = Joueur.new()
+	joueur.avatar_leger = Partie.profil.begins_with("ANDROID") or Partie.profil == "PC_FORET_LEGERE"
 	joueur.sol_secours = Callable(zone, "ground")
 	add_child(joueur)
 	joueur.global_position = Vector3(depart.x, _sol(depart.x, depart.z) + 1.0, depart.z)
@@ -290,6 +291,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			ouvrir_pause()
 		KEY_E:
 			interagir()
+		KEY_V:
+			if vehicule != null:   # à pied, c'est le Joueur qui gère la touche
+				joueur.regler_vue(not joueur.vue_tps)
+				Partie.vue = "tps" if joueur.vue_tps else "fps"
+				Partie.ecrire_options()
 		KEY_F5:
 			sauvegarder("rapide", "Sauvegarde rapide")
 		KEY_F8:
@@ -342,6 +348,15 @@ func descendre() -> void:
 	population.definir_cible(joueur)
 
 func _camera_vehicule(dt: float) -> void:
+	if not joueur.vue_tps:
+		# première personne : les yeux du conducteur, regard vers l'avant du véhicule (+Z)
+		var oeil: Vector3 = vehicule.oeil_conducteur()
+		var avant: Vector3 = vehicule.global_transform.basis.z.normalized()
+		cam_vehicule.global_position = oeil
+		cam_vehicule.look_at(oeil + avant * 10.0 - vehicule.global_transform.basis.y * 0.9, vehicule.global_transform.basis.y)
+		cam_vehicule.near = 0.08
+		return
+	cam_vehicule.near = 0.05
 	var b: Basis = Basis(Vector3.UP, vehicule.rotation.y)
 	var recul: float = 5.0 if vehicule.modele.contains("moto") else 8.5
 	var voulu: Vector3 = vehicule.global_position - b.z * recul + Vector3(0.0, 3.2, 0.0)

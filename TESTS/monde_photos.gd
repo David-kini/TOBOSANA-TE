@@ -60,6 +60,29 @@ func _lancer() -> void:
 	await photo("3_panique")
 	await attendre(5.0)
 	await photo("4_caches")
+	# troisième personne (genre GTA)
+	j.regler_vue(true)
+	await attendre(1.0)
+	await photo("4b_3e_personne")
+	var w: InputEventKey = InputEventKey.new()
+	w.physical_keycode = KEY_W
+	w.pressed = true
+	Input.parse_input_event(w)
+	await attendre(1.2)
+	await photo("4c_3e_personne_marche")
+	w = w.duplicate() as InputEventKey
+	w.pressed = false
+	Input.parse_input_event(w)
+	await attendre(0.6)
+	for i in 3:
+		j.tirer()
+		await attendre(0.1)
+	await photo("4d_3e_personne_tir")
+	j.accroupi = true
+	await attendre(1.0)
+	await photo("4e_3e_personne_accroupi")
+	j.accroupi = false
+	j.regler_vue(false)
 	# soldats M23
 	var c: Vector3 = j.global_position + avant * 18.0
 	var grp: Dictionary = {"id": "photo", "centre": Vector3(c.x, 0.0, c.z), "nombre": 3, "actif": false}
@@ -101,7 +124,15 @@ func _lancer() -> void:
 			v.conduire(1.0 / 30.0, 1.0 if t < 2.5 else 0.3, 0.0, false)
 			await get_tree().physics_frame
 			t += get_physics_process_delta_time()
-		await photo("6_conduite")
+		await photo("6_conduite_1re_personne")
+		j.regler_vue(true)
+		t = 0.0
+		while t < 1.5:
+			v.conduire(1.0 / 30.0, 0.6, 0.0, false)
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+		await photo("6_conduite_3e_personne")
+		j.regler_vue(false)
 		# vue de l'extérieur : le conducteur au volant
 		var cam_ext: Camera3D = Camera3D.new()
 		monde.add_child(cam_ext)

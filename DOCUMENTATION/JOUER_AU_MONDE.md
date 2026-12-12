@@ -67,3 +67,9 @@ chargement, historique, mort et reprise. Ajouter `--captures=/dossier` (avec ren
 - Véhicules : un conducteur (PNJ assis) apparaît quand on monte, disparaît quand on descend. Les vitres opaques du microbus le cachent de l'extérieur.
 - Piège : les glb des PNJ contiennent des StaticBody3D ; ils sont retirés à l'instanciation (sinon ils bloquent les voitures).
 - Tests : 33 vérifications par carte, 6/6 cartes à 33/33.
+
+## Caméra : première ou troisième personne (12/12)
+- Touche **V** (à pied et au volant), ou Menu principal → Options → Caméra. Le choix est gardé dans options.json. Lancement direct : `-- --vue=tps`.
+- Première personne (genre Call of Duty) : bras et arme à l'écran ; au volant, vue depuis les yeux du conducteur.
+- Troisième personne (genre GTA) : caméra derrière l'épaule droite (2,6 m, 1,3 m en visant), qui se rapproche devant un mur. Corps de Patrick = modèle léger des soldats habillé en civil (profil SoldatFardc « patrick_civil » : chemise à carreaux bleue, jean), créé au premier passage (~95 ms). Au volant : caméra de poursuite.
+- Les balles partent du centre de l'écran (réticule) dans les deux vues.

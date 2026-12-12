@@ -45,6 +45,14 @@ var _flash_mesh: MeshInstance3D
 var _flash_t: float = 0.0
 var _coup_machette: float = 0.0
 var _cs: CollisionShape3D
+## Vue : première personne (genre Call of Duty) ou troisième personne derrière l'épaule (genre GTA). Touche V.
+var vue_tps: bool = false
+var avatar: AvatarPatrick                ## corps de Patrick (créé au premier passage en troisième personne)
+var avatar_leger: bool = true            ## modèle Android léger (PC modeste) ou Android normal
+const EPAULE: float = 0.62               ## décalage de la caméra vers la droite en troisième personne
+const RECUL_TPS: float = 2.6
+const RECUL_VISEE: float = 1.3
+var _recul_cam: float = RECUL_TPS
 
 func _ready() -> void:
 	collision_layer = COUCHE_JOUEUR
@@ -101,6 +109,29 @@ func _ready() -> void:
 	_flash_mesh.visible = false
 	cam.add_child(_flash_mesh)
 	choisir_arme(arme)
+	regler_vue(Partie.vue == "tps")
+
+## Bascule première / troisième personne.
+func regler_vue(tps: bool) -> void:
+	vue_tps = tps
+	if tps and avatar == null:
+		avatar = AvatarPatrick.new()
+		avatar.name = "AvatarPatrick"
+		add_child(avatar)
+		avatar.construire(avatar_leger)
+		avatar.choisir_arme(arme)
+		if est_mort:
+			avatar.mourir()
+	if avatar != null:
+		avatar.visible = tps
+		avatar.process_mode = Node.PROCESS_MODE_INHERIT if tps else Node.PROCESS_MODE_DISABLED
+	_pivot_arme.visible = not tps
+	if not tps:
+		cam.position = Vector3(0.0, 1.0 if accroupi else 1.65, 0.0)
+		cam.near = 0.04
+	else:
+		cam.near = 0.1
+		_recul_cam = RECUL_TPS
 
 func _charger_modele(p: String) -> Node3D:
 	if not ResourceLoader.exists(p):
@@ -186,6 +217,8 @@ func choisir_arme(a: String) -> void:
 		_arme_ak.visible = a == "ak"
 	if _arme_machette != null:
 		_arme_machette.visible = a == "machette"
+	if avatar != null:
+		avatar.choisir_arme(a)
 	_recharge = 0.0
 
 func visible_premiere_personne(v: bool) -> void:
@@ -214,6 +247,10 @@ func _unhandled_input(e: InputEvent) -> void:
 				choisir_arme("machette")
 			KEY_C:
 				accroupi = not accroupi
+			KEY_V:
+				regler_vue(not vue_tps)
+				Partie.vue = "tps" if vue_tps else "fps"
+				Partie.ecrire_options()
 
 func recharger() -> void:
 	if arme != "ak" or _recharge > 0.0 or munitions >= CHARGEUR or reserve <= 0:
@@ -242,7 +279,8 @@ func _physics_process(dt: float) -> void:
 	var vitesse: float = ACCROUPI if accroupi else (COURSE if court else MARCHE)
 	if vise:
 		vitesse = minf(vitesse, 2.6)
-	cam.position.y = lerpf(cam.position.y, 1.0 if accroupi else 1.65, 10.0 * dt)
+	if not vue_tps:
+		cam.position.y = lerpf(cam.position.y, 1.0 if accroupi else 1.65, 10.0 * dt)
 	var dir: Vector3 = global_transform.basis * Vector3(d.x, 0.0, d.y)
 	velocity.x = dir.x * vitesse
 	velocity.z = dir.z * vitesse
@@ -258,7 +296,7 @@ func _physics_process(dt: float) -> void:
 			velocity = Vector3.ZERO
 	# arme : viser, tirer, recharger
 	vise = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and arme == "ak" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	cam.fov = lerpf(cam.fov, 50.0 if vise else 75.0, 12.0 * dt)
+	cam.fov = lerpf(cam.fov, (50.0 if vise else 75.0) if not vue_tps else (60.0 if vise else 72.0), 12.0 * dt)
 	_cadence -= dt
 	if _recharge > 0.0:
 		_recharge -= dt
@@ -269,6 +307,32 @@ func _physics_process(dt: float) -> void:
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _cadence <= 0.0:
 		tirer()
 	_animer_arme(dt, d.length() > 0.0, court)
+	if vue_tps:
+		_camera_tps(dt)
+		if avatar != null:
+			avatar.animer(dt, Vector2(velocity.x, velocity.z).length(), accroupi, vise, court)
+
+## Caméra derrière l'épaule droite ; elle se rapproche si un mur ou un toit est entre elle et Patrick.
+func _camera_tps(dt: float) -> void:
+	var h: float = 1.15 if accroupi else 1.6
+	var pivot_local: Vector3 = Vector3(EPAULE, h, 0.0)
+	var voulu: float = RECUL_VISEE if vise else RECUL_TPS
+	var arriere_local: Vector3 = Basis(Vector3.RIGHT, pitch) * Vector3(0.0, 0.0, 1.0)
+	var a: Vector3 = to_global(pivot_local)
+	var b: Vector3 = to_global(pivot_local + arriere_local * (voulu + 0.25))
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(a, b)
+	q.collision_mask = COUCHE_MONDE | COUCHE_VEHICULE
+	q.exclude = [get_rid()]
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		voulu = maxf(0.3, a.distance_to(hit["position"] as Vector3) - 0.25)
+	# on se rapproche tout de suite (pas de caméra dans le mur), on recule en douceur
+	_recul_cam = voulu if voulu < _recul_cam else lerpf(_recul_cam, voulu, clampf(6.0 * dt, 0.0, 1.0))
+	cam.position = pivot_local + arriere_local * _recul_cam
+	if sol_secours.is_valid():
+		var g: float = float(sol_secours.call(cam.global_position.x, cam.global_position.z))
+		if cam.global_position.y < g + 0.3:
+			cam.global_position.y = g + 0.3
 
 ## Un tir (ou un coup de machette). Public pour les tests automatiques.
 func tirer() -> void:
@@ -277,6 +341,8 @@ func tirer() -> void:
 	if arme == "machette":
 		_cadence = 0.55
 		_coup_machette = 0.35
+		if vue_tps and avatar != null:
+			avatar.tirer()
 		var hit: Dictionary = _rayon(2.4)
 		if not hit.is_empty() and (hit["collider"] as Object).has_method("recevoir_tir"):
 			(hit["collider"] as Object).call("recevoir_tir", 70.0, hit["position"], global_position)
@@ -303,11 +369,19 @@ func tirer() -> void:
 			col.call("recevoir_tir", 34.0, hit2["position"], global_position)
 		else:
 			Effets.impact(get_tree().current_scene, fin, hit2["normal"])
-	Effets.trace(get_tree().current_scene, _flash.global_position, fin)
+	if vue_tps and avatar != null:
+		avatar.tirer()
+		Effets.trace(get_tree().current_scene, avatar.bouche(), fin)
+	else:
+		Effets.trace(get_tree().current_scene, _flash.global_position, fin)
 
 func _rayon(portee: float, dispersion: float = 0.0) -> Dictionary:
 	var o: Vector3 = cam.global_position
 	var dir: Vector3 = -cam.global_transform.basis.z
+	if vue_tps:
+		# troisième personne : le rayon suit la visée de la caméra mais part à hauteur de Patrick
+		# (sinon la machette ne toucherait rien et un obstacle derrière lui arrêterait les balles)
+		o += dir * maxf(0.0, dir.dot(global_position + Vector3(0.0, 1.4, 0.0) - o))
 	if dispersion > 0.0:
 		dir = (dir + cam.global_transform.basis.x * randf_range(-dispersion, dispersion) + cam.global_transform.basis.y * randf_range(-dispersion, dispersion)).normalized()
 	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(o, o + dir * portee)
@@ -334,8 +408,8 @@ func _animer_arme(dt: float, bouge: bool, court: bool) -> void:
 		_pivot_arme.rotation = Vector3(-1.1 * k, 0.4 * k, -0.6 * k)
 	_pivot_arme.position = _pivot_arme.position.lerp(p, 18.0 * dt)
 	_flash_t -= dt
-	_flash.light_energy = 3.0 if _flash_t > 0.0 else 0.0
-	_flash_mesh.visible = _flash_t > 0.0 and not vise
+	_flash.light_energy = 3.0 if _flash_t > 0.0 and not vue_tps else 0.0
+	_flash_mesh.visible = _flash_t > 0.0 and not vise and not vue_tps
 
 ## Appelé par les soldats ennemis.
 func recevoir_degats(n: float, _depuis: Vector3) -> void:
@@ -347,6 +421,8 @@ func recevoir_degats(n: float, _depuis: Vector3) -> void:
 	if sante <= 0.0:
 		sante = 0.0
 		est_mort = true
+		if avatar != null:
+			avatar.mourir()
 		mort.emit()
 
 func temps_depuis_coup() -> float:
@@ -357,6 +433,8 @@ func ramasser_munitions(n: int) -> void:
 
 func reanimer() -> void:
 	est_mort = false
+	if avatar != null:
+		avatar.revivre()
 	sante = SANTE_MAX
 	_dernier_coup = 100.0
 	velocity = Vector3.ZERO
@@ -376,4 +454,6 @@ func appliquer(d: Dictionary) -> void:
 	reserve = int(d.get("reserve", 120))
 	accroupi = bool(d.get("accroupi", false))
 	est_mort = false
+	if avatar != null:
+		avatar.revivre()
 	choisir_arme(String(d.get("arme", "ak")))

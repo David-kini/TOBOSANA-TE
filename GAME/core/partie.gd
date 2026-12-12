@@ -35,6 +35,8 @@ var profil: String = "PC_FORET_LEGERE"
 var heure: float = 10.5
 var sensibilite: float = 1.0
 var nb_habitants: int = 14       ## habitants autour du joueur (PC modeste : 10-14)
+## Caméra : "fps" = première personne (genre Call of Duty), "tps" = troisième personne derrière l'épaule (genre GTA). Touche V.
+var vue: String = "fps"
 ## Données d'une sauvegarde à appliquer quand la carte est prête (vide = nouvelle arrivée sur la carte).
 var a_charger: Dictionary = {}
 
@@ -47,6 +49,7 @@ func _ready() -> void:
 		elif a.begins_with("--lieu="): lieu = a.substr(7)
 		elif a.begins_with("--profil="): profil = a.substr(9)
 		elif a.begins_with("--heure="): heure = float(a.substr(8))
+		elif a.begins_with("--vue="): vue = "tps" if a.substr(6) == "tps" else "fps"
 
 const NOMS_COURTS: Dictionary = {"kivunda": "Rutshuru (zone 1)", "mabila": "Walikale / Buleusa (zone 2)", "camps": "Camps ouest de Goma (zone 3)",
 	"goma": "Goma (zone 4)", "pinga": "Pinga (zone 5)", "sud_kivu": "Minova (zone 6)"}
@@ -62,7 +65,7 @@ static func nom_carte(id: String) -> String:
 
 # ------------------------------------------------------------------ options
 func ecrire_options() -> void:
-	var d: Dictionary = {"profil": profil, "heure": heure, "sensibilite": sensibilite, "nb_habitants": nb_habitants}
+	var d: Dictionary = {"profil": profil, "heure": heure, "sensibilite": sensibilite, "nb_habitants": nb_habitants, "vue": vue}
 	var f: FileAccess = FileAccess.open(DOSSIER + "options.json", FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(d, "\t"))
@@ -75,6 +78,7 @@ func _lire_options() -> void:
 	heure = float(d.get("heure", heure))
 	sensibilite = float(d.get("sensibilite", sensibilite))
 	nb_habitants = int(d.get("nb_habitants", nb_habitants))
+	vue = "tps" if String(d.get("vue", vue)) == "tps" else "fps"
 
 # ------------------------------------------------------------------ sauvegardes
 func _lire_json(chemin: String) -> Dictionary:

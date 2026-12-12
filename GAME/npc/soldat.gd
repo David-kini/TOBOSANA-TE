@@ -9,6 +9,8 @@ const GRAVITY: float = 20.0
 var model_path: String = MODEL
 ## Tenue / peau / coiffure (SoldatVariante) ; -1 = aucune retouche
 var variant: int = -1
+## Compagnon FARDC de Patrick (« joel », « sergent »…, voir SoldatFardc.PROFILS) ; prioritaire sur variant
+var fardc: String = ""
 var look: Dictionary = {}
 
 @export var crouched: bool = false
@@ -27,9 +29,12 @@ func _ready() -> void:
 	model = (load(model_path) as PackedScene).instantiate() as Node3D
 	model.rotate_y(PI)   # le modèle regarde vers -Z (avant Godot) après conversion glTF
 	add_child(model)
-	if variant >= 0:
+	if fardc != "":
+		look = SoldatFardc.apply(model, fardc)
+	elif variant >= 0:
 		look = SoldatVariante.apply(model, variant)
 	else:
+		SoldatVariante.morphes_de_base(model)
 		for g in model.find_children("Gilet*", "MeshInstance3D", true, false):
 			g.visible = false   # sans variante : tenue d'origine, sans gilet
 	animator = CharacterAnimator.new()

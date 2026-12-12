@@ -59,8 +59,67 @@ static func describe(i: int) -> Dictionary:
 	d["taille"] = Vector3(sx, r.randf_range(0.94, 1.06), sz) if i > 0 else Vector3.ONE
 	return d
 
+## Godot n'applique pas les poids de morphes par défaut du glTF : la version complète (morphes non « cuits »)
+## s'affichait donc avec le corps de base du Human ZBuilder (ni Male, ni Afro), différent des versions légères
+## (où ces morphes sont cuits dans le maillage). On remet ici les poids d'origine du fichier.
+const MORPHES_BASE: Dictionary = {"Male": 1.0, "Afro": 1.0, "Muscle": 0.3}
+
+static func morphes_de_base(model: Node3D) -> void:
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		if m.mesh == null or m.mesh.get_blend_shape_count() == 0 or m.find_blend_shape_by_name("Male") < 0:
+			continue
+		for k in MORPHES_BASE:
+			var idx: int = m.find_blend_shape_by_name(k)
+			if idx >= 0:
+				m.set_blend_shape_value(idx, MORPHES_BASE[k])
+
+## Sommets tels qu'affichés au repos (maillage de base + morphes avec leurs poids actuels).
+static func sommets_affiches(mi: MeshInstance3D) -> PackedVector3Array:
+	var v: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var am: ArrayMesh = mi.mesh as ArrayMesh
+	if am == null or am.get_blend_shape_count() == 0:
+		return v
+	var bs: Array = am.surface_get_blend_shape_arrays(0)
+	var rel: bool = am.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE
+	var out: PackedVector3Array = v.duplicate()
+	for k in bs.size():
+		var w: float = mi.get_blend_shape_value(k)
+		if w == 0.0:
+			continue
+		var t: PackedVector3Array = bs[k][Mesh.ARRAY_VERTEX]
+		for i in out.size():
+			out[i] += (t[i] if rel else t[i] - v[i]) * w
+	return out
+
+static var _crane_cache: Dictionary = {}
+
+## Sommet du crâne (tel qu'affiché) dans le repère du BoneAttachment de la tête : sert à poser bérets et bonnets.
+static func sommet_crane(model: Node3D, skel: Skeleton3D) -> Vector3:
+	var hum: MeshInstance3D = null
+	for h in model.find_children("Humain*", "MeshInstance3D", true, false):
+		hum = h
+	var hb: int = skel.find_bone("Head")
+	if hum == null or hb < 0:
+		return Vector3(0, 0.206, -0.03)
+	var key: String = str(hum.mesh.get_instance_id())
+	for k in hum.mesh.get_blend_shape_count():
+		if hum.get_blend_shape_value(k) != 0.0:
+			key += ",%d:%.2f" % [k, hum.get_blend_shape_value(k)]
+	if not _crane_cache.has(key):
+		var top: Vector3 = Vector3(0, -10, 0)
+		for p in sommets_affiches(hum):
+			if p.y > top.y:
+				top = p
+		_crane_cache[key] = top
+	return skel.get_bone_global_rest(hb).affine_inverse() * (_crane_cache[key] as Vector3)
+
 static func apply(model: Node3D, i: int) -> Dictionary:
-	var d: Dictionary = describe(i)
+	return apply_desc(model, describe(i))
+
+## Applique une description complète (utilisé aussi par SoldatFardc pour les compagnons de Patrick).
+static func apply_desc(model: Node3D, d: Dictionary) -> Dictionary:
+	morphes_de_base(model)
 	var skel: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = mi
@@ -89,6 +148,7 @@ static func apply(model: Node3D, i: int) -> Dictionary:
 			var want_simple: bool = has_simple and USE_SIMPLE_VEST
 			m.visible = d["gilet"] and (nm.begins_with("GiletSimple") == want_simple)
 			var gc: Color = Color(0.2, 0.22, 0.15) if d["camo"] != "camo_savane.jpg" else Color(0.38, 0.33, 0.24)
+			gc = d.get("kit_couleur", gc)
 			if d.get("gilet_noir", false):
 				gc = Color(0.07, 0.07, 0.065)
 			var gm: StandardMaterial3D = _mat(gc, 0.95)
@@ -98,21 +158,22 @@ static func apply(model: Node3D, i: int) -> Dictionary:
 			gm.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.set_surface_override_material(0, gm)
 		elif nm.begins_with("Rangers"):
-			var bm: StandardMaterial3D = _mat(Color(0.045, 0.04, 0.035), 0.5)
+			var bm: StandardMaterial3D = _mat(d.get("bottes_couleur", Color(0.045, 0.04, 0.035)), 0.5)
 			bm.clearcoat_enabled = true
 			bm.clearcoat = 0.3
 			m.set_surface_override_material(0, bm)
 		elif nm.begins_with("Casque"):
 			var t: String = d["tete"]
-			m.visible = t.begins_with("casque")
+			m.visible = t.begins_with("casque_")
 			if m.visible:
 				var hm: StandardMaterial3D = _mat(Color(0.75, 0.72, 0.62) if t == "casque_sable" else Color(0.85, 0.85, 0.85), 0.9)
-				hm.albedo_texture = _tex("camo_savane.jpg" if t == "casque_sable" else d["camo"])
+				hm.albedo_texture = _tex("camo_savane.jpg" if t == "casque_sable" else d.get("camo_casque", d["camo"]))
 				hm.uv1_triplanar = true
 				hm.uv1_scale = Vector3(3, 3, 3)
 				m.set_surface_override_material(0, hm)
 			if not m.visible:
-				_head_gear(skel, m, t)
+				d["crane"] = sommet_crane(model, skel)
+				_head_gear(skel, m, t, d["crane"])
 		for k in d["morphs"]:
 			# le corps garde sa carrure d'origine (il est caché sous le tissu) : seul le visage change ;
 			# sinon cou et trapèzes grossissent plus que la veste et la peau ressort
@@ -120,7 +181,9 @@ static func apply(model: Node3D, i: int) -> Dictionary:
 				continue
 			var idx: int = m.find_blend_shape_by_name(k)
 			if idx >= 0:
-				m.set_blend_shape_value(idx, d["morphs"][k])
+				# morphe ajouté au poids d'origine (0,3 de Muscle sur la version complète ; déjà cuit sur les légères)
+				var base: float = MORPHES_BASE.get(k, 0.0) if m.find_blend_shape_by_name("Male") >= 0 else 0.0
+				m.set_blend_shape_value(idx, base + float(d["morphs"][k]))
 		if nm.begins_with("Humain"):
 			for k in d["visage"]:
 				var vi: int = m.find_blend_shape_by_name(k)
@@ -133,11 +196,16 @@ static func apply(model: Node3D, i: int) -> Dictionary:
 
 ## Béret / bonnet : posés dans le repère du casque (enfant du même BoneAttachment « Head »).
 ## Casque : demi-sphère de rayon ~0,123 dont l'origine est au niveau du bord, Y vers le haut, +Z vers l'avant.
-static func _head_gear(skel: Skeleton3D, casque: MeshInstance3D, t: String) -> void:
-	if t == "tete_nue":
-		return
+static func _head_gear(skel: Skeleton3D, casque: MeshInstance3D, t: String, crane: Vector3 = Vector3(0, 0.18, 0)) -> void:
+	if t == "tete_nue" or not (t == "bonnet" or t.begins_with("beret")):
+		return   # autres coiffures (bandana, chapeau de brousse, casquette) : posées par SoldatFardc
 	var parent: Node3D = casque.get_parent() as Node3D
 	var o: Vector3 = casque.position
+	# hauteur calée sur le crâne affiché (sinon le sommet du crâne traverse le béret sur certaines versions)
+	if t == "bonnet":
+		o.y += maxf(0.0, crane.y + 0.028 - (o.y - 0.02 + 0.118))
+	else:
+		o.y += maxf(0.0, crane.y + 0.018 - (o.y + 0.022 + 0.055))
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	var sp: SphereMesh = SphereMesh.new()
 	if t == "bonnet":
@@ -191,9 +259,9 @@ static func _kit(model: Node3D, skel: Skeleton3D, d: Dictionary) -> void:
 		veste = mi
 	if veste == null:
 		return
-	var key: String = veste.mesh.resource_path + str(veste.mesh.get_instance_id())
+	var key: String = veste.mesh.resource_path + str(veste.mesh.get_instance_id()) + str(veste.get_blend_shape_value(0) if veste.mesh.get_blend_shape_count() > 0 else 0.0)
 	if not _chest_cache.has(key):
-		_chest_cache[key] = _chest_depth(veste.mesh, br.origin.y)
+		_chest_cache[key] = _chest_depth_v(sommets_affiches(veste), br.origin.y)
 	var cd: Vector2 = _chest_cache[key]   # x = avant (z max), y = arrière (z min)
 	var att: BoneAttachment3D = BoneAttachment3D.new()
 	att.bone_name = skel.get_bone_name(bone)
@@ -201,6 +269,7 @@ static func _kit(model: Node3D, skel: Skeleton3D, d: Dictionary) -> void:
 	var inv: Transform3D = br.affine_inverse()
 	var y0: float = br.origin.y
 	var kit_col: Color = Color(0.2, 0.22, 0.15) if d["camo"] != "camo_savane.jpg" else Color(0.38, 0.33, 0.24)
+	kit_col = d.get("kit_couleur", kit_col)
 	if d["gilet"] and model.find_children("Gilet*", "MeshInstance3D", true, false).is_empty():
 		var plate: MeshInstance3D = MeshInstance3D.new()
 		var bm: BoxMesh = BoxMesh.new()
@@ -220,6 +289,7 @@ static func _kit(model: Node3D, skel: Skeleton3D, d: Dictionary) -> void:
 	if d["sac"]:
 		# sac à dos arrondi (capsule aplatie) + rabat + sac de couchage roulé, couleur toile
 		var toile: Color = Color(0.33, 0.33, 0.22) if d["camo"] != "camo_savane.jpg" else Color(0.45, 0.4, 0.3)
+		toile = d.get("sac_couleur", toile)
 		var bag: MeshInstance3D = MeshInstance3D.new()
 		var cap: CapsuleMesh = CapsuleMesh.new()
 		cap.radius = 0.10
@@ -248,8 +318,9 @@ static func _kit(model: Node3D, skel: Skeleton3D, d: Dictionary) -> void:
 
 ## Profondeur de la poitrine (avant / arrière) à la hauteur de l'os, depuis les sommets de la veste.
 static func _chest_depth(mesh: Mesh, y: float) -> Vector2:
-	var arr: Array = mesh.surface_get_arrays(0)
-	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	return _chest_depth_v(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX], y)
+
+static func _chest_depth_v(v: PackedVector3Array, y: float) -> Vector2:
 	var zmax: float = -10.0
 	var zmin: float = 10.0
 	for p in v:
