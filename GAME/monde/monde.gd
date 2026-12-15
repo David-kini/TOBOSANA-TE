@@ -204,6 +204,7 @@ func _construire() -> void:
 	population.soldat_tue.connect(_soldat_tue)
 	# interface
 	hud = Hud.new()
+	hud.monde = self
 	add_child(hud)
 	var couche: CanvasLayer = CanvasLayer.new()
 	couche.layer = 10
@@ -305,7 +306,8 @@ func _poser_drapeaux() -> void:
 		var txt: Label3D = Label3D.new()
 		txt.text = "Point de sauvegarde\n" + String(l["nom"])
 		txt.font_size = 40
-		txt.pixel_size = 0.006
+		txt.pixel_size = 0.004
+		txt.visibility_range_begin = 6.0   # de près, le panneau cachait le haut de l'écran
 		txt.outline_size = 8
 		txt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		txt.position = Vector3(0.0, 3.35, 0.0)
@@ -502,10 +504,21 @@ func _joueur_mort() -> void:
 	pause.ouvrir_mort()
 
 # ------------------------------------------------------------------ pause
+var _pause_en_cours: bool = false
+
 func ouvrir_pause() -> void:
-	if joueur.est_mort:
+	if joueur.est_mort or get_tree().paused or _pause_en_cours:
 		return
+	_pause_en_cours = true
+	# image du jeu SANS le HUD ni les boutons tactiles (fond du menu pause et vignette de sauvegarde)
+	hud.visible_hud(false)
+	if tactile != null:
+		tactile.visible = false
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
 	_image_pause = _capture()
+	hud.visible_hud(true)
+	_pause_en_cours = false
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if tactile != null:
@@ -529,7 +542,8 @@ func _capture() -> Image:
 	var img: Image = get_viewport().get_texture().get_image()
 	if img == null or img.is_empty():
 		return null
-	img.resize(256, 144, Image.INTERPOLATE_BILINEAR)
+	# 320 px de large en gardant les proportions de l'écran (20:9 sur téléphone, 16:9 sur PC)
+	img.resize(320, maxi(1, int(round(320.0 * float(img.get_height()) / float(img.get_width())))), Image.INTERPOLATE_BILINEAR)
 	return img
 
 func etat_pour_sauvegarde(nom: String) -> Dictionary:
@@ -540,7 +554,8 @@ func etat_pour_sauvegarde(nom: String) -> Dictionary:
 			vs.append(vv.etat())
 	return {"nom": nom, "carte": carte_id, "lieu": lieu_courant, "heure": env.hour, "temps_jeu": temps_jeu,
 		"joueur": joueur.etat(), "vehicules": vs, "en_vehicule": vehicule.id_vehicule if vehicule != null else "",
-		"soldats_morts": population.morts.keys(), "civils_blesses": _civils_blesses}
+		"soldats_morts": population.morts.keys(), "civils_blesses": _civils_blesses,
+		"mission": Partie.mission, "chapitre": Partie.chapitre}
 
 func sauvegarder(emplacement: String, nom: String) -> void:
 	if not pret or joueur.est_mort:
@@ -554,6 +569,7 @@ func sauvegarder_auto(nom: String) -> void:
 	if not pret or joueur.est_mort:
 		return
 	_t_auto = 0.0
+	hud.sauvegarde_auto()
 	if Partie.retour_arriere:
 		Partie.ecrire_auto(etat_pour_sauvegarde(nom), _capture())
 	else:   # « Retour en arrière » désactivé : un seul point, le dernier

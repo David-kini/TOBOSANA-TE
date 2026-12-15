@@ -26,3 +26,14 @@
 - GAME/ui/hud.gd restylé ; GAME/ui/commandes_tactiles.gd (nouveau) : joystick flottant ou fixe, tir (glisser pour viser), viser, s'accroupir, sauter, recharger, changer d'arme, interagir, pause, courir, regard au doigt ; en voiture : gaz/volant/frein.
 - GAME/core/partie.gd : nouveaux réglages enregistrés dans options.json (difficulté, tactile, joystick, sensibilité tactile, vibrations, volumes, sous-titres, langue, arme de départ…).
 - Tests : TESTS/menus_photos.tscn (capture de tous les menus), TESTS/hud_photos.gd (-- --photos-hud=DOSSIER : chargement, HUD tactile, pause).
+
+## 15/12 — Menus Android : rapprochement avec la maquette (comparaison écran par écran)
+- Fonds de page floutés et plus sombres ; focus invisible au doigt ; « Retour » en casse normale.
+- Écran titre : les deux lignes du logo serrées. Menu : « Continuer » rappelle où l'on reprend, carte « Reprendre » avec chapitre / zone.
+- Campagne : chapitres verrouillés en noir et blanc avec cadenas, pastille « Terminé ».
+- Interrupteurs à glissière (au lieu de OUI/NON). Armurerie : étiquettes « En main » / « Bientôt » alignées à droite.
+- Personnages : onglets Famille (Emmanuel, Marie, Jeannette, deuxième sœur, petit frère) et Civils (8 habitants), portraits tirés des planches PNJ.
+- HUD : mini-carte tournante (M23, habitants, points de sauvegarde), objectif à droite de la carte, bande de boussole, témoin « Sauvegarde auto », bulle d'action avec pastille orange, santé et munitions placées comme la maquette.
+- Commandes tactiles : icônes de la maquette (main, accroupi, machette), bouton machette ajouté.
+- Pause : image du jeu prise SANS le HUD ni les boutons, floutée et assombrie ; vignettes aux bonnes proportions (20:9).
+- Panneau 3D des points de sauvegarde : plus petit et caché de près (il couvrait le haut de l'écran).

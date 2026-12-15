@@ -80,7 +80,8 @@ static func theme() -> Theme:
 	t.set_stylebox("hover", "Button", boite(Color(1, 1, 1, 0.10), Color(ENCRE, 0.45)))
 	t.set_stylebox("pressed", "Button", boite(Color(ACCENT, 0.25), ACCENT))
 	t.set_stylebox("hover_pressed", "Button", boite(Color(ACCENT, 0.3), ACCENT))
-	t.set_stylebox("focus", "Button", boite(Color(0, 0, 0, 0), ACCENT2, 8, 3))
+	# focus discret (clavier / manette) ; invisible au doigt, comme dans la maquette
+	t.set_stylebox("focus", "Button", StyleBoxEmpty.new() if Partie.tactile_actif() else boite(Color(0, 0, 0, 0), Color(ENCRE, 0.4), 8, 2))
 	t.set_stylebox("disabled", "Button", boite(Color(1, 1, 1, 0.02), Color(LIGNE, 0.08)))
 	# barres de défilement fines
 	t.set_stylebox("scroll", "VScrollBar", boite(Color(1, 1, 1, 0.05), Color(0, 0, 0, 0), 4, 0, 4, 0))
@@ -212,15 +213,16 @@ static func barre(valeur: float, hauteur: float = 8.0, couleur: Color = ACCENT) 
 static func carte(tex: Texture2D, sur_titre: String, titre: String, sous_titre: String, choisie: bool = false, verrou: bool = false, taille_titre: int = 30) -> Button:
 	var b: Button = Button.new()
 	b.clip_contents = true
-	var n: StyleBoxFlat = boite(Color(0, 0, 0, 0.3), ACCENT if choisie else LIGNE, 8, 4 if choisie else 2, 0, 0)
+	var n: StyleBoxFlat = boite(Color(0.035, 0.043, 0.039, 0.9) if verrou else Color(0, 0, 0, 0.3), ACCENT if choisie else LIGNE, 8, 4 if choisie else 2, 0, 0)
 	b.add_theme_stylebox_override("normal", n)
 	b.add_theme_stylebox_override("hover", boite(Color(0, 0, 0, 0.3), ACCENT if choisie else Color(ENCRE, 0.5), 8, 4 if choisie else 2, 0, 0))
 	b.add_theme_stylebox_override("pressed", boite(Color(0, 0, 0, 0.3), ACCENT, 8, 4, 0, 0))
-	b.add_theme_stylebox_override("focus", boite(Color(0, 0, 0, 0), ACCENT2, 8, 3, 0, 0))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new() if Partie.tactile_actif() else boite(Color(0, 0, 0, 0), Color(ENCRE, 0.4), 8, 2, 0, 0))
 	var ph: TextureRect = photo(tex)
 	ph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if verrou:
-		ph.modulate = Color(0.45, 0.45, 0.45, 0.6)
+	if verrou:   # comme la maquette : photo en noir et blanc, très atténuée
+		ph.material = gris()
+		ph.modulate = Color(1, 1, 1, 0.3)
 	b.add_child(ph)
 	b.add_child(degrade(PackedColorArray([Color(0.024, 0.031, 0.027, 0.97), Color(0.024, 0.031, 0.027, 0.55), Color(0.024, 0.031, 0.027, 0.0)]), PackedFloat32Array([0.0, 0.35, 0.7]), true))
 	var v: VBoxContainer = VBoxContainer.new()
@@ -233,7 +235,7 @@ static func carte(tex: Texture2D, sur_titre: String, titre: String, sous_titre: 
 	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	b.add_child(v)
 	if sur_titre != "":
-		v.add_child(texte(sur_titre.to_upper(), 21, true, ACCENT2, 500))
+		v.add_child(texte(sur_titre.to_upper(), 21, true, GRIS if verrou else ACCENT2, 500))
 	var lt: Label = texte(titre, taille_titre, true)
 	lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lt.add_theme_constant_override("line_spacing", -4)
@@ -243,28 +245,85 @@ static func carte(tex: Texture2D, sur_titre: String, titre: String, sous_titre: 
 		ls.autowrap_mode = TextServer.AUTOWRAP_WORD
 		v.add_child(ls)
 	if verrou:
-		var c: Label = texte("VERROUILLÉ", 18, false, GRIS, 600)
-		c.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		c.position = Vector2(-150, 12)
-		c.size = Vector2(136, 24)
-		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		b.add_child(c)
+		b.add_child(cadenas())
 	return b
+
+## Petit cadenas dessiné (coin haut droit d'une carte verrouillée).
+static func cadenas() -> Control:
+	var c: Control = Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	c.offset_left = -50
+	c.offset_top = 16
+	c.offset_right = -16
+	c.offset_bottom = 50
+	c.draw.connect(func() -> void:
+		var col: Color = GRIS
+		c.draw_rect(Rect2(5, 15, 24, 18), col, false, 3.0)
+		c.draw_arc(Vector2(17, 15), 8, PI, TAU, 16, col, 3.0, true)
+		c.draw_circle(Vector2(17, 24), 2.5, col))
+	return c
+
+## Petite pastille « Terminé » (coin haut droit d'une carte).
+static func termine() -> PanelContainer:
+	var p: PanelContainer = PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", boite(Color(0, 0, 0, 0.6), Color(0, 0, 0, 0), 6, 0, 12, 4))
+	p.add_child(texte("Terminé", 19, false, Color("cfe6c9"), 500))
+	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	p.offset_right = -16
+	p.offset_top = 16
+	return p
+
+static var _shader_gris: ShaderMaterial = null
+## Matériau « noir et blanc » (cartes verrouillées).
+static func gris() -> ShaderMaterial:
+	if _shader_gris == null:
+		var sh: Shader = Shader.new()
+		sh.code = "shader_type canvas_item;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV) * COLOR;\n\tfloat g = dot(c.rgb, vec3(0.299, 0.587, 0.114));\n\tCOLOR = vec4(vec3(g), c.a);\n}\n"
+		_shader_gris = ShaderMaterial.new()
+		_shader_gris.shader = sh
+	return _shader_gris
+
+static var _flous: Dictionary = {}
+## Version floue d'une image de fond (comme le « blur » de la maquette) : réduite puis agrandie en filtrage linéaire.
+static func flou(tex: Texture2D, largeur: int = 160) -> Texture2D:
+	if tex == null:
+		return null
+	var cle: String = "%d_%d" % [tex.get_instance_id(), largeur]
+	if _flous.has(cle):
+		return _flous[cle]
+	var img: Image = tex.get_image()
+	if img == null or img.is_empty():
+		return tex
+	img = img.duplicate()
+	if img.is_compressed():
+		img.decompress()
+	var h: int = maxi(1, int(round(float(largeur) * float(img.get_height()) / float(img.get_width()))))
+	img.resize(largeur, h, Image.INTERPOLATE_LANCZOS)
+	var t: ImageTexture = ImageTexture.create_from_image(img)
+	_flous[cle] = t
+	return t
 
 ## Interrupteur oui / non.
 static func interrupteur(valeur: bool, sur_changement: Callable) -> Button:
+	# interrupteur à glissière, comme la maquette (piste 80 × 44, pastille ronde)
 	var b: Button = Button.new()
 	b.toggle_mode = true
 	b.button_pressed = valeur
-	b.custom_minimum_size = Vector2(112, 48)
-	b.add_theme_font_size_override("font_size", 22)
-	b.text = "OUI" if valeur else "NON"
-	b.add_theme_stylebox_override("normal", boite(Color(1, 1, 1, 0.12), Color(0, 0, 0, 0), 24, 0, 12, 4))
-	b.add_theme_stylebox_override("pressed", boite(ACCENT, Color(0, 0, 0, 0), 24, 0, 12, 4))
-	b.add_theme_stylebox_override("hover_pressed", boite(ACCENT2, Color(0, 0, 0, 0), 24, 0, 12, 4))
-	b.add_theme_stylebox_override("hover", boite(Color(1, 1, 1, 0.2), Color(0, 0, 0, 0), 24, 0, 12, 4))
+	b.custom_minimum_size = Vector2(80, 44)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.tooltip_text = "Oui / non"
+	for etat in ["normal", "pressed", "hover", "hover_pressed", "focus", "disabled"]:
+		b.add_theme_stylebox_override(etat, StyleBoxEmpty.new())
+	b.draw.connect(func() -> void:
+		var on: bool = b.button_pressed
+		var r: Rect2 = Rect2(Vector2(0, (b.size.y - 44.0) * 0.5), Vector2(80, 44))
+		b.draw_style_box(boite(ACCENT if on else Color(1, 1, 1, 0.18), Color(ENCRE, 0.6) if b.has_focus() and not Partie.tactile_actif() else Color(0, 0, 0, 0), 22, 2, 0, 0), r)
+		b.draw_circle(r.position + Vector2(58.0 if on else 22.0, 22.0), 16.0, Color.WHITE if on else Color("cfc8bc")))
 	b.toggled.connect(func(on: bool) -> void:
-		b.text = "OUI" if on else "NON"
+		b.queue_redraw()
 		sur_changement.call(on))
 	return b
 

@@ -62,6 +62,7 @@ func _placer() -> void:
 	_boutons.append({"id": "saut", "c": Vector2(w - 106, h - 330), "r": 46.0, "rect": false, "texte": ""})
 	_boutons.append({"id": "recharger", "c": Vector2(w - 232, h - 340), "r": 40.0, "rect": false, "texte": "R"})
 	_boutons.append({"id": "arme", "c": Vector2(w - 114, h - 444), "r": 32.0, "rect": true, "texte": "ARME"})
+	_boutons.append({"id": "machette", "c": Vector2(w - 232, h - 444), "r": 32.0, "rect": false, "texte": ""})
 	_boutons.append({"id": "courir", "c": Vector2(202, h - 354), "r": 34.0, "rect": false, "texte": ""})
 	_boutons.append({"id": "tir2", "c": Vector2(78, h - 334), "r": 46.0, "rect": false, "texte": ""})
 
@@ -154,6 +155,9 @@ func _action(id: String, appui: bool) -> void:
 		"arme":
 			if appui:
 				joueur.choisir_arme("machette" if joueur.arme == "ak" else "ak")
+		"machette":   # accès direct à la machette (maquette : petit bouton à gauche de « AK ⇄ »)
+			if appui:
+				joueur.choisir_arme("ak" if joueur.arme == "machette" else "machette")
 		"courir":
 			if appui:
 				_course = not _course
@@ -193,17 +197,17 @@ func _draw() -> void:
 		var p: Vector2 = b["c"]
 		var r: float = float(b["r"])
 		var presse: bool = _presses.has(id) or (id == "viser" and joueur != null and joueur.tactile_vise) or (id == "courir" and _course) or (id == "accroupi" and joueur != null and joueur.accroupi)
-		var feu: bool = id == "tir" or id == "tir2" or id == "agir"
-		var remp: Color = Color(T.ACCENT, 0.55 if presse else (0.35 if feu else 0.0))
+		var a_feu: float = {"tir": 0.35, "tir2": 0.25, "agir": 0.3}.get(id, 0.0)
+		var remp: Color = Color(T.ACCENT, 0.55 if presse else a_feu)
 		if remp.a == 0.0:
 			remp = Color(0.04, 0.05, 0.045, 0.62 if presse else 0.42)
-		var bord: Color = Color(1, 0.75, 0.62, 0.85) if feu else Color(1, 1, 1, 0.55)
+		var bord: Color = Color(1, 0.71, 0.59, 0.8) if id == "tir" else Color(1, 1, 1, 0.5)
 		if bool(b["rect"]):
 			var rr: Rect2 = Rect2(p - Vector2(r * (2.3 if id == "arme" else 1.0), r), Vector2(r * (4.6 if id == "arme" else 2.0), r * 2.0))
 			draw_style_box(T.boite(remp, bord, 12, 3, 0, 0), rr)
 		else:
 			draw_circle(p, r, remp)
-			draw_arc(p, r, 0, TAU, 48, bord, 3.0, true)
+			draw_arc(p, r - 1.5, 0, TAU, 48, bord, 3.0, true)
 		var blanc: Color = Color(1, 1, 1, 0.95)
 		match id:
 			"tir", "tir2", "viser":
@@ -221,6 +225,25 @@ func _draw() -> void:
 			"courir":
 				_chevron(p + Vector2(0, -2), r * 0.38, blanc)
 				_chevron(p + Vector2(0, 12), r * 0.38, blanc)
+			"accroupi":   # personnage accroupi (tête, dos, jambes pliées)
+				var u: float = r * 0.46 / 12.0
+				var o: Vector2 = p - Vector2(12, 12) * u
+				draw_arc(o + Vector2(12, 5) * u, 2.2 * u, 0, TAU, 16, blanc, 3.0, true)
+				draw_polyline(PackedVector2Array([o + Vector2(12, 8) * u, o + Vector2(12, 13) * u, o + Vector2(16, 16) * u, o + Vector2(16, 20) * u]), blanc, 3.0, true)
+				draw_polyline(PackedVector2Array([o + Vector2(12, 13) * u, o + Vector2(8, 15) * u, o + Vector2(8, 20) * u]), blanc, 3.0, true)
+			"agir":   # main ouverte
+				var u2: float = r * 0.5 / 12.0
+				var o2: Vector2 = p - Vector2(12, 12.5) * u2
+				for doigt in [[8.0, 6.0, 12.0], [12.0, 5.0, 11.0], [16.0, 8.0, 12.0]]:
+					var x: float = float(doigt[0])
+					draw_line(o2 + Vector2(x, float(doigt[1])) * u2, o2 + Vector2(x, float(doigt[2]) + 2.0) * u2, blanc, 3.0)
+					draw_circle(o2 + Vector2(x, float(doigt[1])) * u2, 1.5, blanc)
+				draw_polyline(PackedVector2Array([o2 + Vector2(20, 9) * u2, o2 + Vector2(20, 14) * u2, o2 + Vector2(17, 19.5) * u2, o2 + Vector2(12, 21) * u2, o2 + Vector2(8, 19.5) * u2, o2 + Vector2(4, 13) * u2, o2 + Vector2(6, 12.5) * u2, o2 + Vector2(8, 14) * u2]), blanc, 3.0, true)
+			"machette":   # lame + manche
+				var u3: float = r * 0.46 / 12.0
+				var o3: Vector2 = p - Vector2(12, 12) * u3
+				draw_line(o3 + Vector2(4, 20) * u3, o3 + Vector2(8, 16) * u3, blanc, 4.0)
+				draw_polyline(PackedVector2Array([o3 + Vector2(8, 16) * u3, o3 + Vector2(19, 5) * u3, o3 + Vector2(17, 12) * u3, o3 + Vector2(11, 18) * u3, o3 + Vector2(8, 16) * u3]), blanc, 2.5, true)
 			"recharger":
 				draw_arc(p, r * 0.45, -PI * 0.2, PI * 1.45, 24, blanc, 3.5, true)
 				draw_line(p + Vector2(r * 0.45, -r * 0.05), p + Vector2(r * 0.45, -r * 0.48), blanc, 3.5)
@@ -229,7 +252,7 @@ func _draw() -> void:
 				var t: String = String(b["texte"])
 				if id == "arme" and joueur != null:
 					t = ("AK  ⇄" if joueur.arme == "ak" else "MACHETTE")
-				var fs: int = 26 if t.length() <= 2 else 22
+				var fs: int = 26 if t.length() <= 2 else 21
 				var tw: float = f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 				draw_string(f, p + Vector2(-tw * 0.5, fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, blanc)
 

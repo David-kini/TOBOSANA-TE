@@ -33,6 +33,14 @@ var _dialogue: Label
 var _t_dialogue: float = 0.0
 var _rouge: float = 0.0
 var _aide: Label
+var monde: Node = null            ## pour la mini-carte (habitants, M23, drapeaux)
+var _carte: Control               ## mini-carte ronde en haut à gauche (maquette)
+var _pos: Vector3 = Vector3.ZERO
+var _yaw: float = 0.0
+var _bande_boussole: TextureRect
+var _sauve: HBoxContainer          ## « Sauvegarde auto » en haut à droite, quelques secondes
+var _t_sauve: float = 0.0
+var _action_rond: Label
 
 func _ready() -> void:
 	layer = 5
@@ -53,20 +61,31 @@ func _ready() -> void:
 		var c: Vector2 = Vector2(22, 22)
 		var col: Color = Color(1, 1, 1, _viseur.modulate.a)
 		for v in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-			_viseur.draw_line(c + v * 8.0 + Vector2(1, 1), c + v * 20.0 + Vector2(1, 1), Color(0, 0, 0, 0.6), 4.0)
-			_viseur.draw_line(c + v * 8.0, c + v * 20.0, Color.WHITE, 3.0))
+			_viseur.draw_line(c + v * 8.0 + Vector2(1, 1), c + v * 20.0 + Vector2(1, 1), Color(0, 0, 0, 0.5), 3.0)
+			_viseur.draw_line(c + v * 8.0, c + v * 20.0, Color.WHITE, 2.5))
 	_racine.add_child(_viseur)
+	# mini-carte
+	_carte = Control.new()
+	_carte.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_carte.size = Vector2(184, 184)
+	_carte.draw.connect(_dessiner_carte)
+	_racine.add_child(_carte)
+	# bande sombre derrière la boussole (dégradé transparent → noir → transparent)
+	_bande_boussole = T.degrade(PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0.35), Color(0, 0, 0, 0)]), PackedFloat32Array([0.0, 0.5, 1.0]))
+	_racine.add_child(_bande_boussole)
 	# lieu / mission
 	_lieu_panneau = PanelContainer.new()
-	_lieu_panneau.add_theme_stylebox_override("panel", T.boite(Color(0.04, 0.05, 0.045, 0.45), Color(0, 0, 0, 0), 8, 0, 16, 8))
+	_lieu_panneau.add_theme_stylebox_override("panel", T.boite(Color(0.04, 0.05, 0.045, 0.4), Color(0, 0, 0, 0), 8, 0, 16, 8))
 	_lieu_panneau.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_racine.add_child(_lieu_panneau)
 	var lv: VBoxContainer = VBoxContainer.new()
 	lv.add_theme_constant_override("separation", 0)
 	_lieu_panneau.add_child(lv)
-	_lieu_titre = T.texte("", 22, true, T.ACCENT2, 500)
+	_lieu_titre = T.texte("", 24, true, T.ACCENT2, 500)
 	lv.add_child(_lieu_titre)
-	_lieu = T.texte("", 21)
+	_lieu = T.texte("", 23)
+	_lieu.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lieu.custom_minimum_size = Vector2(428, 0)
 	_ombre(_lieu)
 	lv.add_child(_lieu)
 	# boussole
@@ -90,12 +109,13 @@ func _ready() -> void:
 	bas_g.add_theme_constant_override("separation", 6)
 	bas_g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_racine.add_child(bas_g)
-	_sante_txt = T.texte("SANTÉ", 20, false, Color("e9e2d6"), 600)
+	_sante_txt = T.texte("SANTÉ", 22, false, Color("e9e2d6"), 500)
 	_ombre(_sante_txt)
 	bas_g.add_child(_sante_txt)
 	_sante = T.barre(1.0, 12, Color("e9e2d6"))
 	_sante.custom_minimum_size = Vector2(300, 12)
-	_sante.add_theme_stylebox_override("background", T.boite(Color(0, 0, 0, 0.45), Color(0, 0, 0, 0), 4, 0, 0, 0))
+	_sante.add_theme_stylebox_override("background", T.boite(Color(1, 1, 1, 0.2), Color(0, 0, 0, 0), 0, 0, 0, 0))
+	_sante.add_theme_stylebox_override("fill", T.boite(Color("e9e2d6"), Color(0, 0, 0, 0), 0, 0, 0, 0))
 	bas_g.add_child(_sante)
 	# munitions
 	_bloc_munitions = VBoxContainer.new()
@@ -106,14 +126,14 @@ func _ready() -> void:
 	mh.alignment = BoxContainer.ALIGNMENT_END
 	mh.add_theme_constant_override("separation", 8)
 	_bloc_munitions.add_child(mh)
-	_munitions = T.texte("", 52, true, T.ENCRE, 600)
+	_munitions = T.texte("", 50, true, T.ENCRE, 500)
 	_ombre(_munitions)
 	mh.add_child(_munitions)
 	_reserve = T.texte("", 28, true, Color("d0c8bb"), 500)
 	_reserve.size_flags_vertical = Control.SIZE_SHRINK_END
 	_ombre(_reserve)
 	mh.add_child(_reserve)
-	_arme_txt = T.texte("", 20, false, Color("e2dbcf"), 600)
+	_arme_txt = T.texte("", 21, false, Color("e2dbcf"), 500)
 	_arme_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_ombre(_arme_txt)
 	_bloc_munitions.add_child(_arme_txt)
@@ -127,11 +147,39 @@ func _ready() -> void:
 	_racine.add_child(_fps)
 	# consigne d'action (« E : parler… »)
 	_action_panneau = PanelContainer.new()
-	_action_panneau.add_theme_stylebox_override("panel", T.boite(Color(0.04, 0.05, 0.045, 0.6), Color(1, 1, 1, 0.35), 24, 2, 20, 6))
+	_action_panneau.add_theme_stylebox_override("panel", T.boite(Color(0.04, 0.05, 0.045, 0.55), Color(1, 1, 1, 0.35), 40, 2, 8, 8))
 	_action_panneau.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_racine.add_child(_action_panneau)
+	var ah: HBoxContainer = HBoxContainer.new()
+	ah.add_theme_constant_override("separation", 16)
+	_action_panneau.add_child(ah)
+	_action_rond = T.texte("!", 28, true, Color("140c08"), 700)
+	_action_rond.custom_minimum_size = Vector2(52, 52)
+	_action_rond.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_action_rond.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var rond: StyleBoxFlat = T.boite(T.ACCENT, Color(0, 0, 0, 0), 26, 0, 0, 0)
+	_action_rond.add_theme_stylebox_override("normal", rond)
+	ah.add_child(_action_rond)
 	_action = T.texte("", 24)
-	_action_panneau.add_child(_action)
+	_action.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ah.add_child(_action)
+	var fin: Control = Control.new()
+	fin.custom_minimum_size = Vector2(8, 0)
+	ah.add_child(fin)
+	# « Sauvegarde auto »
+	_sauve = HBoxContainer.new()
+	_sauve.add_theme_constant_override("separation", 12)
+	_sauve.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_racine.add_child(_sauve)
+	var pt: Control = Control.new()
+	pt.custom_minimum_size = Vector2(16, 16)
+	pt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pt.draw.connect(func() -> void: pt.draw_circle(Vector2(8, 8), 8, T.VERT))
+	_sauve.add_child(pt)
+	var ls: Label = T.texte("Sauvegarde auto", 21, false, Color("e9e2d6"))
+	_ombre(ls)
+	_sauve.add_child(ls)
+	_sauve.modulate.a = 0.0
 	# sous-titres
 	_dialogue_panneau = PanelContainer.new()
 	_dialogue_panneau.add_theme_stylebox_override("panel", T.boite(Color(0, 0, 0, 0.6), Color(0, 0, 0, 0), 8, 0, 22, 10))
@@ -170,6 +218,10 @@ func dialogue(t: String) -> void:
 	_dialogue.add_theme_font_size_override("font_size", [22, 26, 32][clampi(Partie.taille_sous_titres, 0, 2)])
 	_t_dialogue = 5.0
 
+## Petit témoin « Sauvegarde auto » (3 s), comme dans la maquette.
+func sauvegarde_auto() -> void:
+	_t_sauve = 3.0
+
 func touche() -> void:
 	_rouge = minf(_rouge + 0.35, 0.6)
 
@@ -190,14 +242,17 @@ func maj(j: Joueur, en_vehicule: Vehicule, lieu: String, heure: float, action: S
 		else:
 			_munitions.text = str(j.munitions)
 			_reserve.text = "/ %d" % j.reserve
-			_arme_txt.text = "AK · RECHARGEMENT…" if j._recharge > 0.0 else ("AK · EN VISÉE" if j.vise else "AK")
+			_arme_txt.text = "AK · RECHARGEMENT…" if j._recharge > 0.0 else ("AK · EN VISÉE" if j.vise else "AK · RAFALE")
 		_viseur.modulate.a = 0.35 if j.vise else 0.9
 		_viseur.queue_redraw()
-	_texte_boussole(j.yaw if en_vehicule == null else en_vehicule.rotation.y + PI)
+	_yaw = j.yaw if en_vehicule == null else en_vehicule.rotation.y + PI
+	_pos = j.global_position if en_vehicule == null else en_vehicule.global_position
+	_texte_boussole(_yaw)
+	_carte.queue_redraw()
 	var hh: int = int(heure)
 	if Partie.mission != "":
 		_lieu_titre.text = "OBJECTIF"
-		_lieu.text = "%s\n%s · %02d h %02d" % [Partie.mission, lieu, hh, int((heure - float(hh)) * 60.0)]
+		_lieu.text = "%s · %s · %02d h %02d" % [Partie.mission, lieu, hh, int((heure - float(hh)) * 60.0)]
 	else:
 		_lieu_titre.text = "EXPLORATION LIBRE"
 		_lieu.text = "%s · %02d h %02d" % [lieu, hh, int((heure - float(hh)) * 60.0)]
@@ -211,16 +266,22 @@ func _disposer() -> void:
 	_racine.size = t
 	_voile.size = t
 	_viseur.position = t * 0.5 - Vector2(22, 22)
-	_lieu_panneau.position = Vector2(16, 12)
+	# disposition de la maquette (mesures × 2) : mini-carte 184 px en haut à gauche, objectif à sa droite
+	_carte.position = Vector2(32, 24)
+	_lieu_panneau.position = Vector2(240, 28)
 	_lieu_panneau.size = Vector2.ZERO
+	_bande_boussole.size = Vector2(480, 44)
+	_bande_boussole.position = Vector2(t.x * 0.5 - 240, 10)
+	_sauve.size = Vector2.ZERO
+	_sauve.position = Vector2(t.x - 132 - _sauve.get_combined_minimum_size().x, 22) if mode_tactile else Vector2(t.x - 40 - _sauve.get_combined_minimum_size().x, 22)
 	_boussole.size = Vector2(360, 34)
 	_boussole.position = Vector2(t.x * 0.5 - 180, 8)
 	_cap.size = Vector2(200, 24)
 	_cap.position = Vector2(t.x * 0.5 - 100, 40)
 	if mode_tactile:   # le joystick occupe le coin gauche, les boutons le coin droit
-		bas_g.position = Vector2(336, t.y - 64)
+		bas_g.position = Vector2(336, t.y - 32 - bas_g.get_combined_minimum_size().y)
 		_bloc_munitions.size = Vector2(260, 0)
-		_bloc_munitions.position = Vector2(t.x - 472 - 260, t.y - 124)
+		_bloc_munitions.position = Vector2(t.x - 472 - 260, t.y - 32 - _bloc_munitions.get_combined_minimum_size().y)
 		_fps.position = Vector2(t.x - 330, 104)
 	else:
 		bas_g.position = Vector2(40, t.y - 96)
@@ -250,6 +311,9 @@ func _process(dt: float) -> void:
 		if _t_dialogue <= 0.0:
 			_dialogue.text = ""
 	_dialogue_panneau.visible = _dialogue.text != ""
+	if _t_sauve > 0.0:
+		_t_sauve -= dt
+	_sauve.modulate.a = clampf(_t_sauve / 0.5, 0.0, 1.0)
 
 func _texte_boussole(yaw: float) -> void:
 	# yaw = 0 : on regarde vers -Z (nord sur les plans) ; on affiche les points cardinaux autour du cap
@@ -262,3 +326,32 @@ func _texte_boussole(yaw: float) -> void:
 
 func visible_hud(v: bool) -> void:
 	_racine.visible = v
+
+## Mini-carte tournante (le haut = là où regarde Patrick) : 60 m de rayon. Blanc = Patrick, orange = M23,
+## clair = habitants, vert = points de sauvegarde.
+func _dessiner_carte() -> void:
+	var c: Vector2 = Vector2(92, 92)
+	var r: float = 90.0
+	var echelle: float = r / 60.0
+	_carte.draw_circle(c, r, Color(0.06, 0.08, 0.06, 0.62))
+	_carte.draw_circle(c, r * 0.5, Color(0.12, 0.16, 0.12, 0.25))
+	if monde != null:
+		var points: Array = []
+		for d in monde.get("drapeaux"):
+			points.append([(d as Dictionary)["pos"], T.VERT, 5.0])
+		var pop: Population = monde.get("population")
+		if pop != null:
+			for h in pop.habitants:
+				if is_instance_valid(h):
+					points.append([h.global_position, Color(0.91, 0.89, 0.84, 0.7), 5.0])
+			for so in pop.soldats_vivants():
+				if is_instance_valid(so):
+					points.append([so.global_position, T.ACCENT, 6.0])
+		for pt in points:
+			var d3: Vector3 = ((pt[0] as Vector3) - _pos).rotated(Vector3.UP, -_yaw)
+			var p2: Vector2 = Vector2(d3.x, d3.z) * echelle
+			if p2.length() < r - 8.0:
+				_carte.draw_circle(c + p2, float(pt[2]), pt[1] as Color)
+	# Patrick : flèche blanche vers le haut
+	_carte.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -11), c + Vector2(8, 8), c + Vector2(0, 4), c + Vector2(-8, 8)]), Color.WHITE)
+	_carte.draw_arc(c, r, 0, TAU, 72, Color(1, 1, 1, 0.55), 4.0, true)

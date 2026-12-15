@@ -100,8 +100,10 @@ func _focus_premier(n: Node) -> void:
 			return
 
 ## Image de fond et voile : "plein" (uniforme), "gauche" (sombre à gauche, image visible à droite), "bas".
-func fond_page(tex: Texture2D, style: String = "plein", force: float = 0.74, luminosite: float = 1.0) -> void:
-	fond.texture = tex
+func fond_page(tex: Texture2D, style: String = "plein", force: float = 0.74, luminosite: float = 1.0, floue: bool = true) -> void:
+	# pages pleines : image floutée derrière les panneaux, comme la maquette (« blur » 2-3 px)
+	fond.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	fond.texture = T.flou(tex) if style == "plein" and floue else tex
 	fond.modulate = Color(luminosite, luminosite, luminosite)
 	for c in voile.get_children():
 		voile.remove_child(c)
@@ -114,7 +116,7 @@ func fond_page(tex: Texture2D, style: String = "plein", force: float = 0.74, lum
 			voile.add_child(T.degrade(PackedColorArray([Color(n, 0.97), Color(n, 0.55), Color(n, 0.15)]), PackedFloat32Array([0.0, 0.5, 1.0]), true))
 		_:
 			var r: ColorRect = ColorRect.new()
-			r.color = Color(n, force)
+			r.color = Color(n, minf(force + 0.06, 0.9))   # un peu plus sombre : la maquette met les fonds à 35-40 %
 			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			voile.add_child(r)
@@ -131,7 +133,9 @@ func cadre(titre_page: String, tex: Texture2D, force: float = 0.74, retour_visib
 	barre.offset_bottom = 26 + 68
 	ecran.add_child(barre)
 	if retour_visible and _pages.size() > 1:
-		var r: Button = T.bouton("‹  Retour", false, 26)
+		var r: Button = T.bouton("", false, 26)
+		r.text = "‹   Retour"
+		r.add_theme_font_override("font", T.police(false, 600))
 		r.custom_minimum_size = Vector2(0, 64)
 		r.pressed.connect(retour)
 		barre.add_child(r)
@@ -179,7 +183,7 @@ func segments(choix: Array, actif: int, sur_choix: Callable) -> HBoxContainer:
 		var b: Button = Button.new()
 		b.text = String(choix[i]).to_upper()
 		b.custom_minimum_size = Vector2(0, 60)
-		b.add_theme_font_size_override("font_size", 24)
+		b.add_theme_font_size_override("font_size", 23)
 		var gauche: int = 8 if i == 0 else 0
 		var droite: int = 8 if i == choix.size() - 1 else 0
 		var sb: StyleBoxFlat = T.boite(T.ACCENT if i == actif else Color(0, 0, 0, 0.3), T.LIGNE, 0, 2, 22, 4)
@@ -537,9 +541,34 @@ const PERSONNAGES: Array[Array] = [
 	["joel.jpg", "Joel", "Soldat FARDC", "Ami de Patrick depuis l'engagement de 2013. Il l'a formé à son arrivée dans l'armée.", [70, 70, 70]],
 ]
 
+## Famille de Patrick (projet.txt / récit du 11/12) et habitants : portraits tirés des planches des PNJ v2.
+const FAMILLE: Array[Array] = [
+	["famille_emmanuel.jpg", "Emmanuel", "Père", "Le père de Patrick. Il tenait un cahier où il notait la vie du village. Tué lors de l'attaque de Kivunda en 2012.", []],
+	["famille_marie.jpg", "Marie", "Mère", "Fuit avec le petit frère vers les camps à l'ouest de Goma, puis vers Minova.", []],
+	["famille_jeannette.jpg", "Jeannette", "Sœur", "Emmenée par les assaillants en 2012. Patrick n'a jamais cessé de la chercher.", []],
+	["famille_soeur.jpg", "Deuxième sœur", "Sœur", "Emmenée avec Jeannette le jour de l'attaque.", []],
+	["famille_frere.jpg", "Petit frère", "Frère", "Né vers 2008. Il grandit dans les camps de déplacés avec sa mère.", []],
+]
+const CIVILS: Array[Array] = [
+	["civil_medecin.jpg", "Médecin", "Hôpital", "Soigne les blessés à l'hôpital de la ville. À protéger pendant les combats.", []],
+	["civil_avocat.jpg", "Avocat", "Ville", "Habitant de la cité. Il connaît les rues et les familles.", []],
+	["civil_garcon.jpg", "Garçon", "Enfant", "Les enfants fuient et se cachent dès les premiers tirs.", []],
+	["civil_fille.jpg", "Fille", "Enfant", "Les enfants fuient et se cachent dès les premiers tirs.", []],
+	["civil_homme.jpg", "Homme", "Habitant", "Cultivateur ou ouvrier du village.", []],
+	["civil_femme.jpg", "Femme", "Habitante", "Vendeuse au marché du village.", []],
+	["civil_grand_pere.jpg", "Grand-père", "Ancien", "Marche lentement : il faut l'attendre pendant une évacuation.", []],
+	["civil_grand_mere.jpg", "Grand-mère", "Ancienne", "Marche lentement : il faut l'attendre pendant une évacuation.", []],
+]
+var _groupe_perso: int = 0
+
 func page_personnages() -> void:
 	var zone: Control = cadre("Personnages", T.image("camps.jpg"), 0.78)
-	barre.add_child(segments(["Patrick et ses compagnons"], 0, func(_i: int) -> void: pass))
+	barre.add_child(segments(["Patrick et ses compagnons", "Famille", "Civils"], _groupe_perso, func(i: int) -> void:
+		_groupe_perso = i
+		_sel_perso = 0
+		rafraichir()))
+	var liste: Array = [PERSONNAGES, FAMILLE, CIVILS][_groupe_perso]
+	_sel_perso = clampi(_sel_perso, 0, liste.size() - 1)
 	var v: VBoxContainer = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 20)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -548,15 +577,15 @@ func page_personnages() -> void:
 	h.add_theme_constant_override("separation", 12)
 	h.custom_minimum_size = Vector2(0, 264)
 	v.add_child(h)
-	for i in PERSONNAGES.size():
-		var p: Array = PERSONNAGES[i]
+	for i in liste.size():
+		var p: Array = liste[i]
 		var b: Button = T.carte(T.image(String(p[0])), "", String(p[1]), String(p[2]).to_upper(), i == _sel_perso, false, 27)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func() -> void:
 			_sel_perso = i
 			rafraichir())
 		h.add_child(b)
-	var p: Array = PERSONNAGES[_sel_perso]
+	var p: Array = liste[_sel_perso]
 	var fiche: PanelContainer = T.panneau(24, 18)
 	v.add_child(fiche)
 	var fh: HBoxContainer = HBoxContainer.new()
@@ -572,7 +601,8 @@ func page_personnages() -> void:
 	var d: Label = T.texte(String(p[3]), 24, false, Color("d5cec2"))
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fv.add_child(d)
-	fh.add_child(_stats(["Combat", "Sang-froid", "Endurance"], p[4] as Array, 1))
+	if not (p[4] as Array).is_empty():
+		fh.add_child(_stats(["Combat", "Sang-froid", "Endurance"], p[4] as Array, 1))
 
 func _stats(noms: Array, valeurs: Array, colonnes: int) -> GridContainer:
 	var g: GridContainer = GridContainer.new()
@@ -625,7 +655,16 @@ func page_armurerie() -> void:
 		b.custom_minimum_size = Vector2(0, 68)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var equipee: bool = String(a[0]) == Partie.arme_depart
-		b.text = String(a[1]).to_upper() + ("   · en main" if equipee else ("" if bool(a[6]) else "   · bientôt"))
+		b.text = String(a[1]).to_upper()
+		var tag: String = "En main" if equipee else ("" if bool(a[6]) else "Bientôt")
+		if tag != "":   # petite étiquette alignée à droite, comme « Principale » dans la maquette
+			var lt: Label = T.texte(tag, 20, false, T.GRIS)
+			lt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			lt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			lt.offset_right = -18
+			lt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			lt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(lt)
 		b.add_theme_stylebox_override("normal", T.boite(Color(T.ACCENT, 0.12) if i == _sel_arme else Color(0, 0, 0, 0.3), T.ACCENT if i == _sel_arme else T.LIGNE, 8, 2, 20, 4))
 		if not bool(a[6]):
 			b.add_theme_color_override("font_color", T.GRIS)

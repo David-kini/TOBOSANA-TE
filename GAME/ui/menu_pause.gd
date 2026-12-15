@@ -38,7 +38,9 @@ func _unhandled_input(e: InputEvent) -> void:
 ## Image du jeu au moment de la pause.
 func _fond_jeu() -> void:
 	var img: Image = monde.get("_image_pause") if monde != null else null
-	fond_page(ImageTexture.create_from_image(img) if img != null and not img.is_empty() else T.image("pause_fond.jpg"), "gauche", 0.0, 0.6)
+	var tex: Texture2D = ImageTexture.create_from_image(img) if img != null and not img.is_empty() else T.image("pause_fond.jpg")
+	# jeu figé, flouté et assombri derrière le menu (maquette : blur 3 px, luminosité 55 %)
+	fond_page(T.flou(tex, 200), "gauche", 0.0, 0.55)
 
 func _haut(titre_p: String) -> void:
 	barre = HBoxContainer.new()

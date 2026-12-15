@@ -28,7 +28,7 @@ func _unhandled_input(e: InputEvent) -> void:
 # ------------------------------------------------------------------ écran titre
 func _titre() -> void:
 	_sur_titre = true
-	fond_page(T.image("nuit.jpg"), "plein", 0.5)
+	fond_page(T.image("nuit.jpg"), "plein", 0.5, 1.0, false)
 	var v: VBoxContainer = VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 0)
@@ -36,11 +36,14 @@ func _titre() -> void:
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.offset_bottom = -120
 	ecran.add_child(v)
+	var logo: VBoxContainer = VBoxContainer.new()   # les deux lignes serrées, comme la maquette
+	logo.add_theme_constant_override("separation", -40)
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(logo)
 	for ln in [["L'EST", T.ENCRE], ["N'OUBLIE PAS", T.ACCENT]]:
 		var l: Label = T.texte(String(ln[0]), 108, true, ln[1] as Color, 700)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_constant_override("line_spacing", -20)
-		v.add_child(l)
+		logo.add_child(l)
 	var s: Label = T.texte("K I V U   ·   2 0 1 2  –  2 0 2 6", 24, false, T.GRIS, 600)
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(s)
@@ -118,6 +121,11 @@ func _accueil() -> void:
 	var cont: Button = T.bouton_nav("Continuer")
 	cont.pressed.connect(_continuer)
 	boite.add_child(cont)
+	if not dd.is_empty():   # rappel discret de l'endroit où l'on reprend, à droite du mot
+		var ou: Label = T.texte(_ou_reprendre(dd), 21, false, Color("d5cec2"))
+		ou.position = Vector2(28 + T.police(true, 500).get_string_size("CONTINUER", HORIZONTAL_ALIGNMENT_LEFT, -1, 31).x + 18, 15)
+		ou.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cont.add_child(ou)
 	_nav("Campagne", page.bind(_campagne))
 	_nav("Nouvelle partie", _nouvelle_partie)
 	_nav("Missions et cartes", page.bind(page_cartes))
@@ -150,10 +158,17 @@ func _accueil() -> void:
 	p.add_child(v)
 	v.add_child(T.etiquette("Reprendre"))
 	var st: Dictionary = Campaign.current() if Campaign.index >= 0 else _etape_sauvee()
-	var lt: Label = T.texte(String(dd.get("nom", "Prologue · La vie au village")) if not dd.is_empty() else String(st.get("chapitre", "Prologue")), 29, true, T.ENCRE, 500)
+	var titre_r: String = String(st.get("chapitre", "Prologue"))
+	var sous: String = "Nouvelle partie : le village de Kivunda"
+	if not dd.is_empty():
+		var chap_s: String = String(dd.get("chapitre", ""))
+		var carte_s: String = String(dd.get("carte", ""))
+		titre_r = chap_s if chap_s != "" else "%s · %s" % (MenuBase.INFOS_CARTES.get(carte_s, ["", Partie.nom_court(carte_s)]) as Array).slice(0, 2)
+		var point: String = String(dd.get("nom", "")).get_slice(" — ", 0).trim_prefix("Arrivée : ")
+		sous = "%s · %s · point de sauvegarde « %s »" % [String(dd.get("lieu", Partie.nom_court(carte_s))).get_slice(" (", 0), _date(String(dd.get("date_texte", ""))), point]
+	var lt: Label = T.texte(titre_r, 30, true, T.ENCRE, 500)
 	lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(lt)
-	var sous: String = "Nouvelle partie : le village de Kivunda" if dd.is_empty() else "%s · %s" % [Partie.nom_court(String(dd.get("carte", ""))), _date(String(dd.get("date_texte", "")))]
 	var ls: Label = T.texte(sous, 21, false, T.GRIS)
 	ls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(ls)
@@ -175,6 +190,16 @@ func _accueil() -> void:
 	var n2: Label = T.texte("Civil de Kivunda, né en 1992", 22, false, T.GRIS)
 	n2.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	idt.add_child(n2)
+
+## « ch. 1 · Rutshuru » ou « Rutshuru » : où reprend la dernière sauvegarde.
+func _ou_reprendre(dd: Dictionary) -> String:
+	var c: String = String(dd.get("chapitre", ""))
+	var lieu: String = Partie.nom_court(String(dd.get("carte", ""))).get_slice(" (", 0)
+	if c.begins_with("Prologue"):
+		return "prologue · " + lieu
+	if c != "" and c.get_slice(".", 0).is_valid_int():
+		return "ch. %s · %s" % [c.get_slice(".", 0), lieu]
+	return lieu
 
 func _nav(t: String, action: Callable) -> Button:
 	var b: Button = T.bouton_nav(t)
@@ -262,8 +287,10 @@ func _campagne() -> void:
 		var carte_c: String = Partie.carte_monde(String((etapes[0] as Dictionary)["carte"]))
 		var img: Texture2D = T.image("nuit.jpg") if nom == "Prologue" else T.image_carte(carte_c)
 		var verrou: bool = i > i_actuel
-		var sous: String = String(LIEUX_CHAPITRES.get(nom, "")) + ("  ·  terminé" if i < i_actuel else "")
+		var sous: String = String(LIEUX_CHAPITRES.get(nom, ""))
 		var b: Button = T.carte(img, num, titre_c, sous, i == i_actuel, verrou, 30)
+		if i < i_actuel:
+			b.add_child(T.termine())
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(_ouvrir_chapitre.bind(c, verrou))
 		h.add_child(b)
