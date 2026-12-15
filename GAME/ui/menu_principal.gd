@@ -44,7 +44,7 @@ func _titre() -> void:
 		var l: Label = T.texte(String(ln[0]), 108, true, ln[1] as Color, 700)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		logo.add_child(l)
-	var s: Label = T.texte("K I V U   ·   2 0 1 2  –  2 0 2 6", 24, false, T.GRIS, 600)
+	var s: Label = T.texte(("D É M O   ·   P R E M I È R E   M I S S I O N" if Partie.demo() else "K I V U   ·   2 0 1 2  –  2 0 2 6"), 24, false, T.ACCENT2 if Partie.demo() else T.GRIS, 600)
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(s)
 	var tactile: bool = Partie.tactile_actif()
@@ -73,7 +73,7 @@ func _titre() -> void:
 	bas.offset_bottom = -20
 	bas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ecran.add_child(bas)
-	var g: Label = T.texte("Version de travail · %s" % ("Android" if OS.has_feature("android") else "PC"), 21, false, T.GRIS)
+	var g: Label = T.texte("%s · %s" % ["Démo" if Partie.demo() else "Version de travail", "Android" if OS.has_feature("android") else "PC"], 21, false, T.GRIS)
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bas.add_child(g)
 	bas.add_child(T.texte("Les lieux sont réels, les personnages sont fictifs.", 21, false, T.GRIS))
@@ -286,7 +286,7 @@ func _campagne() -> void:
 		var etapes: Array = c["etapes"]
 		var carte_c: String = Partie.carte_monde(String((etapes[0] as Dictionary)["carte"]))
 		var img: Texture2D = T.image("nuit.jpg") if nom == "Prologue" else T.image_carte(carte_c)
-		var verrou: bool = i > i_actuel
+		var verrou: bool = i > i_actuel or (Partie.demo() and i > 0)
 		var sous: String = String(LIEUX_CHAPITRES.get(nom, ""))
 		var b: Button = T.carte(img, num, titre_c, sous, i == i_actuel, verrou, 30)
 		if i < i_actuel:
@@ -312,7 +312,10 @@ func _ouvrir_chapitre(c: Dictionary, verrou: bool) -> void:
 		h.add_child(tv)
 		var j: Button = T.bouton("Jouer", false, 24)
 		j.custom_minimum_size = Vector2(140, 60)
-		j.disabled = verrou
+		var premiere: bool = String(d.get("id", "")) == String((Campaign.steps[0] as Dictionary).get("id", "")) if not Campaign.steps.is_empty() else true
+		j.disabled = verrou or (Partie.demo() and not premiere)
+		if Partie.demo() and not premiere:
+			j.text = "VERSION COMPLÈTE"
 		j.pressed.connect(func() -> void: Partie.aller(Partie.carte_monde(String(d["carte"])), "", String(d["titre"]), String(d["chapitre"])))
 		h.add_child(j)
 		v.add_child(h)

@@ -66,6 +66,12 @@ var arme_depart: String = "ak"        ## arme en main à l'arrivée sur une cart
 var mission: String = ""              ## titre de la mission en cours (vide = exploration libre)
 var chapitre: String = ""
 var titre_vu: bool = false            ## l'écran titre ne s'affiche qu'au lancement
+## Démo PC : seulement la première mission (prologue « La vie au village ») et la carte de Rutshuru / Kivunda.
+## Activée par l'étiquette d'export « demo » (préréglage « Windows démo ») ou, pour les tests, l'argument -- --demo.
+const CARTE_DEMO: String = "kivunda"
+static func demo() -> bool:
+	return OS.has_feature("demo") or OS.get_cmdline_user_args().has("--demo")
+
 ## Touches PC, modifiables dans Paramètres > Touches (PC). Code : « k:<touche physique> » ou « m:<bouton souris> ».
 ## Touches physiques : la place sur le clavier compte, donc ZQSD en AZERTY = WASD en QWERTY.
 const TOUCHES: Array[Array] = [
@@ -330,6 +336,9 @@ const SCENE_MENU: String = "res://SCENES/menu_principal.tscn"
 
 ## Aller sur une carte (nouvelle arrivée). lieu_nom vide = départ de la carte.
 func aller(id_carte: String, lieu_nom: String = "", titre_mission: String = "", titre_chapitre: String = "") -> void:
+	if demo() and id_carte != CARTE_DEMO:   # la démo ne contient que Rutshuru / Kivunda
+		id_carte = CARTE_DEMO
+		lieu_nom = ""
 	carte = id_carte
 	lieu = lieu_nom
 	mission = titre_mission

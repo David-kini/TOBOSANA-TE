@@ -473,9 +473,11 @@ func page_cartes() -> void:
 		var id: String = String(c[0])
 		var inf: Array = INFOS_CARTES.get(id, ["", id, ""])
 		var n: int = missions_de(id).size()
-		var b: Button = T.carte(T.image_carte(id), String(inf[0]), String(inf[1]), "%s · %d missions" % [String(inf[2]), n], id == _sel_carte)
+		var hors_demo: bool = Partie.demo() and id != Partie.CARTE_DEMO
+		var b: Button = T.carte(T.image_carte(id), String(inf[0]), String(inf[1]), "Version complète seulement" if hors_demo else "%s · %d missions" % [String(inf[2]), n], id == _sel_carte, hors_demo)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		b.disabled = hors_demo
 		b.pressed.connect(func() -> void:
 			if _sel_carte == id:
 				_jouer_carte()
@@ -489,6 +491,8 @@ func _jouer_carte() -> void:
 	if _mode_carte == "libre":
 		page(page_lieux.bind(_sel_carte))
 		return
+	if Partie.demo():
+		_sel_carte = Partie.CARTE_DEMO
 	var m: Array = missions_de(_sel_carte)
 	if m.is_empty():
 		Partie.aller(_sel_carte)

@@ -48,3 +48,7 @@
 - Touches PC réglables : Paramètres > Touches (PC) (18 actions, touche ou bouton de souris, échange si déjà prise, « Touches par défaut »), enregistrées dans options.json et appliquées à l'InputMap au lancement. Joueur, véhicules et monde lisent les actions au lieu des touches fixes ; les consignes (« E : parler ») et l'aide en bas d'écran affichent la touche choisie. Échap ouvre toujours la pause.
 - Compteur FPS (version de test) affiché par défaut : FPS, minimum sur 2 s, ms par image, carte graphique ; touche F2.
 - LANCER_SUR_PC.md : ouvrir le projet dans Godot 4.7 sur PC.
+
+## 15/12 — Démo PC (première mission)
+- Mode démo (étiquette d'export « demo » ou -- --demo) : seulement Rutshuru / Kivunda et la première mission du prologue ; autres cartes et chapitres affichés « version complète », Partie.aller ramène toujours sur Kivunda ; écran titre « DÉMO · PREMIÈRE MISSION ».
+- export_presets.cfg : préréglage « Windows démo » (Godot 4.7.2, x86_64, pck à côté de l'exe), sans ASSETS/source, camps, cases du village, bateaux, rapports et tests ; inclut les .arbre/.bin (arbres chargés hors import). Exe 109 Mo + pck 534 Mo, zip 495 Mo. Chargement de Kivunda vérifié depuis le pck (aucune ressource manquante).
