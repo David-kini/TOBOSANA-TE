@@ -23,3 +23,5 @@ ASSETS/models/vehicles/lac/** -filter -diff -merge text=auto
 ASSETS/textures/imposters/** -filter -diff -merge binary
 ASSETS/models/armes/** -filter -diff -merge binary
 ASSETS/models/characters/** -filter -diff -merge binary
+ASSETS/ui/** -filter -diff -merge binary
+ASSETS/fonts/** -filter -diff -merge binary

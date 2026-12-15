@@ -5,6 +5,10 @@ extends CharacterBody3D
 ## et bute contre les bâtiments. Créé à partir des véhicules garés des cartes (groupe « vehicule_gare »).
 ## ZQSD/WASD : accélérer, freiner/reculer, tourner ; Espace : frein à main ; E : descendre.
 
+## Commandes tactiles (joystick : gaz et volant, bouton de saut : frein).
+var tactile_gaz: float = 0.0
+var tactile_volant: float = 0.0
+var tactile_frein: bool = false
 var id_vehicule: String = ""
 var modele: String = ""
 var conducteur: bool = false
@@ -126,7 +130,9 @@ func _physics_process(dt: float) -> void:
 		if Input.is_physical_key_pressed(KEY_S): gaz -= 1.0
 		if Input.is_physical_key_pressed(KEY_A): dir += 1.0
 		if Input.is_physical_key_pressed(KEY_D): dir -= 1.0
-		frein = Input.is_physical_key_pressed(KEY_SPACE)
+		frein = Input.is_physical_key_pressed(KEY_SPACE) or tactile_frein
+		gaz = clampf(gaz + tactile_gaz, -1.0, 1.0)
+		dir = clampf(dir + tactile_volant, -1.0, 1.0)
 	conduire(dt, gaz, dir, frein)
 
 ## Une étape de conduite (public : utilisé par les tests automatiques).

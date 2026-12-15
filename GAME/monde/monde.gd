@@ -15,6 +15,7 @@ var env: ForestEnvironment
 var joueur: Joueur
 var hud: Hud
 var pause: MenuPause
+var tactile: CommandesTactiles = null   ## commandes à l'écran (téléphone), null au PC
 var population: Population
 var nav: NavigationLocale
 var cam_vehicule: Camera3D
@@ -43,21 +44,91 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_construire()
 
-func _ecran_chargement(t: String) -> void:
+const CONSEILS: Array[String] = [
+	"Quand les tirs commencent, les habitants courent se cacher derrière les maisons. Ne tirez jamais vers un abri sans voir qui s'y trouve.",
+	"Les drapeaux verts sont des points de sauvegarde. Pause > Revenir en arrière ramène à l'un des 12 derniers points.",
+	"La santé de Patrick revient doucement quand il reste à l'abri quelques secondes.",
+	"Les véhicules garés peuvent être conduits : approchez-vous et touchez E.",
+	"Accroupi, Patrick fait moins de bruit et se cache mieux derrière les murets.",
+]
+
+## Écran de chargement (maquette Android du 15/12) : photo de la carte, zone, mission, conseil, barre de progression.
+var _barre_chargement: ProgressBar
+var _pourcent_chargement: Label
+var _etape_chargement: Label
+
+func _ecran_chargement(_t: String) -> void:
+	var T = ThemeMakila
 	_chargement = CanvasLayer.new()
 	_chargement.layer = 20
-	var bg: ColorRect = ColorRect.new()
-	bg.color = Color(0.05, 0.06, 0.05)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_chargement.add_child(bg)
-	var l: Label = Label.new()
-	l.text = t + "\n\nConstruction de la carte (terrain, maisons, forêt)…"
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.set_anchors_preset(Control.PRESET_FULL_RECT)
-	l.add_theme_font_size_override("font_size", 24)
-	_chargement.add_child(l)
 	add_child(_chargement)
+	var r: Control = Control.new()
+	r.theme = T.theme()
+	r.size = get_viewport().get_visible_rect().size
+	_chargement.add_child(r)
+	var bg: ColorRect = ColorRect.new()
+	bg.color = T.FOND
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.add_child(bg)
+	var ph: TextureRect = T.photo(T.image_carte(carte_id))
+	ph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.add_child(ph)
+	var n: Color = Color(0.031, 0.039, 0.035)
+	r.add_child(T.degrade(PackedColorArray([Color(n, 0.97), Color(n, 0.55), Color(n, 0.15)]), PackedFloat32Array([0.1, 0.48, 1.0]), true))
+	var conseil: PanelContainer = T.panneau(22, 16)
+	conseil.position = Vector2(r.size.x - 56 - 470, 40)
+	conseil.custom_minimum_size = Vector2(470, 0)
+	r.add_child(conseil)
+	var cv: VBoxContainer = VBoxContainer.new()
+	conseil.add_child(cv)
+	cv.add_child(T.etiquette("Conseil", T.ACCENT2))
+	var lc: Label = T.texte(CONSEILS[randi() % CONSEILS.size()], 22, false, Color("d5cec2"))
+	lc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lc.custom_minimum_size = Vector2(426, 0)
+	cv.add_child(lc)
+	var info: VBoxContainer = VBoxContainer.new()
+	info.add_theme_constant_override("separation", 2)
+	info.position = Vector2(56, r.size.y - 330)
+	info.custom_minimum_size = Vector2(minf(900.0, r.size.x - 112.0), 0)
+	r.add_child(info)
+	var zone_txt: String = String(MenuBase.INFOS_CARTES.get(carte_id, ["", ""])[0])
+	info.add_child(T.texte(("%s · %s" % [Partie.chapitre, zone_txt] if Partie.mission != "" else zone_txt + " · Exploration libre").to_upper(), 24, true, T.ACCENT2, 500))
+	var titre: Label = T.texte((Partie.mission if Partie.mission != "" else String(MenuBase.INFOS_CARTES.get(carte_id, ["", Partie.nom_court(carte_id)])[1])).to_upper(), 68, true)
+	titre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_child(titre)
+	var hh: int = int(heure)
+	info.add_child(T.texte("%s · arrivée %s · %02d h %02d" % [Partie.nom_carte(carte_id), Partie.lieu if Partie.lieu != "" else "à l'entrée de la carte", hh, int((heure - float(hh)) * 60.0)], 23, false, T.GRIS))
+	var bas: HBoxContainer = HBoxContainer.new()
+	bas.add_theme_constant_override("separation", 20)
+	bas.position = Vector2(56, r.size.y - 60)
+	bas.size = Vector2(r.size.x - 112, 32)
+	r.add_child(bas)
+	_etape_chargement = T.texte("Préparation", 21, false, T.GRIS)
+	_etape_chargement.custom_minimum_size = Vector2(300, 0)
+	bas.add_child(_etape_chargement)
+	_barre_chargement = T.barre(0.02, 6)
+	_barre_chargement.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_barre_chargement.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bas.add_child(_barre_chargement)
+	_pourcent_chargement = T.texte("0 %", 21, false, T.GRIS)
+	bas.add_child(_pourcent_chargement)
+
+## Avance la barre de chargement et laisse l'écran se redessiner.
+func _progres(p: float, etape: String) -> void:
+	if _barre_chargement == null or not is_instance_valid(_barre_chargement):
+		return
+	_barre_chargement.value = p
+	_pourcent_chargement.text = "%d %%" % int(p * 100.0)
+	_etape_chargement.text = etape
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if p > 0.6 and p < 0.65:   # capture de l'écran de chargement pour les tests (-- --photos-hud=DOSSIER)
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--photos-hud="):
+				await RenderingServer.frame_post_draw
+				var img: Image = get_viewport().get_texture().get_image()
+				if img != null and not img.is_empty():
+					img.save_png(a.substr(13).path_join("chargement_%s.png" % carte_id))
 
 # ------------------------------------------------------------------ construction
 func _construire() -> void:
@@ -70,7 +141,9 @@ func _construire() -> void:
 		"sud_kivu": zone = SudKivuZone.new()
 		_: zone = MabilaPlanZone.new()
 	add_child(zone)
+	await _progres(0.08, "Construction du terrain")
 	zone.call("setup", Partie.profil)
+	await _progres(0.3, "Chargement des alentours")
 	streamer = zone.get("streamer") as WorldStreamer
 	lieux = Lieux.de_carte(carte_id)
 	var depart: Vector3 = zone.get("start_pos") as Vector3
@@ -88,6 +161,9 @@ func _construire() -> void:
 	env.setup(Partie.profil, heure)
 	for i in 300:
 		streamer.update_streaming(depart)
+		if i % 60 == 59:
+			await _progres(0.3 + 0.3 * float(i) / 300.0, "Chargement des alentours")
+	await _progres(0.62, "Maisons, forêt et véhicules")
 	zone.call("build_objects")
 	if zone.has_method("set_night"):
 		env.night_changed.connect(Callable(zone, "set_night"))
@@ -102,7 +178,10 @@ func _construire() -> void:
 	joueur.global_position = Vector3(depart.x, _sol(depart.x, depart.z) + 1.0, depart.z)
 	joueur.yaw = yaw0
 	joueur.tir.connect(_joueur_a_tire)
-	joueur.touche.connect(func(_d: float) -> void: hud.touche())
+	joueur.touche.connect(func(_d: float) -> void:
+		hud.touche()
+		if tactile != null and Partie.vibrations:
+			Input.vibrate_handheld(80))
 	joueur.mort.connect(_joueur_mort)
 	cam_vehicule = Camera3D.new()
 	cam_vehicule.far = 900.0
@@ -113,11 +192,13 @@ func _construire() -> void:
 	nav = NavigationLocale.new()
 	add_child(nav)
 	nav.setup(zone, Callable(zone, "ground"))
+	await _progres(0.78, "Chemins des habitants")
 	nav.cuire(depart)
 	# habitants et soldats
 	population = Population.new()
 	population.nav = nav
 	add_child(population)
+	await _progres(0.88, "Habitants et combattants")
 	population.setup(carte_id, Callable(zone, "ground"), lieux)
 	population.cible = joueur
 	population.soldat_tue.connect(_soldat_tue)
@@ -128,9 +209,20 @@ func _construire() -> void:
 	couche.layer = 10
 	couche.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	add_child(couche)
+	if Partie.tactile_actif():
+		var ct: CanvasLayer = CanvasLayer.new()
+		ct.layer = 6
+		add_child(ct)
+		tactile = CommandesTactiles.new()
+		tactile.monde = self
+		tactile.joueur = joueur
+		ct.add_child(tactile)
+		hud.mode_tactile = true
+	joueur.choisir_arme(Partie.arme_depart)
 	pause = MenuPause.new()
 	pause.monde = self
 	couche.add_child(pause)
+	await _progres(1.0, "Prêt")
 	_chargement.queue_free()
 	pret = true
 	print("Monde %s prêt en %d ms (%d véhicules, %d lieux)" % [carte_id, Time.get_ticks_msec() - t0, vehicules.size(), lieux.size()])
@@ -145,7 +237,7 @@ func _construire() -> void:
 		hud.message(Partie.nom_carte(carte_id), 5.0)
 		await get_tree().create_timer(1.0).timeout
 		sauvegarder_auto("Arrivée : " + lieu_courant)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Partie.mode_souris_jeu()
 	# outils de test (dossier TESTS) : -- --autotest (vérifications) ou -- --photos=DOSSIER (captures d'écran)
 	var outil: String = ""
 	for a in OS.get_cmdline_user_args():
@@ -153,6 +245,8 @@ func _construire() -> void:
 			outil = "res://TESTS/monde_autotest.gd"
 		elif a.begins_with("--photos="):
 			outil = "res://TESTS/monde_photos.gd"
+		elif a.begins_with("--photos-hud="):
+			outil = "res://TESTS/hud_photos.gd"
 	if outil != "" and ResourceLoader.exists(outil):
 		var t: Node = (load(outil) as GDScript).new()
 		t.set("monde", self)
@@ -403,6 +497,8 @@ func _joueur_mort() -> void:
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.visible_hud(false)
+	if tactile != null:
+		tactile.visible = false
 	pause.ouvrir_mort()
 
 # ------------------------------------------------------------------ pause
@@ -412,12 +508,16 @@ func ouvrir_pause() -> void:
 	_image_pause = _capture()
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if tactile != null:
+		tactile.visible = false
 	pause.ouvrir()
 
 func reprendre() -> void:
 	pause.fermer()
+	if tactile != null:
+		tactile.visible = true
 	get_tree().paused = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Partie.mode_souris_jeu()
 
 func recommencer_carte() -> void:
 	Partie.aller(carte_id, "")
@@ -454,13 +554,18 @@ func sauvegarder_auto(nom: String) -> void:
 	if not pret or joueur.est_mort:
 		return
 	_t_auto = 0.0
-	Partie.ecrire_auto(etat_pour_sauvegarde(nom), _capture())
+	if Partie.retour_arriere:
+		Partie.ecrire_auto(etat_pour_sauvegarde(nom), _capture())
+	else:   # « Retour en arrière » désactivé : un seul point, le dernier
+		Partie.ecrire("auto_0", etat_pour_sauvegarde(nom), _capture())
 	hud.message(nom)
 
 ## Applique une sauvegarde de CETTE carte sans la reconstruire (retour en arrière rapide).
 func appliquer_sauvegarde(d: Dictionary) -> void:
 	pause.fermer()
 	hud.visible_hud(true)
+	if tactile != null:
+		tactile.visible = true
 	if vehicule != null:
 		vehicule.demarrer(false)
 		vehicule = null
@@ -499,5 +604,5 @@ func appliquer_sauvegarde(d: Dictionary) -> void:
 	if ev != "" and vehicules.has(ev):
 		monter(vehicules[ev] as Vehicule)
 	get_tree().paused = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Partie.mode_souris_jeu()
 	hud.message("Chargé : " + String(d.get("nom", "")))

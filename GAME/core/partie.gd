@@ -27,6 +27,14 @@ const PROFILS: Array[Array] = [
 	["PC_LIGHT", "PC complet (carte graphique dédiée conseillée)"],
 	["PC_ULTRA", "PC ultra (carte graphique puissante)"],
 	["ANDROID_ULTRA_LIGHT_FORET_LEGERE", "Le plus léger possible (test)"],
+	["ANDROID_FORET_LEGERE", "Android (forêt allégée)"],
+]
+## Les 4 versions du jeu (menu Paramètres) : [nom affiché, détail, profil graphique].
+const VERSIONS: Array[Array] = [
+	["PC normal", "Vrais arbres allégés", "PC_FORET_MOYENNE"],
+	["PC léger", "Conseillé pour Intel HD 4600", "PC_FORET_LEGERE"],
+	["Android", "Téléphones récents", "ANDROID_FORET_LEGERE"],
+	["Android léger", "Petits téléphones", "ANDROID_ULTRA_LIGHT_FORET_LEGERE"],
 ]
 
 var carte: String = "kivunda"
@@ -37,6 +45,27 @@ var sensibilite: float = 1.0
 var nb_habitants: int = 14       ## habitants autour du joueur (PC modeste : 10-14)
 ## Caméra : "fps" = première personne (genre Call of Duty), "tps" = troisième personne derrière l'épaule (genre GTA). Touche V.
 var vue: String = "fps"
+## Réglages ajoutés avec les menus de la maquette Android (15/12). Enregistrés dans options.json.
+var difficulte: String = "soldat"      ## civil | soldat | veteran (pas encore branché sur l'IA ennemie)
+var retour_arriere: bool = true        ## points de sauvegarde automatiques (historique « Revenir en arrière »)
+var tactile: String = "auto"           ## auto | oui | non : commandes tactiles à l'écran
+var joystick: String = "flottant"      ## flottant | fixe
+var sens_tactile: float = 1.0          ## sensibilité du regard au doigt
+var aide_visee: bool = true            ## (réglage enregistré, effet à venir)
+var vibrations: bool = true
+var afficher_fps: bool = false
+var sous_titres: bool = true
+var taille_sous_titres: int = 1        ## 0 petite, 1 normale, 2 grande
+var indicateur_tirs: bool = true       ## (réglage enregistré, effet à venir)
+var vol_general: float = 80.0
+var vol_musique: float = 60.0
+var vol_effets: float = 85.0
+var vol_voix: float = 100.0
+var langue: String = "fr"
+var arme_depart: String = "ak"        ## arme en main à l'arrivée sur une carte (Armurerie)
+var mission: String = ""              ## titre de la mission en cours (vide = exploration libre)
+var chapitre: String = ""
+var titre_vu: bool = false            ## l'écran titre ne s'affiche qu'au lancement
 ## Données d'une sauvegarde à appliquer quand la carte est prête (vide = nouvelle arrivée sur la carte).
 var a_charger: Dictionary = {}
 
@@ -50,6 +79,8 @@ func _ready() -> void:
 		elif a.begins_with("--profil="): profil = a.substr(9)
 		elif a.begins_with("--heure="): heure = float(a.substr(8))
 		elif a.begins_with("--vue="): vue = "tps" if a.substr(6) == "tps" else "fps"
+		elif a.begins_with("--tactile="): tactile = a.substr(10)
+	_appliquer_volume()
 
 const NOMS_COURTS: Dictionary = {"kivunda": "Rutshuru (zone 1)", "mabila": "Walikale / Buleusa (zone 2)", "camps": "Camps ouest de Goma (zone 3)",
 	"goma": "Goma (zone 4)", "pinga": "Pinga (zone 5)", "sud_kivu": "Minova (zone 6)"}
@@ -66,6 +97,9 @@ static func nom_carte(id: String) -> String:
 # ------------------------------------------------------------------ options
 func ecrire_options() -> void:
 	var d: Dictionary = {"profil": profil, "heure": heure, "sensibilite": sensibilite, "nb_habitants": nb_habitants, "vue": vue}
+	for k in OPTIONS_EN_PLUS:
+		d[k] = get(k)
+	_appliquer_volume()
 	var f: FileAccess = FileAccess.open(DOSSIER + "options.json", FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(d, "\t"))
@@ -73,12 +107,45 @@ func ecrire_options() -> void:
 func _lire_options() -> void:
 	var d: Dictionary = _lire_json(DOSSIER + "options.json")
 	if d.is_empty():
+		if OS.has_feature("android"):
+			profil = "ANDROID_FORET_LEGERE"
 		return
+	for k in OPTIONS_EN_PLUS:
+		if not d.has(k):
+			continue
+		match typeof(get(k)):
+			TYPE_BOOL: set(k, bool(d[k]))
+			TYPE_INT: set(k, int(d[k]))
+			TYPE_FLOAT: set(k, float(d[k]))
+			_: set(k, String(d[k]))
 	profil = String(d.get("profil", profil))
 	heure = float(d.get("heure", heure))
 	sensibilite = float(d.get("sensibilite", sensibilite))
 	nb_habitants = int(d.get("nb_habitants", nb_habitants))
 	vue = "tps" if String(d.get("vue", vue)) == "tps" else "fps"
+
+const OPTIONS_EN_PLUS: Array[String] = ["difficulte", "retour_arriere", "tactile", "joystick", "sens_tactile", "aide_visee", "vibrations",
+	"afficher_fps", "sous_titres", "taille_sous_titres", "indicateur_tirs", "vol_general", "vol_musique", "vol_effets", "vol_voix", "langue", "arme_depart"]
+
+## Commandes tactiles affichées ? (auto = seulement sur un écran tactile)
+func tactile_actif() -> bool:
+	if tactile == "oui":
+		return true
+	if tactile == "non":
+		return false
+	return OS.has_feature("android") or OS.has_feature("ios") or DisplayServer.is_touchscreen_available()
+
+## Mode de la souris pendant le jeu : capturée au PC, libre avec les commandes tactiles.
+func mode_souris_jeu() -> Input.MouseMode:
+	return Input.MOUSE_MODE_VISIBLE if tactile_actif() else Input.MOUSE_MODE_CAPTURED
+
+## Le jeu n'a qu'un bus audio pour l'instant : le volume général s'y applique.
+func _appliquer_volume() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(vol_general, 0.1) / 100.0))
+
+## Correspondance carte de la campagne (campagne.json) -> carte du monde jouable.
+static func carte_monde(id_campagne: String) -> String:
+	return "camps" if id_campagne == "camps_goma" else id_campagne
 
 # ------------------------------------------------------------------ sauvegardes
 func _lire_json(chemin: String) -> Dictionary:
@@ -169,9 +236,11 @@ const SCENE_MONDE: String = "res://SCENES/monde.tscn"
 const SCENE_MENU: String = "res://SCENES/menu_principal.tscn"
 
 ## Aller sur une carte (nouvelle arrivée). lieu_nom vide = départ de la carte.
-func aller(id_carte: String, lieu_nom: String = "") -> void:
+func aller(id_carte: String, lieu_nom: String = "", titre_mission: String = "", titre_chapitre: String = "") -> void:
 	carte = id_carte
 	lieu = lieu_nom
+	mission = titre_mission
+	chapitre = titre_chapitre
 	a_charger = {}
 	get_tree().paused = false
 	get_tree().change_scene_to_file(SCENE_MONDE)

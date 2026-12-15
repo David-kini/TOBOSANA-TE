@@ -17,3 +17,9 @@
 ## Zone 2 : Forêt de Mabila (Godot 4.3)
 - 19 tests réussis, 0 échec ; terrain 001 : 44 réussis (non-régression). Voir REPORTS/RAPPORT_ZONE2_MABILA.md.
 - Non effectués : GPU, Android, FPS, missions, IA du convoi.
+
+## Menus Android (Godot 4.7.2, Linux, rendu logiciel)
+- monde_autotest : Rutshuru 38/38 (PC, clavier), Goma 38/38 (avec commandes tactiles, -- --tactile=oui).
+- menus_photos : les 18 écrans de menu s'ouvrent sans erreur en 1600 × 720 (téléphone 20:9) et 1280 × 720 (PC).
+- hud_photos : écran de chargement, HUD tactile, pause et « Revenir en arrière » capturés sur Rutshuru (profil ANDROID_FORET_LEGERE).
+- Non effectué : essai au doigt sur un vrai téléphone (multitouche, confort des boutons), FPS sur Android, réglages « aide à la visée », « indicateur des tirs » et difficulté pas encore branchés sur le jeu.

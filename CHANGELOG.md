@@ -16,3 +16,13 @@
 ## Zone 2 : Forêt de Mabila
 - WORLD/roads/road_spec.gd, WORLD/vegetation/forest_scatter.gd, WORLD/zones/{mabila_zone,checkpoint}.gd. Terrain : route facultative, planchers de résolution par zone (min_cells_per_sector, min_collision_cells).
 - Tests : TESTS/mabila_test.gd, mabila_render_test. Rapport REPORTS/RAPPORT_ZONE2_MABILA.md.
+
+## Menus Android (maquette validée par dev le 15/12/2026)
+- GAME/ui/theme_makila.gd : charte commune (fond sombre, accent terre rouge #e0602f, titres Oswald, textes Barlow ; polices OFL dans ASSETS/fonts, images des menus dans ASSETS/ui/menus, hors LFS).
+- GAME/ui/menu_base.gd réécrit : pages plein écran (Retour + titre), fenêtres, pages communes Charger / Sauvegarder (+ frise « Revenir en arrière »), Missions et cartes (mission ou exploration libre), lieux, Personnages (Patrick + 7 compagnons), Armurerie, Paramètres (Graphismes avec les 4 versions, Contrôles, Audio, Accessibilité, Langue), Crédits.
+- GAME/ui/menu_principal.gd : écran titre, accueil avec Patrick en grand à droite et navigation à gauche, Campagne (chapitres de CAMPAIGN/campagne.json, missions par chapitre), Nouvelle partie (difficulté), Quitter.
+- GAME/ui/menu_pause.gd : pause et « Patrick est tombé » au même style (navigation à gauche, mission et bilan à droite).
+- GAME/monde/monde.gd : écran de chargement (photo de la carte, mission, conseil, vraie progression par étapes), commandes tactiles, vibration quand Patrick est touché, arme de départ choisie dans l'Armurerie, option « Retour en arrière ».
+- GAME/ui/hud.gd restylé ; GAME/ui/commandes_tactiles.gd (nouveau) : joystick flottant ou fixe, tir (glisser pour viser), viser, s'accroupir, sauter, recharger, changer d'arme, interagir, pause, courir, regard au doigt ; en voiture : gaz/volant/frein.
+- GAME/core/partie.gd : nouveaux réglages enregistrés dans options.json (difficulté, tactile, joystick, sensibilité tactile, vibrations, volumes, sous-titres, langue, arme de départ…).
+- Tests : TESTS/menus_photos.tscn (capture de tous les menus), TESTS/hud_photos.gd (-- --photos-hud=DOSSIER : chargement, HUD tactile, pause).

@@ -29,3 +29,7 @@ Arbres, poste de contrôle et route : construits par code, sans ressource import
 - Version jeu : ASSETS/models/vegetation/island_tree_0X/*_lod0.arbre (proche, ~66–86 k triangles) et *_lod1.arbre (loin, ~10–13 k). Fabriquées par TOOLS/lighten_tree.py (une feuille sur N, agrandie ; branches éclaircies ; tronc simplifié).
 - Extension .arbre = glTF non importé, chargé à l'exécution par ModelBatch.parts_runtime (l'import Godot standard était trop lent). À inclure dans les exports (filtre « ressources non importées »).
 - Utilisés uniquement sur PC_ULTRA et PC_LIGHT (profil forest_real). Android garde les arbres procéduraux.
+
+## Interface (menus Android, 15/12/2026)
+- ASSETS/fonts : Oswald (variable) et Barlow Medium / SemiBold, Google Fonts, SIL Open Font License 1.1 (OFL.txt).
+- ASSETS/ui/menus : images tirées des captures du jeu (cartes, Patrick détouré, compagnons FARDC, armes Quantek Studio CC BY 4.0 / modèles du projet).
