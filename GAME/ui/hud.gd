@@ -160,7 +160,7 @@ func _ready() -> void:
 	_vitesse.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_ombre(_vitesse)
 	_racine.add_child(_vitesse)
-	_fps = T.texte("", 18, false, Color("e9e2d6"))
+	_fps = T.texte("", 20, false, Color("e9e2d6"), 600)
 	_fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_ombre(_fps)
 	_racine.add_child(_fps)
@@ -212,9 +212,37 @@ func _ready() -> void:
 	_messages.custom_minimum_size = Vector2(700, 0)
 	_messages.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_racine.add_child(_messages)
-	_aide = T.texte("ZQSD marcher · Maj courir · C accroupi · clic tirer · clic droit viser · R recharger · 1/2 armes · E monter / parler · V caméra · F5 sauver · F8 charger · Échap menu", 18, false, Color(1, 1, 1, 0.75))
+	_aide = T.texte(_texte_aide(), 18, false, Color(1, 1, 1, 0.75))
 	_ombre(_aide)
 	_racine.add_child(_aide)
+
+## Rappel des touches en bas de l'écran (PC), d'après Paramètres > Touches.
+func _texte_aide() -> String:
+	var n: Callable = func(id: String) -> String: return Partie.nom_touche(Partie.touche(id))
+	return "%s%s%s%s marcher · %s courir · %s accroupi · %s tirer · %s viser · %s recharger · %s/%s armes · %s agir · %s caméra · %s sauver · %s charger · %s FPS · Échap menu" % [
+		n.call("avancer"), n.call("gauche"), n.call("reculer"), n.call("droite"), n.call("courir"), n.call("accroupir"), n.call("tirer"), n.call("viser"),
+		n.call("recharger"), n.call("arme_ak"), n.call("arme_machette"), n.call("agir"), n.call("camera"), n.call("sauver"), n.call("charger"), n.call("fps")]
+
+var _fps_min: float = 999.0
+var _fps_min_aff: float = 0.0
+var _fps_t: float = 0.0
+var _gpu: String = ""
+## Compteur de la version de test : images/s, minimum sur 2 s, durée d'une image, carte graphique.
+func _texte_fps() -> String:
+	var dt: float = get_process_delta_time()
+	if dt > 0.0:
+		_fps_min = minf(_fps_min, 1.0 / dt)
+	_fps_t += dt
+	if _fps_t >= 2.0:
+		_fps_min_aff = _fps_min
+		_fps_min = 999.0
+		_fps_t = 0.0
+	if _gpu == "":
+		_gpu = RenderingServer.get_video_adapter_name().replace("(R)", "").replace("(TM)", "").strip_edges()
+		if _gpu.length() > 32:
+			_gpu = _gpu.substr(0, 32) + "…"
+	var f: float = Engine.get_frames_per_second()
+	return "%d FPS · min %d · %.1f ms\n%s" % [int(f), int(_fps_min_aff if _fps_min_aff > 0.0 else f), 1000.0 / maxf(f, 1.0), _gpu]
 
 func _ombre(l: Label) -> void:
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
@@ -275,9 +303,11 @@ func maj(j: Joueur, en_vehicule: Vehicule, lieu: String, heure: float, action: S
 	else:
 		_lieu_titre.text = "EXPLORATION LIBRE"
 		_lieu.text = "%s · %02d h %02d" % [lieu, hh, int((heure - float(hh)) * 60.0)]
-	_action.text = action.trim_prefix("E : ") if mode_tactile else action
+	_action.text = action.substr(action.find(" : ") + 3) if mode_tactile and action.find(" : ") >= 0 else action
+	if not mode_tactile and Engine.get_process_frames() % 60 == 0:
+		_aide.text = _texte_aide()
 	_action_panneau.visible = action != ""
-	_fps.text = "%d images/s" % Engine.get_frames_per_second() if Partie.afficher_fps else ""
+	_fps.text = _texte_fps() if Partie.afficher_fps else ""
 
 ## Place les éléments selon la taille réelle de l'écran (les ancres ne marchent pas sous un CanvasLayer sans Control parent).
 func _disposer() -> void:
@@ -307,8 +337,8 @@ func _disposer() -> void:
 		bas_g.position = Vector2(40, t.y - 96)
 		_bloc_munitions.size = Vector2(300, 0)
 		_bloc_munitions.position = Vector2(t.x - 340, t.y - 116)
-		_fps.position = Vector2(t.x - 330, 12)
-	_fps.size = Vector2(300, 24)
+		_fps.position = Vector2(t.x - 340, 64)
+	_fps.size = Vector2(300, 50)
 	_vitesse.size = Vector2(300, 50)
 	_vitesse.position = Vector2(t.x - 340 - (400.0 if mode_tactile else 0.0), t.y - 110)
 	_action_panneau.size = Vector2.ZERO

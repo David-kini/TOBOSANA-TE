@@ -296,21 +296,21 @@ func _unhandled_input(e: InputEvent) -> void:
 		var mb: InputEventMouseButton = e
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			choisir_arme("machette" if arme == "ak" else "ak")
-	elif e is InputEventKey and e.pressed and not e.echo:
-		var ke: InputEventKey = e
-		match ke.physical_keycode:
-			KEY_R:
-				recharger()
-			KEY_1:
-				choisir_arme("ak")
-			KEY_2:
-				choisir_arme("machette")
-			KEY_C:
-				accroupi = not accroupi
-			KEY_V:
-				regler_vue(not vue_tps)
-				Partie.vue = "tps" if vue_tps else "fps"
-				Partie.ecrire_options()
+	if e.is_echo() or not e.is_pressed():
+		return
+	# touches réglables (Paramètres > Touches)
+	if e.is_action_pressed("recharger"):
+		recharger()
+	elif e.is_action_pressed("arme_ak"):
+		choisir_arme("ak")
+	elif e.is_action_pressed("arme_machette"):
+		choisir_arme("machette")
+	elif e.is_action_pressed("accroupir"):
+		accroupi = not accroupi
+	elif e.is_action_pressed("camera"):
+		regler_vue(not vue_tps)
+		Partie.vue = "tps" if vue_tps else "fps"
+		Partie.ecrire_options()
 
 ## Regard au doigt (commandes tactiles) : déplacement en pixels.
 func regarder(delta: Vector2) -> void:
@@ -336,14 +336,14 @@ func _physics_process(dt: float) -> void:
 	if not actif:
 		return
 	var d: Vector2 = Vector2.ZERO
-	if Input.is_physical_key_pressed(KEY_W): d.y -= 1.0
-	if Input.is_physical_key_pressed(KEY_S): d.y += 1.0
-	if Input.is_physical_key_pressed(KEY_A): d.x -= 1.0
-	if Input.is_physical_key_pressed(KEY_D): d.x += 1.0
+	if Input.is_action_pressed("avancer"): d.y -= 1.0
+	if Input.is_action_pressed("reculer"): d.y += 1.0
+	if Input.is_action_pressed("gauche"): d.x -= 1.0
+	if Input.is_action_pressed("droite"): d.x += 1.0
 	d = d.normalized()
 	if d == Vector2.ZERO:
 		d = tactile_dir.limit_length(1.0)   # joystick : on peut marcher doucement
-	var court: bool = (Input.is_physical_key_pressed(KEY_SHIFT) or tactile_course) and not vise and d.y < 0.0
+	var court: bool = (Input.is_action_pressed("courir") or tactile_course) and not vise and d.y < 0.0
 	if court:
 		accroupi = false
 	var vitesse: float = ACCROUPI if accroupi else (COURSE if court else MARCHE)
@@ -355,7 +355,7 @@ func _physics_process(dt: float) -> void:
 	velocity.x = dir.x * vitesse
 	velocity.z = dir.z * vitesse
 	if is_on_floor():
-		velocity.y = 6.0 if (Input.is_physical_key_pressed(KEY_SPACE) or tactile_saut) and not accroupi else -0.5
+		velocity.y = 6.0 if (Input.is_action_pressed("sauter") or tactile_saut) and not accroupi else -0.5
 		tactile_saut = false
 	else:
 		velocity.y -= GRAVITE * dt
@@ -366,7 +366,7 @@ func _physics_process(dt: float) -> void:
 			global_position.y = g + 0.5
 			velocity = Vector3.ZERO
 	# arme : viser, tirer, recharger
-	vise = ((Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED) or tactile_vise) and arme == "ak"
+	vise = ((Input.is_action_pressed("viser") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED) or tactile_vise) and arme == "ak"
 	cam.fov = lerpf(cam.fov, (50.0 if vise else 75.0) if not vue_tps else (60.0 if vise else 72.0), 12.0 * dt)
 	_cadence -= dt
 	if _recharge > 0.0:
@@ -375,7 +375,7 @@ func _physics_process(dt: float) -> void:
 			var n: int = mini(CHARGEUR - munitions, reserve)
 			munitions += n
 			reserve -= n
-	if ((Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED) or tactile_tir) and _cadence <= 0.0:
+	if ((Input.is_action_pressed("tirer") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED) or tactile_tir) and _cadence <= 0.0:
 		tirer()
 	_animer_arme(dt, d.length() > 0.0, court)
 	if bras_fps != null and not vue_tps:

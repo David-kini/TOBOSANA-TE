@@ -712,7 +712,36 @@ func page_armurerie() -> void:
 	v.add_child(_stats(["Dégâts", "Maniabilité", "Cadence", "Portée"], a[5] as Array, 2))
 
 # ------------------------------------------------------------------ paramètres
-const ONGLETS: Array[Array] = [["graph", "Graphismes"], ["ctrl", "Contrôles"], ["audio", "Audio"], ["acc", "Accessibilité"], ["langue", "Langue"]]
+const ONGLETS: Array[Array] = [["graph", "Graphismes"], ["ctrl", "Contrôles"], ["touches", "Touches (PC)"], ["audio", "Audio"], ["acc", "Accessibilité"], ["langue", "Langue"]]
+var _capture_touche: String = ""   ## action dont on attend la nouvelle touche (Paramètres > Touches)
+var _bouton_capture: Button = null
+
+## Attente d'une touche : la prochaine touche ou le prochain clic devient la touche de l'action. Échap annule.
+func _input(e: InputEvent) -> void:
+	if _capture_touche == "" or not is_visible_in_tree():
+		return
+	var code: String = ""
+	if e is InputEventKey and e.pressed and not e.echo:
+		var k: Key = (e as InputEventKey).physical_keycode
+		if k == KEY_NONE:
+			k = (e as InputEventKey).keycode
+		if k == KEY_ESCAPE:
+			_capture_touche = ""
+			get_viewport().set_input_as_handled()
+			rafraichir()
+			return
+		code = "k:%d" % k
+	elif e is InputEventMouseButton and e.pressed:
+		var b: MouseButton = (e as InputEventMouseButton).button_index
+		if b in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
+			return
+		code = "m:%d" % b
+	if code == "":
+		return
+	get_viewport().set_input_as_handled()
+	Partie.changer_touche(_capture_touche, code)
+	_capture_touche = ""
+	rafraichir()
 
 func page_parametres() -> void:
 	var zone: Control = cadre("Paramètres", T.image("foret.jpg"), 0.8)
@@ -727,6 +756,8 @@ func page_parametres() -> void:
 	h.add_child(boite)
 	for o in ONGLETS:
 		var id: String = String(o[0])
+		if id == "touches" and OS.has_feature("android"):
+			continue
 		var b: Button = T.bouton_nav(String(o[1]), 28)
 		b.custom_minimum_size = Vector2(0, 68)
 		if id == _onglet:
@@ -791,7 +822,7 @@ func page_parametres() -> void:
 			v.add_child(ligne("Profil détaillé", "S'applique à la prochaine carte chargée", T.selecteur(noms, idx, func(i: int) -> void:
 				Partie.profil = String(Partie.PROFILS[i][0])
 				ok.call())))
-			var heures: Array[float] = [7.0, 10.5, 14.0, 17.5, 19.0, 22.0]
+			var heures: Array[float] = [7.25, 10.5, 14.0, 17.5, 19.0, 22.0]
 			var hn: Array = []
 			var hi: int = 1
 			for i in heures.size():
@@ -821,7 +852,7 @@ func page_parametres() -> void:
 			v.add_child(ligne("Sensibilité de la souris", "", T.curseur(0.3, 2.5, 0.1, Partie.sensibilite, func(x: float) -> void:
 				Partie.sensibilite = x
 				ok.call(), "%.1f")))
-			v.add_child(ligne("Caméra", "Aussi avec la touche V", T.selecteur(["1re personne", "3e personne (épaule)"], 1 if Partie.vue == "tps" else 0, func(i: int) -> void:
+			v.add_child(ligne("Caméra", "Aussi avec la touche " + Partie.nom_touche(Partie.touche("camera")), T.selecteur(["1re personne", "3e personne (épaule)"], 1 if Partie.vue == "tps" else 0, func(i: int) -> void:
 				Partie.vue = "tps" if i == 1 else "fps"
 				ok.call()
 				if en_jeu and monde != null and monde.get("joueur") != null:
@@ -851,6 +882,35 @@ func page_parametres() -> void:
 			v.add_child(ligne("Retour en arrière", "12 points de sauvegarde automatiques", T.interrupteur(Partie.retour_arriere, func(on: bool) -> void:
 				Partie.retour_arriere = on
 				ok.call())))
+		"touches":
+			var haut: HBoxContainer = HBoxContainer.new()
+			haut.custom_minimum_size = Vector2(0, 70)
+			var aide: Label = T.texte("Touchez une action, puis appuyez sur la nouvelle touche (ou un bouton de la souris). Échap annule.", 20, false, T.GRIS)
+			aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			aide.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			haut.add_child(aide)
+			var defaut: Button = T.bouton("Touches par défaut", false, 22)
+			defaut.custom_minimum_size = Vector2(0, 56)
+			defaut.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			defaut.pressed.connect(func() -> void:
+				_capture_touche = ""
+				Partie.touches_par_defaut()
+				rafraichir())
+			haut.add_child(defaut)
+			v.add_child(haut)
+			for t in Partie.TOUCHES:
+				var id_t: String = String(t[0])
+				var bt: Button = Button.new()
+				bt.custom_minimum_size = Vector2(240, 54)
+				bt.add_theme_font_size_override("font_size", 24)
+				var change: bool = Partie.touche(id_t) != Partie.touche_defaut(id_t)
+				bt.text = "Appuyez sur une touche…" if _capture_touche == id_t else Partie.nom_touche(Partie.touche(id_t))
+				if _capture_touche == id_t:
+					bt.add_theme_stylebox_override("normal", T.boite(Color(T.ACCENT, 0.25), T.ACCENT))
+				bt.pressed.connect(func() -> void:
+					_capture_touche = id_t
+					rafraichir.call_deferred())
+				v.add_child(ligne(String(t[1]), "Modifiée (par défaut : %s)" % Partie.nom_touche(Partie.touche_defaut(id_t)) if change else "", bt))
 		"langue":
 			v.add_child(ligne("Langue des menus", "", T.selecteur(["Français"], 0, func(_i: int) -> void: pass)))
 			v.add_child(ligne("Langue des sous-titres", "", T.selecteur(["Français"], 0, func(_i: int) -> void: pass)))

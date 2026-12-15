@@ -360,7 +360,7 @@ func _chercher_action() -> void:
 	_cible_action = null
 	_action = ""
 	if vehicule != null:
-		_action = "E : descendre" if absf(vehicule.vitesse) < 3.0 else ""
+		_action = _t_agir() + "descendre" if absf(vehicule.vitesse) < 3.0 else ""
 		return
 	var best: float = 4.5
 	for v in vehicules.values():
@@ -369,39 +369,45 @@ func _chercher_action() -> void:
 		if d < best:
 			best = d
 			_cible_action = vv
-			_action = "E : monter dans " + String(NOMS_VEHICULES.get(vv.modele, "le véhicule"))
+			_action = _t_agir() + "monter dans " + String(NOMS_VEHICULES.get(vv.modele, "le véhicule"))
 	for h in population.habitants:
 		if is_instance_valid(h):
 			var d2: float = h.global_position.distance_to(joueur.global_position)
 			if d2 < minf(best, 2.6):
 				best = d2
 				_cible_action = h
-				_action = "E : parler (" + h.nom_affiche + ")"
+				_action = _t_agir() + "parler (" + h.nom_affiche + ")"
 
 func _unhandled_input(e: InputEvent) -> void:
-	if not pret or not (e is InputEventKey) or not e.pressed or e.echo:
+	if not pret or not e.is_pressed() or e.is_echo():
 		return
-	var k: Key = (e as InputEventKey).physical_keycode
-	match k:
-		KEY_ESCAPE:
-			ouvrir_pause()
-		KEY_E:
-			interagir()
-		KEY_V:
-			if vehicule != null:   # à pied, c'est le Joueur qui gère la touche
-				joueur.regler_vue(not joueur.vue_tps)
-				Partie.vue = "tps" if joueur.vue_tps else "fps"
-				Partie.ecrire_options()
-		KEY_F5:
-			sauvegarder("rapide", "Sauvegarde rapide")
-		KEY_F8:
-			if not Partie.charger("rapide"):
-				hud.message("Aucune sauvegarde rapide (F5 pour en faire une)")
-		KEY_F3:
-			env.set_time(fposmod(env.hour + (-1.0 if (e as InputEventKey).shift_pressed else 1.0), 24.0))
-		KEY_F4:
-			env.cycle_minutes = 0.0 if env.cycle_minutes > 0.0 else 20.0
-			hud.message("Cycle jour/nuit : " + ("20 min par jour" if env.cycle_minutes > 0.0 else "arrêté"))
+	# Échap ouvre toujours la pause ; les autres touches sont réglables (Paramètres > Touches)
+	if (e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_ESCAPE) or e.is_action_pressed("pause"):
+		ouvrir_pause()
+	elif e.is_action_pressed("agir"):
+		interagir()
+	elif e.is_action_pressed("camera"):
+		if vehicule != null:   # à pied, c'est le Joueur qui gère la touche
+			joueur.regler_vue(not joueur.vue_tps)
+			Partie.vue = "tps" if joueur.vue_tps else "fps"
+			Partie.ecrire_options()
+	elif e.is_action_pressed("sauver"):
+		sauvegarder("rapide", "Sauvegarde rapide")
+	elif e.is_action_pressed("charger"):
+		if not Partie.charger("rapide"):
+			hud.message("Aucune sauvegarde rapide (%s pour en faire une)" % Partie.nom_touche(Partie.touche("sauver")))
+	elif e.is_action_pressed("fps"):
+		Partie.afficher_fps = not Partie.afficher_fps
+		Partie.ecrire_options()
+	elif e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_F3:
+		env.set_time(fposmod(env.hour + (-1.0 if (e as InputEventKey).shift_pressed else 1.0), 24.0))
+	elif e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_F4:
+		env.cycle_minutes = 0.0 if env.cycle_minutes > 0.0 else 20.0
+		hud.message("Cycle jour/nuit : " + ("20 min par jour" if env.cycle_minutes > 0.0 else "arrêté"))
+
+## « E : » (ou la touche choisie dans les paramètres) devant la consigne d'action.
+func _t_agir() -> String:
+	return Partie.nom_touche(Partie.touche("agir")) + " : "
 
 func interagir() -> void:
 	if vehicule != null:
@@ -425,7 +431,7 @@ func monter(v: Vehicule) -> void:
 	cam_vehicule.current = true
 	cam_vehicule.global_position = v.global_position + Vector3(0.0, 4.0, 0.0) - Basis(Vector3.UP, v.rotation.y).z * 8.0
 	population.definir_cible(v)
-	hud.message("Au volant de " + String(NOMS_VEHICULES.get(v.modele, "véhicule")) + " — ZQSD conduire, Espace freiner, E descendre")
+	hud.message("Au volant de " + String(NOMS_VEHICULES.get(v.modele, "véhicule")) + " — %s%s%s%s conduire, %s freiner, %s descendre" % [Partie.nom_touche(Partie.touche("avancer")), Partie.nom_touche(Partie.touche("gauche")), Partie.nom_touche(Partie.touche("reculer")), Partie.nom_touche(Partie.touche("droite")), Partie.nom_touche(Partie.touche("sauter")), Partie.nom_touche(Partie.touche("agir"))])
 
 func descendre() -> void:
 	if vehicule == null or absf(vehicule.vitesse) > 3.0:

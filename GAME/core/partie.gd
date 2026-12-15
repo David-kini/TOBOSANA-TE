@@ -53,7 +53,7 @@ var joystick: String = "flottant"      ## flottant | fixe
 var sens_tactile: float = 1.0          ## sensibilité du regard au doigt
 var aide_visee: bool = true            ## (réglage enregistré, effet à venir)
 var vibrations: bool = true
-var afficher_fps: bool = false
+var afficher_fps: bool = true        ## version de test : compteur d'images par seconde affiché par défaut
 var sous_titres: bool = true
 var taille_sous_titres: int = 1        ## 0 petite, 1 normale, 2 grande
 var indicateur_tirs: bool = true       ## (réglage enregistré, effet à venir)
@@ -66,12 +66,96 @@ var arme_depart: String = "ak"        ## arme en main à l'arrivée sur une cart
 var mission: String = ""              ## titre de la mission en cours (vide = exploration libre)
 var chapitre: String = ""
 var titre_vu: bool = false            ## l'écran titre ne s'affiche qu'au lancement
+## Touches PC, modifiables dans Paramètres > Touches (PC). Code : « k:<touche physique> » ou « m:<bouton souris> ».
+## Touches physiques : la place sur le clavier compte, donc ZQSD en AZERTY = WASD en QWERTY.
+const TOUCHES: Array[Array] = [
+	["avancer", "Avancer", "k:%d" % KEY_W], ["reculer", "Reculer", "k:%d" % KEY_S],
+	["gauche", "Aller à gauche", "k:%d" % KEY_A], ["droite", "Aller à droite", "k:%d" % KEY_D],
+	["courir", "Courir", "k:%d" % KEY_SHIFT], ["sauter", "Sauter (frein en voiture)", "k:%d" % KEY_SPACE],
+	["accroupir", "S'accroupir / se relever", "k:%d" % KEY_C],
+	["tirer", "Tirer / frapper", "m:%d" % MOUSE_BUTTON_LEFT], ["viser", "Viser", "m:%d" % MOUSE_BUTTON_RIGHT],
+	["recharger", "Recharger", "k:%d" % KEY_R],
+	["arme_ak", "Prendre l'AK", "k:%d" % KEY_1], ["arme_machette", "Prendre la machette", "k:%d" % KEY_2],
+	["agir", "Agir (parler, monter, descendre)", "k:%d" % KEY_E],
+	["camera", "Caméra 1re / 3e personne", "k:%d" % KEY_V],
+	["sauver", "Sauvegarde rapide", "k:%d" % KEY_F5], ["charger", "Charger la sauvegarde rapide", "k:%d" % KEY_F8],
+	["fps", "Afficher / cacher les FPS", "k:%d" % KEY_F2],
+	["pause", "Pause (Échap marche toujours)", "k:%d" % KEY_P],
+]
+var touches: Dictionary = {}   ## id -> code ; seules les touches changées sont différentes des valeurs par défaut
+
+static func touche_defaut(id: String) -> String:
+	for t in TOUCHES:
+		if String(t[0]) == id:
+			return String(t[2])
+	return ""
+
+func touche(id: String) -> String:
+	return String(touches.get(id, touche_defaut(id)))
+
+static func evenement(code: String) -> InputEvent:
+	if code.begins_with("m:"):
+		var m: InputEventMouseButton = InputEventMouseButton.new()
+		m.button_index = int(code.substr(2)) as MouseButton
+		return m
+	var k: InputEventKey = InputEventKey.new()
+	k.physical_keycode = int(code.substr(2)) as Key
+	return k
+
+## Nom lisible d'une touche, avec la lettre du clavier du joueur (Z sur un AZERTY pour la touche « W »).
+static func nom_touche(code: String) -> String:
+	if code.begins_with("m:"):
+		match int(code.substr(2)):
+			MOUSE_BUTTON_LEFT: return "Clic gauche"
+			MOUSE_BUTTON_RIGHT: return "Clic droit"
+			MOUSE_BUTTON_MIDDLE: return "Clic molette"
+			MOUSE_BUTTON_XBUTTON1: return "Souris 4"
+			MOUSE_BUTTON_XBUTTON2: return "Souris 5"
+		return "Souris %s" % code.substr(2)
+	var phys: Key = int(code.substr(2)) as Key
+	var k: Key = DisplayServer.keyboard_get_keycode_from_physical(phys) if DisplayServer.get_name() != "headless" else phys
+	var n: String = OS.get_keycode_string(k if k != KEY_NONE else phys)
+	match n:
+		"Shift": return "Maj"
+		"Space": return "Espace"
+		"Escape": return "Échap"
+		"Ctrl": return "Ctrl"
+		"Tab": return "Tab"
+		"Enter": return "Entrée"
+	return n
+
+## Remplit l'InputMap de Godot avec les touches actuelles (au lancement et après chaque changement).
+func appliquer_touches() -> void:
+	for t in TOUCHES:
+		var id: String = String(t[0])
+		if not InputMap.has_action(id):
+			InputMap.add_action(id)
+		InputMap.action_erase_events(id)
+		InputMap.action_add_event(id, evenement(touche(id)))
+
+## Change une touche. Si elle servait déjà à une autre action, les deux actions échangent leurs touches.
+func changer_touche(id: String, code: String) -> void:
+	var ancien: String = touche(id)
+	for t in TOUCHES:
+		var autre: String = String(t[0])
+		if autre != id and touche(autre) == code:
+			touches[autre] = ancien
+	touches[id] = code
+	appliquer_touches()
+	ecrire_options()
+
+func touches_par_defaut() -> void:
+	touches.clear()
+	appliquer_touches()
+	ecrire_options()
+
 ## Données d'une sauvegarde à appliquer quand la carte est prête (vide = nouvelle arrivée sur la carte).
 var a_charger: Dictionary = {}
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(DOSSIER)
 	_lire_options()
+	appliquer_touches()
 	# lancement direct d'une carte (tests, raccourcis) : -- --carte=goma --lieu="Marché central" --profil=PC_LIGHT --heure=22
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--carte="): carte = a.substr(8)
@@ -96,7 +180,8 @@ static func nom_carte(id: String) -> String:
 
 # ------------------------------------------------------------------ options
 func ecrire_options() -> void:
-	var d: Dictionary = {"profil": profil, "heure": heure, "heure_v2": true, "sensibilite": sensibilite, "nb_habitants": nb_habitants, "vue": vue}
+	var d: Dictionary = {"profil": profil, "heure": heure, "heure_v2": true, "sensibilite": sensibilite, "nb_habitants": nb_habitants, "vue": vue,
+		"touches": touches, "fps_v2": true}
 	for k in OPTIONS_EN_PLUS:
 		d[k] = get(k)
 	_appliquer_volume()
@@ -125,6 +210,12 @@ func _lire_options() -> void:
 	sensibilite = float(d.get("sensibilite", sensibilite))
 	nb_habitants = int(d.get("nb_habitants", nb_habitants))
 	vue = "tps" if String(d.get("vue", vue)) == "tps" else "fps"
+	var tt: Variant = d.get("touches", {})
+	if tt is Dictionary:
+		for k in (tt as Dictionary).keys():
+			touches[String(k)] = String((tt as Dictionary)[k])
+	if not d.has("fps_v2"):   # version de test : compteur affiché même si l'ancien réglage était « non »
+		afficher_fps = true
 
 const OPTIONS_EN_PLUS: Array[String] = ["difficulte", "retour_arriere", "tactile", "joystick", "sens_tactile", "aide_visee", "vibrations",
 	"afficher_fps", "sous_titres", "taille_sous_titres", "indicateur_tirs", "vol_general", "vol_musique", "vol_effets", "vol_voix", "langue", "arme_depart"]

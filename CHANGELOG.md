@@ -43,3 +43,8 @@
 - Correction : le fusil intégré au modèle des soldats v9 restait affiché sous l'arme chargée (et pendant la machette) ; il est retiré du rendu par ses calques.
 - Lumière « cinéma » : exposition 0,9, contraste 1,16, saturation 0,86, étalonnage (ombres bleutées, blancs chauds), brume de chaleur plus dense, ambiance plus sombre, soleil plus chaud ; vignette dans le HUD. Heure d'arrivée par défaut 07 h 15 (l'ancien 10 h 30 par défaut est migré).
 - Boutons tactiles : ombre douce autour des boutons ronds.
+
+## 15/12 (soir) — Version PC de test
+- Touches PC réglables : Paramètres > Touches (PC) (18 actions, touche ou bouton de souris, échange si déjà prise, « Touches par défaut »), enregistrées dans options.json et appliquées à l'InputMap au lancement. Joueur, véhicules et monde lisent les actions au lieu des touches fixes ; les consignes (« E : parler ») et l'aide en bas d'écran affichent la touche choisie. Échap ouvre toujours la pause.
+- Compteur FPS (version de test) affiché par défaut : FPS, minimum sur 2 s, ms par image, carte graphique ; touche F2.
+- LANCER_SUR_PC.md : ouvrir le projet dans Godot 4.7 sur PC.

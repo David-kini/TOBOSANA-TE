@@ -62,10 +62,25 @@ func _lancer() -> void:
 	mp.page(mp.page_armurerie)
 	await photo("10_armurerie")
 	mp.retour()
-	for o in ["graph", "ctrl", "audio", "acc", "langue"]:
+	for o in ["graph", "ctrl", "touches", "audio", "acc", "langue"]:
 		mp.set("_onglet", o)
 		mp.page(mp.page_parametres)
 		await photo("11_parametres_" + o)
+		if o == "touches":   # changement de touche simulé : « Agir » passe sur F, puis échange avec une touche déjà prise
+			mp.set("_capture_touche", "agir")
+			mp.rafraichir()
+			await photo("11_parametres_touches_attente")
+			var ev: InputEventKey = InputEventKey.new()
+			ev.physical_keycode = KEY_F
+			ev.pressed = true
+			mp._input(ev)
+			var ok1: bool = Partie.touche("agir") == "k:%d" % KEY_F and InputMap.action_has_event("agir", Partie.evenement("k:%d" % KEY_F))
+			mp.set("_capture_touche", "recharger")
+			mp._input(ev)
+			var ok2: bool = Partie.touche("recharger") == "k:%d" % KEY_F and Partie.touche("agir") == "k:%d" % KEY_R
+			await photo("11_parametres_touches_change")
+			Partie.touches_par_defaut()
+			print("TOUCHES ", "OK" if ok1 and ok2 and Partie.touche("agir") == "k:%d" % KEY_E else "ÉCHEC")
 		mp.retour()
 	mp.page(mp.page_credits)
 	await get_tree().create_timer(4.0).timeout

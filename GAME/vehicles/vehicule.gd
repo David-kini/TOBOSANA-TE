@@ -126,11 +126,11 @@ func _physics_process(dt: float) -> void:
 	var dir: float = 0.0
 	var frein: bool = false
 	if conducteur:
-		if Input.is_physical_key_pressed(KEY_W): gaz += 1.0
-		if Input.is_physical_key_pressed(KEY_S): gaz -= 1.0
-		if Input.is_physical_key_pressed(KEY_A): dir += 1.0
-		if Input.is_physical_key_pressed(KEY_D): dir -= 1.0
-		frein = Input.is_physical_key_pressed(KEY_SPACE) or tactile_frein
+		if Input.is_action_pressed("avancer"): gaz += 1.0
+		if Input.is_action_pressed("reculer"): gaz -= 1.0
+		if Input.is_action_pressed("gauche"): dir += 1.0
+		if Input.is_action_pressed("droite"): dir -= 1.0
+		frein = Input.is_action_pressed("sauter") or tactile_frein
 		gaz = clampf(gaz + tactile_gaz, -1.0, 1.0)
 		dir = clampf(dir + tactile_volant, -1.0, 1.0)
 	conduire(dt, gaz, dir, frein)
