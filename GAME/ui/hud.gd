@@ -348,7 +348,7 @@ func _disposer() -> void:
 	_dialogue_panneau.custom_minimum_size = Vector2(lw, 0)
 	_dialogue_panneau.size = Vector2(lw, 0)
 	_dialogue_panneau.position = Vector2(lx, t.y * (0.70 if mode_tactile else 0.74))
-	_messages.position = Vector2(t.x * 0.5 - 350, 76)
+	_messages.position = Vector2(t.x * 0.5 - 350, 196)   # sous la mini-carte et l'objectif (ne les chevauche plus)
 	_aide.position = Vector2(24, t.y - 30)
 	_aide.visible = not mode_tactile
 

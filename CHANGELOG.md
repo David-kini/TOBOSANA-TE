@@ -52,3 +52,5 @@
 ## 15/12 — Démo PC (première mission)
 - Mode démo (étiquette d'export « demo » ou -- --demo) : seulement Rutshuru / Kivunda et la première mission du prologue ; autres cartes et chapitres affichés « version complète », Partie.aller ramène toujours sur Kivunda ; écran titre « DÉMO · PREMIÈRE MISSION ».
 - export_presets.cfg : préréglage « Windows démo » (Godot 4.7.2, x86_64, pck à côté de l'exe), sans ASSETS/source, camps, cases du village, bateaux, rapports et tests ; inclut les .arbre/.bin (arbres chargés hors import). Exe 109 Mo + pck 534 Mo, zip 495 Mo. Chargement de Kivunda vérifié depuis le pck (aucune ressource manquante).
+- Jeu complet en exe (préréglages « Windows complet » + « Windows bâtiments ») : MAKILA.exe + MAKILA.pck (441 Mo) + MAKILA_batiments.pck (177 Mo, chargé par l'autoload Settings dans _init, à côté de l'exe) pour rester sous 500 Mo par fichier. 6 cartes chargées depuis les paquets sans fichier manquant (avertissements « invalid UID » du 2e paquet : sans effet, chemin texte utilisé).
+- HUD : messages déplacés sous la mini-carte et l'objectif (ils les chevauchaient).
