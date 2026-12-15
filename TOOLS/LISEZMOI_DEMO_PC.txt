@@ -1,0 +1,10 @@
+L'EST N'OUBLIE PAS - Démo PC (première mission : prologue « La vie au village », Rutshuru / Kivunda)
+
+1. Décompresser tout le dossier (garder MAKILA_demo.exe et MAKILA_demo.pck côte à côte).
+2. Double-cliquer sur MAKILA_demo.exe. Windows peut afficher « Windows a protégé votre ordinateur » : Informations complémentaires > Exécuter quand même (l'exe n'est pas signé).
+3. Paramètres > Graphismes : choisir « PC léger » sur une Intel HD 4600.
+4. Les FPS s'affichent en haut à droite (F2 pour cacher). Les touches se changent dans Paramètres > Touches (PC).
+5. Le premier chargement de la carte prend du temps (compilation des shaders) ; les suivants sont plus rapides.
+
+Pour l'instant la mission n'a pas encore d'objectifs écrits : c'est la carte à explorer (habitants, M23, véhicules, sauvegardes).
+Sauvegardes et réglages : %APPDATA%\Godot\app_userdata\L'EST N'OUBLIE PAS\

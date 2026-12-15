@@ -1,0 +1,11 @@
+L'EST N'OUBLIE PAS - jeu complet PC (6 cartes)
+
+1. Décompresser le zip : MAKILA.exe, MAKILA.pck et MAKILA_batiments.pck doivent rester côte à côte
+   (sans MAKILA_batiments.pck, les cartes s'affichent sans maisons).
+2. Double-cliquer sur MAKILA.exe. Windows peut afficher « Windows a protégé votre ordinateur » : Informations complémentaires > Exécuter quand même (l'exe n'est pas signé).
+3. Paramètres > Graphismes : choisir « PC léger » sur une Intel HD 4600.
+4. Les FPS s'affichent en haut à droite (F2 pour cacher). Les touches se changent dans Paramètres > Touches (PC).
+5. Le premier chargement de la carte prend du temps (compilation des shaders) ; les suivants sont plus rapides.
+
+Sauvegardes et réglages : %APPDATA%\Godot\app_userdata\L'EST N'OUBLIE PAS\
+Les missions n'ont pas encore d'objectifs écrits : les 6 cartes sont à explorer (Missions et cartes > Exploration libre ou Mission).

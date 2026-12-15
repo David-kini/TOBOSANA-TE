@@ -1,0 +1,49 @@
+# Compile le jeu PC (Windows) avec Godot 4.7.2 et le publie dans une Release GitHub (fichiers jusqu'à 2 Go).
+# Se lance à chaque push sur la branche « jeu-pc » (ou à la main : onglet Actions > Jeu PC > Run workflow).
+name: Jeu PC
+on:
+  push:
+    branches: [jeu-pc]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot 4.7.2 + modèles d'export
+        run: |
+          set -e
+          cd /tmp
+          curl -sL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q godot.zip && mv Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+          curl -sL -o t.tpz https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/4.7.2.stable
+          unzip -q -j t.tpz templates/windows_release_x86_64.exe templates/windows_release_x86_64_console.exe templates/version.txt -d ~/.local/share/godot/export_templates/4.7.2.stable/
+          rm t.tpz
+      - name: Import des ressources
+        run: timeout 2400 godot --headless --path . --import || true
+      - name: Export (jeu complet + démo)
+        run: |
+          set -e
+          mkdir -p /tmp/complet/MAKILA /tmp/demo/MAKILA_demo
+          godot --headless --path . --export-release "Windows complet" /tmp/complet/MAKILA/MAKILA.exe
+          godot --headless --path . --export-pack "Windows bâtiments" /tmp/complet/MAKILA/MAKILA_batiments.pck
+          godot --headless --path . --export-release "Windows démo" /tmp/demo/MAKILA_demo/MAKILA_demo.exe
+          ls -la /tmp/complet/MAKILA /tmp/demo/MAKILA_demo
+          test -s /tmp/complet/MAKILA/MAKILA.pck && test -s /tmp/complet/MAKILA/MAKILA_batiments.pck
+          cp TOOLS/LISEZMOI_JEU_PC.txt /tmp/complet/MAKILA/LISEZMOI.txt
+          cp TOOLS/LISEZMOI_DEMO_PC.txt /tmp/demo/MAKILA_demo/LISEZMOI.txt
+          cd /tmp/complet && zip -q -r -6 MAKILA_PC_complet.zip MAKILA
+          cd /tmp/demo && zip -q -r -6 MAKILA_demo_PC.zip MAKILA_demo
+      - name: Publication (Release)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="jeu-pc-$(date -u +%Y%m%d-%H%M)"
+          gh release create "$TAG" /tmp/complet/MAKILA_PC_complet.zip /tmp/demo/MAKILA_demo_PC.zip \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Jeu PC (version de test) $(date -u +%d/%m/%Y)" \
+            --notes "MAKILA_PC_complet.zip : le jeu complet (6 cartes). Décompresser, puis lancer MAKILA/MAKILA.exe. MAKILA_demo_PC.zip : la démo (première mission, Rutshuru). Version de test : les missions n'ont pas encore d'objectifs."
