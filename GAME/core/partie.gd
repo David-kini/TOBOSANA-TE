@@ -33,8 +33,8 @@ const PROFILS: Array[Array] = [
 ## Les 4 versions du jeu (menu Paramètres) : [nom affiché, détail, profil graphique].
 const VERSIONS: Array[Array] = [
 	["PC normal", "Vrais arbres allégés", "PC_FORET_MOYENNE"],
+	["PC léger", "Petite carte graphique", "PC_FORET_LEGERE"],
 	["PC modeste", "Intel HD, petits PC", "PC_MODESTE"],
-	["PC léger", "Carte graphique d'entrée de gamme", "PC_FORET_LEGERE"],
 	["Android", "Téléphones récents", "ANDROID_FORET_LEGERE"],
 	["Android léger", "Petits téléphones", "ANDROID_ULTRA_LIGHT_FORET_LEGERE"],
 ]
