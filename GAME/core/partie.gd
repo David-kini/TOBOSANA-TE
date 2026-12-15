@@ -78,7 +78,7 @@ const TOUCHES: Array[Array] = [
 	["arme_ak", "Prendre l'AK", "k:%d" % KEY_1], ["arme_machette", "Prendre la machette", "k:%d" % KEY_2],
 	["agir", "Agir (parler, monter, descendre)", "k:%d" % KEY_E],
 	["camera", "Caméra 1re / 3e personne", "k:%d" % KEY_V],
-	["sauver", "Sauvegarde rapide", "k:%d" % KEY_F5], ["charger", "Charger la sauvegarde rapide", "k:%d" % KEY_F8],
+	["sauver", "Sauvegarde rapide", "k:%d" % KEY_F5], ["charger", "Charger la sauvegarde rapide", "k:%d" % KEY_F9],
 	["fps", "Afficher / cacher les FPS", "k:%d" % KEY_F2],
 	["pause", "Pause (Échap marche toujours)", "k:%d" % KEY_P],
 ]

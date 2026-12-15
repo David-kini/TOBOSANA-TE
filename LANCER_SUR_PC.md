@@ -25,7 +25,7 @@
 | AK / machette | & (1) / é (2), ou la molette |
 | Agir (parler, monter, descendre) | E |
 | Caméra 1re / 3e personne | V |
-| Sauvegarde rapide / charger | F5 / F8 (dans le jeu lancé, pas dans l'éditeur) |
+| Sauvegarde rapide / charger | F5 / F9 (F8 arrête le jeu dans l'éditeur Godot) |
 | Afficher les FPS | F2 |
 | Pause | Échap (toujours) ou P |
 
