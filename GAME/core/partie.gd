@@ -40,7 +40,7 @@ const VERSIONS: Array[Array] = [
 var carte: String = "kivunda"
 var lieu: String = ""            ## nom du lieu de départ choisi (vide = départ de la carte)
 var profil: String = "PC_FORET_LEGERE"
-var heure: float = 10.5
+var heure: float = 7.25   ## 07 h 15 : soleil bas, ombres longues, lumière chaude (rendu plus « cinéma » que 10 h 30)
 var sensibilite: float = 1.0
 var nb_habitants: int = 14       ## habitants autour du joueur (PC modeste : 10-14)
 ## Caméra : "fps" = première personne (genre Call of Duty), "tps" = troisième personne derrière l'épaule (genre GTA). Touche V.
@@ -96,7 +96,7 @@ static func nom_carte(id: String) -> String:
 
 # ------------------------------------------------------------------ options
 func ecrire_options() -> void:
-	var d: Dictionary = {"profil": profil, "heure": heure, "sensibilite": sensibilite, "nb_habitants": nb_habitants, "vue": vue}
+	var d: Dictionary = {"profil": profil, "heure": heure, "heure_v2": true, "sensibilite": sensibilite, "nb_habitants": nb_habitants, "vue": vue}
 	for k in OPTIONS_EN_PLUS:
 		d[k] = get(k)
 	_appliquer_volume()
@@ -120,6 +120,8 @@ func _lire_options() -> void:
 			_: set(k, String(d[k]))
 	profil = String(d.get("profil", profil))
 	heure = float(d.get("heure", heure))
+	if is_equal_approx(heure, 10.5) and not d.has("heure_v2"):   # ancien réglage par défaut : on passe au matin
+		heure = 7.25
 	sensibilite = float(d.get("sensibilite", sensibilite))
 	nb_habitants = int(d.get("nb_habitants", nb_habitants))
 	vue = "tps" if String(d.get("vue", vue)) == "tps" else "fps"

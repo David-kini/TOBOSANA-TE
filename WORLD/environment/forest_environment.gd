@@ -45,11 +45,14 @@ func setup(profile: String = "PC_ULTRA", time_of_day: float = 9.5) -> void:
 		e.ambient_light_energy = 1.1
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 1.15
+	# étalonnage « cinéma » (15/12, demande du dev : moins clair, plus réaliste) : exposition plus basse,
+	# contraste plus fort, couleurs un peu désaturées, ombres légèrement bleutées et hautes lumières chaudes
+	e.tonemap_exposure = 0.9
 	e.tonemap_white = 6.0
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.04
-	e.adjustment_contrast = 1.10
+	e.adjustment_saturation = 0.86
+	e.adjustment_contrast = 1.16
+	e.adjustment_color_correction = _etalonnage()
 	e.glow_enabled = pc
 	e.glow_intensity = 0.35
 	e.glow_bloom = 0.04
@@ -77,9 +80,10 @@ func setup(profile: String = "PC_ULTRA", time_of_day: float = 9.5) -> void:
 			e.volumetric_fog_density = 0.0015
 	if open_land:
 		# à découvert : air plus clair (vue lointaine nette comme sur la photo aérienne), brume légèrement bleutée
-		e.fog_density = 0.00055
-		e.fog_light_color = Color(0.70, 0.78, 0.90)
-		e.fog_aerial_perspective = 0.35
+		e.fog_density = 0.0011   # brume de chaleur : le lointain se fond, le ciel est moins bleu vif
+		e.fog_light_color = Color(0.76, 0.74, 0.68)
+		e.fog_aerial_perspective = 0.45
+		e.fog_sky_affect = 0.42
 	world_env = WorldEnvironment.new()
 	world_env.environment = e
 	add_child(world_env)
@@ -94,6 +98,17 @@ func setup(profile: String = "PC_ULTRA", time_of_day: float = 9.5) -> void:
 	sun.shadow_blur = 1.5
 	add_child(sun)
 	set_time(time_of_day)
+
+## Courbe d'étalonnage par canal (0 → 1) : noirs relevés vers le bleu-vert, blancs un peu chauds.
+func _etalonnage() -> GradientTexture1D:
+	var g: Gradient = Gradient.new()
+	g.set_color(0, Color(0.025, 0.045, 0.06))
+	g.set_color(1, Color(1.0, 0.96, 0.88))
+	g.add_point(0.5, Color(0.5, 0.49, 0.46))
+	var t: GradientTexture1D = GradientTexture1D.new()
+	t.gradient = g
+	t.width = 256
+	return t
 
 ## Image de bruit continue (nuages, lune, voie lactée) : fabriquée une fois, 256 x 256, lecture en shader.
 func _cloud_texture() -> ImageTexture:
@@ -135,7 +150,7 @@ func set_time(t: float) -> void:
 	sun.look_at_from_position(Vector3.ZERO, -dir_to_light, Vector3.UP if absf(dir_to_light.y) < 0.99 else Vector3.RIGHT)
 	var sun_k: float = smoothstep(-0.06, 0.16, elev_sun * 0.94)
 	var moon_k: float = smoothstep(-0.05, 0.25, moon_vec.y) * night
-	var warm: Color = Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.62, 0.34), twi)
+	var warm: Color = Color(1.0, 0.91, 0.78).lerp(Color(1.0, 0.62, 0.34), twi)
 	if use_sun:
 		sun.light_color = warm
 		sun.light_energy = 2.4 * sun_k
@@ -149,10 +164,10 @@ func set_time(t: float) -> void:
 	var day_amb: Color = Color(0.62, 0.62, 0.66) if _open else Color(0.42, 0.50, 0.32)
 	var night_amb: Color = Color(0.26, 0.30, 0.42)
 	e.ambient_light_color = day_amb.lerp(night_amb, night)
-	e.ambient_light_energy = lerpf(1.1 if _open else 1.4, 1.35 + 0.45 * moon_k * (0.4 + 0.6 * phase), night)
+	e.ambient_light_energy = lerpf(0.82 if _open else 1.2, 1.35 + 0.45 * moon_k * (0.4 + 0.6 * phase), night)
 	e.ambient_light_sky_contribution = lerpf(0.6 if _open else 0.35, 0.5, night)
-	e.tonemap_exposure = lerpf(1.15, 1.85, night)
-	var day_fog: Color = Color(0.70, 0.78, 0.90) if _open else Color(0.72, 0.76, 0.64)
+	e.tonemap_exposure = lerpf(0.9, 1.85, night)
+	var day_fog: Color = Color(0.76, 0.74, 0.68) if _open else Color(0.72, 0.76, 0.64)
 	e.fog_light_color = day_fog.lerp(Color(0.025, 0.035, 0.07), night).lerp(Color(0.80, 0.55, 0.42), twi * 0.5)
 	e.volumetric_fog_albedo = Color(0.90, 0.92, 0.84).lerp(Color(0.08, 0.10, 0.18), night)
 	e.glow_intensity = lerpf(0.35, 0.55, night)

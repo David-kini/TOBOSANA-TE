@@ -206,6 +206,7 @@ func _draw() -> void:
 			var rr: Rect2 = Rect2(p - Vector2(r * (2.3 if id == "arme" else 1.0), r), Vector2(r * (4.6 if id == "arme" else 2.0), r * 2.0))
 			draw_style_box(T.boite(remp, bord, 12, 3, 0, 0), rr)
 		else:
+			draw_circle(p, r + 3.0, Color(0, 0, 0, 0.14))   # ombre douce : le bouton se détache sur un fond clair
 			draw_circle(p, r, remp)
 			draw_arc(p, r - 1.5, 0, TAU, 48, bord, 3.0, true)
 		var blanc: Color = Color(1, 1, 1, 0.95)

@@ -232,6 +232,11 @@ func set_weapon(id: String) -> bool:
 		_extra_weapon = null
 	if _flash != null and _flash.get_parent() != null:
 		_flash.get_parent().remove_child(_flash)
+	# certains modèles (soldats v9) ont le maillage « Fusil » lui-même comme nœud d'arme : on ne peut pas le cacher
+	# (il cacherait l'arme chargée, son enfant), on le retire donc du rendu par ses calques
+	var fusil_lui_meme: MeshInstance3D = weapon as MeshInstance3D
+	if fusil_lui_meme != null:
+		fusil_lui_meme.layers = 1 if path == "" else 0
 	if path == "":
 		if _weapon_mesh != null:
 			_weapon_mesh.visible = true

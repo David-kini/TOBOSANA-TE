@@ -41,6 +41,7 @@ var _bande_boussole: TextureRect
 var _sauve: HBoxContainer          ## « Sauvegarde auto » en haut à droite, quelques secondes
 var _t_sauve: float = 0.0
 var _action_rond: Label
+var _vignette: TextureRect
 
 func _ready() -> void:
 	layer = 5
@@ -48,6 +49,24 @@ func _ready() -> void:
 	_racine.theme = T.theme()
 	_racine.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_racine)
+	# vignette : bords de l'image assombris, comme une caméra de cinéma (sous tout le reste du HUD)
+	_vignette = TextureRect.new()
+	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	var gt: GradientTexture2D = GradientTexture2D.new()
+	gt.width = 256
+	gt.height = 256
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.08, 0.5)
+	var gv: Gradient = Gradient.new()
+	gv.set_color(0, Color(0, 0, 0, 0))
+	gv.set_color(1, Color(0, 0, 0, 0.5))
+	gv.add_point(0.55, Color(0, 0, 0, 0))
+	gt.gradient = gv
+	_vignette.texture = gt
+	_racine.add_child(_vignette)
 	_voile = ColorRect.new()
 	_voile.color = Color(0.6, 0.0, 0.0, 0.0)
 	_voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -265,6 +284,7 @@ func _disposer() -> void:
 	var t: Vector2 = get_viewport().get_visible_rect().size
 	_racine.size = t
 	_voile.size = t
+	_vignette.size = t
 	_viseur.position = t * 0.5 - Vector2(22, 22)
 	# disposition de la maquette (mesures × 2) : mini-carte 184 px en haut à gauche, objectif à sa droite
 	_carte.position = Vector2(32, 24)

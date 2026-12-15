@@ -37,3 +37,9 @@
 - Commandes tactiles : icônes de la maquette (main, accroupi, machette), bouton machette ajouté.
 - Pause : image du jeu prise SANS le HUD ni les boutons, floutée et assombrie ; vignettes aux bonnes proportions (20:9).
 - Panneau 3D des points de sauvegarde : plus petit et caché de près (il couvrait le haut de l'écran).
+
+## 15/12 (après-midi) — Vue en jeu plus réaliste
+- 1re personne : le vrai modèle de Patrick (chemise, mains, AK détaillé) tient l'arme, accroché à la caméra ; tête et cou réduits à zéro (SkeletonModifier3D TeteCachee), bras gauche caché avec la machette. Les anciens bras en capsules ne s'affichent plus (gardés en secours si le modèle manque). Test : TESTS/bras_fps_photos.tscn.
+- Correction : le fusil intégré au modèle des soldats v9 restait affiché sous l'arme chargée (et pendant la machette) ; il est retiré du rendu par ses calques.
+- Lumière « cinéma » : exposition 0,9, contraste 1,16, saturation 0,86, étalonnage (ombres bleutées, blancs chauds), brume de chaleur plus dense, ambiance plus sombre, soleil plus chaud ; vignette dans le HUD. Heure d'arrivée par défaut 07 h 15 (l'ancien 10 h 30 par défaut est migré).
+- Boutons tactiles : ombre douce autour des boutons ronds.

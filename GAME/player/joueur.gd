@@ -49,6 +49,13 @@ var _cs: CollisionShape3D
 var vue_tps: bool = false
 var avatar: AvatarPatrick                ## corps de Patrick (créé au premier passage en troisième personne)
 var avatar_leger: bool = true            ## modèle Android léger (PC modeste) ou Android normal
+## Vue à la 1re personne : le vrai corps de Patrick (même modèle que la 3e personne : chemise à carreaux, mains,
+## AK tenu à deux mains), accroché à la caméra. La tête est derrière la caméra, on ne voit que les bras et l'arme.
+var bras_fps: AvatarPatrick
+var bras_fps_actif: bool = true
+var _tete_cachee: TeteCachee          ## faux : anciens bras simplifiés (tests de comparaison)
+const BRAS_DECALAGE: Vector3 = Vector3(0.0, -1.56, 0.25)
+const BRAS_DECALAGE_MACHETTE: Vector3 = Vector3(0.06, -1.46, 0.16)   ## position du corps par rapport à la caméra
 ## Commandes tactiles (GAME/ui/commandes_tactiles.gd) : elles s'ajoutent au clavier et à la souris.
 var tactile_dir: Vector2 = Vector2.ZERO  ## joystick (x droite, y arrière), longueur 0..1
 var tactile_tir: bool = false
@@ -116,6 +123,51 @@ func _ready() -> void:
 	cam.add_child(_flash_mesh)
 	choisir_arme(arme)
 	regler_vue(Partie.vue == "tps")
+	_construire_bras_fps.call_deferred()
+
+## Pose fixe du haut du corps : AK épaulé (pose de tir) ou machette en garde. Le balancement de la marche,
+## le recul et la visée viennent du pivot de l'arme (_animer_arme).
+func _poser_bras_fps() -> void:
+	var an: CharacterAnimator = bras_fps.animator
+	if an == null:
+		return
+	# machette : même pose du bras droit que l'AK (main à hauteur d'épaule, lame vers l'avant), bras gauche au repos
+	var voulu: String = "debout_tir"
+	if not an.player.has_animation(voulu):
+		voulu = an.ready_state(false)
+	if an.current() != voulu:
+		an.go(voulu)
+	bras_fps.position = BRAS_DECALAGE_MACHETTE if arme == "machette" else BRAS_DECALAGE
+	if _tete_cachee != null:   # machette à une main : le bras gauche, au repos, passerait devant la caméra
+		_tete_cachee.bras_gauche = arme == "machette"
+
+## Corps de Patrick pour la vue à la 1re personne (créé après _ready : le monde règle avatar_leger avant).
+func _construire_bras_fps() -> void:
+	if not bras_fps_actif or bras_fps != null:
+		return
+	bras_fps = AvatarPatrick.new()
+	bras_fps.name = "BrasPatrick"
+	_pivot_arme.add_child(bras_fps)
+	bras_fps.construire(false)   # vu de tout près : modèle normal (mains plus fines), un seul personnage donc peu coûteux
+	if bras_fps.model == null:
+		bras_fps.queue_free()
+		bras_fps = null
+		return
+	bras_fps.position = BRAS_DECALAGE
+	var sk: Skeleton3D = bras_fps.model.find_children("*", "Skeleton3D", true, false)[0] if not bras_fps.model.find_children("*", "Skeleton3D", true, false).is_empty() else null
+	if sk != null:   # tête réduite à rien après l'animation : la caméra est à sa place
+		_tete_cachee = TeteCachee.new()
+		_tete_cachee.name = "TeteCachee"
+		sk.add_child(_tete_cachee)
+	for gi in bras_fps.find_children("*", "GeometryInstance3D", true, false):
+		(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(gi as GeometryInstance3D).extra_cull_margin = 2.0
+	bras_fps.choisir_arme(arme)
+	_poser_bras_fps()
+	for n in [_arme_ak, _arme_machette]:   # l'arme tenue par le modèle remplace l'arme seule et les bras simplifiés
+		if n != null:
+			n.visible = false
+			n.process_mode = Node.PROCESS_MODE_DISABLED
 
 ## Bascule première / troisième personne.
 func regler_vue(tps: bool) -> void:
@@ -220,9 +272,11 @@ static func _base_vers(d: Vector3) -> Basis:
 func choisir_arme(a: String) -> void:
 	arme = a
 	if _arme_ak != null:
-		_arme_ak.visible = a == "ak"
+		_arme_ak.visible = a == "ak" and bras_fps == null
 	if _arme_machette != null:
-		_arme_machette.visible = a == "machette"
+		_arme_machette.visible = a == "machette" and bras_fps == null
+	if bras_fps != null:
+		bras_fps.choisir_arme(a)
 	if avatar != null:
 		avatar.choisir_arme(a)
 	_recharge = 0.0
@@ -324,6 +378,8 @@ func _physics_process(dt: float) -> void:
 	if ((Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED) or tactile_tir) and _cadence <= 0.0:
 		tirer()
 	_animer_arme(dt, d.length() > 0.0, court)
+	if bras_fps != null and not vue_tps:
+		_poser_bras_fps()
 	if vue_tps:
 		_camera_tps(dt)
 		if avatar != null:
@@ -360,6 +416,8 @@ func tirer() -> void:
 		_coup_machette = 0.35
 		if vue_tps and avatar != null:
 			avatar.tirer()
+		elif bras_fps != null:
+			bras_fps.tirer()
 		var hit: Dictionary = _rayon(2.4)
 		if not hit.is_empty() and (hit["collider"] as Object).has_method("recevoir_tir"):
 			(hit["collider"] as Object).call("recevoir_tir", 70.0, hit["position"], global_position)
@@ -389,6 +447,9 @@ func tirer() -> void:
 	if vue_tps and avatar != null:
 		avatar.tirer()
 		Effets.trace(get_tree().current_scene, avatar.bouche(), fin)
+	elif bras_fps != null:
+		bras_fps.tirer()
+		Effets.trace(get_tree().current_scene, bras_fps.bouche(), fin)
 	else:
 		Effets.trace(get_tree().current_scene, _flash.global_position, fin)
 
@@ -426,7 +487,9 @@ func _animer_arme(dt: float, bouge: bool, court: bool) -> void:
 	_pivot_arme.position = _pivot_arme.position.lerp(p, 18.0 * dt)
 	_flash_t -= dt
 	_flash.light_energy = 3.0 if _flash_t > 0.0 and not vue_tps else 0.0
-	_flash_mesh.visible = _flash_t > 0.0 and not vise and not vue_tps
+	_flash_mesh.visible = _flash_t > 0.0 and not vise and not vue_tps and bras_fps == null
+	if bras_fps != null and not vue_tps:   # la lumière du tir part du vrai canon
+		_flash.global_position = bras_fps.bouche()
 
 ## Appelé par les soldats ennemis.
 func recevoir_degats(n: float, _depuis: Vector3) -> void:
@@ -474,3 +537,25 @@ func appliquer(d: Dictionary) -> void:
 	if avatar != null:
 		avatar.revivre()
 	choisir_arme(String(d.get("arme", "ak")))
+
+
+## Réduit la tête (et le cou) à zéro après l'animation : en vue à la 1re personne, la caméra est dans la tête.
+class TeteCachee extends SkeletonModifier3D:
+	var bras_gauche: bool = false
+	var _os: PackedInt32Array = PackedInt32Array()
+	var _gauche: int = -2
+	func _process_modification() -> void:
+		var sk: Skeleton3D = get_skeleton()
+		if sk == null:
+			return
+		if _os.is_empty():
+			for n in ["Head", "Neck"]:
+				var i: int = sk.find_bone(n)
+				if i >= 0:
+					_os.append(i)
+		for i in _os:
+			sk.set_bone_pose_scale(i, Vector3.ONE * 0.001)
+		if _gauche == -2:
+			_gauche = sk.find_bone("LeftShoulder")
+		if bras_gauche and _gauche >= 0:
+			sk.set_bone_pose_scale(_gauche, Vector3.ONE * 0.001)
