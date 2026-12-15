@@ -20,6 +20,13 @@ const PROFILES: Dictionary = {
 	## cartes alpha, sous-bois et bois mort procéduraux visibles à 120 m ; ombres limitées à 40 m. Cible ~1 M triangles, < 800 appels.
 	"PC_FORET_MOYENNE": {"shadow_distance": 40.0, "view_distance": 500.0, "vegetation_density": 0.45, "max_npcs": 30, "texture_scale": 0.5,
 		"terrain_cells_per_sector": 16, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 1.0, "forest_understory": 0.7, "forest_deadfall": 0.8, "forest_style": "moyenne", "terrain_textured": true},
+	## PC MODESTE (15/12, ajouté à côté des autres, rien n'est retiré) : mesuré à 2-5 FPS sur l'Intel HD 4600 de dev avec PC_FORET_LEGERE.
+	## Plantes et pierres Poly Haven simplifiées (<= plantes_tris_max triangles), 3 fois moins nombreuses, sans ombre ;
+	## ombres du soleil en 1 tranche jusqu'à 35 m ; vue 320 m cachée par la brume ; image 3D calculée à 75 % puis agrandie.
+	"PC_MODESTE": {"shadow_distance": 35.0, "view_distance": 320.0, "vegetation_density": 0.3, "max_npcs": 20, "texture_scale": 0.5,
+		"terrain_cells_per_sector": 16, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 0.0, "forest_understory": 0.2, "forest_deadfall": 0.3, "forest_style": "legere", "terrain_textured": true,
+		"terrain_extra_max": 1, "plantes_densite": 0.33, "plantes_tris_max": 900, "plantes_vis": 0.5, "plantes_ombres": false, "plantes_teintes": 2,
+		"ombres_tranches": 1, "brume_loin": true, "echelle_3d": 0.75, "camera_loin": 320.0, "habitants_max": 8, "batiments_cellule": 96.0},
 	## Android ultra léger avec forêt allégée (ajouté à côté d'ANDROID_ULTRA_LIGHT, inchangé).
 	"ANDROID_ULTRA_LIGHT_FORET_LEGERE": {"shadow_distance": 0.0, "view_distance": 200.0, "vegetation_density": 0.1, "max_npcs": 10, "texture_scale": 0.25,
 		"terrain_cells_per_sector": 8, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 0, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 0.0, "forest_understory": 0.15, "forest_deadfall": 0.15, "forest_style": "legere", "terrain_textured": false},

@@ -84,3 +84,43 @@ static func triangle_count(parts_list: Array[Dictionary]) -> int:
 			if idx != null:
 				t += (idx as PackedInt32Array).size() / 3
 	return t
+
+static var _simples: Dictionary = {}
+## Version simplifiée d'un maillage (profils modestes) : niveau de détail calculé par Godot (meshoptimizer),
+## le plus détaillé qui reste sous tris_max triangles. Le maillage d'origine n'est pas modifié. Résultat mis en cache.
+static func simplifie(mesh: Mesh, tris_max: int) -> Mesh:
+	if mesh == null or tris_max <= 0:
+		return mesh
+	var cle: String = "%d_%d" % [mesh.get_instance_id(), tris_max]
+	if _simples.has(cle):
+		return _simples[cle]
+	var out: ArrayMesh = ArrayMesh.new()
+	var change: bool = false
+	for si in mesh.get_surface_count():
+		var a: Array = mesh.surface_get_arrays(si)
+		var mat: Material = mesh.surface_get_material(si)
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var lods: Dictionary = {}
+		if idx.size() / 3 > tris_max:
+			var im: ImporterMesh = ImporterMesh.new()
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, mat)
+			im.generate_lods(25.0, 60.0, [])
+			var meilleur: PackedInt32Array = idx
+			var choisi: int = -1
+			for li in im.get_surface_lod_count(0):
+				var l: PackedInt32Array = im.get_surface_lod_indices(0, li)
+				meilleur = l
+				choisi = li
+				if l.size() / 3 <= tris_max:
+					break
+			if meilleur.size() >= 3:
+				a[Mesh.ARRAY_INDEX] = meilleur
+				change = true
+				# niveaux encore plus simples gardés pour le lointain (LOD automatique de Godot, comme le modèle importé)
+				for li in range(choisi + 1, im.get_surface_lod_count(0)):
+					lods[im.get_surface_lod_size(0, li)] = im.get_surface_lod_indices(0, li)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], lods)
+		out.surface_set_material(si, mat)
+	var r: Mesh = out if change else mesh
+	_simples[cle] = r
+	return r

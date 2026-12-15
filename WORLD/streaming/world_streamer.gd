@@ -105,7 +105,7 @@ func _unload(c: Vector2i) -> void:
 func update_streaming(player_pos: Vector3) -> void:
 	var pr: Dictionary = Profiles.PROFILES[profile_name]
 	var center: Vector2i = cell_of(player_pos)
-	var radius: int = int(pr["terrain_load_radius"]) + extra_radius_cells
+	var radius: int = int(pr["terrain_load_radius"]) + mini(extra_radius_cells, int(pr.get("terrain_extra_max", 99)))
 	for c in _cells.keys():
 		if _ring(c, center) > radius + unload_margin_cells:
 			_unload(c)

@@ -45,8 +45,11 @@ var banana_count: int = 0
 var grass_count: int = 0  ## pas encore de cachettes sur cette carte
 var has_river: bool = true   ## rivière, eau et rochers de berge (faux : carte sans cours d'eau)
 var has_town: bool = true    ## pont en arc et chaussées goudronnées (carte Kivunda / Rutshuru) ; faux pour les cartes de village
+## réglages du profil graphique (PC_MODESTE : plantes et pierres simplifiées, moins nombreuses, sans ombre)
+var _pr: Dictionary = {}
 
 func setup(profile: String, world_seed: int = 7311) -> void:
+	_pr = (load("res://PROFILES/quality_profiles.gd").PROFILES as Dictionary).get(profile, {})
 	plan = JSON.parse_string(FileAccess.get_file_as_string(PLAN_PATH))
 	TerrainSector.reset_material()
 	streamer = WorldStreamer.new()
@@ -457,18 +460,32 @@ func _build_buildings() -> void:
 						idx.append(i)
 				if idx.is_empty():
 					continue
-				var mm: MultiMesh = MultiMesh.new()
-				mm.transform_format = MultiMesh.TRANSFORM_3D
-				mm.use_colors = true
-				mm.mesh = gm
-				mm.instance_count = idx.size()
-				for j in idx.size():
-					mm.set_instance_transform(j, xfs[idx[j]] * (part["xform"] as Transform3D))
-					mm.set_instance_color(j, tints[idx[j]])
-				var mi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-				mi.multimesh = mm
-				mi.name = path.get_file().get_basename() + "_%d_%d" % [pi, g]
-				objects_node.add_child(mi)
+				# profil modeste : un lot par carré de terrain, pour que Godot ne dessine pas les maisons hors de l'écran
+				# ni au-delà de la vue (un seul lot pour toute la carte = toutes les maisons dessinées à chaque image)
+				var lots: Dictionary = {}
+				var cote: float = float(_pr.get("batiments_cellule", 0.0))
+				for j in idx:
+					var o3: Vector3 = xfs[j].origin
+					var cle: Vector2i = Vector2i(int(floor(o3.x / cote)), int(floor(o3.z / cote))) if cote > 0.0 else Vector2i.ZERO
+					if not lots.has(cle):
+						lots[cle] = []
+					(lots[cle] as Array).append(j)
+				for cle in lots:
+					var lot: Array = lots[cle]
+					var mm: MultiMesh = MultiMesh.new()
+					mm.transform_format = MultiMesh.TRANSFORM_3D
+					mm.use_colors = true
+					mm.mesh = gm
+					mm.instance_count = lot.size()
+					for j in lot.size():
+						mm.set_instance_transform(j, xfs[lot[j]] * (part["xform"] as Transform3D))
+						mm.set_instance_color(j, tints[lot[j]])
+					var mi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+					mi.multimesh = mm
+					if cote > 0.0:
+						mi.visibility_range_end = float(_pr.get("camera_loin", 900.0))
+					mi.name = path.get_file().get_basename() + "_%d_%d" % [pi, g]
+					objects_node.add_child(mi)
 
 ## Feux de camp (camps, hameaux) et lampadaires (villes) : positions tirées du plan, déterministes.
 func _build_night_lights() -> void:
@@ -631,16 +648,26 @@ func _field(x: float, z: float, yaw_deg: float, size: Array, seed_v: int) -> voi
 			xfs.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3(s, s * 1.3, s)), Vector3(px, ground(px, pz) - 0.05, pz)))
 			col += rng.randf_range(1.0, 1.3)
 		row += 1.6
+	# profil modeste : le modèle contient 4 plants côte à côte ; on n'en garde qu'un par position
+	if int(_pr.get("plantes_tris_max", 0)) > 0:
+		plist = plist.slice(0, 1)
 	for part in plist:
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = part["mesh"]
-		mm.instance_count = xfs.size()
-		for i in xfs.size():
-			mm.set_instance_transform(i, xfs[i] * (part["xform"] as Transform3D))
+		# profil modeste : plants simplifiés (~300 triangles), visibles moins loin, sans ombre
+		var tmax: int = int(_pr.get("plantes_tris_max", 0))
+		mm.mesh = ModelBatch.simplifie(part["mesh"], tmax / 8) if tmax > 0 else part["mesh"]
+		# profil modeste : un plant sur deux (les rangées restent lisibles)
+		var pas: int = 2 if tmax > 0 else 1
+		mm.instance_count = (xfs.size() + pas - 1) / pas
+		for i in mm.instance_count:
+			mm.set_instance_transform(i, xfs[i * pas] * (part["xform"] as Transform3D))
 		var mi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mi.multimesh = mm
-		mi.visibility_range_end = 350.0
+		mi.visibility_range_end = 350.0 * float(_pr.get("plantes_vis", 1.0)) * (0.7 if tmax > 0 else 1.0)
+		if not bool(_pr.get("plantes_ombres", true)):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.name = "Champ"
 		objects_node.add_child(mi)
 
 ## Bananiers : touffes de 2 à 5 pieds derrière et à côté des maisons du village et des parcelles (comme sur les photos).
@@ -689,7 +716,7 @@ func _banana_mm(v: int, arr: Array) -> void:
 		var mi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.material_override = BananaFactory.material()
-		mi.visibility_range_end = 450.0
+		mi.visibility_range_end = 450.0 * float(_pr.get("plantes_vis", 1.0))
 		mi.name = "Bananiers_%d" % v
 		objects_node.add_child(mi)
 		banana_count += arr.size()
@@ -842,6 +869,34 @@ static func tinted_parts(plist: Array[Dictionary], saturation: float = 0.22) -> 
 ## (anthurium, orties, galets…) est séparé : chaque instance reçoit UNE de ses variantes, recentrée.
 func _place_models(id: String, cells: Dictionary, vis: float, shadows: bool, palette: Array = []) -> int:
 	var plist: Array[Dictionary] = ModelBatch.parts(VEG + "%s/%s_1k.gltf" % [id, id])
+	# profil modeste : maillages simplifiés (les modèles Poly Haven font jusqu'à 156 000 triangles), moins d'instances,
+	# visibles moins loin, sans ombre, moins de teintes (chaque teinte = un appel de dessin de plus par cellule)
+	var tris_max: int = int(_pr.get("plantes_tris_max", 0))
+	var densite: float = float(_pr.get("plantes_densite", 1.0))
+	vis *= float(_pr.get("plantes_vis", 1.0))
+	shadows = shadows and bool(_pr.get("plantes_ombres", true))
+	if not palette.is_empty() and _pr.has("plantes_teintes"):
+		palette = palette.slice(0, int(_pr["plantes_teintes"]))
+	if tris_max > 0:
+		var simples: Array[Dictionary] = []
+		for part in plist:
+			var p2: Dictionary = part.duplicate()
+			p2["mesh"] = ModelBatch.simplifie(part["mesh"], tris_max)
+			simples.append(p2)
+		plist = simples
+	if densite < 1.0:
+		var gardees: Dictionary = {}
+		for cell in cells:
+			var arr0: Array = cells[cell]
+			var garde: Array = []
+			for i in arr0.size():
+				# tirage reproductible : la même plante reste ou disparaît à chaque chargement
+				var o3: Vector3 = (arr0[i] as Transform3D).origin
+				if float(absi(int(o3.x * 7.0) * 92821 ^ int(o3.z * 7.0) * 68917) % 1000) < densite * 1000.0:
+					garde.append(arr0[i])
+			if not garde.is_empty():
+				gardees[cell] = garde
+		cells = gardees
 	if not palette.is_empty():
 		plist = tinted_parts(plist)
 	var variants: Array = []  ## chaque variante : liste de {mesh, xform}

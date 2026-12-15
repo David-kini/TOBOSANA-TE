@@ -45,8 +45,8 @@ func setup(p_carte: String, p_sol: Callable, lieux: Array[Dictionary]) -> void:
 	_rng.seed = hash(carte)
 	habitats = Lieux.points_habites(carte)
 	batiments = Lieux.batiments(carte)
-	nb_habitants = Partie.nb_habitants
-	if Partie.profil.begins_with("ANDROID") or Partie.profil == "PC_FORET_LEGERE":
+	nb_habitants = mini(Partie.nb_habitants, int(Partie.reglage("habitants_max", 99)))   # PC_MODESTE : 8 au plus
+	if Partie.profil_leger():
 		modele_soldat = "res://ASSETS/models/characters/soldat/soldat_android_leger_v9.glb"
 	# groupes M23 : un par lieu nommé (sauf l'entrée de la carte) + quelques patrouilles sur les points habités
 	var gi: int = 0

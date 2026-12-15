@@ -83,7 +83,7 @@ func _ready() -> void:
 	cam.position.y = 1.65
 	cam.fov = 75.0
 	cam.near = 0.04
-	cam.far = 900.0
+	cam.far = float(Partie.reglage("camera_loin", 900.0))
 	add_child(cam)
 	_pivot_arme = Node3D.new()
 	cam.add_child(_pivot_arme)

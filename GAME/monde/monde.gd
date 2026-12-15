@@ -39,6 +39,8 @@ var _civils_blesses: int = 0
 func _ready() -> void:
 	carte_id = Partie.carte
 	heure = Partie.heure
+	# image 3D calculée plus petite puis agrandie (profil PC_MODESTE : 75 %) ; l'interface reste nette
+	get_viewport().scaling_3d_scale = float(Partie.reglage("echelle_3d", 1.0))
 	_ecran_chargement("Chargement : " + Partie.nom_carte(carte_id) + "…")
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -172,7 +174,7 @@ func _construire() -> void:
 	_poser_drapeaux()
 	# joueur
 	joueur = Joueur.new()
-	joueur.avatar_leger = Partie.profil.begins_with("ANDROID") or Partie.profil == "PC_FORET_LEGERE"
+	joueur.avatar_leger = Partie.profil_leger()
 	joueur.sol_secours = Callable(zone, "ground")
 	add_child(joueur)
 	joueur.global_position = Vector3(depart.x, _sol(depart.x, depart.z) + 1.0, depart.z)
@@ -184,7 +186,7 @@ func _construire() -> void:
 			Input.vibrate_handheld(80))
 	joueur.mort.connect(_joueur_mort)
 	cam_vehicule = Camera3D.new()
-	cam_vehicule.far = 900.0
+	cam_vehicule.far = float(Partie.reglage("camera_loin", 900.0))
 	cam_vehicule.fov = 70.0
 	add_child(cam_vehicule)
 	joueur.cam.current = true

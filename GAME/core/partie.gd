@@ -22,7 +22,8 @@ const CARTES: Array[Array] = [
 	["sud_kivu", "Rive du lac Kivu : Minova (zone 6)"],
 ]
 const PROFILS: Array[Array] = [
-	["PC_FORET_LEGERE", "PC léger (conseillé pour Intel HD 4600)"],
+	["PC_MODESTE", "PC modeste (Intel HD 4600, petits PC)"],
+	["PC_FORET_LEGERE", "PC léger"],
 	["PC_FORET_MOYENNE", "PC moyen (vrais arbres allégés)"],
 	["PC_LIGHT", "PC complet (carte graphique dédiée conseillée)"],
 	["PC_ULTRA", "PC ultra (carte graphique puissante)"],
@@ -32,7 +33,8 @@ const PROFILS: Array[Array] = [
 ## Les 4 versions du jeu (menu Paramètres) : [nom affiché, détail, profil graphique].
 const VERSIONS: Array[Array] = [
 	["PC normal", "Vrais arbres allégés", "PC_FORET_MOYENNE"],
-	["PC léger", "Conseillé pour Intel HD 4600", "PC_FORET_LEGERE"],
+	["PC modeste", "Intel HD, petits PC", "PC_MODESTE"],
+	["PC léger", "Carte graphique d'entrée de gamme", "PC_FORET_LEGERE"],
 	["Android", "Téléphones récents", "ANDROID_FORET_LEGERE"],
 	["Android léger", "Petits téléphones", "ANDROID_ULTRA_LIGHT_FORET_LEGERE"],
 ]
@@ -40,6 +42,8 @@ const VERSIONS: Array[Array] = [
 var carte: String = "kivunda"
 var lieu: String = ""            ## nom du lieu de départ choisi (vide = départ de la carte)
 var profil: String = "PC_FORET_LEGERE"
+var _options_lues: Dictionary = {}
+var _profil_auto_fait: bool = false
 var heure: float = 7.25   ## 07 h 15 : soleil bas, ombres longues, lumière chaude (rendu plus « cinéma » que 10 h 30)
 var sensibilite: float = 1.0
 var nb_habitants: int = 14       ## habitants autour du joueur (PC modeste : 10-14)
@@ -161,6 +165,7 @@ var a_charger: Dictionary = {}
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(DOSSIER)
 	_lire_options()
+	_profil_auto()
 	appliquer_touches()
 	# lancement direct d'une carte (tests, raccourcis) : -- --carte=goma --lieu="Marché central" --profil=PC_LIGHT --heure=22
 	for a in OS.get_cmdline_user_args():
@@ -171,6 +176,26 @@ func _ready() -> void:
 		elif a.begins_with("--vue="): vue = "tps" if a.substr(6) == "tps" else "fps"
 		elif a.begins_with("--tactile="): tactile = a.substr(10)
 	_appliquer_volume()
+
+## Carte graphique intégrée Intel (HD, UHD, Iris) : profil PC_MODESTE choisi une fois tout seul (15/12 : 2-5 FPS en PC léger
+## sur l'Intel HD 4600 de dev). Le joueur peut ensuite en changer dans Paramètres ; son choix est gardé.
+func _profil_auto() -> void:
+	if OS.has_feature("android") or _options_lues.get("profil_auto_v1", false):
+		return
+	var gpu: String = RenderingServer.get_video_adapter_name().to_lower()
+	if gpu.contains("intel") and (gpu.contains("hd") or gpu.contains("uhd") or gpu.contains("iris")):
+		profil = "PC_MODESTE"
+	_profil_auto_fait = true
+	ecrire_options()
+
+## Valeur d'un réglage du profil graphique courant (défaut si le profil ne le définit pas).
+func reglage(cle: String, defaut: Variant) -> Variant:
+	var pr: Dictionary = (load("res://PROFILES/quality_profiles.gd").PROFILES as Dictionary).get(profil, {})
+	return pr.get(cle, defaut)
+
+## Profils où l'on charge les modèles de personnages légers (soldats, Patrick en 3e personne).
+func profil_leger() -> bool:
+	return profil.begins_with("ANDROID") or profil == "PC_FORET_LEGERE" or profil == "PC_MODESTE"
 
 const NOMS_COURTS: Dictionary = {"kivunda": "Rutshuru (zone 1)", "mabila": "Walikale / Buleusa (zone 2)", "camps": "Camps ouest de Goma (zone 3)",
 	"goma": "Goma (zone 4)", "pinga": "Pinga (zone 5)", "sud_kivu": "Minova (zone 6)"}
@@ -187,7 +212,7 @@ static func nom_carte(id: String) -> String:
 # ------------------------------------------------------------------ options
 func ecrire_options() -> void:
 	var d: Dictionary = {"profil": profil, "heure": heure, "heure_v2": true, "sensibilite": sensibilite, "nb_habitants": nb_habitants, "vue": vue,
-		"touches": touches, "fps_v2": true}
+		"touches": touches, "fps_v2": true, "profil_auto_v1": _profil_auto_fait or bool(_options_lues.get("profil_auto_v1", false))}
 	for k in OPTIONS_EN_PLUS:
 		d[k] = get(k)
 	_appliquer_volume()
@@ -197,6 +222,7 @@ func ecrire_options() -> void:
 
 func _lire_options() -> void:
 	var d: Dictionary = _lire_json(DOSSIER + "options.json")
+	_options_lues = d
 	if d.is_empty():
 		if OS.has_feature("android"):
 			profil = "ANDROID_FORET_LEGERE"

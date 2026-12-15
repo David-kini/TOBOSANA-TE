@@ -23,7 +23,8 @@ var _profile: String = "PC_LIGHT"
 var open_land: bool = false  ## village / ville à découvert : lumière ambiante neutre (pas le vert renvoyé par la canopée)
 
 func setup(profile: String = "PC_ULTRA", time_of_day: float = 9.5) -> void:
-	var pc: bool = profile.begins_with("PC")
+	var pc: bool = profile.begins_with("PC") and profile != "PC_MODESTE"   # PC_MODESTE : pas d'effets lourds (lueur, SSAO, brume volumétrique)
+	var pr: Dictionary = (load("res://PROFILES/quality_profiles.gd").PROFILES as Dictionary).get(profile, {})
 	var e: Environment = Environment.new()
 	sky_mat = ShaderMaterial.new()
 	sky_mat.shader = load("res://WORLD/environment/sky_realiste.gdshader")
@@ -84,6 +85,11 @@ func setup(profile: String = "PC_ULTRA", time_of_day: float = 9.5) -> void:
 		e.fog_light_color = Color(0.76, 0.74, 0.68)
 		e.fog_aerial_perspective = 0.45
 		e.fog_sky_affect = 0.42
+	if bool(pr.get("brume_loin", false)):
+		# vue courte : la brume cache le loin (la caméra ne dessine plus au-delà de camera_loin)
+		e.fog_density = 0.0034
+		e.fog_aerial_perspective = 0.35
+		e.fog_sky_affect = 0.25
 	world_env = WorldEnvironment.new()
 	world_env.environment = e
 	add_child(world_env)
@@ -95,6 +101,10 @@ func setup(profile: String = "PC_ULTRA", time_of_day: float = 9.5) -> void:
 	sun.shadow_enabled = profile != "ANDROID_ULTRA_LIGHT"
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = 140.0 if pc else 60.0
+	if pr.has("ombres_tranches"):
+		# ombres seulement près du joueur, en 1 ou 2 tranches (4 tranches = la scène redessinée 4 fois)
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if int(pr["ombres_tranches"]) <= 1 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		sun.directional_shadow_max_distance = float(pr["shadow_distance"])
 	sun.shadow_blur = 1.5
 	add_child(sun)
 	set_time(time_of_day)

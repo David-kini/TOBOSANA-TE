@@ -54,3 +54,12 @@
 - export_presets.cfg : préréglage « Windows démo » (Godot 4.7.2, x86_64, pck à côté de l'exe), sans ASSETS/source, camps, cases du village, bateaux, rapports et tests ; inclut les .arbre/.bin (arbres chargés hors import). Exe 109 Mo + pck 534 Mo, zip 495 Mo. Chargement de Kivunda vérifié depuis le pck (aucune ressource manquante).
 - Jeu complet en exe (préréglages « Windows complet » + « Windows bâtiments ») : MAKILA.exe + MAKILA.pck (441 Mo) + MAKILA_batiments.pck (177 Mo, chargé par l'autoload Settings dans _init, à côté de l'exe) pour rester sous 500 Mo par fichier. 6 cartes chargées depuis les paquets sans fichier manquant (avertissements « invalid UID » du 2e paquet : sans effet, chemin texte utilisé).
 - HUD : messages déplacés sous la mini-carte et l'objectif (ils les chevauchaient).
+
+## Profil PC_MODESTE (15/12)
+- Mesuré sur l'Intel HD 4600 de dev : 2-5 FPS en PC_FORET_LEGERE (rendu Compatibility via ANGLE). Cause n°1 : plantes et pierres
+  Poly Haven en pleine définition (shrub_01 = 156 000 triangles) qu'aucun profil n'allégeait ; n°2 : ombres en 4 tranches jusqu'à 140 m ;
+  champs (3 700 plants de 4 pieds) ; maisons en un seul lot pour toute la carte (jamais écartées hors écran).
+- Nouveau profil PC_MODESTE (les autres sont inchangés), choisi une fois tout seul sur Intel HD/UHD/Iris (Partie._profil_auto) :
+  plantes simplifiées à la volée (ModelBatch.simplifie, LOD meshoptimizer, original intact), 1/3 des plantes, sans ombre ; champs 1 plant
+  sur 2, 1 pied sur 4 ; maisons en lots par carré de 96 m ; ombres 1 tranche à 35 m ; vue 320 m + brume ; image 3D à 75 % ; 8 habitants max.
+- Rutshuru : 2 500 → 780 appels de dessin, 2,9 M → 0,74 M triangles. Goma : 1 760 → 820 appels, 2,7 M → 1,3 M. 6 cartes : autotest 38/38.
