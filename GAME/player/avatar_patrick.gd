@@ -7,6 +7,9 @@ extends Node3D
 
 const MODELE_NORMAL: String = "res://ASSETS/models/characters/soldat/soldat_android_normal_v9.glb"
 const MODELE_LEGER: String = "res://ASSETS/models/characters/soldat/soldat_android_leger_v9.glb"
+## Version navigateur (profil WEB, 16/12) : copie du modèle léger simplifiée (~12 000 triangles au lieu de ~19 000,
+## animations allégées). Ajoutée à côté : le modèle léger et le modèle normal restent inchangés.
+const MODELE_WEB: String = "res://ASSETS/models/characters/soldat/soldat_web_v9.glb"
 
 var model: Node3D
 var animator: CharacterAnimator
@@ -16,6 +19,8 @@ var _mort: bool = false
 ## leger : profils « PC modeste » (même choix que pour les soldats M23).
 func construire(leger: bool) -> void:
 	var p: String = MODELE_LEGER if leger else MODELE_NORMAL
+	if Partie.profil == "WEB" and ResourceLoader.exists(MODELE_WEB):
+		p = MODELE_WEB
 	if not ResourceLoader.exists(p):
 		push_warning("Modèle de Patrick introuvable : " + p)
 		return

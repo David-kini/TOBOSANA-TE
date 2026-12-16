@@ -44,7 +44,7 @@ func _titre() -> void:
 		var l: Label = T.texte(String(ln[0]), 108, true, ln[1] as Color, 700)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		logo.add_child(l)
-	var s: Label = T.texte(("D É M O   ·   P R E M I È R E   M I S S I O N" if Partie.demo() else "K I V U   ·   2 0 1 2  –  2 0 2 6"), 24, false, T.ACCENT2 if Partie.demo() else T.GRIS, 600)
+	var s: Label = T.texte(("V E R S I O N   N A V I G A T E U R" if OS.has_feature("web") else "D É M O   ·   P R E M I È R E   M I S S I O N" if Partie.demo() else "K I V U   ·   2 0 1 2  –  2 0 2 6"), 24, false, T.ACCENT2 if Partie.demo() else T.GRIS, 600)
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(s)
 	var tactile: bool = Partie.tactile_actif()
@@ -73,7 +73,7 @@ func _titre() -> void:
 	bas.offset_bottom = -20
 	bas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ecran.add_child(bas)
-	var g: Label = T.texte("%s · %s" % ["Démo" if Partie.demo() else "Version de travail", "Android" if OS.has_feature("android") else "PC"], 21, false, T.GRIS)
+	var g: Label = T.texte("%s · %s" % ["Démo" if Partie.demo() else "Version de travail", "Navigateur" if OS.has_feature("web") else ("Android" if OS.has_feature("android") else "PC")], 21, false, T.GRIS)
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bas.add_child(g)
 	bas.add_child(T.texte("Les lieux sont réels, les personnages sont fictifs.", 21, false, T.GRIS))

@@ -148,7 +148,7 @@ func _construire_bras_fps() -> void:
 	bras_fps = AvatarPatrick.new()
 	bras_fps.name = "BrasPatrick"
 	_pivot_arme.add_child(bras_fps)
-	bras_fps.construire(false)   # vu de tout près : modèle normal (mains plus fines), un seul personnage donc peu coûteux
+	bras_fps.construire(Partie.profil == "WEB")   # vu de tout près : modèle normal (mains plus fines), un seul personnage donc peu coûteux
 	if bras_fps.model == null:
 		bras_fps.queue_free()
 		bras_fps = null

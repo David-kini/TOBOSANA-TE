@@ -19,11 +19,12 @@ var _cycle_acc: float = 0.0
 var _pc: bool = true
 var _open: bool = false
 var _profile: String = "PC_LIGHT"
+var _ombres: bool = true   ## faux pour le profil WEB (réglage « ombres » du profil)
 
 var open_land: bool = false  ## village / ville à découvert : lumière ambiante neutre (pas le vert renvoyé par la canopée)
 
 func setup(profile: String = "PC_ULTRA", time_of_day: float = 9.5) -> void:
-	var pc: bool = profile.begins_with("PC") and profile != "PC_MODESTE"   # PC_MODESTE : pas d'effets lourds (lueur, SSAO, brume volumétrique)
+	var pc: bool = profile.begins_with("PC") and profile != "PC_MODESTE"   # (WEB ne commence pas par PC : pas d'effets lourds non plus)   # PC_MODESTE : pas d'effets lourds (lueur, SSAO, brume volumétrique)
 	var pr: Dictionary = (load("res://PROFILES/quality_profiles.gd").PROFILES as Dictionary).get(profile, {})
 	var e: Environment = Environment.new()
 	sky_mat = ShaderMaterial.new()
@@ -105,6 +106,9 @@ func setup(profile: String = "PC_ULTRA", time_of_day: float = 9.5) -> void:
 		# ombres seulement près du joueur, en 1 ou 2 tranches (4 tranches = la scène redessinée 4 fois)
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if int(pr["ombres_tranches"]) <= 1 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		sun.directional_shadow_max_distance = float(pr["shadow_distance"])
+	_ombres = bool(pr.get("ombres", true))
+	if not _ombres:   # profil WEB : aucune ombre (la scène n'est dessinée qu'une fois)
+		sun.shadow_enabled = false
 	sun.shadow_blur = 1.5
 	add_child(sun)
 	set_time(time_of_day)
@@ -168,7 +172,7 @@ func set_time(t: float) -> void:
 		sun.light_color = Color(0.55, 0.65, 0.95)
 		sun.light_energy = 0.9 * moon_k * (0.30 + 0.70 * phase)
 	sun.light_volumetric_fog_energy = 1.4 if use_sun else 0.5
-	sun.shadow_enabled = _profile != "ANDROID_ULTRA_LIGHT" and sun.light_energy > 0.02
+	sun.shadow_enabled = _profile != "ANDROID_ULTRA_LIGHT" and _ombres and sun.light_energy > 0.02
 	# ambiance : le jour comme avant, la nuit bleu sombre (la lune éclaire un peu le sol)
 	var e: Environment = env_res
 	var day_amb: Color = Color(0.62, 0.62, 0.66) if _open else Color(0.42, 0.50, 0.32)

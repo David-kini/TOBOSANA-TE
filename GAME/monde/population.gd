@@ -48,6 +48,8 @@ func setup(p_carte: String, p_sol: Callable, lieux: Array[Dictionary]) -> void:
 	nb_habitants = mini(Partie.nb_habitants, int(Partie.reglage("habitants_max", 99)))   # PC_MODESTE : 8 au plus
 	if Partie.profil_leger():
 		modele_soldat = "res://ASSETS/models/characters/soldat/soldat_android_leger_v9.glb"
+	if Partie.profil == "WEB" and ResourceLoader.exists(AvatarPatrick.MODELE_WEB):
+		modele_soldat = AvatarPatrick.MODELE_WEB
 	# groupes M23 : un par lieu nommé (sauf l'entrée de la carte) + quelques patrouilles sur les points habités
 	var gi: int = 0
 	for l in lieux:
@@ -109,13 +111,25 @@ func maj(pos: Vector3, dt: float) -> void:
 		elif bool(g["actif"]) and d > 240.0:
 			_retirer_groupe(g)
 
+## Habitants permis par le profil graphique (WEB : une dizaine seulement, pour un téléchargement plus petit). Vide = tous.
+func _civils_du_profil() -> Array:
+	var ids: Array = Partie.reglage("civils", []) as Array
+	if ids.is_empty():
+		return CIVILS
+	var r: Array = []
+	for c in CIVILS:
+		if ids.has(String(c[0])):
+			r.append(c)
+	return r if not r.is_empty() else CIVILS
+
 func _ajouter_habitant(pos: Vector3) -> void:
 	for essai in 6:
 		var p: Vector2 = _proches[_rng.randi() % _proches.size()]
 		var d: float = p.distance_to(Vector2(pos.x, pos.z))
 		if d < 25.0 or d > 80.0:
 			continue
-		var c: Array = CIVILS[_rng.randi() % CIVILS.size()]
+		var choix: Array = _civils_du_profil()
+		var c: Array = choix[_rng.randi() % choix.size()]
 		var h: Habitant = Habitant.new()
 		h.modele_path = DOSSIER_PNJ + String(c[0]) + "_android_leger.glb"
 		h.nom_affiche = String(c[1])

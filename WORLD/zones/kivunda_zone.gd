@@ -868,6 +868,8 @@ static func tinted_parts(plist: Array[Dictionary], saturation: float = 0.22) -> 
 ## Pose un modèle Poly Haven en MultiMesh, par cellule. Un modèle qui contient plusieurs plantes ou pierres côte à côte
 ## (anthurium, orties, galets…) est séparé : chaque instance reçoit UNE de ses variantes, recentrée.
 func _place_models(id: String, cells: Dictionary, vis: float, shadows: bool, palette: Array = []) -> int:
+	if (_pr.get("plantes_exclues", []) as Array).has(id):   # profil WEB : seulement les plantes et pierres légères à télécharger
+		return 0
 	var plist: Array[Dictionary] = ModelBatch.parts(VEG + "%s/%s_1k.gltf" % [id, id])
 	# profil modeste : maillages simplifiés (les modèles Poly Haven font jusqu'à 156 000 triangles), moins d'instances,
 	# visibles moins loin, sans ombre, moins de teintes (chaque teinte = un appel de dessin de plus par cellule)
@@ -966,7 +968,8 @@ func _pick_w(rng: RandomNumberGenerator, w: Array[float]) -> int:
 
 func _lone_tree(x: float, z: float, s: float, jacaranda: bool = false) -> void:
 	# jacaranda : vrai modèle Poly Haven (19 m à l'échelle 1), feuillage teinté mauve comme l'arbre en fleurs de la photo
-	var path: String = VEG + ("jacaranda_tree/jacaranda_tree_lod0.arbre" if jacaranda else "island_tree_03/island_tree_03_lod0.arbre")
+	var lod: int = int(_pr.get("arbres_isoles_lod", 0))   # profil WEB : niveau 2 (5 Mo et des dizaines de milliers de triangles en moins par arbre)
+	var path: String = VEG + ("jacaranda_tree/jacaranda_tree_lod%d.arbre" if jacaranda else "island_tree_03/island_tree_03_lod%d.arbre") % lod
 	if jacaranda:
 		s = 0.6
 	var plist: Array[Dictionary] = ModelBatch.parts_runtime(path)

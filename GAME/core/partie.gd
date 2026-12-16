@@ -73,8 +73,9 @@ var titre_vu: bool = false            ## l'écran titre ne s'affiche qu'au lance
 ## Démo PC : seulement la première mission (prologue « La vie au village ») et la carte de Rutshuru / Kivunda.
 ## Activée par l'étiquette d'export « demo » (préréglage « Windows démo ») ou, pour les tests, l'argument -- --demo.
 const CARTE_DEMO: String = "kivunda"
+## Version navigateur (export Web) : comme la démo, seule la carte de Rutshuru / Kivunda est dans le téléchargement.
 static func demo() -> bool:
-	return OS.has_feature("demo") or OS.get_cmdline_user_args().has("--demo")
+	return OS.has_feature("demo") or OS.has_feature("web") or OS.get_cmdline_user_args().has("--demo")
 
 ## Touches PC, modifiables dans Paramètres > Touches (PC). Code : « k:<touche physique> » ou « m:<bouton souris> ».
 ## Touches physiques : la place sur le clavier compte, donc ZQSD en AZERTY = WASD en QWERTY.
@@ -123,7 +124,14 @@ static func nom_touche(code: String) -> String:
 			MOUSE_BUTTON_XBUTTON2: return "Souris 5"
 		return "Souris %s" % code.substr(2)
 	var phys: Key = int(code.substr(2)) as Key
-	var k: Key = DisplayServer.keyboard_get_keycode_from_physical(phys) if DisplayServer.get_name() != "headless" else phys
+	if OS.has_feature("web"):
+		# le navigateur ne dit pas à Godot la disposition du clavier : on montre la lettre QWERTY et la lettre AZERTY
+		match phys:
+			KEY_W: return "Z/W"
+			KEY_A: return "Q/A"
+			KEY_Q: return "A/Q"
+			KEY_Z: return "W/Z"
+	var k: Key = DisplayServer.keyboard_get_keycode_from_physical(phys) if DisplayServer.get_name() != "headless" and not OS.has_feature("web") else phys
 	var n: String = OS.get_keycode_string(k if k != KEY_NONE else phys)
 	match n:
 		"Shift": return "Maj"
@@ -180,6 +188,9 @@ func _ready() -> void:
 ## Carte graphique intégrée Intel (HD, UHD, Iris) : profil PC_MODESTE choisi une fois tout seul (15/12 : 2-5 FPS en PC léger
 ## sur l'Intel HD 4600 de dev). Le joueur peut ensuite en changer dans Paramètres ; son choix est gardé.
 func _profil_auto() -> void:
+	if OS.has_feature("web"):   # version navigateur : toujours le profil WEB (graphismes simples, personnages légers)
+		profil = "WEB"
+		return
 	if OS.has_feature("android") or _options_lues.get("profil_auto_v1", false):
 		return
 	var gpu: String = RenderingServer.get_video_adapter_name().to_lower()
@@ -195,7 +206,7 @@ func reglage(cle: String, defaut: Variant) -> Variant:
 
 ## Profils où l'on charge les modèles de personnages légers (soldats, Patrick en 3e personne).
 func profil_leger() -> bool:
-	return profil.begins_with("ANDROID") or profil == "PC_FORET_LEGERE" or profil == "PC_MODESTE"
+	return profil.begins_with("ANDROID") or profil == "PC_FORET_LEGERE" or profil == "PC_MODESTE" or profil == "WEB"
 
 const NOMS_COURTS: Dictionary = {"kivunda": "Rutshuru (zone 1)", "mabila": "Walikale / Buleusa (zone 2)", "camps": "Camps ouest de Goma (zone 3)",
 	"goma": "Goma (zone 4)", "pinga": "Pinga (zone 5)", "sud_kivu": "Minova (zone 6)"}

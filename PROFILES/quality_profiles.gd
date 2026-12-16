@@ -27,6 +27,15 @@ const PROFILES: Dictionary = {
 		"terrain_cells_per_sector": 16, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 1, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 0.0, "forest_understory": 0.2, "forest_deadfall": 0.3, "forest_style": "legere", "terrain_textured": true,
 		"terrain_extra_max": 1, "plantes_densite": 0.33, "plantes_tris_max": 900, "plantes_vis": 0.5, "plantes_ombres": false, "plantes_teintes": 2,
 		"ombres_tranches": 1, "brume_loin": true, "echelle_3d": 0.75, "camera_loin": 320.0, "habitants_max": 8, "batiments_cellule": 96.0},
+	## WEB (16/12, ajouté à côté des autres, rien n'est retiré) : version jouable dans le navigateur (Godot Web, WebGL 2).
+	## « Navigateur d'abord » : graphismes simples, aucune ombre, vue courte cachée par la brume, peu de plantes,
+	## personnages légers seulement, image 3D calculée à 70 % puis agrandie. Choisi tout seul quand le jeu tourne dans un navigateur.
+	"WEB": {"shadow_distance": 0.0, "view_distance": 240.0, "vegetation_density": 0.15, "max_npcs": 10, "texture_scale": 0.25,
+		"terrain_cells_per_sector": 8, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 0, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 0.0, "forest_understory": 0.12, "forest_deadfall": 0.2, "forest_style": "legere", "terrain_textured": true,
+		"terrain_extra_max": 0, "plantes_densite": 0.15, "plantes_tris_max": 400, "plantes_vis": 0.35, "plantes_ombres": false, "plantes_teintes": 1,
+		"ombres": false, "arbres_isoles_lod": 2, "brume_loin": true, "echelle_3d": 0.7, "camera_loin": 240.0, "habitants_max": 6, "batiments_cellule": 96.0,
+		"plantes_exclues": ["shrub_01", "shrub_04", "anthurium_botany_01", "calathea_orbifolia_01", "nettle_plant", "namaqualand_stones_01", "stone_01"],
+		"civils": ["homme", "femme", "vendeuse", "cultivateur", "jeune_pere", "etudiante", "garcon", "fille", "grand_pere", "grand_mere"]},
 	## Android ultra léger avec forêt allégée (ajouté à côté d'ANDROID_ULTRA_LIGHT, inchangé).
 	"ANDROID_ULTRA_LIGHT_FORET_LEGERE": {"shadow_distance": 0.0, "view_distance": 200.0, "vegetation_density": 0.1, "max_npcs": 10, "texture_scale": 0.25,
 		"terrain_cells_per_sector": 8, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 0, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 0.0, "forest_understory": 0.15, "forest_deadfall": 0.15, "forest_style": "legere", "terrain_textured": false},
@@ -37,6 +46,8 @@ const PROFILES: Dictionary = {
 var _current: String = ""
 
 func detect_auto() -> String:
+	if OS.has_feature("web"):
+		return "WEB"
 	if OS.has_feature("android"):
 		return "ANDROID"
 	return "PC_LIGHT"
