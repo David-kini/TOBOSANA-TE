@@ -15,6 +15,14 @@ mkdir -p "$COPIE"
 find "$COPIE" -mindepth 1 -maxdepth 1 ! -name .godot -exec rm -rf {} +
 tar -C "$PROJET" --exclude=./.git --exclude=./.godot --exclude=./ASSETS/source --exclude=./TESTS --exclude=./REPORTS --exclude=./DOWNLOADS -cf - . | tar -C "$COPIE" -xf -
 python3 "$PROJET/TOOLS/web/imports_web.py" "$COPIE"
+# téléphones : textures aussi en ETC2/ASTC (sinon le navigateur du téléphone les décompresse et la mémoire déborde)
+python3 - "$COPIE/project.godot" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p, encoding='utf-8').read()
+if 'import_etc2_astc' not in s:
+    s = s.replace('[rendering]\n', '[rendering]\n\ntextures/vram_compression/import_etc2_astc=true\n', 1)
+open(p, 'w', encoding='utf-8').write(s)
+PY
 "$GODOT" --headless --path "$COPIE" --import >/tmp/makila_web_import.log 2>&1 || true
 rm -rf "$SORTIE"; mkdir -p "$SORTIE"
 "$GODOT" --headless --path "$COPIE" --export-release "Web" "$SORTIE/index.html" >/tmp/makila_web_export.log 2>&1

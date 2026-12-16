@@ -3,7 +3,7 @@
 
 Le projet d'origine n'est jamais modifié (les versions PC et Android gardent leurs textures 1k-2k).
 Dans la copie :
-  - textures 3D : taille max 512 px (couleur) ou 256 px (relief, rugosité : *_nor*, *_normal*, *_arm*, *_orm*, *_rough*),
+  - textures 3D : taille max 384 px (couleur) ou 128 px (relief, rugosité : *_nor*, *_normal*, *_arm*, *_orm*, *_rough*),
     compressées pour la carte graphique (VRAM) ;
   - images des menus (ASSETS/ui) : 1280 px max, compression WebP avec perte.
   - personnages : animations à 15 images/s.
@@ -37,7 +37,7 @@ for dossier, _, fichiers in os.walk(racine):
         elif rel.startswith('ASSETS/fonts/'):
             continue
         else:
-            taille, mode = (256 if SECOND.search(f) else 512), 2
+            taille, mode = (128 if SECOND.search(f) else 384), 2
         s2 = re.sub(r'(?m)^process/size_limit=.*$', 'process/size_limit=%d' % taille, s)
         s2 = re.sub(r'(?m)^compress/mode=.*$', 'compress/mode=%d' % mode, s2)
         if mode == 1:
