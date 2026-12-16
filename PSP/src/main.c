@@ -730,7 +730,12 @@ int main(void) {
 		if (scene == S_TITRE || scene == S_INTRO) {
 			float a = temps_scene * 0.08f;
 			for (int i = 0; i < nb_persos; i++) { Perso *p = &persos[i]; p->t += dt; }
-#ifdef TEST_PORTRAIT   /* test : la caméra tourne autour d'un M23 puis d'un habitant */
+#if defined(TEST_VEHICULES)   /* test : la caméra tourne autour de chaque véhicule de la carte (4 s chacun) */
+			{ static const float V[7][2] = {{-6.5f,-52},{-13.8f,-81.3f},{10.55f,-6.46f},{18.35f,23.13f},{-11.3f,35.1f},{39,11},{8,43}};
+			  int k = ((int)(temps_scene / 4)) % 7; float vx = V[k][0], vz = V[k][1];
+			  float ex = vx + cosf(a * 6) * 6.5f, ez = vz + sinf(a * 6) * 6.5f;
+			  dessiner_3d(ex, monde_sol(ex, ez) + 2.6f, ez, vx, monde_sol(vx, vz) + 0.8f, vz); }
+#elif defined(TEST_PORTRAIT)   /* test : la caméra tourne autour d'un M23 puis d'un habitant */
 			{ int k = -1, quel = 2;
 			  for (int i = 0; i < nb_persos && k < 0; i++) if (persos[i].type == T_PATRICK) k = i;
 			  Perso *q = &persos[k]; float ex = q->x + cosf(a * 8) * 3.2f, ez = q->z + sinf(a * 8) * 3.2f;
@@ -740,7 +745,7 @@ int main(void) {
 			dessiner_3d(ex, monde_sol(ex, ez) + 7, ez, 24, monde_sol(24, 24) + 1, 24);
 #endif
 			if (scene == S_TITRE) {
-#ifndef TEST_PORTRAIT
+#if !defined(TEST_PORTRAIT) && !defined(TEST_VEHICULES)
 				ecran_titre(temps_scene);
 #endif
 				 if (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS)) { scene = S_INTRO; temps_scene = 0; } }

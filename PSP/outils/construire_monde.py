@@ -373,30 +373,43 @@ def etal(g, o, y0):
         tas = rnd.choice([(220, 120, 30), (90, 150, 40), (200, 40, 30), (230, 220, 180)])
         g.quad(P(x - 0.3, 0.92, 0.3), P(x + 0.3, 0.92, 0.3), P(x + 0.2, 1.1, -0.2), P(x - 0.2, 1.1, -0.2), tas)
 
+# Véhicules : vrais modèles 3D du dépôt GTA-BOMA-MAP de dev (branches vehicule-test et vehicules), allégés
+# par outils/simplifier_vehicule.mjs, rendus en couleurs de sommets (aucune texture).
+#   Toyota IST (dépôt de dev, ~1 700 tri.) ; Honda CB750 (dépôt de dev, ~740 tri.) ; kit Kenney Car Kit (CC0).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vehicules_psp
+VEH = os.path.join(RACINE, 'modeles_sources', 'vehicules')
+VEHICULES = {
+    # modèle de la carte : (fichier, réglages de vehicules_psp.charger, demi-hauteur de collision)
+    'taxi_break':         ('toyota_ist_psp.glb', {'longueur': 3.9}, 1.5),
+    'vehicule_4x4_blanc': ('kenney_suv_psp.glb', {'taille': (1.85, 1.85, 4.6), 'teinte': (232, 232, 228)}, 1.9),
+    'pickup_gris':        ('kenney_truck_psp.glb', {'taille': (1.85, 1.8, 5.2), 'teinte': (165, 167, 170)}, 1.8),
+    'microbus':           ('kenney_van_psp.glb', {'taille': (1.9, 2.0, 4.8), 'teinte': (226, 226, 220)}, 2.0),
+    'camion':             ('kenney_delivery_psp.glb', {'taille': (2.3, 3.0, 7.0), 'teinte': (60, 90, 140)}, 3.0),
+    'moto_125':           ('honda_cb750_psp.glb', {'longueur': 2.0}, 1.2),
+}
+# couleurs des Toyota IST (taxis jaunes, et voitures de particuliers)
+COULEURS_IST = [(225, 190, 30), (225, 190, 30), (200, 200, 205), (232, 232, 228), (150, 30, 30), (40, 60, 120)]
+NB_VEH = {}
+
 def vehicule(g, o, y0):
     DEFAUT[0] = None
-    m = o['model']
+    m = o['model'] if o['model'] in VEHICULES else 'vehicule_4x4_blanc'
+    fichier, reglages, hh = VEHICULES[m]
+    reglages = dict(reglages)
+    if fichier.startswith('toyota_ist'):
+        k = NB_VEH.get(m, 0)
+        reglages['repeindre'] = {'Carrosserie': COULEURS_IST[k % len(COULEURS_IST)]}
+    NB_VEH[m] = NB_VEH.get(m, 0) + 1
+    tris, taille = vehicules_psp.charger(os.path.join(VEH, fichier), **reglages)
     P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
-    if m == 'moto_125':
-        boite(g, P, -0.15, 0.15, 0.3, 0.8, -0.9, 0.9, (150, 30, 30))
-        return (0.3, 1.0, 1.0)
-    dims = {'vehicule_4x4_blanc': (1.9, 4.6, (232, 232, 228)), 'pickup_gris': (1.85, 5.2, (130, 132, 136)),
-            'microbus': (1.9, 4.8, (226, 226, 220)), 'taxi_break': (1.7, 4.4, (230, 200, 40)), 'camion': (2.4, 7.5, (60, 90, 140))}
-    w, l, c = dims.get(m, (1.9, 4.5, (200, 200, 200)))
-    boite(g, P, -w / 2, w / 2, 0.45, 1.2, -l / 2, l / 2, c)
-    if m == 'pickup_gris':
-        boite(g, P, -w / 2 + 0.05, w / 2 - 0.05, 1.2, 1.9, l / 2 - 2.4, l / 2 - 0.8, c, cols={'av': VITRE, 'ga': VITRE, 'dr': VITRE})
-    elif m == 'camion':
-        boite(g, P, -w / 2, w / 2, 1.2, 2.6, l / 2 - 2.0, l / 2, c, cols={'av': VITRE})
-        boite(g, P, -w / 2, w / 2, 1.2, 3.0, -l / 2, l / 2 - 2.2, (120, 110, 90))
-    elif m == 'microbus':
-        boite(g, P, -w / 2, w / 2, 1.2, 2.1, -l / 2 + 0.2, l / 2 - 0.4, c, cols={'av': VITRE, 'ga': (60, 70, 80), 'dr': (60, 70, 80)})
-    else:
-        boite(g, P, -w / 2 + 0.08, w / 2 - 0.08, 1.2, 1.85, -l / 2 + 0.4, l / 2 - 1.3, c, cols={'av': VITRE, 'ar': VITRE, 'ga': VITRE, 'dr': VITRE})
-    for x in (-w / 2, w / 2):
-        for z in (-l / 2 + 0.9, l / 2 - 0.9):
-            boite(g, P, x - 0.12, x + 0.12, 0.0, 0.75, z - 0.37, z + 0.37, SOMBRE)
-    return (w / 2, l / 2, 2.0)
+    for a, b, c, col in tris:
+        g.tri(P(*a), P(*b), P(*c), col, mat=None)
+    if m == 'moto_125':   # le guidon (tubes fins) disparaît à l'allègement : guidon simple refait en boîtes
+        boite(g, P, -0.36, 0.36, 1.0, 1.035, 0.40, 0.435, (45, 45, 48))
+        for x in (-0.36, 0.30):
+            boite(g, P, x, x + 0.06, 0.99, 1.045, 0.39, 0.445, (30, 30, 30))
+    return (float(taille[0]) / 2, float(taille[2]) / 2, hh)
 
 # ---------------------------------------------------------------- arbres low-poly
 ICO_V = None
@@ -454,6 +467,22 @@ def y_pose(x, z, hw, hd, yaw):
     th = math.radians(yaw); cs, sn = math.cos(th), math.sin(th)
     hs = [sol(x + a * cs + b * sn, z - a * sn + b * cs) for a in (-hw, 0, hw) for b in (-hd, 0, hd)]
     return min(hs)
+
+# Version PSP : quelques Toyota IST garées en plus (vraie voiture du dépôt de dev), le plan du jeu PC n'en a
+# aucune dans la zone Kivunda. Ajoutées seulement ici, le plan n'est pas modifié. Écartées si un bâtiment gêne.
+IST_EN_PLUS = [(253.5, 508, 0), (241, 528, 180), (262, 545, 90), (299, 571, 90), (268, 603, 135),
+               (263, 628, 0), (236, 586, -90), (229, 611, 10)]
+def _gene(x, z):
+    for b in plan['objets']:
+        if b['type'] == 'batiment':
+            w, d = b.get('emprise', [8.0, 7.0])
+            if math.hypot(b['x'] - x, b['z'] - z) < 0.5 * math.hypot(w, d) + 2.6: return True
+        elif b['type'] in ('vehicule', 'etal', 'arbre_isole') and math.hypot(b['x'] - x, b['z'] - z) < 5.0: return True
+    return False
+for x_, z_, yaw_ in IST_EN_PLUS:
+    if _gene(x_, z_):
+        print('IST écartée', x_, z_); continue
+    plan['objets'].append({'type': 'vehicule', 'x': x_, 'z': z_, 'yaw': yaw_, 'model': 'taxi_break'})
 
 nb_bat = 0
 for o in plan['objets']:
@@ -595,20 +624,21 @@ for nom, n in (('carrefour', 2), ('marché', 4), ('Parvis', 3), ('École', 3), (
             x, z = c[0] + math.cos(a) * d, c[1] + math.sin(a) * d
             if dans_zone(x, z, 6) and all((x - b[0]) ** 2 + (z - b[1]) ** 2 > (max(b[2], b[3]) + 1.5) ** 2 for b in boites):
                 m23.append((1, x, z, rnd.uniform(0, 360))); break
+rnd_civ = random.Random(7)   # tirage à part : ajouter un objet ailleurs ne change pas les habitants
 civils = []
 for o in plan['objets']:
     if o['type'] == 'etal':
         x, z = o['x'] - CX, o['z'] - CZ
-        if dans_zone(x, z, 6) and rnd.random() < 0.6:
-            civils.append((2, x + rnd.uniform(-2, 2), z + 2.2, rnd.uniform(0, 360)))
+        if dans_zone(x, z, 6) and rnd_civ.random() < 0.6:
+            civils.append((2, x + rnd_civ.uniform(-2, 2), z + 2.2, rnd_civ.uniform(0, 360)))
 civils = civils[:8]
 # quelques habitants devant les maisons de la rue du sud, près du départ de Patrick
 dep = [p for p in points if p[0] == 0][0]
 proches = [e for e in emprises[:nb_bat] if math.hypot(e[0] - dep[1], e[1] - dep[2]) < 60]
-rnd.shuffle(proches)
+rnd_civ.shuffle(proches)
 for cx, cz, r in proches[:5]:
     a = math.atan2(dep[1] - cx, dep[2] - cz)
-    civils.append((2, cx + math.sin(a) * (r - 0.5), cz + math.cos(a) * (r - 0.5), rnd.uniform(0, 360)))
+    civils.append((2, cx + math.sin(a) * (r - 0.5), cz + math.cos(a) * (r - 0.5), rnd_civ.uniform(0, 360)))
 points += m23 + civils
 print('batiments', nb_bat, 'arbres', len(arbres), 'M23', len(m23), 'civils', len(civils), 'boites', len(boites), 'cercles', len(cercles))
 
