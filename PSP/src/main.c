@@ -92,6 +92,8 @@ static int cible = -1; static int m23_restants, civils_touches;
 static char message[96]; static float message_t;
 static int voir_ips; static float ips_lisse = 60;
 static float cam_x, cam_y, cam_z;
+static int vue_fps = 1; static float tangage, fov = 55.0f, t_bras; static int clip_bras;
+static Modele mod_bras; static int bras_ok; static ClipsSoldat cs_bras;
 
 static void annoncer(const char *m, float t) { strncpy(message, m, sizeof message - 1); message_t = t; }
 
@@ -155,6 +157,11 @@ static void blesser(Perso *p, int degats, float depuis_x, float depuis_z) {
 /* bouche du fusil (approximation : à droite et devant la poitrine) */
 static void bouche(const Perso *p, float *x, float *y, float *z) {
 	float fx = sinf(p->a), fz = cosf(p->a);
+	if (p == patrick && vue_fps) {
+		float cp = cosf(tangage), sp = sinf(tangage);
+		*x = p->x + fx * cp * 1.05f - fz * 0.16f; *z = p->z + fz * cp * 1.05f + fx * 0.16f; *y = p->y + 1.44f + sp * 1.05f;
+		return;
+	}
 	*x = p->x + fx * 0.75f - fz * 0.12f; *z = p->z + fz * 0.75f + fx * 0.12f; *y = p->y + 1.38f;
 }
 
@@ -232,9 +239,24 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	float ax = (pad->Lx - 128) / 128.0f, ay = (pad->Ly - 128) / 128.0f;
 	if (fabsf(ax) < 0.25f) ax = 0; if (fabsf(ay) < 0.25f) ay = 0;
 	if (pad->Buttons & PSP_CTRL_LEFT) ax = -1; if (pad->Buttons & PSP_CTRL_RIGHT) ax = 1;
-	if (pad->Buttons & PSP_CTRL_UP) ay = -1; if (pad->Buttons & PSP_CTRL_DOWN) ay = 1;
 	int visee = (pad->Buttons & PSP_CTRL_LTRIGGER) != 0;
-	int course = (pad->Buttons & PSP_CTRL_CROSS) && !visee && ay < 0;
+	int course;
+	if (vue_fps) {
+		/* comme les FPS de la PSP : stick = avancer / pas de côté ; Carré/Rond = tourner ; Triangle/X = regarder haut/bas */
+		ax = (pad->Lx - 128) / 128.0f; if (fabsf(ax) < 0.25f) ax = 0;
+		float tour = 0, haut = 0;
+		if (pad->Buttons & (PSP_CTRL_SQUARE | PSP_CTRL_LEFT)) tour += 1; if (pad->Buttons & (PSP_CTRL_CIRCLE | PSP_CTRL_RIGHT)) tour -= 1;
+		if (pad->Buttons & PSP_CTRL_TRIANGLE) haut += 1; if (pad->Buttons & PSP_CTRL_CROSS) haut -= 1;
+		float vt = visee ? 1.1f : 2.4f;
+		p->a += tour * vt * dt; tangage += haut * vt * 0.6f * dt;
+		if (tangage > 0.7f) tangage = 0.7f; if (tangage < -0.6f) tangage = -0.6f;
+		if (!haut && !visee) tangage *= 1.0f - dt * 0.8f;       /* le regard revient doucement à l'horizon */
+		course = (pad->Buttons & PSP_CTRL_UP) && !visee;
+		if (pad->Buttons & PSP_CTRL_UP) ay = -1; if (pad->Buttons & PSP_CTRL_DOWN) ay = 1;
+	} else {
+		if (pad->Buttons & PSP_CTRL_UP) ay = -1; if (pad->Buttons & PSP_CTRL_DOWN) ay = 1;
+		course = (pad->Buttons & PSP_CTRL_CROSS) && !visee && ay < 0;
+	}
 	/* verrouillage de cible en visant */
 	if (visee) {
 		if (cible >= 0 && persos[cible].etat == E_MORT) cible = -1;
@@ -253,7 +275,18 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	} else cible = -1;
 	float fx = sinf(p->a), fz = cosf(p->a), rx = -fz, rz = fx;
 	float vx = 0, vz = 0;
-	if (visee) {
+	if (vue_fps) {
+		if (visee && cible >= 0) {   /* aide à la visée : le regard glisse vers l'ennemi verrouillé */
+			Perso *q = &persos[cible];
+			float dx = q->x - p->x, dz = q->z - p->z, d = sqrtf(dx * dx + dz * dz);
+			tourner_vers(p, angle_vers(dx, dz), 2.5f, dt);
+			float tc = atan2f(q->y + 1.2f - (p->y + 1.62f), d);
+			tangage += (tc - tangage) * (dt * 4 > 1 ? 1 : dt * 4);
+		}
+		float v = visee ? 2.0f : course ? 6.0f : 3.6f;
+		if (ay > 0) v = 2.4f;
+		vx = (fx * -ay + rx * ax * 0.8f) * v; vz = (fz * -ay + rz * ax * 0.8f) * v;
+	} else if (visee) {
 		if (cible >= 0) tourner_vers(p, angle_vers(persos[cible].x - p->x, persos[cible].z - p->z), 6.0f, dt);
 		else p->a -= ax * 1.4f * dt;
 		float v = 2.0f;
@@ -273,7 +306,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	if (recharge_t > 0) {
 		recharge_t -= dt;
 		if (recharge_t <= 0) { int n = 30 - munitions; if (n > reserve) n = reserve; munitions += n; reserve -= n; }
-	} else if ((appuye & PSP_CTRL_SQUARE) && munitions < 30 && reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); }
+	} else if ((appuye & (vue_fps ? PSP_CTRL_DOWN : PSP_CTRL_SQUARE)) && munitions < 30 && reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); }
 	else if ((pad->Buttons & PSP_CTRL_RTRIGGER) && p->tir_cd <= 0) {
 		if (munitions > 0) { munitions--; p->tir_cd = 0.11f; tir_patrick(visee); p->rafale = 6; }
 		else if (reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); }
@@ -406,14 +439,14 @@ static int projeter(float x, float y, float z, int *sx, int *sy) {
 	float dx = x - oe[0], dy = y - oe[1], dz = z - oe[2];
 	float xc = dx * sxv + dz * szv, yc = dx * ux + dy * uy + dz * uz, zc = dx * fx + dy * fy + dz * fz;
 	if (zc < 0.3f) return 0;
-	float t = 0.5206f;
+	float t = tanf(fov * 0.5f * PI / 180.0f);
 	*sx = 240 + (int)(xc / (zc * t * (480.0f / 272.0f)) * 240); *sy = 136 - (int)(yc / (zc * t) * 136);
 	return 1;
 }
 
 static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float cz) {
 	oe[0] = ex; oe[1] = ey; oe[2] = ez; ov[0] = cx; ov[1] = cy; ov[2] = cz;
-	sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity(); sceGumPerspective(55.0f, 480.0f / 272.0f, 0.3f, 600.0f);
+	sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity(); sceGumPerspective(fov, 480.0f / 272.0f, 0.3f, 600.0f);
 	sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
 	ScePspFVector3 oeil = {ex, ey, ez}, vise = {cx, cy, cz}, haut = {0, 1, 0};
 	sceGumLookAt(&oeil, &vise, &haut);
@@ -438,6 +471,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	lumieres();
 	for (int i = 0; i < nb_persos; i++) {
 		Perso *p = &persos[i];
+		if (p == patrick && vue_fps && p->etat != E_MORT) continue;
 		float qx = p->x - ex, qz = p->z - ez;
 		if (qx * qx + qz * qz > VUE * VUE) continue;
 		if (qx * dx + qz * dz < -2) continue;
@@ -470,6 +504,42 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		}
 	}
 	sceGuDepthMask(GU_FALSE); sceGuDisable(GU_BLEND);
+}
+
+/* mains + AK de Patrick devant la caméra (vue 1re personne) */
+static void dessiner_bras(float dt, int visee) {
+	if (!bras_ok) return;
+	Perso *p = patrick;
+	int c;
+	if (recharge_t > 0) c = cs_bras.recharge;
+	else if (visee || p->rafale > 0) c = cs_bras.tir;
+	else if (p->vit > 4.5f) c = cs_bras.course;
+	else if (p->vit > 0.3f) c = cs_bras.marche;
+	else c = cs_bras.arme;
+	if (c != clip_bras) { clip_bras = c; t_bras = 0; }
+	t_bras += dt * (c == cs_bras.marche ? p->vit / 1.8f : 1.0f);
+	sceGuClear(GU_DEPTH_BUFFER_BIT);
+	sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity(); sceGumPerspective(fov, 480.0f / 272.0f, 0.04f, 20.0f);
+	sceGuDisable(GU_FOG); sceGuEnable(GU_CULL_FACE);
+	lumieres();
+	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+	ScePspFVector3 t = {oe[0], oe[1], oe[2]}; sceGumTranslate(&t);
+	sceGumRotateY(p->a); sceGumRotateX(-tangage);
+	ScePspFVector3 off = {visee ? -0.10f : -0.02f, visee ? -0.02f : -0.06f, visee ? -0.10f : -0.04f}; sceGumTranslate(&off);
+	sceGumUpdateMatrix();
+	modele_dessiner(&mod_bras, clip_bras, t_bras);
+	sceGuDisable(GU_LIGHTING);
+	if (p->rafale > 3) {   /* éclair au bout du canon (position mesurée sur le fusil du clip de tir) */
+		sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffffff); sceGuDisable(GU_CULL_FACE);
+		float x = -0.139f, y = -0.117f, z = 1.10f, s = 0.07f + alea() * 0.05f, s2 = s * 0.35f;
+		SommetC *e = sceGuGetMemory(12 * sizeof(SommetC)); u32 col = 0xe050d8ff, coeur = 0xffc0f8ff;
+		e[0] = (SommetC){col, x - s, y, z}; e[1] = (SommetC){col, x + s, y, z}; e[2] = (SommetC){col, x, y + s2, z};
+		e[3] = (SommetC){col, x - s, y, z}; e[4] = (SommetC){col, x, y - s2, z}; e[5] = (SommetC){col, x + s, y, z};
+		e[6] = (SommetC){col, x, y - s, z}; e[7] = (SommetC){col, x + s2, y, z}; e[8] = (SommetC){col, x, y + s, z};
+		e[9] = (SommetC){coeur, x, y - s, z}; e[10] = (SommetC){coeur, x, y + s, z}; e[11] = (SommetC){coeur, x - s2, y, z};
+		sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, e);
+		sceGuDisable(GU_BLEND);
+	}
 }
 
 static void radar(void) {
@@ -534,8 +604,8 @@ static void ecran_intro(float t) {
 	for (int i = 0; i < 5; i++) if (t > i * 0.7f) hud_texte(240, 40 + i * 18, l[i], 1, i == 4 ? 0xff60e0ff : 0xffffffff, 1);
 	if (t > 3.0f) {
 		hud_texte(240, 150, "COMMANDES", 1, 0xff3a9ae6, 1);
-		const char *c[] = {"Stick ou croix : avancer, tourner", "L : viser (verrouille un ennemi)   R : tirer",
-			"X : courir   Carré : recharger", "START : pause   SELECT : images/s"};
+		const char *c[] = {"Stick : avancer, pas de côté   Carré / Rond : tourner", "Triangle / X : regarder haut / bas   Haut : courir",
+			"L : viser   R : tirer   Bas : recharger", "SELECT : vue 1re / 3e personne   START : pause"};
 		for (int i = 0; i < 4; i++) hud_texte(240, 166 + i * 14, c[i], 1, 0xffe0e0e0, 1);
 		if (((int)(t * 2)) & 1) hud_texte(240, 240, "X ou START pour commencer", 1, 0xffffffff, 1);
 	}
@@ -559,6 +629,7 @@ int main(void) {
 		sceKernelExitGame(); return 0;
 	}
 	clips_soldat(&mod_patrick, &cs_patrick); clips_soldat(&mod_m23, &cs_m23);
+	if (modele_charger(&mod_bras, "data/bras.mkm") == 0) { bras_ok = 1; clips_soldat(&mod_bras, &cs_bras); }
 	sceKernelDcacheWritebackAll();
 	srand(1992);
 	nouvelle_partie();
@@ -571,7 +642,7 @@ int main(void) {
 		sceCtrlPeekBufferPositive(&pad, 1);
 		u32 appuye = pad.Buttons & ~avant; avant = pad.Buttons;
 		temps_scene += dt;
-		if (appuye & PSP_CTRL_SELECT) voir_ips ^= 1;
+		if (appuye & PSP_CTRL_SELECT) { if (scene == S_JEU) vue_fps ^= 1; else voir_ips ^= 1; }
 		gu_debut_image(BRUME);
 		if (scene == S_TITRE || scene == S_INTRO) {
 			float a = temps_scene * 0.08f;
@@ -603,6 +674,15 @@ int main(void) {
 				for (int i = 0; i < nb_persos; i++) if (&persos[i] != patrick) { if (persos[i].type == T_M23) maj_m23(&persos[i], dt); else maj_civil(&persos[i], dt); }
 				if (temps_scene > 2.5f && (appuye & (PSP_CTRL_CROSS | PSP_CTRL_START))) { scene = S_JEU; temps_scene = 0; nouvelle_partie(); }
 			}
+			float cible_fov = visee && vue_fps ? 36.0f : 55.0f;
+			fov += (cible_fov - fov) * (dt * 10 > 1 ? 1 : dt * 10);
+			if (vue_fps && patrick->etat != E_MORT) {
+				float cp = cosf(tangage);
+				float ex = patrick->x, ey = patrick->y + 1.62f, ez = patrick->z;
+				cam_x = ex; cam_y = ey; cam_z = ez;
+				dessiner_3d(ex, ey, ez, ex + sinf(patrick->a) * cp, ey + sinf(tangage), ez + cosf(patrick->a) * cp);
+				dessiner_bras(scene == S_JEU ? dt : 0, visee);
+			} else {
 			/* caméra à l'épaule, derrière Patrick ; plus proche en visant */
 			float fx = sinf(patrick->a), fz = cosf(patrick->a);
 			float dist = visee ? 2.2f : 4.2f, cote = visee ? 0.75f : 0.35f, h = visee ? 1.8f : 2.25f;
@@ -613,6 +693,7 @@ int main(void) {
 			float k = dt * 10; if (k > 1) k = 1;
 			cam_x += (vx - cam_x) * k; cam_y += (vy - cam_y) * k; cam_z += (vz - cam_z) * k;
 			dessiner_3d(cam_x, cam_y, cam_z, px + fx * 6, patrick->y + 1.45f, pz + fz * 6);
+			}
 			dessiner_hud(visee);
 			if (scene == S_PAUSE) { hud_rect(0, 110, 480, 50, 0xa0000000); hud_texte(240, 120, "PAUSE", 3, 0xffffffff, 1); }
 			if (scene == S_MORT && temps_scene > 1.5f) {

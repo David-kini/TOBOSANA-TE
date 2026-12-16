@@ -22,6 +22,7 @@ ap.add_argument('--clips', required=True)
 ap.add_argument('--tex', type=int, default=64)
 ap.add_argument('--ips', type=int, default=10)
 ap.add_argument('--variante', default='')
+ap.add_argument('--vue-fps', action='store_true', help='mains + fusil seulement, animations centrées sur la tête (vue 1re personne)')
 ap.add_argument('--eclaircir', type=float, default=1.0, help='multiplie les couleurs (lisibilité sur le petit écran)')
 ap.add_argument('--textures-dir', default='')
 ap.add_argument('--hauteur', type=float, default=0.0, help='mise à l\'échelle pour que le personnage fasse cette hauteur (m)')
@@ -194,6 +195,11 @@ for ni, n in enumerate(nodes):
 # --- découpage en parties de 8 os au plus : la PSP anime le personnage elle-même (GU_WEIGHTS, 8 matrices d'os)
 NB_OS_PARTIE = 8
 tris = [tuple(index[i:i + 3]) for i in range(0, len(index), 3)]
+if a.vue_fps:
+    noms = [nodes[j]['name'] for j in joints]
+    garder = {k for k, n in enumerate(noms) if n == 'Arme' or 'Hand' in n or 'LowerArm' in n or any(d in n for d in ('Index', 'Little', 'Middle', 'Ring', 'Thumb'))}
+    tris = [t for t in tris if all(verts[k][7] in garder for k in t)]
+    print('vue fps : triangles gardés', len(tris))
 def os_du_tri(t):
     s = set()
     for k in t:
@@ -269,7 +275,12 @@ for nom in a.clips.split(','):
             if idx is not None:
                 pose[node][idx] = list(v)
         G = globals_for(pose)
-        mats = [(G[joints[k]] @ ibm[k])[:3, :4] for k in range(len(joints))]
+        mats = [(G[joints[k]] @ ibm[k]) for k in range(len(joints))]
+        if a.vue_fps:
+            tete = G[[n['name'] for n in nodes].index('Head')][:3, 3]
+            T = np.eye(4, dtype=np.float32); T[:3, 3] = -tete
+            mats = [T @ m for m in mats]
+        mats = [m[:3, :4] for m in mats]
         images.append(np.stack(mats))
     clips.append((nom, nb, 0 if any(x in nom for x in ('Death','Chute','HitReaction','Touche','changer')) else 1, np.stack(images).astype('<f4')))
     print('clip', nom, nb, 'images')
