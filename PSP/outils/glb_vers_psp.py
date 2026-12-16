@@ -23,6 +23,7 @@ ap.add_argument('--tex', type=int, default=64)
 ap.add_argument('--ips', type=int, default=10)
 ap.add_argument('--variante', default='')
 ap.add_argument('--vue-fps', action='store_true', help='mains + fusil seulement, animations centrées sur la tête (vue 1re personne)')
+ap.add_argument('--tex-psp', type=int, default=0, help='taille des petites textures PSP (0 = couleurs de sommets seulement, format MKM2)')
 ap.add_argument('--eclaircir', type=float, default=1.0, help='multiplie les couleurs (lisibilité sur le petit écran)')
 ap.add_argument('--textures-dir', default='')
 ap.add_argument('--hauteur', type=float, default=0.0, help='mise à l\'échelle pour que le personnage fasse cette hauteur (m)')
@@ -127,6 +128,22 @@ def image_pil(img_idx):
     return Image.open(os.path.join(os.path.dirname(a.entree), im['uri'])).convert('RGBA')
 
 textures = []   # (w,h,bytes)
+TEXP = []       # textures PSP : (taille, niveaux, clut)
+TEXP_CLE = {}
+def tex_psp(cle, img):
+    if cle in TEXP_CLE: return TEXP_CLE[cle]
+    from PIL import ImageEnhance
+    t = a.tex_psp
+    im = ImageEnhance.Color(img.convert('RGB')).enhance(1.1).resize((t, t), Image.LANCZOS)
+    pal = im.quantize(256, method=Image.Quantize.MEDIANCUT)
+    niveaux = []; tt = t
+    while tt >= 8 and len(niveaux) < 4:
+        lv = im.resize((tt, tt), Image.BOX) if tt != t else im
+        niveaux.append(np.asarray(lv.quantize(palette=pal, dither=Image.Dither.NONE), np.uint8)); tt //= 2
+    pp = (pal.getpalette()[:768] + [0] * 768)[:768]
+    clut = [0xff000000 | (pp[3 * i + 2] << 16) | (pp[3 * i + 1] << 8) | pp[3 * i] for i in range(256)]
+    TEXP.append((t, niveaux, clut)); TEXP_CLE[cle] = len(TEXP) - 1
+    return TEXP_CLE[cle]
 tex_cache = {}
 def tex_de(cle, pil):
     if cle in tex_cache:
@@ -174,7 +191,12 @@ for ni, n in enumerate(nodes):
             img = Image.open(a.textures_dir + '/' + TEX_NOEUD[n['name']]).convert('RGBA'); colf = np.ones(4, np.float32)
         elif 'baseColorTexture' in pbr:
             img = image_pil(J['textures'][pbr['baseColorTexture']['index']]['source'])
-        if img is not None:
+        tid = -1
+        if img is not None and a.tex_psp:
+            cle = TEX_NOEUD.get(n['name']) or ('img', pbr['baseColorTexture']['index'])
+            tid = tex_psp(cle, img)
+            C = np.tile(colf, (len(P), 1))
+        elif img is not None:
             # moyenne de la texture autour du point UV (image réduite à 32 px : couleur moyenne locale, sans bruit)
             pt = np.asarray(img.resize((32, 32), Image.BOX)).astype(np.float32) / 255.0
             uu = (np.mod(UV[:, 0], 1.0) * 31).astype(int); vv = (np.mod(UV[:, 1], 1.0) * 31).astype(int)
@@ -186,7 +208,7 @@ for ni, n in enumerate(nodes):
         for k in range(len(P)):
             c = (C[k] * 255).astype(int)
             abgr = (255 << 24) | (int(c[2]) << 16) | (int(c[1]) << 8) | int(c[0])
-            verts.append((P[k][0], P[k][1], P[k][2], N[k][0], N[k][1], N[k][2], abgr, int(j0[k]), int(j1[k]), int(round(float(w0[k]) * 65535))))
+            verts.append((P[k][0], P[k][1], P[k][2], N[k][0], N[k][1], N[k][2], abgr, int(j0[k]), int(j1[k]), int(round(float(w0[k]) * 65535)), float(UV[k][0]), float(UV[k][1]), tid))
         debut = len(index)
         index.extend((I + base).tolist())
         parties.append((debut, len(I), -1, 0xffffffff))
@@ -208,21 +230,22 @@ def os_du_tri(t):
         if v[9] < 65535: s.add(v[8])
     return s
 # tri des triangles par os principal pour que les parties restent compactes
-tris.sort(key=lambda t: (verts[t[0]][7], verts[t[0]][8]))
+tris.sort(key=lambda t: (verts[t[0]][12], verts[t[0]][7], verts[t[0]][8]))
 parts = []
 restant = tris
 while restant:
     os_p = set(); dedans = []; dehors = []
     for t in restant:
         o = os_du_tri(t)
-        if len(os_p | o) <= NB_OS_PARTIE:
+        if not dedans: tex_p = verts[t[0]][12]
+        if verts[t[0]][12] == tex_p and len(os_p | o) <= NB_OS_PARTIE:
             os_p |= o; dedans.append(t)
         else:
             dehors.append(t)
-    parts.append((sorted(os_p), dedans))
+    parts.append((sorted(os_p), dedans, tex_p))
     restant = dehors
 out_parts = []
-for os_p, ptris in parts:
+for os_p, ptris, tex_p in parts:
     loc = {o: i for i, o in enumerate(os_p)}
     remap = {}; pv = []; pi = []
     for t in ptris:
@@ -236,9 +259,9 @@ for os_p, ptris in parts:
                 wb = [int(round(x * 128)) for x in w]   # 8 bits : 128 = 1.0 sur la PSP
                 d = 128 - sum(wb); wb[int(np.argmax(w))] += d
                 remap[k] = len(pv)
-                pv.append((wb, v[6], v[3:6], v[0:3]))
+                pv.append((wb, v[6], v[3:6], v[0:3], v[10:12]))
             pi.append(remap[k])
-    out_parts.append((os_p, pv, pi))
+    out_parts.append((os_p, pv, pi, tex_p))
 print('parties', len(out_parts), 'sommets', sum(len(p[1]) for p in out_parts), 'triangles', len(index) // 3)
 
 # animations : matrices de peau échantillonnées
@@ -289,13 +312,19 @@ for nom in a.clips.split(','):
 pos = np.array([v[:3] for v in verts], np.float32)
 print('hauteur %.2f' % (pos[:, 1].max() - pos[:, 1].min()))
 with open(a.sortie, 'wb') as o:
-    o.write(b'MKM2' + struct.pack('<4I', len(out_parts), len(joints), len(clips), 0))
-    for os_p, pv, pi in out_parts:
+    m3 = a.tex_psp > 0
+    o.write((b'MKM3' if m3 else b'MKM2') + struct.pack('<4I', len(out_parts), len(joints), len(clips), len(TEXP) if m3 else 0))
+    if m3:
+        for t, niveaux, clut in TEXP:
+            o.write(struct.pack('<4H', t, t, len(niveaux), 0) + struct.pack('<256I', *clut))
+            for lv in niveaux: o.write(lv.tobytes())
+    for os_p, pv, pi, tex_p in out_parts:
         ids = list(os_p) + [0] * (8 - len(os_p))
         o.write(struct.pack('<8B3H', *ids, len(os_p), len(pv), len(pi)))
-        if (8 + 6) % 4: o.write(b'\0\0')
-        for wb, c, nn, pp in pv:
-            o.write(struct.pack('<8BI6f', *wb, c, *nn, *pp))
+        o.write(struct.pack('<h', tex_p if m3 else -1))
+        for wb, c, nn, pp, uv in pv:
+            if m3: o.write(struct.pack('<8B2fI6f', *wb, uv[0], uv[1], c, *nn, *pp))
+            else: o.write(struct.pack('<8BI6f', *wb, c, *nn, *pp))
         o.write(np.array(pi, '<u2').tobytes())
         if len(pi) % 2: o.write(b'\0\0')
     for nom, nb, boucle, m in clips:

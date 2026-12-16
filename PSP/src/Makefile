@@ -6,3 +6,6 @@ EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = MAKILA - L’Est n’oublie pas
 PSPSDK=$(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak
+
+# tout recompiler quand une structure change
+$(OBJS): perso.h monde.h hud.h gu_base.h

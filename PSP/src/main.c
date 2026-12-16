@@ -647,10 +647,21 @@ int main(void) {
 		gu_debut_image(BRUME);
 		if (scene == S_TITRE || scene == S_INTRO) {
 			float a = temps_scene * 0.08f;
-			float ex = 24 + cosf(a) * 26, ez = 24 + sinf(a) * 26;
 			for (int i = 0; i < nb_persos; i++) { Perso *p = &persos[i]; p->t += dt; }
+#ifdef TEST_PORTRAIT   /* test : la caméra tourne autour d'un M23 puis d'un habitant */
+			{ int k = -1, quel = ((int)(temps_scene / 6)) & 1;
+			  for (int i = 0; i < nb_persos && k < 0; i++) if (persos[i].type == (quel ? T_CIVIL : T_M23)) k = i;
+			  Perso *q = &persos[k]; float ex = q->x + cosf(a * 8) * 3.2f, ez = q->z + sinf(a * 8) * 3.2f;
+			  dessiner_3d(ex, q->y + 1.5f, ez, q->x, q->y + 1.0f, q->z); }
+#else
+			float ex = 24 + cosf(a) * 26, ez = 24 + sinf(a) * 26;
 			dessiner_3d(ex, monde_sol(ex, ez) + 7, ez, 24, monde_sol(24, 24) + 1, 24);
-			if (scene == S_TITRE) { ecran_titre(temps_scene); if (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS)) { scene = S_INTRO; temps_scene = 0; } }
+#endif
+			if (scene == S_TITRE) {
+#ifndef TEST_PORTRAIT
+				ecran_titre(temps_scene);
+#endif
+				 if (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS)) { scene = S_INTRO; temps_scene = 0; } }
 			else { ecran_intro(temps_scene); if (temps_scene > 3.0f && (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS))) { scene = S_JEU; temps_scene = 0; nouvelle_partie(); annoncer("Libère Kivunda : élimine les combattants du M23.", 5); } }
 		} else {
 			int visee = scene == S_JEU && (pad.Buttons & PSP_CTRL_LTRIGGER) && patrick->etat != E_MORT;

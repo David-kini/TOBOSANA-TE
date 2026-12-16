@@ -10,14 +10,23 @@ int modele_charger(Modele *m, const char *chemin) {
 	if (!f) return -1;
 	char tag[4]; u32 h[4];
 	fread(tag, 1, 4, f); fread(h, 4, 4, f);
-	if (memcmp(tag, "MKM2", 4)) { fclose(f); return -2; }
-	m->nb_parties = h[0]; m->nb_os = h[1]; m->nb_clips = h[2];
+	int m3 = !memcmp(tag, "MKM3", 4);
+	if (memcmp(tag, "MKM2", 4) && !m3) { fclose(f); return -2; }
+	m->nb_parties = h[0]; m->nb_os = h[1]; m->nb_clips = h[2]; m->nb_tex = m3 ? h[3] : 0; m->m3 = m3;
+	m->tex = calloc(m->nb_tex + 1, sizeof(TexPerso));
+	for (int i = 0; i < m->nb_tex; i++) {
+		TexPerso *t = &m->tex[i]; u16 h4[4]; fread(h4, 2, 4, f); t->w = h4[0]; t->niv = h4[2];
+		t->clut = memalign(16, 1024); fread(t->clut, 4, 256, f);
+		for (int l = 0; l < t->niv; l++) { int sz = (t->w >> l) * (t->w >> l); t->px[l] = memalign(16, sz); fread(t->px[l], 1, sz, f); }
+	}
 	m->p = calloc(m->nb_parties, sizeof(PartiePeau));
 	for (int i = 0; i < m->nb_parties; i++) {
 		PartiePeau *p = &m->p[i];
-		fread(p->os, 1, 8, f); fread(&p->nb_os, 2, 3, f); fseek(f, 2, SEEK_CUR);
-		p->s = memalign(16, sizeof(SommetPeau) * p->nb_sommets);
-		fread(p->s, sizeof(SommetPeau), p->nb_sommets, f);
+		fread(p->os, 1, 8, f); fread(&p->nb_os, 2, 4, f);
+		if (!m3) p->tex = -1;
+		int tv = m3 ? sizeof(SommetPeauT) : sizeof(SommetPeau);
+		p->s = memalign(16, tv * p->nb_sommets);
+		fread(p->s, tv, p->nb_sommets, f);
 		p->index = memalign(16, 2 * p->nb_index + 2);
 		fread(p->index, 2, p->nb_index, f);
 		if (p->nb_index & 1) fseek(f, 2, SEEK_CUR);
@@ -79,8 +88,25 @@ void modele_dessiner_melange(const Modele *m, int ca, float ta, int cb, float tb
 			} else memset(A, 0, sizeof A);
 			charger_os(j, A);
 		}
-		sceGuDrawArray(GU_TRIANGLES, GU_WEIGHTS(8) | GU_WEIGHT_8BIT | GU_COLOR_8888 | GU_NORMAL_32BITF |
-			GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->nb_index, p->index, p->s);
+		if (p->tex >= 0 && p->tex < m->nb_tex) {
+			TexPerso *t = &m->tex[p->tex];
+			sceGuEnable(GU_TEXTURE_2D);
+			sceGuClutMode(GU_PSM_8888, 0, 0xff, 0); sceGuClutLoad(256 / 8, t->clut);
+			sceGuTexMode(GU_PSM_T8, t->niv - 1, 0, 0);
+			for (int l = 0; l < t->niv; l++) sceGuTexImage(l, t->w >> l, t->w >> l, t->w >> l, t->px[l]);
+			sceGuTexFlush();
+			sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB); sceGuTexFilter(GU_LINEAR_MIPMAP_LINEAR, GU_LINEAR);
+			sceGuTexLevelMode(GU_TEXTURE_AUTO, 0.0f); sceGuTexWrap(GU_REPEAT, GU_REPEAT);
+			sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0, 0);
+			sceGuDrawArray(GU_TRIANGLES, GU_WEIGHTS(8) | GU_WEIGHT_8BIT | GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF |
+				GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->nb_index, p->index, p->s);
+			sceGuDisable(GU_TEXTURE_2D);
+		} else if (m->m3)
+			sceGuDrawArray(GU_TRIANGLES, GU_WEIGHTS(8) | GU_WEIGHT_8BIT | GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF |
+				GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->nb_index, p->index, p->s);
+		else
+			sceGuDrawArray(GU_TRIANGLES, GU_WEIGHTS(8) | GU_WEIGHT_8BIT | GU_COLOR_8888 | GU_NORMAL_32BITF |
+				GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->nb_index, p->index, p->s);
 	}
 }
 
