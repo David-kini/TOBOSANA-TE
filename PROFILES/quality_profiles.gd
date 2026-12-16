@@ -30,10 +30,10 @@ const PROFILES: Dictionary = {
 	## WEB (16/12, ajouté à côté des autres, rien n'est retiré) : version jouable dans le navigateur (Godot Web, WebGL 2).
 	## « Navigateur d'abord » : graphismes simples, aucune ombre, vue courte cachée par la brume, peu de plantes,
 	## personnages légers seulement, image 3D calculée à 70 % puis agrandie. Choisi tout seul quand le jeu tourne dans un navigateur.
-	"WEB": {"shadow_distance": 0.0, "view_distance": 240.0, "vegetation_density": 0.15, "max_npcs": 10, "texture_scale": 0.25,
+	"WEB": {"shadow_distance": 0.0, "view_distance": 200.0, "vegetation_density": 0.15, "max_npcs": 10, "texture_scale": 0.25,
 		"terrain_cells_per_sector": 8, "terrain_load_radius": 1, "terrain_collision_radius": 1, "terrain_lod_near_radius": 0, "terrain_max_loads_per_update": 1, "forest_tree_lod": 2, "forest_real": 0.0, "forest_understory": 0.12, "forest_deadfall": 0.2, "forest_style": "legere", "terrain_textured": true,
 		"terrain_extra_max": 0, "plantes_densite": 0.15, "plantes_tris_max": 400, "plantes_vis": 0.35, "plantes_ombres": false, "plantes_teintes": 1,
-		"ombres": false, "arbres_isoles_lod": 2, "brume_loin": true, "echelle_3d": 0.7, "camera_loin": 240.0, "habitants_max": 6, "batiments_cellule": 96.0,
+		"ombres": false, "sol_leger": true, "arbres_isoles_lod": 2, "brume_loin": true, "echelle_3d": 0.6, "camera_loin": 200.0, "habitants_max": 6, "batiments_cellule": 96.0,
 		"plantes_exclues": ["shrub_01", "shrub_04", "anthurium_botany_01", "calathea_orbifolia_01", "nettle_plant", "namaqualand_stones_01", "stone_01"],
 		"civils": ["homme", "femme", "vendeuse", "cultivateur", "jeune_pere", "etudiante", "garcon", "fille", "grand_pere", "grand_mere"]},
 	## Android ultra léger avec forêt allégée (ajouté à côté d'ANDROID_ULTRA_LIGHT, inchangé).

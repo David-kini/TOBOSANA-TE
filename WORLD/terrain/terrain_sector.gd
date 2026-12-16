@@ -17,6 +17,7 @@ var _body: StaticBody3D
 static var _shared_material: StandardMaterial3D
 static var _ground_material: ShaderMaterial
 static var textured: bool = false  ## true : sol texturé (shader), false : couleurs de sommets (Android)
+static var leger: bool = false     ## profil WEB : sol texturé léger (terrain_ground_leger.gdshader, 5 textures sans relief)
 
 const TEX_DIR: String = "res://ASSETS/textures/terrain/"
 
@@ -29,7 +30,7 @@ static func get_material() -> Material:
 	if textured:
 		if _ground_material == null:
 			_ground_material = ShaderMaterial.new()
-			_ground_material.shader = load("res://WORLD/terrain/terrain_ground.gdshader")
+			_ground_material.shader = load("res://WORLD/terrain/terrain_ground_leger.gdshader" if leger else "res://WORLD/terrain/terrain_ground.gdshader")
 			for pair in [["tex_forest", "forest_ground_06"], ["tex_leaves", "dry_decay_leaves"], ["tex_mudleaves", "brown_mud_leaves_01"], ["tex_mud", "aerial_mud_1"], ["tex_dirt", "dirt_floor"]]:
 				_ground_material.set_shader_parameter(pair[0], load(TEX_DIR + "%s/%s_Diffuse_1k.jpg" % [pair[1], pair[1]]))
 				_ground_material.set_shader_parameter(pair[0] + "_n", load(TEX_DIR + "%s/%s_nor_gl_1k.jpg" % [pair[1], pair[1]]))

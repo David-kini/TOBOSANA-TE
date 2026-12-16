@@ -248,6 +248,8 @@ func _construire() -> void:
 			outil = "res://TESTS/monde_autotest.gd"
 		elif a.begins_with("--photos="):
 			outil = "res://TESTS/monde_photos.gd"
+		elif a == "--mesure":
+			outil = "res://TESTS/web_mesure.gd"
 		elif a.begins_with("--photos-hud="):
 			outil = "res://TESTS/hud_photos.gd"
 	if outil != "" and ResourceLoader.exists(outil):

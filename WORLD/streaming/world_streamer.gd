@@ -40,6 +40,7 @@ func setup(profile: String, p_biome_name: String = "dense_jungle", p_seed: int =
 	cell_m = params.sector_size_m()
 	generator = TerrainGenerator.new(params)
 	TerrainSector.textured = bool(Profiles.PROFILES[profile]["terrain_textured"])
+	TerrainSector.leger = bool((Profiles.PROFILES[profile] as Dictionary).get("sol_leger", false))
 	name = "WorldStreamer"
 
 func set_road(r: RoadSpec) -> void:

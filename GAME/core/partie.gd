@@ -190,6 +190,9 @@ func _ready() -> void:
 func _profil_auto() -> void:
 	if OS.has_feature("web"):   # version navigateur : toujours le profil WEB (graphismes simples, personnages légers)
 		profil = "WEB"
+		# physique à 30 pas par seconde (au lieu de 60) et 3 pas au plus par image : moins de calcul sur les petits PC
+		Engine.physics_ticks_per_second = 30
+		Engine.max_physics_steps_per_frame = 3
 		return
 	if OS.has_feature("android") or _options_lues.get("profil_auto_v1", false):
 		return
