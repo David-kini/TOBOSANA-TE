@@ -1,0 +1,9 @@
+#!/bin/bash
+# Lance le jeu dans PPSSPP (sans écran) avec des appuis de touches programmés et prend des captures.
+# tester.sh DOSSIER_CAPTURES "appuis" "captures" duree
+set -e
+PSP=$(cd "$(dirname "$0")/.." && pwd)
+MS=/tmp/ms; JEU=$MS/PSP/GAME/MAKILA
+mkdir -p $JEU/data "$1"
+cp $PSP/src/EBOOT.PBP $JEU/; cp $PSP/data/* $JEU/data/
+timeout 600 /tmp/ppsspp/build/PPSSPPHeadless --memstick=$MS --press="$2" --screenshot-at="$3" --timeout-emulated=$4 --timeout-wall=550 $JEU/EBOOT.PBP 2>&1 | grep -v "^Screenshot" | tail -5

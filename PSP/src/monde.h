@@ -1,0 +1,24 @@
+#ifndef MONDE_H
+#define MONDE_H
+#include <psptypes.h>
+/* Carte MKW1 : sol en grille, morceaux de 32 m (sol + objets à couleurs de sommets, lumière cuite), collisions. */
+typedef struct { u32 c; float x, y, z; } SommetC;   /* GU_COLOR_8888 | GU_VERTEX_32BITF */
+typedef struct { float cx, cy, cz, r; int nsv, nsi, nov; SommetC *sv; u16 *si; SommetC *ov; SommetC *fin; } Morceau;   /* fin : sol à 2 m, près de la caméra */
+typedef struct { float cx, cz, hx, hz, c, s, h; } Boite;
+typedef struct { float x, z, r; } Cercle;
+typedef struct { u32 type; float x, z, a; } PointCarte;
+enum { PT_DEPART = 0, PT_M23 = 1, PT_CIVIL = 2, PT_LIEU = 3 };
+
+extern int monde_nb_points; extern PointCarte *monde_points;
+extern float monde_demi;   /* demi-taille de la zone jouable */
+
+int monde_charger(const char *chemin);
+float monde_sol(float x, float z);
+/* dessine les morceaux visibles depuis la caméra (position, direction horizontale normalisée) */
+int monde_dessiner(float px, float pz, float dx, float dz, float vue);
+void monde_dessiner_horizon(float px, float pz);
+/* déplace un cercle (x, z, rayon) hors des murs, véhicules, troncs et bords */
+void monde_pousser(float *x, float *z, float r);
+/* vrai si rien ne bloque la vue de a à b (hauteurs absolues ya, yb) */
+int monde_vue_libre(float ax, float ay, float az, float bx, float by, float bz);
+#endif

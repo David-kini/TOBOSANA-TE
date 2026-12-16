@@ -1,0 +1,656 @@
+#!/usr/bin/env python3
+"""Construit data/kivunda.mkw : la carte de Kivunda (territoire de Rutshuru) pour MAKILA PSP.
+
+Sources : PLANS/zone_kivunda_plan.json du jeu PC (maisons, rues, places, véhicules, clairières)
+          + monde/kivunda_terrain.json (hauteurs et sols exportés du jeu PC par TESTS/psp_export.gd).
+Style PSP : AUCUNE texture. Tout est en couleurs de sommets avec la lumière du soleil « cuite »
+(facettes franches), brouillard dans le jeu. Petites forêts low-poly autour du village.
+
+Format MKW1 (petit-boutiste) :
+  'MKW1', nb_morceaux u32, x0 f32, z0 f32, pas f32, n u32, puis n*n hauteurs f32 (grille du sol)
+  morceau : cx cy cz rayon (4 f32), nb_sommets_sol u16, nb_index_sol u16, nb_sommets_objets u32,
+            sommets sol (u32 couleur ABGR + 3 f32), index u16 (+2 octets si impair),
+            sommets objets (u32 + 3 f32, liste de triangles)
+  horizon : nb u32 + sommets (u32 + 3 f32)
+  boîtes  : nb u32 + (cx cz demi_x demi_z cos sin hauteur) 7 f32   -> murs, véhicules, étals
+  cercles : nb u32 + (x z r) 3 f32                                  -> troncs
+  points  : nb u32 + (type u32, x f32, z f32, angle f32)            -> 0 départ, 1 M23, 2 civil, 3 lieu nommé
+"""
+import json, math, struct, random, sys, os
+import numpy as np
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PLAN = sys.argv[1] if len(sys.argv) > 1 else '/home/user/tobosana-te/PLANS/zone_kivunda_plan.json'
+TERR = os.path.join(RACINE, 'monde', 'kivunda_terrain.json')
+SORTIE = os.path.join(RACINE, 'data', 'kivunda.mkw')
+
+plan = json.load(open(PLAN))
+T = json.load(open(TERR))
+N = T['n']; PAS = T['pas']
+CX = T['x0'] + T['taille'] / 2; CZ = T['z0'] + T['taille'] / 2   # centre de la zone -> origine PSP
+X0 = -T['taille'] / 2; Z0 = -T['taille'] / 2
+H = np.array(T['hauteurs'], np.float32).reshape(N, N)
+H -= float(H.min())          # le point le plus bas du sol est à y = 0
+SOLS = np.array(T['sols'], np.float32).reshape(N, N, 5)
+DEMI = T['taille'] / 2 - 2.0
+rnd = random.Random(1992)    # année de naissance de Patrick : graine fixe, carte reproductible
+
+SOLEIL = np.array([0.45, 0.80, 0.40]); SOLEIL /= np.linalg.norm(SOLEIL)
+AMB, DIF = 0.50, 0.62
+
+def eclaire(c, n):
+    k = AMB + DIF * max(0.0, float(np.dot(n, SOLEIL)))
+    return tuple(min(255, int(v * k)) for v in c)
+
+def abgr(c):
+    return 0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0]
+
+def sol(x, z):
+    """hauteur du sol (même découpage en triangles que le rendu)"""
+    fx = (x - X0) / PAS; fz = (z - Z0) / PAS
+    i = min(max(int(fx), 0), N - 2); j = min(max(int(fz), 0), N - 2)
+    u = min(max(fx - i, 0), 1); v = min(max(fz - j, 0), 1)
+    h00, h10, h01, h11 = H[j, i], H[j, i + 1], H[j + 1, i], H[j + 1, i + 1]
+    if u + v <= 1:
+        return h00 + (h10 - h00) * u + (h01 - h00) * v
+    return h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v)
+
+def rue(x, z):
+    fx = int(round((x - X0) / PAS)); fz = int(round((z - Z0) / PAS))
+    if 0 <= fx < N and 0 <= fz < N:
+        return SOLS[fz, fx, 4]
+    return 0.0
+
+# ---------------------------------------------------------------- géométrie à facettes
+class Geo:
+    def __init__(self):
+        self.t = []   # (x, z, y, couleur ABGR) par sommet, triangles
+    def tri(self, a, b, c, col, recto_verso=False):
+        a, b, c = np.array(a, float), np.array(b, float), np.array(c, float)
+        n = np.cross(b - a, c - a); l = np.linalg.norm(n)
+        if l < 1e-9: return
+        n /= l
+        k = abgr(eclaire(col, n))
+        self.t += [(a, k), (b, k), (c, k)]
+        if recto_verso:
+            k2 = abgr(eclaire(col, -n))
+            self.t += [(a, k2), (c, k2), (b, k2)]
+    def quad(self, a, b, c, d, col, rv=False):
+        self.tri(a, b, c, col, rv); self.tri(a, c, d, col, rv)
+
+def repere(cx, cz, yaw_deg, y0):
+    th = math.radians(yaw_deg); cs, sn = math.cos(th), math.sin(th)
+    def P(x, y, z):   # local -> monde (rotation Godot autour de Y)
+        return (cx + x * cs + z * sn, y0 + y, cz - x * sn + z * cs)
+    return P
+
+def boite(g, P, x0, x1, y0, y1, z0, z1, col, haut=True, bas=False, cols=None):
+    """pavé ; cols = couleurs par face (avant +z, arrière -z, droite +x, gauche -x)"""
+    ca = cols or {}
+    g.quad(P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1), ca.get('av', col))
+    g.quad(P(x1, y0, z0), P(x0, y0, z0), P(x0, y1, z0), P(x1, y1, z0), ca.get('ar', col))
+    g.quad(P(x1, y0, z1), P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), ca.get('dr', col))
+    g.quad(P(x0, y0, z0), P(x0, y0, z1), P(x0, y1, z1), P(x0, y1, z0), ca.get('ga', col))
+    if haut:
+        g.quad(P(x0, y1, z1), P(x1, y1, z1), P(x1, y1, z0), P(x0, y1, z0), ca.get('ha', col))
+    if bas:
+        g.quad(P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1), col)
+
+def plaque(g, P, x0, x1, y0, y1, z, col, dz=0.03):
+    """fenêtre / porte : quad posé sur le mur avant (+z) ou arrière (z<0)"""
+    if z >= 0:
+        g.quad(P(x0, y0, z + dz), P(x1, y0, z + dz), P(x1, y1, z + dz), P(x0, y1, z + dz), col)
+    else:
+        g.quad(P(x1, y0, z - dz), P(x0, y0, z - dz), P(x0, y1, z - dz), P(x1, y1, z - dz), col)
+
+def plaque_cote(g, P, z0, z1, y0, y1, x, col, dx=0.03):
+    if x >= 0:
+        g.quad(P(x + dx, y0, z1), P(x + dx, y0, z0), P(x + dx, y1, z0), P(x + dx, y1, z1), col)
+    else:
+        g.quad(P(x - dx, y0, z0), P(x - dx, y0, z1), P(x - dx, y1, z1), P(x - dx, y1, z0), col)
+
+def toit_2pans(g, P, w, d, y, hf, col, deb=0.5, dessous=(70, 60, 50), pignons=None):
+    """toit à deux pans, faîtage selon x ; pignons (triangles) en couleur des murs"""
+    x0, x1 = -w / 2 - deb, w / 2 + deb; z0, z1 = -d / 2 - deb, d / 2 + deb
+    g.quad(P(x0, y, z1), P(x1, y, z1), P(x1, y + hf, 0), P(x0, y + hf, 0), col)
+    g.quad(P(x1, y, z0), P(x0, y, z0), P(x0, y + hf, 0), P(x1, y + hf, 0), col)
+    g.quad(P(x0, y, z1), P(x0, y + hf, 0), P(x1, y + hf, 0), P(x1, y, z1), dessous)
+    g.quad(P(x1, y, z0), P(x1, y + hf, 0), P(x0, y + hf, 0), P(x0, y, z0), dessous)
+    if pignons:
+        hp = hf * (d / 2) / (d / 2 + deb)
+        g.tri(P(w / 2, y, d / 2), P(w / 2, y, -d / 2), P(w / 2, y + hp, 0), pignons)
+        g.tri(P(-w / 2, y, -d / 2), P(-w / 2, y, d / 2), P(-w / 2, y + hp, 0), pignons)
+
+def toit_4pans(g, P, w, d, y, hf, col, deb=0.5):
+    x0, x1 = -w / 2 - deb, w / 2 + deb; z0, z1 = -d / 2 - deb, d / 2 + deb
+    r = max(0.0, (w - d) / 2)
+    a, b = P(-r, y + hf, 0), P(r, y + hf, 0)
+    g.quad(P(x0, y, z1), P(x1, y, z1), b, a, col)
+    g.quad(P(x1, y, z0), P(x0, y, z0), a, b, col)
+    g.tri(P(x1, y, z1), P(x1, y, z0), b, col)
+    g.tri(P(x0, y, z0), P(x0, y, z1), a, col)
+
+def toit_appentis(g, P, w, d, y, hf, col, deb=0.5):
+    x0, x1 = -w / 2 - deb, w / 2 + deb; z0, z1 = -d / 2 - deb, d / 2 + deb
+    g.quad(P(x0, y, z1), P(x1, y, z1), P(x1, y + hf, z0), P(x0, y + hf, z0), col, True)
+
+def cylindre(g, P, r, y0, y1, n, col, cx=0.0, cz=0.0, haut=False):
+    for k in range(n):
+        a0 = 2 * math.pi * k / n; a1 = 2 * math.pi * (k + 1) / n
+        p0 = (cx + r * math.cos(a0), cz + r * math.sin(a0)); p1 = (cx + r * math.cos(a1), cz + r * math.sin(a1))
+        g.quad(P(p1[0], y0, p1[1]), P(p0[0], y0, p0[1]), P(p0[0], y1, p0[1]), P(p1[0], y1, p1[1]), col)
+        if haut:
+            g.tri(P(cx, y1, cz), P(p1[0], y1, p1[1]), P(p0[0], y1, p0[1]), col)
+
+def cone(g, P, r, y0, y1, n, col, cx=0.0, cz=0.0):
+    for k in range(n):
+        a0 = 2 * math.pi * k / n; a1 = 2 * math.pi * (k + 1) / n
+        g.tri(P(cx + r * math.cos(a1), y0, cz + r * math.sin(a1)), P(cx + r * math.cos(a0), y0, cz + r * math.sin(a0)), P(cx, y1, cz), col)
+
+# couleurs (sRGB) choisies d'après les photos de villages du Nord-Kivu
+BRIQUE = (150, 72, 50); PISE = (158, 98, 62); ADOBE = (165, 108, 70); CREPI = (214, 200, 168)
+TOLE = (128, 128, 132); TOLE_ROUILLE = (128, 74, 48); CHAUME = (152, 124, 76); BOIS = (112, 80, 52)
+SOMBRE = (34, 30, 28); VITRE = (40, 52, 60); PORTE = (82, 52, 34); BETON = (150, 148, 140)
+PEINTURES = [(222, 214, 170), (150, 190, 205), (160, 196, 140), (226, 170, 160), (230, 210, 120), (200, 200, 205)]
+ENSEIGNES = [(196, 40, 36), (230, 190, 30), (36, 90, 170), (220, 110, 30), (40, 140, 70)]
+
+def fenetres(g, P, w, d, y0, y1, n_av, n_cote, porte=True, col_f=VITRE, col_p=PORTE):
+    if porte:
+        plaque(g, P, -0.5, 0.5, 0.0, 2.1, d / 2, col_p)
+    xs = [(-w / 2 + w * (k + 0.5) / (n_av + 1)) for k in range(n_av + 1)]
+    for k, x in enumerate(xs):
+        if porte and abs(x) < 1.0: continue
+        plaque(g, P, x - 0.45, x + 0.45, y0, y1, d / 2, col_f)
+        plaque(g, P, x - 0.45, x + 0.45, y0, y1, -d / 2, col_f)
+    for k in range(n_cote):
+        z = -d / 2 + d * (k + 1) / (n_cote + 1)
+        plaque_cote(g, P, z - 0.4, z + 0.4, y0, y1, w / 2, col_f)
+        plaque_cote(g, P, z - 0.4, z + 0.4, y0, y1, -w / 2, col_f)
+
+def maison(g, o, y0):
+    m = o.get('model', ''); w, d = o.get('emprise', [8.0, 7.0])
+    w *= 0.9; d *= 0.9
+    P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
+    hb = -1.2   # fondation enterrée (pentes)
+    h = 2.8; hauteur = h + 1.5
+    if m == 'maison_02_case_ronde':
+        r = min(w, d) / 2
+        cylindre(g, P, r, hb, 2.4, 9, PISE)
+        cone(g, P, r + 0.7, 2.3, 5.2, 9, CHAUME)
+        plaque(g, P, -0.45, 0.45, 0, 1.9, r - 0.02, PORTE)
+        return 5.0
+    if m == 'maison_01_pise_chaume':
+        boite(g, P, -w / 2, w / 2, hb, 2.5, -d / 2, d / 2, PISE, haut=False)
+        fenetres(g, P, w, d, 1.0, 1.7, 1, 1)
+        toit_4pans(g, P, w, d, 2.5, 2.6, CHAUME, 0.8)
+        return 5.0
+    if m == 'maison_05_planches_appentis':
+        boite(g, P, -w / 2, w / 2, hb, 2.6, -d / 2, d / 2, BOIS, haut=False)
+        fenetres(g, P, w, d, 1.1, 1.8, 1, 1)
+        toit_appentis(g, P, w, d, 2.6, 0.9, TOLE_ROUILLE)
+        return 3.6
+    if m in ('maison_11_etage_balcon', 'maison_12_boutique_etage'):
+        c = rnd.choice(PEINTURES) if m == 'maison_11_etage_balcon' else CREPI
+        boite(g, P, -w / 2, w / 2, hb, 5.8, -d / 2, d / 2, c, haut=False)
+        fenetres(g, P, w, d, 1.0, 1.9, 2, 1, porte=True)
+        fenetres(g, P, w, d, 3.9, 4.9, 2, 1, porte=False)
+        if m == 'maison_12_boutique_etage':
+            plaque(g, P, -w / 2 + 0.4, w / 2 - 0.4, 0.0, 2.4, d / 2, SOMBRE, 0.04)
+            boite(g, P, -w / 2, w / 2, 2.6, 2.75, d / 2, d / 2 + 1.6, rnd.choice(ENSEIGNES), bas=True)
+        else:
+            boite(g, P, -w / 2 + 0.5, w / 2 - 0.5, 2.9, 3.05, d / 2, d / 2 + 1.4, BETON, bas=True)
+            boite(g, P, -w / 2 + 0.5, w / 2 - 0.5, 3.05, 3.9, d / 2 + 1.3, d / 2 + 1.4, (230, 230, 225), haut=True)
+        toit_4pans(g, P, w, d, 5.8, 1.4, TOLE)
+        return 7.2
+    if m in ('maison_06_boutique',):
+        c = rnd.choice(PEINTURES)
+        boite(g, P, -w / 2, w / 2, hb, 3.0, -d / 2, d / 2, c, haut=False)
+        plaque(g, P, -w / 2 + 0.5, w / 2 - 0.5, 0.0, 2.3, d / 2, SOMBRE)
+        boite(g, P, -w / 2, w / 2, 2.7, 3.6, d / 2, d / 2 + 0.15, rnd.choice(ENSEIGNES))   # enseigne
+        boite(g, P, -w / 2, w / 2, 2.5, 2.6, d / 2, d / 2 + 1.8, TOLE, bas=True)
+        toit_appentis(g, P, w, d, 3.0, 0.7, TOLE)
+        return 3.8
+    if m == 'maison_10_endommagee':
+        boite(g, P, -w / 2, w / 2, hb, 2.7, -d / 2, d / 2, (70, 60, 52), haut=False)
+        fenetres(g, P, w, d, 1.0, 1.8, 1, 1, col_f=SOMBRE, col_p=SOMBRE)
+        # demi-toit effondré
+        g.quad(P(-w / 2 - 0.4, 2.7, d / 2 + 0.4), P(0.3, 2.7, d / 2 + 0.4), P(0.3, 3.9, 0), P(-w / 2 - 0.4, 3.9, 0), (60, 55, 50), True)
+        g.quad(P(0.5, 1.2, -d / 2), P(w / 2, 0.4, -d / 2 - 0.4), P(w / 2, 1.6, 0), P(0.5, 2.6, 0), TOLE_ROUILLE, True)
+        return 3.9
+    # maisons rectangulaires : briques / crépi / adobe / peintes
+    if m == 'maison_03_briques_tole': c, toit = BRIQUE, rnd.choice([TOLE, TOLE_ROUILLE])
+    elif m == 'maison_04_crepie_veranda': c, toit = CREPI, TOLE
+    elif m == 'maison_07_longue_adobe': c, toit = ADOBE, TOLE_ROUILLE
+    elif m == 'maison_08_cuisine_exterieure': c, toit = BRIQUE, TOLE_ROUILLE
+    elif m == 'maison_09_peinte_barreaux': c, toit = rnd.choice(PEINTURES), TOLE
+    else: c, toit = CREPI, TOLE
+    bande = tuple(int(v * 0.6) for v in c)
+    boite(g, P, -w / 2, w / 2, hb, 0.6, -d / 2, d / 2, bande, haut=False)       # soubassement plus sombre
+    boite(g, P, -w / 2, w / 2, 0.6, h, -d / 2, d / 2, c, haut=False)
+    fenetres(g, P, w, d, 1.0, 1.8, 1 if w < 9 else 2, 1)
+    toit_2pans(g, P, w, d, h, 1.5, toit, pignons=c)
+    if m == 'maison_04_crepie_veranda':
+        for x in (-w / 2 + 0.3, 0.0, w / 2 - 0.3):
+            boite(g, P, x - 0.1, x + 0.1, 0, 2.6, d / 2 + 1.9, d / 2 + 2.1, (230, 225, 215), haut=False)
+        g.quad(P(-w / 2 - 0.3, 2.7, d / 2 + 2.3), P(w / 2 + 0.3, 2.7, d / 2 + 2.3), P(w / 2 + 0.3, 3.0, d / 2), P(-w / 2 - 0.3, 3.0, d / 2), TOLE, True)
+    if m == 'maison_08_cuisine_exterieure':
+        P2 = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
+        boite(g, P2, w / 2 + 0.6, w / 2 + 2.6, hb, 2.0, -d / 2, -d / 2 + 2.2, BOIS, haut=False)
+        toit_appentis(g, P2, 0.1, 0.1, 2.0, 0.4, TOLE_ROUILLE, 0.0)
+    return h + 1.5
+
+def batiment_ville(g, o, y0):
+    m = o['model'].split('/')[1]; w, d = o.get('emprise', [12.0, 10.0])
+    w *= 0.92; d *= 0.92
+    P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
+    hb = -1.5
+    if m == 'eglise_interieur':
+        blanc = (226, 220, 204)
+        boite(g, P, -w / 2, w / 2, hb, 8.0, -d / 2, d / 2, blanc, haut=False)
+        toit_2pans_z(g, P, w, d, 8.0, 5.0, (150, 60, 45), blanc)
+        # fenêtres hautes en ogive (simplifiées), porte
+        for k in range(4):
+            z = -d / 2 + d * (k + 1) / 5
+            plaque_cote(g, P, z - 0.6, z + 0.6, 2.5, 6.0, w / 2, (60, 80, 120))
+            plaque_cote(g, P, z - 0.6, z + 0.6, 2.5, 6.0, -w / 2, (60, 80, 120))
+        # clocher devant (+z)
+        tz = d / 2 + 2.0
+        boite(g, P, -2.2, 2.2, hb, 15.0, tz - 2.2, tz + 2.2, blanc, haut=False)
+        plaque(g, P, -1.0, 1.0, 0.0, 3.2, tz + 2.2, PORTE)
+        plaque(g, P, -0.6, 0.6, 10.5, 12.5, tz + 2.2, SOMBRE)
+        Pt = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
+        g.tri(Pt(-2.5, 15, tz + 2.5), Pt(2.5, 15, tz + 2.5), Pt(0, 19.5, tz), (150, 60, 45))
+        g.tri(Pt(2.5, 15, tz + 2.5), Pt(2.5, 15, tz - 2.5), Pt(0, 19.5, tz), (150, 60, 45))
+        g.tri(Pt(2.5, 15, tz - 2.5), Pt(-2.5, 15, tz - 2.5), Pt(0, 19.5, tz), (150, 60, 45))
+        g.tri(Pt(-2.5, 15, tz - 2.5), Pt(-2.5, 15, tz + 2.5), Pt(0, 19.5, tz), (150, 60, 45))
+        boite(g, P, -0.1, 0.1, 19.3, 21.5, tz - 0.1, tz + 0.1, (240, 240, 235))
+        boite(g, P, -0.6, 0.6, 20.5, 20.7, tz - 0.1, tz + 0.1, (240, 240, 235))
+        return 15.0, [(0, tz, 2.3, 2.3)]
+    if m == 'chateau_eau':
+        for sx in (-2, 2):
+            for sz in (-2, 2):
+                boite(g, P, sx - 0.2, sx + 0.2, hb, 10, sz - 0.2, sz + 0.2, BETON, haut=False)
+        cylindre(g, P, 3.2, 10, 13.5, 10, (200, 200, 195), haut=True)
+        return 13.5, []
+    if m in ('ecole_primaire', 'centre_sante'):
+        c = (222, 210, 170) if m == 'ecole_primaire' else (235, 235, 230)
+        bande = (60, 110, 170) if m == 'ecole_primaire' else (60, 150, 90)
+        etages = 2 if m == 'ecole_primaire' else 1
+        ht = 3.3 * etages
+        boite(g, P, -w / 2, w / 2, hb, 1.0, -d / 2, d / 2, bande, haut=False)
+        boite(g, P, -w / 2, w / 2, 1.0, ht, -d / 2, d / 2, c, haut=False)
+        for e in range(etages):
+            y = e * 3.3
+            n = int(w / 3.5)
+            for k in range(n):
+                x = -w / 2 + w * (k + 0.5) / n
+                plaque(g, P, x - 0.7, x + 0.7, y + 1.2, y + 2.4, d / 2, VITRE)
+                plaque(g, P, x - 0.7, x + 0.7, y + 1.2, y + 2.4, -d / 2, VITRE)
+        plaque(g, P, -0.8, 0.8, 0.0, 2.3, d / 2, PORTE, 0.05)
+        toit_2pans(g, P, w, d, ht, 1.6, TOLE, pignons=c)
+        return ht + 1.6, []
+    # immeubles de la cité (hors zone PSP pour l'instant, gardés pour la suite)
+    etages = 3 if 'r2' in m else 4 if 'r3' in m else 5 if 'r4' in m else 2
+    c = {'immeuble_r2_toit_rouge': (220, 205, 180), 'immeuble_r2_inacheve': BETON, 'immeuble_r2_blanc': (232, 232, 228),
+         'immeuble_r3_jaune': (230, 200, 110)}.get(m, rnd.choice(PEINTURES))
+    ht = etages * 3.2
+    boite(g, P, -w / 2, w / 2, hb, ht, -d / 2, d / 2, c)
+    for e in range(etages):
+        n = max(2, int(w / 3.0))
+        for k in range(n):
+            x = -w / 2 + w * (k + 0.5) / n
+            plaque(g, P, x - 0.6, x + 0.6, e * 3.2 + 1.0, e * 3.2 + 2.3, d / 2, VITRE if e else SOMBRE)
+            plaque(g, P, x - 0.6, x + 0.6, e * 3.2 + 1.0, e * 3.2 + 2.3, -d / 2, VITRE)
+    return ht, []
+
+def toit_2pans_z(g, P, w, d, y, hf, col, mur, deb=0.4):
+    """toit à deux pans, faîtage selon z (église)"""
+    x0, x1 = -w / 2 - deb, w / 2 + deb; z0, z1 = -d / 2 - deb, d / 2 + deb
+    g.quad(P(x1, y, z1), P(x1, y, z0), P(0, y + hf, z0), P(0, y + hf, z1), col)
+    g.quad(P(x0, y, z0), P(x0, y, z1), P(0, y + hf, z1), P(0, y + hf, z0), col)
+    g.tri(P(-w / 2, y, d / 2), P(w / 2, y, d / 2), P(0, y + hf * (w / 2) / (w / 2 + deb), d / 2), mur)
+    g.tri(P(w / 2, y, -d / 2), P(-w / 2, y, -d / 2), P(0, y + hf * (w / 2) / (w / 2 + deb), -d / 2), mur)
+
+def etal(g, o, y0):
+    P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
+    boite(g, P, -1.4, 1.4, 0.0, 0.9, -0.6, 0.6, BOIS)
+    for x in (-1.4, 1.4):
+        for z in (-0.7, 0.7):
+            boite(g, P, x - 0.05, x + 0.05, 0.9, 2.2, z - 0.05, z + 0.05, BOIS, haut=False)
+    bache = rnd.choice([(40, 90, 170), (200, 60, 40), (220, 170, 40), (60, 140, 80)])
+    g.quad(P(-1.7, 2.2, 1.0), P(1.7, 2.2, 1.0), P(1.7, 2.45, -1.0), P(-1.7, 2.45, -1.0), bache, True)
+    # marchandises (tas colorés)
+    for k in range(3):
+        x = -0.9 + 0.9 * k
+        tas = rnd.choice([(220, 120, 30), (90, 150, 40), (200, 40, 30), (230, 220, 180)])
+        g.quad(P(x - 0.3, 0.92, 0.3), P(x + 0.3, 0.92, 0.3), P(x + 0.2, 1.1, -0.2), P(x - 0.2, 1.1, -0.2), tas)
+
+def vehicule(g, o, y0):
+    m = o['model']
+    P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
+    if m == 'moto_125':
+        boite(g, P, -0.15, 0.15, 0.3, 0.8, -0.9, 0.9, (150, 30, 30))
+        return (0.3, 1.0, 1.0)
+    dims = {'vehicule_4x4_blanc': (1.9, 4.6, (232, 232, 228)), 'pickup_gris': (1.85, 5.2, (130, 132, 136)),
+            'microbus': (1.9, 4.8, (226, 226, 220)), 'taxi_break': (1.7, 4.4, (230, 200, 40)), 'camion': (2.4, 7.5, (60, 90, 140))}
+    w, l, c = dims.get(m, (1.9, 4.5, (200, 200, 200)))
+    boite(g, P, -w / 2, w / 2, 0.45, 1.2, -l / 2, l / 2, c)
+    if m == 'pickup_gris':
+        boite(g, P, -w / 2 + 0.05, w / 2 - 0.05, 1.2, 1.9, l / 2 - 2.4, l / 2 - 0.8, c, cols={'av': VITRE, 'ga': VITRE, 'dr': VITRE})
+    elif m == 'camion':
+        boite(g, P, -w / 2, w / 2, 1.2, 2.6, l / 2 - 2.0, l / 2, c, cols={'av': VITRE})
+        boite(g, P, -w / 2, w / 2, 1.2, 3.0, -l / 2, l / 2 - 2.2, (120, 110, 90))
+    elif m == 'microbus':
+        boite(g, P, -w / 2, w / 2, 1.2, 2.1, -l / 2 + 0.2, l / 2 - 0.4, c, cols={'av': VITRE, 'ga': (60, 70, 80), 'dr': (60, 70, 80)})
+    else:
+        boite(g, P, -w / 2 + 0.08, w / 2 - 0.08, 1.2, 1.85, -l / 2 + 0.4, l / 2 - 1.3, c, cols={'av': VITRE, 'ar': VITRE, 'ga': VITRE, 'dr': VITRE})
+    for x in (-w / 2, w / 2):
+        for z in (-l / 2 + 0.9, l / 2 - 0.9):
+            boite(g, P, x - 0.12, x + 0.12, 0.0, 0.75, z - 0.37, z + 0.37, SOMBRE)
+    return (w / 2, l / 2, 2.0)
+
+# ---------------------------------------------------------------- arbres low-poly
+ICO_V = None
+def ico():
+    t = (1 + 5 ** 0.5) / 2
+    v = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t), (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
+    v = [np.array(p) / np.linalg.norm(p) for p in v]
+    f = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
+         (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
+    return v, f
+IV, IF = ico()
+
+def boule(g, c, rx, ry, rz, col, var=0.18):
+    pts = [np.array([c[0] + p[0] * rx * (1 + rnd.uniform(-var, var)), c[1] + p[1] * ry * (1 + rnd.uniform(-var, var)),
+                     c[2] + p[2] * rz * (1 + rnd.uniform(-var, var))]) for p in IV]
+    for a, b, d in IF:
+        # face supérieure plus claire (soleil filtré dans la canopée)
+        k = 1.0 + 0.12 * ((pts[a][1] + pts[b][1] + pts[d][1]) / 3 - c[1]) / ry
+        g.tri(pts[a], pts[b], pts[d], tuple(min(255, int(v * k)) for v in col))
+
+def arbre(g, x, z, y, s, espece):
+    tronc = (92, 70, 52) if espece != 'eucalyptus' else (176, 160, 140)
+    if espece == 'eucalyptus':
+        ht = 9 * s
+        P = repere(x, z, rnd.uniform(0, 360), y)
+        cylindre(g, P, 0.18 * s, -0.3, ht, 4, tronc)
+        boule(g, (x, y + ht + 1.5 * s, z), 1.6 * s, 3.0 * s, 1.6 * s, (70, 104, 66), 0.25)
+        return 0.25 * s
+    if espece == 'buisson':
+        boule(g, (x, y + 0.5 * s, z), 1.1 * s, 0.8 * s, 1.1 * s, (58, 96, 34), 0.25)
+        return 0
+    ht = 3.2 * s
+    P = repere(x, z, rnd.uniform(0, 360), y)
+    cylindre(g, P, 0.22 * s, -0.3, ht + 0.6 * s, 5, tronc)
+    verts = [(52, 98, 34), (64, 110, 40), (44, 84, 30), (78, 112, 42), (58, 92, 30)]
+    col = rnd.choice(verts)
+    boule(g, (x, y + ht + 1.4 * s, z), 2.6 * s, 2.0 * s, 2.6 * s, col)
+    if s > 1.1:
+        col2 = tuple(int(v * 0.92) for v in col)
+        boule(g, (x + rnd.uniform(-1, 1) * s, y + ht + 2.6 * s, z + rnd.uniform(-1, 1) * s), 1.8 * s, 1.5 * s, 1.8 * s, col2)
+    return 0.3 * s
+
+# ---------------------------------------------------------------- remplissage
+objets = Geo()
+boites = []     # collisions
+cercles = []
+points = []
+emprises = []   # (cx, cz, rayon) pour éviter d'y planter des arbres
+
+def dans_zone(x, z, marge=0.0):
+    return abs(x) < DEMI - marge and abs(z) < DEMI - marge
+
+def y_pose(x, z, hw, hd, yaw):
+    th = math.radians(yaw); cs, sn = math.cos(th), math.sin(th)
+    hs = [sol(x + a * cs + b * sn, z - a * sn + b * cs) for a in (-hw, 0, hw) for b in (-hd, 0, hd)]
+    return min(hs)
+
+nb_bat = 0
+for o in plan['objets']:
+    x, z = o['x'] - CX, o['z'] - CZ
+    if not dans_zone(x, z, 3):
+        continue
+    t = o['type']; yaw = o.get('yaw', 0.0)
+    th = math.radians(yaw)
+    if t == 'batiment':
+        w, d = o.get('emprise', [8.0, 7.0])
+        y0 = y_pose(x, z, w * 0.45, d * 0.45, yaw)
+        if o['model'].startswith('ville/'):
+            hauteur, extra = batiment_ville(objets, o, y0)
+            ww, dd = w * 0.92, d * 0.92
+            for ex, ez, hx, hz in extra:
+                cs, sn = math.cos(th), math.sin(th)
+                boites.append((x + ex * cs + ez * sn, z - ex * sn + ez * cs, hx, hz, cs, sn, hauteur))
+        else:
+            hauteur = maison(objets, o, y0)
+            ww, dd = w * 0.9, d * 0.9
+        if o['model'] == 'maison_02_case_ronde':
+            cercles.append((x, z, min(ww, dd) / 2))
+        else:
+            boites.append((x, z, ww / 2, dd / 2, math.cos(th), math.sin(th), hauteur))
+        emprises.append((x, z, 0.5 * math.hypot(w, d) + 2.0))
+        nb_bat += 1
+        if 'nom' in o:
+            points.append((3, x, z, yaw))
+    elif t == 'etal':
+        y0 = sol(x, z)
+        etal(objets, o, y0)
+        boites.append((x, z, 1.5, 0.7, math.cos(th), math.sin(th), 2.4))
+        emprises.append((x, z, 2.5))
+    elif t == 'vehicule':
+        y0 = y_pose(x, z, 1.0, 2.2, yaw)
+        hw, hl, hh = vehicule(objets, o, y0)
+        boites.append((x, z, hw, hl, math.cos(th), math.sin(th), hh))
+        emprises.append((x, z, 3.5))
+    elif t == 'depart':
+        points.append((0, x, z, yaw))
+    elif t == 'place':
+        points.append((3, x, z, 0.0))
+        emprises.append((x, z, float(o.get('rayon', 20))))
+    elif t == 'terrain_foot':
+        P = repere(x, z, yaw, sol(x, z))
+        L, Wd = o['taille'][0] / 2, o['taille'][1] / 2
+        for sx in (-L, L):
+            cg = repere(x, z, yaw, sol(x + sx * math.cos(th), z - sx * math.sin(th)))
+            boite(objets, cg, sx - 0.06, sx + 0.06, 0, 2.2, -3.6, -3.5, (240, 240, 235))
+            boite(objets, cg, sx - 0.06, sx + 0.06, 0, 2.2, 3.5, 3.6, (240, 240, 235))
+            boite(objets, cg, sx - 0.06, sx + 0.06, 2.1, 2.25, -3.6, 3.6, (240, 240, 235))
+        emprises.append((x, z, max(L, Wd)))
+    elif t == 'arbre_isole':
+        y0 = sol(x, z)
+        r = arbre(objets, x, z, y0, 1.7, 'feuillu')
+        cercles.append((x, z, r))
+        emprises.append((x, z, 6))
+
+# clôture (piquets) le long des segments du plan
+for o in plan['objets']:
+    if o['type'] != 'cloture': continue
+    pts = [(p[0] - CX, p[1] - CZ) for p in o['points']]
+    for (ax, az), (bx, bz) in zip(pts, pts[1:]):
+        L = math.hypot(bx - ax, bz - az); n = int(L / 2.5)
+        for k in range(n + 1):
+            u = k / max(n, 1)
+            if any(abs(u - op) < 0.04 for op in o.get('ouvertures', [])): continue
+            px, pz = ax + (bx - ax) * u, az + (bz - az) * u
+            if not dans_zone(px, pz, 2): continue
+            P = repere(px, pz, 0, sol(px, pz))
+            boite(objets, P, -0.06, 0.06, 0, 1.3, -0.06, 0.06, BOIS, haut=False)
+
+# arbres : pieds exportés du jeu PC + petites forêts autour des clairières du plan
+clairieres = [(c['x'] - CX, c['z'] - CZ, c['r']) for c in plan['clairieres_foret']]
+clairieres = [c for c in clairieres if abs(c[0]) < DEMI + c[2] and abs(c[1]) < DEMI + c[2]]
+
+def bruit(x, z, f=0.03, graine=0):
+    # bruit de valeur lissé (pas de dépendance)
+    def h(i, j):
+        return ((i * 73856093) ^ (j * 19349663) ^ (graine * 83492791)) % 1000 / 1000.0
+    xf, zf = x * f, z * f; i, j = math.floor(xf), math.floor(zf); u, v = xf - i, zf - j
+    u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v)
+    return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v
+
+def libre(x, z, marge):
+    if not dans_zone(x, z, 1): return False
+    if rue(x, z) > 0.04: return False
+    for cx, cz, r in emprises:
+        if (x - cx) ** 2 + (z - cz) ** 2 < (r + marge) ** 2: return False
+    return True
+
+def hors_clairiere(x, z):
+    for cx, cz, r in clairieres:
+        if (x - cx) ** 2 + (z - cz) ** 2 < r * r: return False
+    return True
+
+arbres = []
+for p in T['arbres']:
+    x, z = p[0] - CX, p[2] - CZ
+    if libre(x, z, 1.5): arbres.append((x, z, rnd.uniform(0.9, 1.4), 'feuillu'))
+PAS_A = 5.5
+zs = np.arange(-DEMI, DEMI, PAS_A)
+for gz in zs:
+    for gx in zs:
+        x = gx + rnd.uniform(0, PAS_A); z = gz + rnd.uniform(0, PAS_A)
+        bord = max(abs(x), abs(z)) > DEMI - 28        # ceinture de forêt au bord de la carte
+        f = bruit(x, z) * 0.75 + bruit(x, z, 0.09, 3) * 0.25
+        if not bord and (not hors_clairiere(x, z) or f < 0.45): continue
+        if bord and f < 0.18: continue
+        if not libre(x, z, 1.0): continue
+        r = rnd.random()
+        esp = 'eucalyptus' if (f > 0.75 and r < 0.35) else 'buisson' if r < 0.2 else 'feuillu'
+        arbres.append((x, z, rnd.uniform(0.8, 1.35), esp))
+# arbres épars près des maisons (manguiers, avocatiers)
+for cx, cz, r in emprises[:nb_bat]:
+    if rnd.random() < 0.35:
+        a = rnd.uniform(0, 2 * math.pi); x, z = cx + math.cos(a) * (r + 2.5), cz + math.sin(a) * (r + 2.5)
+        if libre(x, z, 0.5): arbres.append((x, z, rnd.uniform(0.9, 1.3), 'feuillu'))
+
+for x, z, s, esp in arbres:
+    r = arbre(objets, x, z, sol(x, z), s, esp)
+    if r > 0: cercles.append((x, z, r))
+
+# points de départ des combattants M23 et des habitants
+def lieu(nom_contient):
+    if nom_contient == 'carrefour': return 250.0 - CX, 556.0 - CZ
+    for o in plan['objets']:
+        if nom_contient in o.get('nom', ''): return o['x'] - CX, o['z'] - CZ
+    return None
+m23 = []
+for nom, n in (('carrefour', 2), ('marché', 3), ('Parvis', 2), ('École', 2), ('football', 1)):
+    c = lieu(nom)
+    if c is None: continue
+    for k in range(n):
+        for essai in range(40):
+            a = rnd.uniform(0, 2 * math.pi); d = rnd.uniform(3, 14)
+            x, z = c[0] + math.cos(a) * d, c[1] + math.sin(a) * d
+            if dans_zone(x, z, 6) and all((x - b[0]) ** 2 + (z - b[1]) ** 2 > (max(b[2], b[3]) + 1.5) ** 2 for b in boites):
+                m23.append((1, x, z, rnd.uniform(0, 360))); break
+civils = []
+for o in plan['objets']:
+    if o['type'] == 'etal':
+        x, z = o['x'] - CX, o['z'] - CZ
+        if dans_zone(x, z, 6) and rnd.random() < 0.6:
+            civils.append((2, x + rnd.uniform(-2, 2), z + 2.2, rnd.uniform(0, 360)))
+civils = civils[:8]
+# quelques habitants devant les maisons de la rue du sud, près du départ de Patrick
+dep = [p for p in points if p[0] == 0][0]
+proches = [e for e in emprises[:nb_bat] if math.hypot(e[0] - dep[1], e[1] - dep[2]) < 60]
+rnd.shuffle(proches)
+for cx, cz, r in proches[:5]:
+    a = math.atan2(dep[1] - cx, dep[2] - cz)
+    civils.append((2, cx + math.sin(a) * (r - 0.5), cz + math.cos(a) * (r - 0.5), rnd.uniform(0, 360)))
+points += m23 + civils
+print('batiments', nb_bat, 'arbres', len(arbres), 'M23', len(m23), 'civils', len(civils), 'boites', len(boites), 'cercles', len(cercles))
+
+# ---------------------------------------------------------------- sol : couleurs, lumière cuite, morceaux de 32 m
+LAT = np.array([172, 84, 48]); BRUN = np.array([118, 84, 56]); HERBE = np.array([72, 118, 40]); ROCHE = np.array([112, 106, 96])
+RUE = np.array([186, 98, 58])
+def normale(i, j):
+    i0, i1 = max(i - 1, 0), min(i + 1, N - 1); j0, j1 = max(j - 1, 0), min(j + 1, N - 1)
+    dx = (H[j, i1] - H[j, i0]) / ((i1 - i0) * PAS); dz = (H[j1, i] - H[j0, i]) / ((j1 - j0) * PAS)
+    n = np.array([-dx, 1.0, -dz]); return n / np.linalg.norm(n)
+COUL = np.zeros((N, N), np.uint32)
+for j in range(N):
+    for i in range(N):
+        s = SOLS[j, i]
+        x, z = X0 + i * PAS, Z0 + j * PAS
+        tot = max(float(s[:4].sum()), 1e-3)
+        herbe = HERBE * (0.85 + 0.3 * bruit(x, z, 0.08, 7))
+        c = (LAT * s[0] + BRUN * s[1] + herbe * s[2] + ROCHE * s[3]) / tot
+        # cours et terrains du village : plaques d'herbe et de terre battue (sinon tout est orange)
+        tache = bruit(x, z, 0.06, 21) * 0.7 + bruit(x, z, 0.17, 4) * 0.3
+        g = min(1.0, max(0.0, (tache - 0.42) * 3.0)) * (1 - min(1.0, s[4] * 2.5))
+        c = c * (1 - g) + herbe * g
+        terre = min(1.0, max(0.0, (0.40 - tache) * 4.0)) * 0.6
+        c = c * (1 - terre) + BRUN * terre
+        c = c * (1 - s[4]) + RUE * s[4]
+        c = c * (0.94 + 0.12 * rnd.random())
+        COUL[j, i] = abgr(eclaire(tuple(int(v) for v in np.clip(c, 0, 255)), normale(i, j)))
+
+TAILLE_M = 8   # cellules par morceau (8 x 4 m = 32 m)
+nm = (N - 1) // TAILLE_M
+morceaux = [[{'sv': [], 'si': [], 'ov': []} for _ in range(nm)] for _ in range(nm)]
+for mj in range(nm):
+    for mi in range(nm):
+        M = morceaux[mj][mi]
+        for j in range(TAILLE_M + 1):
+            for i in range(TAILLE_M + 1):
+                gi, gj = mi * TAILLE_M + i, mj * TAILLE_M + j
+                M['sv'].append((int(COUL[gj, gi]), X0 + gi * PAS, float(H[gj, gi]), Z0 + gj * PAS))
+        L = TAILLE_M + 1
+        for j in range(TAILLE_M):
+            for i in range(TAILLE_M):
+                a = j * L + i; b = a + 1; c = a + L; d = c + 1
+                # même diagonale que sol() : (00,10,01) et (11,01,10)
+                M['si'] += [a, c, b, d, b, c]
+# objets rangés par morceau (centre du triangle)
+tv = objets.t
+for k in range(0, len(tv), 3):
+    tri = tv[k:k + 3]
+    cx = (tri[0][0][0] + tri[1][0][0] + tri[2][0][0]) / 3; cz = (tri[0][0][2] + tri[1][0][2] + tri[2][0][2]) / 3
+    mi = min(max(int((cx - X0) / (TAILLE_M * PAS)), 0), nm - 1); mj = min(max(int((cz - Z0) / (TAILLE_M * PAS)), 0), nm - 1)
+    for p, c in tri:
+        morceaux[mj][mi]['ov'].append((c, float(p[0]), float(p[1]), float(p[2])))
+
+# horizon : collines et volcans du Nord-Kivu au loin (sans brouillard, couleur de brume déjà appliquée)
+horizon = []
+BRUME = np.array([150, 170, 185])
+R = 420.0; nseg = 48
+crete = []
+for k in range(nseg + 1):
+    a = 2 * math.pi * k / nseg
+    hh = 25 + 30 * bruit(k * 7.0, 3.0, 0.11, 11) + 18 * bruit(k * 13.0, 9.0, 0.21, 5)
+    # deux volcans (Nyiragongo / Mikeno, au sud-ouest et à l'ouest de Rutshuru)
+    for va, vh in ((3.6, 95), (3.1, 70)):
+        da = abs((a - va + math.pi) % (2 * math.pi) - math.pi)
+        hh += max(0.0, vh * (1 - da / 0.16))
+    crete.append((math.cos(a) * R, hh, math.sin(a) * R))
+for k in range(nseg):
+    a, b = crete[k], crete[k + 1]
+    haut_c = abgr(tuple(int(v) for v in BRUME * 0.78 + np.array([30, 40, 30]) * 0.22))
+    bas_c = abgr(tuple(int(v) for v in BRUME * 0.92))
+    A0 = (bas_c, a[0], -20.0, a[2]); B0 = (bas_c, b[0], -20.0, b[2]); A1 = (haut_c, a[0], a[1], a[2]); B1 = (haut_c, b[0], b[1], b[2])
+    horizon += [A0, A1, B1, A0, B1, B0]
+
+with open(SORTIE, 'wb') as f:
+    f.write(b'MKW1' + struct.pack('<I3fI', nm * nm, X0, Z0, PAS, N))
+    f.write(H.astype('<f4').tobytes())
+    tot_tri = 0
+    for mj in range(nm):
+        for mi in range(nm):
+            M = morceaux[mj][mi]
+            allp = np.array([v[1:] for v in M['sv']] + [v[1:] for v in M['ov']], np.float32)
+            c = (allp.min(0) + allp.max(0)) / 2; r = float(np.linalg.norm(allp - c, axis=1).max())
+            f.write(struct.pack('<4f2HI', c[0], c[1], c[2], r, len(M['sv']), len(M['si']), len(M['ov'])))
+            for v in M['sv']: f.write(struct.pack('<I3f', *v))
+            f.write(np.array(M['si'], '<u2').tobytes())
+            if len(M['si']) % 2: f.write(b'\0\0')
+            for v in M['ov']: f.write(struct.pack('<I3f', *v))
+            tot_tri += len(M['si']) // 3 + len(M['ov']) // 3
+    f.write(struct.pack('<I', len(horizon)))
+    for v in horizon: f.write(struct.pack('<I3f', *v))
+    f.write(struct.pack('<I', len(boites)))
+    for b in boites: f.write(struct.pack('<7f', *b))
+    f.write(struct.pack('<I', len(cercles)))
+    for c in cercles: f.write(struct.pack('<3f', *c))
+    f.write(struct.pack('<I', len(points)))
+    for p in points: f.write(struct.pack('<I3f', int(p[0]), p[1], p[2], math.radians(p[3])))
+print('triangles', tot_tri, 'dont objets', len(objets.t) // 3, 'taille', os.path.getsize(SORTIE) // 1024, 'Ko')

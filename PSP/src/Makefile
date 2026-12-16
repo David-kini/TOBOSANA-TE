@@ -1,0 +1,8 @@
+TARGET = makila
+OBJS = main.o perso.o monde.o hud.o gu_base.o callbacks.o
+CFLAGS = -O2 -G0 -Wall -Wno-misleading-indentation $(DEFS)
+LIBS = -lpspgum -lpspgu -lpsprtc -lm
+EXTRA_TARGETS = EBOOT.PBP
+PSP_EBOOT_TITLE = MAKILA - L’Est n’oublie pas
+PSPSDK=$(shell psp-config --pspsdk-path)
+include $(PSPSDK)/lib/build.mak

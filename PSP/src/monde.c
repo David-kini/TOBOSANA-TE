@@ -1,0 +1,168 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <malloc.h>
+#include <pspgu.h>
+#include <pspgum.h>
+#include "monde.h"
+
+static int nm, n; static float x0, z0, pas; static float *haut;
+static Morceau *morceaux;
+static u16 *index_fin;   /* grille 17 x 17 : 512 triangles */
+#define FIN 17
+static int nb_hor; static SommetC *horizon;
+static int nb_boites; static Boite *boites;
+static int nb_cercles; static Cercle *cercles;
+int monde_nb_points; PointCarte *monde_points;
+float monde_demi;
+
+int monde_charger(const char *chemin) {
+	FILE *f = fopen(chemin, "rb");
+	if (!f) return -1;
+	char tag[4]; fread(tag, 1, 4, f);
+	if (memcmp(tag, "MKW1", 4)) { fclose(f); return -2; }
+	u32 u; fread(&u, 4, 1, f); nm = u;
+	fread(&x0, 4, 1, f); fread(&z0, 4, 1, f); fread(&pas, 4, 1, f); fread(&u, 4, 1, f); n = u;
+	monde_demi = -x0 - 2.0f;
+	haut = malloc(4 * n * n); fread(haut, 4, n * n, f);
+	morceaux = calloc(nm, sizeof(Morceau));
+	for (int i = 0; i < nm; i++) {
+		Morceau *m = &morceaux[i];
+		fread(&m->cx, 4, 4, f);
+		u16 a[2]; fread(a, 2, 2, f); fread(&u, 4, 1, f);
+		m->nsv = a[0]; m->nsi = a[1]; m->nov = u;
+		m->sv = memalign(16, sizeof(SommetC) * m->nsv); fread(m->sv, sizeof(SommetC), m->nsv, f);
+		m->si = memalign(16, 2 * m->nsi + 2); fread(m->si, 2, m->nsi, f);
+		if (m->nsi & 1) fseek(f, 2, SEEK_CUR);
+		m->ov = memalign(16, sizeof(SommetC) * (m->nov + 1)); fread(m->ov, sizeof(SommetC), m->nov, f);
+	}
+	fread(&u, 4, 1, f); nb_hor = u; horizon = memalign(16, sizeof(SommetC) * nb_hor); fread(horizon, sizeof(SommetC), nb_hor, f);
+	fread(&u, 4, 1, f); nb_boites = u; boites = malloc(sizeof(Boite) * nb_boites); fread(boites, sizeof(Boite), nb_boites, f);
+	fread(&u, 4, 1, f); nb_cercles = u; cercles = malloc(sizeof(Cercle) * nb_cercles); fread(cercles, sizeof(Cercle), nb_cercles, f);
+	fread(&u, 4, 1, f); monde_nb_points = u; monde_points = malloc(sizeof(PointCarte) * u); fread(monde_points, sizeof(PointCarte), u, f);
+	fclose(f);
+	/* sol fin (2 m) des morceaux proches : les grands triangles qui touchent la caméra sont écartés par la PSP (trous) */
+	index_fin = memalign(16, 2 * 16 * 16 * 6);
+	int k = 0;
+	for (int j = 0; j < 16; j++) for (int i = 0; i < 16; i++) {
+		int a = j * FIN + i, b = a + 1, c = a + FIN, d = c + 1;
+		index_fin[k++] = a; index_fin[k++] = c; index_fin[k++] = b; index_fin[k++] = d; index_fin[k++] = b; index_fin[k++] = c;
+	}
+	for (int m = 0; m < nm; m++) {
+		Morceau *mo = &morceaux[m];
+		mo->fin = memalign(16, sizeof(SommetC) * FIN * FIN);
+		for (int j = 0; j < FIN; j++) for (int i = 0; i < FIN; i++) {
+			int i0 = i / 2, j0 = j / 2, i1 = (i + 1) / 2, j1 = (j + 1) / 2;
+			SommetC *a = &mo->sv[j0 * 9 + i0], *b = &mo->sv[j0 * 9 + i1], *c = &mo->sv[j1 * 9 + i0], *d = &mo->sv[j1 * 9 + i1];
+			SommetC *o = &mo->fin[j * FIN + i];
+			o->x = (a->x + b->x) * 0.5f; o->z = (a->z + c->z) * 0.5f; o->y = monde_sol(o->x, o->z);
+			u32 col = 0xff000000;
+			for (int ch = 0; ch < 24; ch += 8) {
+				u32 s2 = ((a->c >> ch) & 255) + ((b->c >> ch) & 255) + ((c->c >> ch) & 255) + ((d->c >> ch) & 255);
+				col |= ((s2 / 4) & 255) << ch;
+			}
+			o->c = col;
+		}
+	}
+	return 0;
+}
+
+float monde_sol(float x, float z) {
+	float fx = (x - x0) / pas, fz = (z - z0) / pas;
+	int i = (int)fx, j = (int)fz;
+	if (i < 0) i = 0; if (j < 0) j = 0; if (i > n - 2) i = n - 2; if (j > n - 2) j = n - 2;
+	float u = fx - i, v = fz - j;
+	if (u < 0) u = 0; if (u > 1) u = 1; if (v < 0) v = 0; if (v > 1) v = 1;
+	float h00 = haut[j * n + i], h10 = haut[j * n + i + 1], h01 = haut[(j + 1) * n + i], h11 = haut[(j + 1) * n + i + 1];
+	if (u + v <= 1) return h00 + (h10 - h00) * u + (h01 - h00) * v;
+	return h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v);
+}
+
+int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
+	int nb = 0;
+	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumUpdateMatrix();
+	for (int i = 0; i < nm; i++) {
+		Morceau *m = &morceaux[i];
+		float ex = m->cx - px, ez = m->cz - pz;
+		float d2 = ex * ex + ez * ez, lim = vue + m->r;
+		if (d2 > lim * lim) continue;
+		if (ex * dx + ez * dz < -m->r) continue;      /* derrière la caméra */
+		/* hors du champ latéral (champ de ~75° de chaque côté, large par sécurité) */
+		float lat = fabsf(ex * dz - ez * dx), av = ex * dx + ez * dz;
+		if (lat > av * 1.6f + m->r * 1.9f) continue;
+		if (d2 < (24 + m->r) * (24 + m->r))
+			sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, 16 * 16 * 6, index_fin, m->fin);
+		else
+			sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, m->nsi, m->si, m->sv);
+		if (m->nov) sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, m->nov, 0, m->ov);
+		nb++;
+	}
+	return nb;
+}
+
+void monde_dessiner_horizon(float px, float pz) {
+	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+	ScePspFVector3 t = {px, 0, pz}; sceGumTranslate(&t); sceGumUpdateMatrix();
+	sceGuDisable(GU_FOG); sceGuDepthMask(GU_TRUE);
+	sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, nb_hor, 0, horizon);
+	sceGuDepthMask(GU_FALSE); sceGuEnable(GU_FOG);
+}
+
+void monde_pousser(float *x, float *z, float r) {
+	for (int k = 0; k < nb_boites; k++) {
+		Boite *b = &boites[k];
+		float ex = *x - b->cx, ez = *z - b->cz;
+		float rb = b->hx + b->hz + r;
+		if (ex * ex + ez * ez > rb * rb) continue;
+		/* repère local de la boîte (rotation Godot : x' = x cos + z sin, z' = -x sin + z cos) */
+		float lx = ex * b->c - ez * b->s, lz = ex * b->s + ez * b->c;
+		float qx = lx < -b->hx ? -b->hx : lx > b->hx ? b->hx : lx;
+		float qz = lz < -b->hz ? -b->hz : lz > b->hz ? b->hz : lz;
+		float vx = lx - qx, vz = lz - qz, d2 = vx * vx + vz * vz;
+		if (d2 >= r * r) continue;
+		if (d2 > 1e-6f) { float d = sqrtf(d2), k2 = (r - d) / d; lx += vx * k2; lz += vz * k2; }
+		else {   /* centre dedans : sortir par le côté le plus proche */
+			float ox = b->hx - fabsf(lx), oz = b->hz - fabsf(lz);
+			if (ox < oz) lx = (lx < 0 ? -1 : 1) * (b->hx + r); else lz = (lz < 0 ? -1 : 1) * (b->hz + r);
+		}
+		*x = b->cx + lx * b->c + lz * b->s; *z = b->cz - lx * b->s + lz * b->c;
+	}
+	for (int k = 0; k < nb_cercles; k++) {
+		Cercle *c = &cercles[k];
+		float ex = *x - c->x, ez = *z - c->z, rr = c->r + r;
+		if (fabsf(ex) > rr || fabsf(ez) > rr) continue;
+		float d2 = ex * ex + ez * ez;
+		if (d2 >= rr * rr || d2 < 1e-6f) continue;
+		float d = sqrtf(d2); *x = c->x + ex / d * rr; *z = c->z + ez / d * rr;
+	}
+	if (*x < -monde_demi) *x = -monde_demi; if (*x > monde_demi) *x = monde_demi;
+	if (*z < -monde_demi) *z = -monde_demi; if (*z > monde_demi) *z = monde_demi;
+}
+
+int monde_vue_libre(float ax, float ay, float az, float bx, float by, float bz) {
+	for (int k = 0; k < nb_boites; k++) {
+		Boite *b = &boites[k];
+		/* segment dans le repère local de la boîte, test de franchissement (méthode des dalles) */
+		float ex = ax - b->cx, ez = az - b->cz, fx = bx - b->cx, fz = bz - b->cz;
+		float l0x = ex * b->c - ez * b->s, l0z = ex * b->s + ez * b->c;
+		float l1x = fx * b->c - fz * b->s, l1z = fx * b->s + fz * b->c;
+		float t0 = 0, t1 = 1, d;
+		d = l1x - l0x;
+		if (fabsf(d) < 1e-6f) { if (fabsf(l0x) > b->hx) continue; }
+		else { float u0 = (-b->hx - l0x) / d, u1 = (b->hx - l0x) / d; if (u0 > u1) { float t = u0; u0 = u1; u1 = t; } if (u0 > t0) t0 = u0; if (u1 < t1) t1 = u1; if (t0 > t1) continue; }
+		d = l1z - l0z;
+		if (fabsf(d) < 1e-6f) { if (fabsf(l0z) > b->hz) continue; }
+		else { float u0 = (-b->hz - l0z) / d, u1 = (b->hz - l0z) / d; if (u0 > u1) { float t = u0; u0 = u1; u1 = t; } if (u0 > t0) t0 = u0; if (u1 < t1) t1 = u1; if (t0 > t1) continue; }
+		/* hauteur au point d'entrée : au-dessus du toit = vue libre */
+		float tm = (t0 + t1) * 0.5f;
+		float y = ay + (by - ay) * tm, sx = ax + (bx - ax) * tm, sz = az + (bz - az) * tm;
+		if (y < monde_sol(sx, sz) + b->h) return 0;
+	}
+	/* relief : quelques points le long du segment */
+	for (int k = 1; k < 8; k++) {
+		float t = k / 8.0f;
+		if (ay + (by - ay) * t < monde_sol(ax + (bx - ax) * t, az + (bz - az) * t) + 0.2f) return 0;
+	}
+	return 1;
+}

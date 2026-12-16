@@ -1,0 +1,87 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <malloc.h>
+#include <pspgu.h>
+#include "perso.h"
+
+int modele_charger(Modele *m, const char *chemin) {
+	FILE *f = fopen(chemin, "rb");
+	if (!f) return -1;
+	char tag[4]; u32 h[4];
+	fread(tag, 1, 4, f); fread(h, 4, 4, f);
+	if (memcmp(tag, "MKM2", 4)) { fclose(f); return -2; }
+	m->nb_parties = h[0]; m->nb_os = h[1]; m->nb_clips = h[2];
+	m->p = calloc(m->nb_parties, sizeof(PartiePeau));
+	for (int i = 0; i < m->nb_parties; i++) {
+		PartiePeau *p = &m->p[i];
+		fread(p->os, 1, 8, f); fread(&p->nb_os, 2, 3, f); fseek(f, 2, SEEK_CUR);
+		p->s = memalign(16, sizeof(SommetPeau) * p->nb_sommets);
+		fread(p->s, sizeof(SommetPeau), p->nb_sommets, f);
+		p->index = memalign(16, 2 * p->nb_index + 2);
+		fread(p->index, 2, p->nb_index, f);
+		if (p->nb_index & 1) fseek(f, 2, SEEK_CUR);
+	}
+	m->clips = calloc(m->nb_clips, sizeof(Clip));
+	for (int i = 0; i < m->nb_clips; i++) {
+		Clip *c = &m->clips[i];
+		fread(c->nom, 1, 16, f); fread(&c->nb, 2, 4, f);
+		c->m = malloc(sizeof(float) * 12 * m->nb_os * c->nb);
+		fread(c->m, sizeof(float) * 12 * m->nb_os, c->nb, f);
+	}
+	fclose(f);
+	return 0;
+}
+
+int modele_clip(const Modele *m, const char *nom) {
+	for (int i = 0; i < m->nb_clips; i++) if (!strncmp(m->clips[i].nom, nom, 15)) return i;
+	return 0;
+}
+
+float clip_duree(const Modele *m, int clip) { return (float)m->clips[clip].nb / m->clips[clip].ips; }
+
+/* matrice de l'os j interpolée entre deux images du clip */
+static void pose_os(const Modele *m, int clip, float t, int j, float *out) {
+	const Clip *c = &m->clips[clip];
+	float pos = t * c->ips;
+	int f0, f1; float u;
+	if (!c->boucle && pos >= c->nb - 1) { f0 = f1 = c->nb - 1; u = 0; }
+	else {
+		if (pos < 0) pos = 0;
+		f0 = (int)pos; u = pos - f0;
+		f0 %= c->nb; f1 = (f0 + 1) % c->nb;
+		if (!c->boucle && f1 < f0) f1 = f0;
+	}
+	const float *a = c->m + (f0 * m->nb_os + j) * 12, *b = c->m + (f1 * m->nb_os + j) * 12;
+	for (int k = 0; k < 12; k++) out[k] = a[k] + (b[k] - a[k]) * u;
+}
+
+static void charger_os(int i, const float *M) {
+	ScePspFMatrix4 b;
+	b.x.x = M[0]; b.x.y = M[4]; b.x.z = M[8];  b.x.w = 0;
+	b.y.x = M[1]; b.y.y = M[5]; b.y.z = M[9];  b.y.w = 0;
+	b.z.x = M[2]; b.z.y = M[6]; b.z.z = M[10]; b.z.w = 0;
+	b.w.x = M[3]; b.w.y = M[7]; b.w.z = M[11]; b.w.w = 1;
+	sceGuBoneMatrix(i, &b);
+}
+
+void modele_dessiner_melange(const Modele *m, int ca, float ta, int cb, float tb, float k) {
+	float A[12], B[12];
+	for (int i = 0; i < m->nb_parties; i++) {
+		const PartiePeau *p = &m->p[i];
+		for (int j = 0; j < 8; j++) {
+			if (j < p->nb_os) {
+				pose_os(m, ca, ta, p->os[j], A);
+				if (k > 0.001f) {
+					pose_os(m, cb, tb, p->os[j], B);
+					for (int q = 0; q < 12; q++) A[q] += (B[q] - A[q]) * k;
+				}
+			} else memset(A, 0, sizeof A);
+			charger_os(j, A);
+		}
+		sceGuDrawArray(GU_TRIANGLES, GU_WEIGHTS(8) | GU_WEIGHT_8BIT | GU_COLOR_8888 | GU_NORMAL_32BITF |
+			GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->nb_index, p->index, p->s);
+	}
+}
+
+void modele_dessiner(const Modele *m, int clip, float t) { modele_dessiner_melange(m, clip, t, clip, t, 0); }
