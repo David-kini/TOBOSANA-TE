@@ -17,6 +17,7 @@
 #include "perso.h"
 #include "monde.h"
 #include "hud.h"
+#include "son.h"
 
 PSP_MODULE_INFO("MAKILA", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
@@ -41,6 +42,7 @@ typedef struct {
 	float ox, oz;           /* point d'origine */
 	float vit;
 	float touche;           /* temps restant de la réaction au tir */
+	int abri; float cote_t, cote;   /* M23 : 0 cherche un abri, 1 y court, 2 en position ; pas de côté */
 } Perso;
 
 static Modele mod_patrick, mod_m23, mod_civ[4]; static int nb_mod_civ;
@@ -84,6 +86,22 @@ static void ajouter_trace(float ax, float ay, float az, float bx, float by, floa
 	}
 }
 
+/* impacts : poussière (sol, murs) et sang */
+typedef struct { float x, y, z, vx, vy, vz, vie; u32 c; } Part;
+#define MAX_PARTS 96
+static Part parts[MAX_PARTS];
+static void impact(float x, float y, float z, int sang) {
+	int n = sang ? 7 : 6;
+	for (int i = 0, k = 0; i < MAX_PARTS && k < n; i++) if (parts[i].vie <= 0) {
+		Part *p = &parts[i]; k++;
+		p->x = x; p->y = y; p->z = z;
+		p->vx = ((rand() & 255) / 128.0f - 1) * (sang ? 0.8f : 1.2f); p->vz = ((rand() & 255) / 128.0f - 1) * (sang ? 0.8f : 1.2f);
+		p->vy = (rand() & 255) / 255.0f * (sang ? 1.2f : 2.5f);
+		p->vie = 0.35f + (rand() & 255) / 255.0f * 0.35f;
+		p->c = sang ? 0xff1818a0 - ((rand() & 31) << 8) : 0xff5a7aa8 - ((rand() & 31) * 0x010101);
+	}
+}
+
 /* ------------------------------------------------------------------ état du jeu */
 enum { S_TITRE, S_INTRO, S_JEU, S_PAUSE, S_MORT, S_VICTOIRE };
 static int scene = S_TITRE; static float temps_scene;
@@ -105,7 +123,7 @@ static void annoncer(const char *m, float t) { strncpy(message, m, sizeof messag
 static void blesser(Perso *p, int degats, float depuis_x, float depuis_z);
 static void nouvelle_partie(void) {
 	nb_persos = 0; m23_restants = 0; civils_touches = 0; cible = -1;
-	memset(traces, 0, sizeof traces);
+	memset(traces, 0, sizeof traces); memset(parts, 0, sizeof parts);
 	int ic = 0;
 	for (int i = 0; i < monde_nb_points && nb_persos < MAX_PERSOS; i++) {
 		PointCarte *pt = &monde_points[i];
@@ -191,7 +209,7 @@ static void tir_patrick(int visee) {
 	if (t >= 0) {
 		Perso *p = &persos[t];
 		float dx = p->x - patrick->x, dz = p->z - patrick->z, d = sqrtf(dx * dx + dz * dz);
-		float chance = (visee ? 0.9f : 0.6f) - d / (visee ? 160.0f : 110.0f);
+		float chance = (visee ? 0.88f : 0.6f) - d / (visee ? 95.0f : 70.0f);
 		if (chance < 0.15f) chance = 0.15f;
 		int vue = monde_vue_libre(bx, by, bz, p->x, p->y + 1.3f, p->z);
 		if (vue && alea() < chance) {
@@ -218,23 +236,36 @@ static void tir_patrick(int visee) {
 		}
 	}
 	ajouter_trace(bx, by, bz, ex, ey, ez, 0xc060e0ff);
+	son_jouer(SON_TIR, 0.85f, 0.1f);
+	if (marque_touche > 0.14f) impact(ex, ey, ez, 1);
+	else { impact(ex, monde_sol(ex, ez) + 0.05f > ey - 1.5f ? monde_sol(ex, ez) + 0.05f : ey, ez, 0); }
 }
 
 static void tir_m23(Perso *p) {
 	float bx, by, bz; bouche(p, &bx, &by, &bz);
 	alerter(p->x, p->z, 45);
 	float dx = patrick->x - p->x, dz = patrick->z - p->z, d = sqrtf(dx * dx + dz * dz);
-	float chance = 0.32f * (1.0f - d / 65.0f);
-	if (patrick->vit > 4.0f) chance *= 0.55f;
+	float chance = 0.42f * (1.0f - d / 60.0f);
+	if (patrick->vit > 4.0f) chance *= 0.5f; else if (patrick->vit > 0.5f) chance *= 0.8f;
 	if (chance < 0.04f) chance = 0.04f;
 	float ex, ey, ez;
 	if (patrick->etat != E_MORT && alea() < chance) {
-		blesser(patrick, 6 + (rand() % 5), p->x, p->z); dernier_coup = 0; flash_rouge = 0.35f;
+		blesser(patrick, 7 + (rand() % 6), p->x, p->z); dernier_coup = 0; flash_rouge = 0.35f;
 		ex = patrick->x; ey = patrick->y + 1.2f; ez = patrick->z;
+		son_jouer(SON_TOUCHE, 0.8f, 0);
 	} else {
-		ex = patrick->x + (alea() - 0.5f) * 3; ey = patrick->y + alea() * 2.2f; ez = patrick->z + (alea() - 0.5f) * 3;
+		/* balles qui soulèvent la poussière autour de Patrick */
+		ex = patrick->x + (alea() - 0.5f) * 4; ez = patrick->z + (alea() - 0.5f) * 4; ey = monde_sol(ex, ez) + 0.05f;
+		if (alea() < 0.5f) impact(ex, ey, ez, 0);
+		if (d < 30 && alea() < 0.4f) son_jouer(SON_IMPACT, 0.5f, 0);
 	}
 	ajouter_trace(bx, by, bz, ex, ey, ez, 0xa040a0ff);
+	{   /* son : plus faible et plus sourd de loin, à gauche ou à droite selon la position */
+		float rx = -cosf(patrick->a), rz = sinf(patrick->a);
+		float pan = -(dx * rx + dz * rz) / (d + 0.1f);
+		float vol = 1.0f - d / 110.0f;
+		son_jouer(d < 25 ? SON_TIR : SON_TIR_LOIN, vol * (d < 25 ? 0.55f : 0.9f), pan);
+	}
 }
 
 /* ------------------------------------------------------------------ logique */
@@ -311,10 +342,10 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	if (recharge_t > 0) {
 		recharge_t -= dt;
 		if (recharge_t <= 0) { int n = 30 - munitions; if (n > reserve) n = reserve; munitions += n; reserve -= n; }
-	} else if ((appuye & (vue_fps ? PSP_CTRL_DOWN : PSP_CTRL_SQUARE)) && munitions < 30 && reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); }
+	} else if ((appuye & (vue_fps ? PSP_CTRL_DOWN : PSP_CTRL_SQUARE)) && munitions < 30 && reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); son_jouer(SON_RECHARGE, 0.8f, 0); }
 	else if ((pad->Buttons & PSP_CTRL_RTRIGGER) && p->tir_cd <= 0) {
 		if (munitions > 0) { munitions--; p->tir_cd = 0.11f; tir_patrick(visee); p->rafale = 6; }
-		else if (reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); }
+		else if (reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); son_jouer(SON_VIDE, 0.6f, 0); son_jouer(SON_RECHARGE, 0.8f, 0); }
 		else if (appuye & PSP_CTRL_RTRIGGER) annoncer("Plus de munitions : ramasse celles des M23 tombés.", 2);
 	}
 	if (p->rafale > 0) p->rafale--;
@@ -340,7 +371,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	if (p->t < 0) p->t += clip_duree(p->m, p->clip);
 	/* santé qui revient après 4 s sans blessure */
 	dernier_coup += dt;
-	if (dernier_coup > 4 && p->pv < 100) { p->pv += (int)(30 * dt + 0.5f); if (p->pv > 100) p->pv = 100; }
+	if (dernier_coup > 5 && p->pv < 100) { static float reste; reste += 14 * dt; p->pv += (int)reste; reste -= (int)reste; if (p->pv > 100) p->pv = 100; }
 	if (p->pv <= 0 && p->etat != E_MORT) { p->etat = E_MORT; jouer(p, cs_patrick.mort); }
 }
 
@@ -361,31 +392,55 @@ static void maj_m23(Perso *p, float dt) {
 		return;
 	}
 	if (patrick->etat == E_MORT) { jouer(p, cs_m23.arme); return; }
-	/* alerte : approche à couvert du village, tire en rafales quand il voit Patrick */
-	float v = 0;
-	if (vue && d < (p->minuterie > 0 ? 34 : 26)) {
-		p->minuterie = 1.5f;   /* garde la position de tir un moment */
+	/* alerte : court se mettre à couvert (derrière un mur ou un véhicule), puis tire en rafales et se décale */
+	if (p->abri == 0) {
+		float ax, az;
+		if (monde_abri(p->x, p->z, patrick->x, patrick->z, 16.0f, &ax, &az)) { p->bx = ax; p->bz = az; p->abri = 1; p->minuterie = 6; }
+		else p->abri = 2;
+	}
+	if (p->abri == 1) {
+		float ex = p->bx - p->x, ez = p->bz - p->z, de = sqrtf(ex * ex + ez * ez);
+		p->minuterie -= dt;
+		if (de < 0.7f || p->minuterie <= 0) { p->abri = 2; p->tir_cd = 0.4f; }
+		else {
+			tourner_vers(p, angle_vers(ex, ez), 6.0f, dt);
+			p->x += sinf(p->a) * 4.6f * dt; p->z += cosf(p->a) * 4.6f * dt;
+			monde_pousser(&p->x, &p->z, 0.4f); p->y = monde_sol(p->x, p->z);
+			jouer(p, cs_m23.course);
+			return;
+		}
+	}
+	if (p->cote_t > 0) {   /* pas de côté entre deux rafales */
+		p->cote_t -= dt;
 		tourner_vers(p, angle_vers(dx, dz), 4.0f, dt);
-		if (d > 18 && alea() < 0.002f) v = 0;
+		float rx = -cosf(p->a), rz = sinf(p->a);
+		p->x += rx * p->cote * 2.2f * dt; p->z += rz * p->cote * 2.2f * dt;
+		monde_pousser(&p->x, &p->z, 0.4f); p->y = monde_sol(p->x, p->z);
+		jouer(p, cs_m23.marche);
+		return;
+	}
+	if (vue && d < 45) {
+		tourner_vers(p, angle_vers(dx, dz), 4.0f, dt);
 		p->tir_cd -= dt;
 		if (p->tir_cd <= 0) {
 			if (p->rafale <= 0) { p->rafale = 3 + rand() % 3; }
 			tir_m23(p); p->rafale--;
-			p->tir_cd = p->rafale > 0 ? 0.13f : 1.2f + alea() * 1.6f;
+			p->tir_cd = p->rafale > 0 ? 0.12f : 0.9f + alea() * 1.3f;
+			if (p->rafale <= 0 && alea() < 0.45f) { p->cote_t = 0.6f + alea() * 0.6f; p->cote = alea() < 0.5f ? -1 : 1; }
 		}
 		jouer(p, cs_m23.tir);
 	} else {
-		p->minuterie -= dt;
-		v = d > 30 ? 4.2f : 2.4f;
-		float cible_a = angle_vers(dx, dz);
-		tourner_vers(p, cible_a, 3.0f, dt);
+		/* pas de vue sur Patrick : avance vers lui, cherche un nouvel abri plus près */
+		float v = d > 30 ? 4.2f : 2.4f;
+		tourner_vers(p, angle_vers(dx, dz), 3.0f, dt);
 		float ox = p->x, oz = p->z;
 		p->x += sinf(p->a) * v * dt; p->z += cosf(p->a) * v * dt;
 		monde_pousser(&p->x, &p->z, 0.4f);
-		/* coincé contre un mur : contourner */
 		float mv = (p->x - ox) * (p->x - ox) + (p->z - oz) * (p->z - oz);
 		if (mv < (v * dt * 0.3f) * (v * dt * 0.3f)) p->a += 1.2f * dt * ((i_hash((int)(p->ox)) & 1) ? 1 : -1) * 3;
 		p->y = monde_sol(p->x, p->z);
+		p->minuterie -= dt;
+		if (d < 35 && p->minuterie <= 0) { p->abri = 0; p->minuterie = 4; }
 		jouer(p, v > 3 ? cs_m23.course : cs_m23.marche);
 	}
 }
@@ -502,10 +557,29 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		v[1].c = t->c; v[1].x = t->ax + lx * s1 / L; v[1].y = t->ay + ly * s1 / L; v[1].z = t->az + lz * s1 / L;
 		sceGuDrawArray(GU_LINES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 2, 0, v);
 		if (k < 0.5f) {   /* éclair de bouche : deux triangles en étoile */
-			SommetC *e = v + 2; u32 c = 0xd040c0ff; float s = 0.22f, ux = -dz * s, uz = dx * s;
+			SommetC *e = v + 2; u32 c = 0xc02090ff; float s = 0.12f, ux = -dz * s, uz = dx * s;
 			e[0] = (SommetC){c, t->ax - ux, t->ay, t->az - uz}; e[1] = (SommetC){c, t->ax + ux, t->ay + s * 0.3f, t->az + uz}; e[2] = (SommetC){c, t->ax, t->ay + s, t->az};
 			e[3] = (SommetC){c, t->ax - ux, t->ay + s * 0.6f, t->az - uz}; e[4] = (SommetC){c, t->ax + ux, t->ay + s * 0.6f, t->az + uz}; e[5] = (SommetC){c, t->ax, t->ay - s * 0.5f, t->az};
 			sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, e);
+		}
+	}
+	/* impacts */
+	{
+		float rx = -dz * 0.06f, rz = dx * 0.06f; int n = 0;
+		for (int i = 0; i < MAX_PARTS; i++) if (parts[i].vie > 0) n++;
+		if (n) {
+			sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+			SommetC *v = sceGuGetMemory(3 * n * sizeof(SommetC)); int k = 0;
+			for (int i = 0; i < MAX_PARTS; i++) {
+				Part *p = &parts[i]; if (p->vie <= 0) continue;
+				u32 a = (u32)(p->vie * 2.5f * 255); if (a > 220) a = 220;
+				u32 c = (p->c & 0x00ffffff) | (a << 24);
+				float s = 1.0f + (0.7f - p->vie) * 2;
+				v[k++] = (SommetC){c, p->x - rx * s, p->y, p->z - rz * s};
+				v[k++] = (SommetC){c, p->x + rx * s, p->y, p->z + rz * s};
+				v[k++] = (SommetC){c, p->x, p->y + 0.1f * s, p->z};
+			}
+			sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, k, 0, v);
 		}
 	}
 	sceGuDepthMask(GU_FALSE); sceGuDisable(GU_BLEND);
@@ -535,10 +609,10 @@ static void dessiner_bras(float dt, int visee) {
 	sceGumUpdateMatrix();
 	modele_dessiner(&mod_bras, clip_bras, t_bras);
 	sceGuDisable(GU_LIGHTING);
-	if (p->rafale > 3) {   /* éclair au bout du canon (position mesurée sur le fusil du clip de tir) */
+	if (p->rafale > 4) {   /* éclair au bout du canon (position mesurée sur le fusil du clip de tir) */
 		sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffffff); sceGuDisable(GU_CULL_FACE);
-		float x = -0.139f, y = -0.117f, z = 1.10f, s = 0.07f + alea() * 0.05f, s2 = s * 0.35f;
-		SommetC *e = sceGuGetMemory(12 * sizeof(SommetC)); u32 col = 0xe050d8ff, coeur = 0xffc0f8ff;
+		float x = -0.139f, y = -0.117f, z = 1.10f, s = 0.035f + alea() * 0.03f, s2 = s * 0.4f;
+		SommetC *e = sceGuGetMemory(12 * sizeof(SommetC)); u32 col = 0xc02090ff, coeur = 0xe080e0ff;
 		e[0] = (SommetC){col, x - s, y, z}; e[1] = (SommetC){col, x + s, y, z}; e[2] = (SommetC){col, x, y + s2, z};
 		e[3] = (SommetC){col, x - s, y, z}; e[4] = (SommetC){col, x, y - s2, z}; e[5] = (SommetC){col, x + s, y, z};
 		e[6] = (SommetC){col, x, y - s, z}; e[7] = (SommetC){col, x + s2, y, z}; e[8] = (SommetC){col, x, y + s, z};
@@ -549,17 +623,19 @@ static void dessiner_bras(float dt, int visee) {
 }
 
 static void radar(void) {
-	int cx = 52, cy = 272 - 52, R = 40;
-	hud_rect(cx - R - 2, cy - R - 2, 2 * R + 4, 2 * R + 4, 0x60000000);
+	int cx = 40, cy = 272 - 40, R = 30;
+	hud_rect(cx - R - 1, cy - R - 1, 2 * R + 2, 2 * R + 2, 0x38000000);
+	hud_rect(cx - R - 1, cy - R - 1, 2 * R + 2, 1, 0x60ffffff); hud_rect(cx - R - 1, cy + R, 2 * R + 2, 1, 0x60ffffff);
+	hud_rect(cx - R - 1, cy - R - 1, 1, 2 * R + 2, 0x60ffffff); hud_rect(cx + R, cy - R - 1, 1, 2 * R + 2, 0x60ffffff);
 	float fx = sinf(patrick->a), fz = cosf(patrick->a);
 	for (int i = 0; i < nb_persos; i++) {
 		Perso *p = &persos[i];
 		if (p == patrick || p->etat == E_MORT) continue;
 		float dx = p->x - patrick->x, dz = p->z - patrick->z;
 		float av = dx * fx + dz * fz, dr = -(dx * -fz + dz * fx);   /* devant = haut, droite = droite */
-		int sx = cx + (int)(dr / 60.0f * R), sy = cy - (int)(av / 60.0f * R);
+		int sx = cx + (int)(dr / 50.0f * R), sy = cy - (int)(av / 50.0f * R);
 		if (sx < cx - R || sx > cx + R || sy < cy - R || sy > cy + R) continue;
-		hud_rect(sx - 2, sy - 2, 4, 4, p->type == T_M23 ? (p->etat == E_ALERTE ? 0xff2020ff : 0xff3060c0) : 0xffe0e0e0);
+		hud_rect(sx - 1, sy - 1, 3, 3, p->type == T_M23 ? (p->etat == E_ALERTE ? 0xff2020ff : 0xff3060c0) : 0xffe0e0e0);
 	}
 	hud_rect(cx - 2, cy - 3, 4, 6, 0xff30d0ff);
 }
@@ -637,6 +713,7 @@ int main(void) {
 	clips_soldat(&mod_patrick, &cs_patrick); clips_soldat(&mod_m23, &cs_m23);
 	if (modele_charger(&mod_bras, "data/bras.mkm") == 0) { bras_ok = 1; clips_soldat(&mod_bras, &cs_bras); }
 	sceKernelDcacheWritebackAll();
+	if (son_init("data/sons.bin") == 0) son_boucle(SON_VENT, 0.8f);
 	srand(1992);
 	nouvelle_partie();
 	u32 avant = 0; SceCtrlData pad; u64 t0; sceRtcGetCurrentTick(&t0);
@@ -681,6 +758,10 @@ int main(void) {
 					}
 					if (patrick->melange > 0) { patrick->melange -= dt * 5; patrick->t_ant += dt; }
 					for (int i = 0; i < MAX_TRACES; i++) traces[i].vie -= dt;
+					for (int i = 0; i < MAX_PARTS; i++) if (parts[i].vie > 0) {
+						Part *q = &parts[i]; q->vie -= dt; q->vy -= 6 * dt;
+						q->x += q->vx * dt; q->y += q->vy * dt; q->z += q->vz * dt;
+					}
 					if (flash_rouge > 0) flash_rouge -= dt; if (marque_touche > 0) marque_touche -= dt; if (message_t > 0) message_t -= dt;
 					if (patrick->etat == E_MORT) { scene = S_MORT; temps_scene = 0; }
 					else if (m23_restants == 0) { scene = S_VICTOIRE; temps_scene = 0; }

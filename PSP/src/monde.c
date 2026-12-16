@@ -250,3 +250,19 @@ int monde_vue_libre(float ax, float ay, float az, float bx, float by, float bz) 
 	}
 	return 1;
 }
+
+int monde_abri(float x, float z, float tx, float tz, float rayon, float *ox, float *oz) {
+	float meilleur = rayon * rayon; int ok = 0;
+	for (int k = 0; k < nb_boites; k++) {
+		Boite *b = &boites[k];
+		if (b->h < 1.2f) continue;
+		float ux = tx - b->cx, uz = tz - b->cz, l = sqrtf(ux * ux + uz * uz) + 1e-3f; ux /= l; uz /= l;
+		/* étendue de la boîte dans la direction de la menace */
+		float ext = fabsf(ux * b->c - uz * b->s) * b->hx + fabsf(ux * b->s + uz * b->c) * b->hz;
+		float px = b->cx - ux * (ext + 0.9f), pz = b->cz - uz * (ext + 0.9f);
+		float dx = px - x, dz = pz - z, d2 = dx * dx + dz * dz;
+		if (d2 < meilleur) { meilleur = d2; *ox = px; *oz = pz; ok = 1; }
+	}
+	if (ok) monde_pousser(ox, oz, 0.45f);
+	return ok;
+}

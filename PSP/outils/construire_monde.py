@@ -586,7 +586,7 @@ def lieu(nom_contient):
         if nom_contient in o.get('nom', ''): return o['x'] - CX, o['z'] - CZ
     return None
 m23 = []
-for nom, n in (('carrefour', 2), ('marché', 3), ('Parvis', 2), ('École', 2), ('football', 1)):
+for nom, n in (('carrefour', 2), ('marché', 4), ('Parvis', 3), ('École', 3), ('football', 2), ('Château', 2)):
     c = lieu(nom)
     if c is None: continue
     for k in range(n):

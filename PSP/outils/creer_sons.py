@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Sons du jeu PSP, synthétisés (aucun fichier externe, aucune licence) -> data/sons.bin
+Format : 'SON1', nb u32, puis pour chaque son : nb_echantillons u32 + s16 mono 44 100 Hz."""
+import numpy as np, struct, os
+R = 44100
+rng = np.random.default_rng(7)
+def t(d): return np.arange(int(R * d)) / R
+def passe_bas(x, a):   # filtre simple d'ordre 1 (a proche de 1 = plus sourd)
+    y = np.zeros_like(x); acc = 0.0
+    for i, v in enumerate(x): acc = acc * a + v * (1 - a); y[i] = acc
+    return y
+def echo(x, retards, gains, a=0.9):
+    out = np.concatenate([x, np.zeros(int(R * (max(retards) + 0.1)))])
+    for r, g in zip(retards, gains):
+        k = int(R * r); out[k:k + len(x)] += passe_bas(x, a) * g
+    return out
+def norm(x, v=0.9): return x / (np.abs(x).max() + 1e-9) * v
+
+def tir_ak(loin=False):
+    d = t(0.45)
+    claque = rng.normal(size=len(d)) * np.exp(-d / 0.012)
+    corps = passe_bas(rng.normal(size=len(d)), 0.82) * np.exp(-d / 0.09) * 2.2
+    coup = np.sin(2 * np.pi * 70 * d) * np.exp(-d / 0.05) * 0.9
+    x = claque + corps + coup
+    if loin:
+        x = passe_bas(x, 0.93) * 2.5
+        x = echo(x, [0.18, 0.42, 0.7], [0.5, 0.3, 0.15], 0.95)
+        return norm(x, 0.55)
+    x = echo(x, [0.12, 0.3], [0.35, 0.18], 0.9)
+    return norm(x, 0.95)
+
+def clic(d0=0.0):
+    d = t(0.05)
+    return rng.normal(size=len(d)) * np.exp(-d / 0.004) + np.sin(2 * np.pi * 2400 * d) * np.exp(-d / 0.008) * 0.6
+
+def recharge():
+    x = np.zeros(int(R * 1.4))
+    for at, g in ((0.15, 0.7), (0.22, 0.5), (0.95, 0.9), (1.1, 1.0)):
+        c = clic() * g; k = int(R * at); x[k:k + len(c)] += c
+    return norm(x, 0.6)
+
+def impact():
+    d = t(0.12)
+    x = passe_bas(rng.normal(size=len(d)), 0.7) * np.exp(-d / 0.03)
+    return norm(x, 0.5)
+
+def vide():
+    return norm(clic(), 0.5)
+
+def touche():   # Patrick blessé : coup sourd
+    d = t(0.2)
+    x = np.sin(2 * np.pi * 90 * d * (1 - d)) * np.exp(-d / 0.06) + passe_bas(rng.normal(size=len(d)), 0.9) * np.exp(-d / 0.05) * 2
+    return norm(x, 0.7)
+
+def vent():     # ambiance : vent doux + oiseaux lointains, boucle de 6 s
+    d = t(6.0)
+    x = passe_bas(rng.normal(size=len(d)), 0.985) * 6
+    x *= 0.6 + 0.4 * np.sin(2 * np.pi * d / 6.0) ** 2
+    for at in (0.8, 2.6, 4.1, 5.0):
+        k = int(R * at); dd = t(0.18)
+        f = 3200 + 900 * np.sin(2 * np.pi * 14 * dd)
+        ch = np.sin(2 * np.pi * np.cumsum(f) / R) * np.exp(-((dd - 0.09) / 0.05) ** 2) * 0.25
+        x[k:k + len(ch)] += ch
+    # raccord de boucle
+    n = int(R * 0.2); w = np.linspace(0, 1, n); x[:n] = x[:n] * w + x[-n:] * (1 - w)
+    return norm(x[:-n], 0.18)
+
+sons = [tir_ak(), tir_ak(loin=True), recharge(), impact(), vide(), touche(), vent()]
+sortie = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'sons.bin')
+with open(sortie, 'wb') as f:
+    f.write(b'SON1' + struct.pack('<I', len(sons)))
+    for s in sons:
+        a = (np.clip(s, -1, 1) * 32000).astype('<i2')
+        f.write(struct.pack('<I', len(a)) + a.tobytes())
+print('sons', len(sons), os.path.getsize(sortie) // 1024, 'Ko')
