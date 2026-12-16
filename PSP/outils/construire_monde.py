@@ -67,15 +67,20 @@ def rue(x, z):
 # « détail »  : texture grise (grain), le sommet donne la couleur (murs peints, sol, feuillage).
 PH = '/home/user/tobosana-te/ASSETS/'
 MATERIAUX = [  # nom, image source, mode, taille px, mètres par répétition
-    ('sol', PH + 'textures/terrain/red_laterite_soil_stones/red_laterite_soil_stones_Diffuse_1k.jpg', 'detail', 128, 4.0),
+    ('sol', PH + 'textures/terrain/red_laterite_soil_stones/red_laterite_soil_stones_Diffuse_1k.jpg', 'detail', 256, 4.0),
     ('brique', PH + 'source/polyhaven/textures/large_red_bricks/large_red_bricks_Diffuse_1k.jpg', 'couleur', 128, 2.2),
-    ('enduit', PH + 'source/polyhaven/textures/plastered_wall_04/plastered_wall_04_Diffuse_1k.jpg', 'detail', 64, 3.0),
-    ('bois', PH + 'source/polyhaven/textures/wood_planks/wood_planks_Diffuse_1k.jpg', 'couleur', 64, 2.0),
-    ('tole', PH + 'source/polyhaven/textures/corrugated_iron/corrugated_iron_Diffuse_1k.jpg', 'couleur', 64, 2.0),
-    ('tole_rouille', PH + 'source/polyhaven/textures/rusty_corrugated_iron/rusty_corrugated_iron_Diffuse_1k.jpg', 'couleur', 64, 2.0),
-    ('chaume', PH + 'source/polyhaven/textures/thatch_roof_angled/thatch_roof_angled_Diffuse_1k.jpg', 'detail', 64, 2.0),
+    ('enduit', PH + 'source/polyhaven/textures/plastered_wall_04/plastered_wall_04_Diffuse_1k.jpg', 'detail', 128, 3.0),
+    ('bois', PH + 'source/polyhaven/textures/wood_planks/wood_planks_Diffuse_1k.jpg', 'couleur', 128, 2.0),
+    ('tole', PH + 'source/polyhaven/textures/corrugated_iron/corrugated_iron_Diffuse_1k.jpg', 'couleur', 128, 2.0),
+    ('tole_rouille', PH + 'source/polyhaven/textures/rusty_corrugated_iron/rusty_corrugated_iron_Diffuse_1k.jpg', 'couleur', 128, 2.0),
+    ('chaume', PH + 'source/polyhaven/textures/thatch_roof_angled/thatch_roof_angled_Diffuse_1k.jpg', 'detail', 128, 2.0),
     ('feuillage', PH + 'textures/terrain/leafy_grass/leafy_grass_Diffuse_1k.jpg', 'detail', 64, 2.5),
     ('ecorce', PH + 'models/vegetation/boma/pachira_aquatica_01/SHARED/tex/1K/pachira_aquatica_01_bark_diff_1k.jpg', 'detail', 32, 1.5),
+    # textures à transparence (outils/textures_vegetation.py) : plans croisés des arbres, buissons, herbes, ombres
+    ('feuilles', os.path.join(RACINE, 'monde', 'feuilles.png'), 'alpha', 128, 1.0),
+    ('feuilles_sombre', os.path.join(RACINE, 'monde', 'feuilles_sombre.png'), 'alpha', 128, 1.0),
+    ('touffe', os.path.join(RACINE, 'monde', 'touffe.png'), 'alpha', 64, 1.0),
+    ('ombre', os.path.join(RACINE, 'monde', 'ombre.png'), 'ombre', 64, 1.0),   # mélangée (assombrit le sol)
 ]
 MAT_ID = {m[0]: i + 1 for i, m in enumerate(MATERIAUX)}   # 0 = sans texture
 MAT_INFO = {m[0]: m for m in MATERIAUX}
@@ -120,6 +125,16 @@ class Geo:
         if recto_verso:
             k2 = abgr(eclaire(base, -n))
             self.t += [(a, k2, mid, uv_de(a, -n, m)), (c, k2, mid, uv_de(c, -n, m)), (b, k2, mid, uv_de(b, -n, m))]
+    def tri_uv(self, pts, uvs, cols, mat):
+        """triangle aux UV et couleurs (ABGR déjà éclairées) donnés : plans de feuillage, ombres"""
+        mid = MAT_ID[mat]
+        for p, uv, c in zip(pts, uvs, cols):
+            self.t.append((np.array(p, float), c, mid, uv))
+    def carte(self, P4, cols, mat, uv=((0, 1), (1, 1), (1, 0), (0, 0))):
+        """plan à 4 coins (bas-g, bas-d, haut-d, haut-g), vu des deux côtés (la PSP n'écarte pas : cull coupé pour ces matériaux)"""
+        a, b, c, d = P4
+        self.tri_uv((a, b, c), (uv[0], uv[1], uv[2]), (cols[0], cols[1], cols[2]), mat)
+        self.tri_uv((a, c, d), (uv[0], uv[2], uv[3]), (cols[0], cols[2], cols[3]), mat)
     def quad(self, a, b, c, d, col, rv=False, mat='?'):
         self.tri(a, b, c, col, rv, mat); self.tri(a, c, d, col, rv, mat)
 
@@ -407,6 +422,7 @@ def vehicule(g, o, y0):
     # la PSP écarte les faces vues de dos, la voiture paraissait alors transparente.
     for a, b, c, col in tris:
         g.tri(P(*a), P(*b), P(*c), col, recto_verso=True, mat=None)
+    ombre_sol(g, o['x'] - CX, o['z'] - CZ, float(taille[0]) / 2 + 0.7, float(taille[2]) / 2 + 0.8, o.get('yaw', 0.0), force=0.75, pas_m=1.2)
     if m == 'moto_125':   # le guidon (tubes fins) disparaît à l'allègement : guidon simple refait en boîtes
         boite(g, P, -0.36, 0.36, 1.0, 1.035, 0.40, 0.435, (45, 45, 48))
         for x in (-0.36, 0.30):
@@ -424,13 +440,46 @@ def ico():
     return v, f
 IV, IF = ico()
 
-def boule(g, c, rx, ry, rz, col, var=0.18):
-    pts = [np.array([c[0] + p[0] * rx * (1 + rnd.uniform(-var, var)), c[1] + p[1] * ry * (1 + rnd.uniform(-var, var)),
-                     c[2] + p[2] * rz * (1 + rnd.uniform(-var, var))]) for p in IV]
-    for a, b, d in IF:
-        # face supérieure plus claire (soleil filtré dans la canopée)
-        k = 1.0 + 0.12 * ((pts[a][1] + pts[b][1] + pts[d][1]) / 3 - c[1]) / ry
-        g.tri(pts[a], pts[b], pts[d], tuple(min(255, int(v * k)) for v in col), mat='feuillage')
+def boule(g, c, rx, ry, rz, col, var=0.18, mat='feuilles'):
+    """houppier en plans croisés à texture découpée (comme les jeux PSP) : 3 plans verticaux tournés de 60°,
+    1 plan horizontal et 2 à 3 petits bouquets décalés pour le volume. ~16 triangles."""
+    ang0 = rnd.uniform(0, math.pi)
+    def teinte(k):   # lumière (haut clair, bas sombre) x couleur de l'espèce (ramenée autour du gris)
+        m = max(1, sum(col) / 3)
+        return abgr(tuple(min(255, int(k * (0.72 + 0.28 * v / m) * 255 / 255)) for v in col))
+    haut_c, bas_c = teinte(235), teinte(150)
+    def plan(cx, cy, cz, w, h, a):
+        dx, dz = math.cos(a) * w, math.sin(a) * w
+        g.carte(((cx - dx, cy - h, cz - dz), (cx + dx, cy - h, cz + dz), (cx + dx, cy + h, cz + dz), (cx - dx, cy + h, cz - dz)),
+                (bas_c, bas_c, haut_c, haut_c), mat)
+    for k in range(3):
+        plan(c[0], c[1], c[2], rx * (1 + rnd.uniform(-var, var)), ry * (1 + rnd.uniform(-var, var)), ang0 + k * math.pi / 3)
+    # plan horizontal (vu d'en dessous et d'en haut)
+    w = rx * 0.95; a = ang0
+    ca, sa = math.cos(a), math.sin(a)
+    pts = [(c[0] + (ca * u - sa * v) * w, c[1] + ry * 0.25, c[2] + (sa * u + ca * v) * w) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    mid_c = teinte(200)
+    g.carte(pts, (mid_c,) * 4, mat)
+    for k in range(rnd.randint(2, 3)):
+        a = rnd.uniform(0, 2 * math.pi); d = rx * 0.55
+        plan(c[0] + math.cos(a) * d, c[1] + rnd.uniform(-0.2, 0.35) * ry, c[2] + math.sin(a) * d, rx * 0.55, ry * 0.55, rnd.uniform(0, math.pi))
+
+def ombre_sol(g, cx, cz, rx, rz, yaw=0.0, force=0.55, pas_m=1.5):
+    """ombre douce posée sur le sol (texture ronde mélangée) ; suit le relief par petits carreaux"""
+    nx = max(2, int(2 * rx / pas_m) + 1); nz = max(2, int(2 * rz / pas_m) + 1)
+    cs, sn = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    a = int(255 * force)
+    col = (a << 24) | 0x000000
+    def pt(i, j):
+        u, v = i / nx, j / nz
+        lx, lz = (u * 2 - 1) * rx, (v * 2 - 1) * rz
+        x, z = cx + lx * cs + lz * sn, cz - lx * sn + lz * cs
+        return (x, sol(x, z) + 0.10, z), (u, v)
+    for j in range(nz):
+        for i in range(nx):
+            (p00, t00), (p10, t10), (p11, t11), (p01, t01) = pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)
+            g.tri_uv((p00, p01, p11), (t00, t01, t11), (col,) * 3, 'ombre')
+            g.tri_uv((p00, p11, p10), (t00, t11, t10), (col,) * 3, 'ombre')
 
 def arbre(g, x, z, y, s, espece):
     DEFAUT[0] = 'ecorce'
@@ -439,10 +488,12 @@ def arbre(g, x, z, y, s, espece):
         ht = 9 * s
         P = repere(x, z, rnd.uniform(0, 360), y)
         cylindre(g, P, 0.18 * s, -0.3, ht, 4, tronc)
-        boule(g, (x, y + ht + 1.5 * s, z), 1.6 * s, 3.0 * s, 1.6 * s, (70, 104, 66), 0.25)
+        boule(g, (x, y + ht + 1.5 * s, z), 1.6 * s, 3.0 * s, 1.6 * s, (70, 104, 66), 0.25, 'feuilles_sombre')
+        ombre_sol(g, x, z, 1.8 * s, 1.8 * s, force=0.4, pas_m=3.0)
         return 0.25 * s
     if espece == 'buisson':
-        boule(g, (x, y + 0.5 * s, z), 1.1 * s, 0.8 * s, 1.1 * s, (58, 96, 34), 0.25)
+        boule(g, (x, y + 0.6 * s, z), 1.1 * s, 0.8 * s, 1.1 * s, (58, 96, 34), 0.25, 'feuilles_sombre')
+        ombre_sol(g, x, z, 1.3 * s, 1.3 * s, force=0.45, pas_m=3.0)
         return 0
     ht = 3.2 * s
     P = repere(x, z, rnd.uniform(0, 360), y)
@@ -453,6 +504,7 @@ def arbre(g, x, z, y, s, espece):
     if s > 1.1:
         col2 = tuple(int(v * 0.92) for v in col)
         boule(g, (x + rnd.uniform(-1, 1) * s, y + ht + 2.6 * s, z + rnd.uniform(-1, 1) * s), 1.8 * s, 1.5 * s, 1.8 * s, col2)
+    ombre_sol(g, x - 0.5 * ht, z - 0.45 * ht, 2.8 * s, 2.8 * s, force=0.5, pas_m=3.0)
     return 0.3 * s
 
 # ---------------------------------------------------------------- remplissage
@@ -505,6 +557,8 @@ for o in plan['objets']:
         else:
             hauteur = maison(objets, o, y0)
             ww, dd = w * 0.9, d * 0.9
+        # ombre douce au pied des murs (occlusion), un peu décalée à l'opposé du soleil
+        ombre_sol(objets, x - 0.35 * min(hauteur, 6), z - 0.3 * min(hauteur, 6), ww / 2 + 1.6, dd / 2 + 1.6, yaw, force=0.6, pas_m=3.0)
         if o['model'] == 'maison_02_case_ronde':
             cercles.append((x, z, min(ww, dd) / 2))
         else:
@@ -652,6 +706,7 @@ def normale(i, j):
     dx = (H[j, i1] - H[j, i0]) / ((i1 - i0) * PAS); dz = (H[j1, i] - H[j0, i]) / ((j1 - j0) * PAS)
     n = np.array([-dx, 1.0, -dz]); return n / np.linalg.norm(n)
 COUL = np.zeros((N, N), np.uint32)
+HERBE_P = np.zeros((N, N), np.float32)   # part d'herbe (touffes)
 for j in range(N):
     for i in range(N):
         s = SOLS[j, i]
@@ -666,8 +721,26 @@ for j in range(N):
         terre = min(1.0, max(0.0, (0.40 - tache) * 4.0)) * 0.6
         c = c * (1 - terre) + BRUN * terre
         c = c * (1 - s[4]) + RUE * s[4]
+        HERBE_P[j, i] = (s[2] / tot * (1 - g) + g) * (1 - terre) * (1 - s[4])
         c = c * (0.94 + 0.12 * rnd.random())
         COUL[j, i] = abgr(eclaire(tuple(int(v) for v in np.clip(c, 0, 255)), normale(i, j)))
+
+# touffes d'herbe (plans croisés découpés) dans les zones herbeuses, hors rues et emprises
+rnd_h = random.Random(77); nb_touffes = 0
+for j in range(N - 1):
+    for i in range(N - 1):
+        if HERBE_P[j, i] < 0.55 or rnd_h.random() > 0.75: continue
+        x, z = X0 + (i + rnd_h.random()) * PAS, Z0 + (j + rnd_h.random()) * PAS
+        if not libre(x, z, 0.3): continue
+        y = sol(x, z); w = rnd_h.uniform(0.35, 0.55); h = rnd_h.uniform(0.35, 0.6); a0 = rnd_h.uniform(0, math.pi)
+        lum = eclaire((190, 200, 170), np.array([0.0, 1.0, 0.0]))
+        bas, haut = abgr(tuple(int(v * 0.62) for v in lum)), abgr(lum)
+        for k in range(2):
+            a = a0 + k * math.pi / 2; dx, dz = math.cos(a) * w, math.sin(a) * w
+            objets.carte(((x - dx, y - 0.05, z - dz), (x + dx, y - 0.05, z + dz), (x + dx, y + h, z + dz), (x - dx, y + h, z - dz)),
+                         (bas, bas, haut, haut), 'touffe')
+        nb_touffes += 1
+print('touffes', nb_touffes)
 
 TAILLE_M = 8   # cellules par morceau (8 x 4 m = 32 m)
 nm = (N - 1) // TAILLE_M
@@ -695,12 +768,38 @@ for k in range(0, len(tv), 3):
     for p, c, mid, uv in tri:
         grp.setdefault(mid, []).append((uv[0], uv[1], c, float(p[0]), float(p[1]), float(p[2])))
 
+def texture_psp_alpha(nom, chemin, mode, taille):
+    """texture à transparence : index 0 = transparent ; 'ombre' = noir, alpha dans la palette (16 niveaux)"""
+    from PIL import Image
+    im = Image.open(chemin).convert('RGBA').resize((taille, taille), Image.LANCZOS)
+    if mode == 'ombre':
+        clut = [((i * 17) << 24) for i in range(16)] + [0] * 240
+        niveaux = []; t = taille
+        while t >= 16 and len(niveaux) < 4:   # la PSP veut des lignes d'au moins 16 octets
+            a = np.asarray(im.resize((t, t), Image.BOX))[..., 3].astype(np.int32)
+            niveaux.append(((a + 8) // 17).clip(0, 15).astype(np.uint8)); t //= 2
+        return taille, niveaux, clut
+    rgb = im.convert('RGB')
+    pal = rgb.quantize(255, method=Image.Quantize.MEDIANCUT)
+    p = (pal.getpalette()[:765] + [0] * 765)[:765]
+    clut = [0] + [0xff000000 | (p[3 * i + 2] << 16) | (p[3 * i + 1] << 8) | p[3 * i] for i in range(255)]
+    niveaux = []; t = taille
+    while t >= 16 and len(niveaux) < 4:   # la PSP veut des lignes d'au moins 16 octets
+        lv = im.resize((t, t), Image.BOX) if t != taille else im
+        idx = np.asarray(lv.convert('RGB').quantize(palette=pal, dither=Image.Dither.NONE), np.uint8).astype(np.int32) + 1
+        a = np.asarray(lv)[..., 3]
+        niveaux.append(np.where(a >= 128, idx, 0).astype(np.uint8)); t //= 2
+    im.resize((taille * 2, taille * 2), Image.NEAREST).save(os.path.join(RACINE, 'monde', 'tex_' + nom + '.png'))
+    return taille, niveaux, clut
+
 def texture_psp(nom, chemin, mode, taille):
     from PIL import Image, ImageEnhance
+    if mode in ('alpha', 'ombre'):
+        return texture_psp_alpha(nom, chemin, mode, taille)
     im = Image.open(chemin).convert('RGB').resize((taille, taille), Image.LANCZOS)
     if mode == 'detail':
         a = np.asarray(im.convert('L')).astype(np.float32)
-        a = (a - a.mean()) * (1.9 if nom == 'sol' else 1.35) + a.mean()
+        a = (a - a.mean()) * (2.3 if nom == 'sol' else 1.35) + a.mean()
         a = np.clip(a / a.mean() * 0.82 * 255, 0, 255).astype(np.uint8)
         im = Image.fromarray(np.stack([a, a, a], -1))
     else:
@@ -708,7 +807,7 @@ def texture_psp(nom, chemin, mode, taille):
     pal = im.quantize(256, method=Image.Quantize.MEDIANCUT)
     niveaux = []
     t = taille
-    while t >= 8 and len(niveaux) < 4:
+    while t >= 16 and len(niveaux) < 4:   # la PSP veut des lignes d'au moins 16 octets
         lv = im.resize((t, t), Image.BOX) if t != taille else im
         niveaux.append(np.asarray(lv.quantize(palette=pal, dither=Image.Dither.NONE), np.uint8))
         t //= 2
@@ -747,7 +846,8 @@ with open(SORTIE, 'wb') as f:
     f.write(struct.pack('<I', len(MATERIAUX)))
     for nom, chemin, mode, taille, _ in MATERIAUX:
         t, niveaux, clut = texture_psp(nom, chemin, mode, taille)
-        f.write(struct.pack('<4H', t, t, len(niveaux), 0) + struct.pack('<256I', *clut))
+        drapeau = {'alpha': 1, 'ombre': 2}.get(mode, 0)   # 1 = découpée (test alpha), 2 = mélangée (ombre)
+        f.write(struct.pack('<4H', t, t, len(niveaux), drapeau) + struct.pack('<256I', *clut))
         for lv in niveaux: f.write(lv.tobytes())
     tot_tri = 0
     for mj in range(nm):

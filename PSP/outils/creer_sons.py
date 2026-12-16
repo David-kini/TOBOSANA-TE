@@ -65,7 +65,38 @@ def vent():     # ambiance : vent doux + oiseaux lointains, boucle de 6 s
     n = int(R * 0.2); w = np.linspace(0, 1, n); x[:n] = x[:n] * w + x[-n:] * (1 - w)
     return norm(x[:-n], 0.18)
 
-sons = [tir_ak(), tir_ak(loin=True), recharge(), impact(), vide(), touche(), vent()]
+# ---------------------------------------------------------------- voix (espeak-ng, voix intégrées GPL : le son produit est libre)
+# Les cris du M23 en swahili, passés dans un filtre « cri lointain » ; Patrick et les habitants en français / lingala.
+import subprocess, tempfile, wave
+def voix(texte, langue='fr', hauteur=40, vitesse=165, amplitude=180, filtre='proche', variante=''):
+    with tempfile.NamedTemporaryFile(suffix='.wav') as w:
+        v = langue + (('+' + variante) if variante else '')
+        subprocess.run(['espeak-ng', '-v', v, '-p', str(hauteur), '-s', str(vitesse), '-a', str(amplitude), '-w', w.name, texte], check=True)
+        with wave.open(w.name) as f:
+            r0 = f.getframerate(); x = np.frombuffer(f.readframes(f.getnframes()), '<i2').astype(np.float64) / 32768
+    x = np.interp(np.arange(int(len(x) * R / r0)) * r0 / R, np.arange(len(x)), x)   # -> 44 100 Hz
+    # retire le côté « robot » : légère saturation douce + souffle
+    x = np.tanh(x * 2.2) * 0.8 + passe_bas(rng.normal(size=len(x)), 0.6) * 0.012 * (np.abs(x) > 0.02)
+    if filtre == 'cri':          # crié de loin : moins de graves, écho des murs
+        x = x - passe_bas(x, 0.96)
+        x = echo(x, [0.09, 0.21], [0.35, 0.18], 0.85)
+    elif filtre == 'proche':     # voix de Patrick : un peu plus de corps
+        x = x + passe_bas(x, 0.97) * 0.6
+    return norm(x, 0.85)
+
+voix_lignes = [
+    voix('Adui! Huko!', 'sw', 28, 190, filtre='cri', variante='m3'),          # M23 : « L'ennemi ! Là-bas ! »
+    voix('Piga! Piga yeye!', 'sw', 22, 200, filtre='cri', variante='m7'),      # M23 : « Tire ! Tire sur lui ! »
+    voix('Zunguka! Haraka!', 'sw', 35, 185, filtre='cri', variante='m1'),      # M23 : « Contourne ! Vite ! »
+    voix('Je recharge !', 'fr', 35, 175, filtre='proche', variante='m2'),       # Patrick
+    voix('Restez à l\'abri !', 'fr', 35, 170, filtre='proche', variante='m2'),  # Patrick aux habitants
+    voix('Je suis touché…', 'fr', 30, 150, filtre='proche', variante='m2'),     # Patrick, santé basse
+    voix('Bokima! Bokima!', 'fr', 60, 190, filtre='cri', variante='f2'),        # habitante (lingala : « fuyez ! »)
+    voix('Au secours !', 'fr', 55, 180, filtre='cri', variante='m4'),           # habitant
+    voix('Kivunda est libre.', 'fr', 35, 150, filtre='proche', variante='m2'),  # Patrick, victoire
+]
+
+sons = [tir_ak(), tir_ak(loin=True), recharge(), impact(), vide(), touche(), vent()] + voix_lignes
 sortie = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'sons.bin')
 with open(sortie, 'wb') as f:
     f.write(b'SON1' + struct.pack('<I', len(sons)))

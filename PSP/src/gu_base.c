@@ -10,12 +10,13 @@ static unsigned int vram_ptr = 0;
 static void *vram_alloc(unsigned int taille) { void *r = (void *)vram_ptr; vram_ptr += taille; return r; }
 
 void gu_demarrer(void) {
-	void *fb0 = vram_alloc(BUF_WIDTH * SCR_HEIGHT * 2);   /* 16 bits : 5650 */
-	void *fb1 = vram_alloc(BUF_WIDTH * SCR_HEIGHT * 2);
+	/* image 32 bits (8888) : plus de dégradés en escalier (ciel, brouillard, ombres). 2 x 557 Ko + profondeur 278 Ko < 2 Mo de VRAM */
+	void *fb0 = vram_alloc(BUF_WIDTH * SCR_HEIGHT * 4);
+	void *fb1 = vram_alloc(BUF_WIDTH * SCR_HEIGHT * 4);
 	void *zb = vram_alloc(BUF_WIDTH * SCR_HEIGHT * 2);
 	sceGuInit();
 	sceGuStart(GU_DIRECT, gu_liste);
-	sceGuDrawBuffer(GU_PSM_5650, fb0, BUF_WIDTH);
+	sceGuDrawBuffer(GU_PSM_8888, fb0, BUF_WIDTH);
 	sceGuDispBuffer(SCR_WIDTH, SCR_HEIGHT, fb1, BUF_WIDTH);
 	sceGuDepthBuffer(zb, BUF_WIDTH);
 	sceGuOffset(2048 - (SCR_WIDTH / 2), 2048 - (SCR_HEIGHT / 2));
@@ -29,7 +30,7 @@ void gu_demarrer(void) {
 	sceGuShadeModel(GU_SMOOTH);
 	sceGuEnable(GU_CULL_FACE);
 	sceGuEnable(GU_CLIP_PLANES);
-	sceGuEnable(GU_DITHER);
+	sceGuDisable(GU_DITHER);
 	sceGuFinish();
 	sceGuSync(0, 0);
 	sceDisplayWaitVblankStart();

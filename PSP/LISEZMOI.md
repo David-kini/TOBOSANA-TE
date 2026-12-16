@@ -40,6 +40,18 @@ R = tirer ; Carré = recharger ; START = pause ; SELECT = afficher les images/se
   - `monde/kivunda_terrain.json` vient du jeu PC : `godot --headless --path . res://SCENES/monde.tscn -- --psp-export=CHEMIN.json --carte=kivunda --profil=WEB` (TESTS/psp_export.gd).
   - `tester.sh` : lance le jeu dans PPSSPPHeadless avec des appuis programmés et prend des captures.
 
+## Graphismes (v0.4)
+- Image 32 bits (8888) au lieu de 16 bits : plus de dégradés en escalier (ciel, brouillard, ombres).
+- Arbres et buissons en plans croisés à texture découpée (test alpha), feuilles et brins tirés des textures CC0 Poly Haven :
+  `outils/textures_vegetation.py` → `monde/feuilles.png`, `feuilles_sombre.png`, `touffe.png`, `ombre.png`.
+  Drapeau de texture dans MKW2 (4e champ de l'en-tête) : 1 = découpée (alpha test, deux faces), 2 = ombre mélangée.
+- Ombres douces cuites dans la carte (arbres, véhicules, pied des murs) + ombre ronde sous chaque personnage (`monde_ombre`).
+- Touffes d'herbe sur les zones herbeuses ; texture du sol 256 px plus contrastée ; murs/toits 128 px ; personnages `--tex-psp 128`.
+- HUD : police lissée (Barlow SemiBold + Oswald, SIL OFL, `outils/police_hud.py` → `src/police_hud.h`), barre de santé,
+  balles du chargeur, mini-carte ronde, réticule toujours visible en vue 1re personne, marque de touche, vignette rouge.
+- Voix (espeak-ng, `outils/creer_sons.py`) : cris du M23 en swahili, Patrick et habitants en français / lingala.
+- Attention : les textures CLUT de la PSP doivent garder des lignes d'au moins 16 octets (mipmaps arrêtés à 16 px).
+
 ## Compiler
 Chaîne pspdev (https://github.com/pspdev/pspdev) dans `/opt/pspdev` :
 `export PSPDEV=/opt/pspdev PATH=$PATH:/opt/pspdev/bin; cd src; make`

@@ -10,21 +10,30 @@
 
 static int nm, n; static float x0, z0, pas; static float *haut;
 static Morceau *morceaux;
-typedef struct { int w, h, niv; u32 *clut; u8 *px[4]; } Tex;
+typedef struct { int w, h, niv, drapeau; u32 *clut; u8 *px[4]; } Tex;   /* drapeau 1 = découpée, 2 = ombre mélangée */
 static Tex tex[16]; static int nb_tex, tex_actuelle = -1;
 /* matériau 0 = sans texture ; sinon texture 8 bits à palette (CLUT), avec mipmaps */
 static void choisir_tex(int mat) {
 	if (mat == tex_actuelle) return;
 	tex_actuelle = mat;
-	if (mat <= 0 || mat > nb_tex) { sceGuDisable(GU_TEXTURE_2D); return; }
+	if (mat <= 0 || mat > nb_tex) { sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_BLEND); sceGuEnable(GU_CULL_FACE); sceGuDepthMask(GU_FALSE); return; }
 	Tex *t = &tex[mat - 1];
+	if (t->drapeau == 1) {          /* feuillage, herbe : test alpha, vu des deux côtés */
+		sceGuEnable(GU_ALPHA_TEST); sceGuAlphaFunc(GU_GREATER, 0x80, 0xff); sceGuDisable(GU_CULL_FACE);
+		sceGuDisable(GU_BLEND); sceGuDepthMask(GU_FALSE);
+	} else if (t->drapeau == 2) {   /* ombre : mélangée, n'écrit pas la profondeur */
+		sceGuDisable(GU_ALPHA_TEST); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+		sceGuDepthMask(GU_TRUE); sceGuEnable(GU_CULL_FACE);
+	} else {
+		sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_BLEND); sceGuEnable(GU_CULL_FACE); sceGuDepthMask(GU_FALSE);
+	}
 	sceGuEnable(GU_TEXTURE_2D);
 	sceGuClutMode(GU_PSM_8888, 0, 0xff, 0);
 	sceGuClutLoad(256 / 8, t->clut);
 	sceGuTexMode(GU_PSM_T8, t->niv - 1, 0, 0);
 	for (int l = 0; l < t->niv; l++) sceGuTexImage(l, t->w >> l, t->h >> l, t->w >> l, t->px[l]);
 	sceGuTexFlush();
-	sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
+	sceGuTexFunc(GU_TFX_MODULATE, t->drapeau ? GU_TCC_RGBA : GU_TCC_RGB);
 	sceGuTexFilter(GU_LINEAR_MIPMAP_LINEAR, GU_LINEAR);
 	sceGuTexLevelMode(GU_TEXTURE_AUTO, 0.0f);
 	sceGuTexWrap(GU_REPEAT, GU_REPEAT);
@@ -95,7 +104,7 @@ int monde_charger(const char *chemin) {
 	fread(&u, 4, 1, f); nb_tex = u;
 	for (int i = 0; i < nb_tex && i < 16; i++) {
 		Tex *t = &tex[i];
-		u16 h4[4]; fread(h4, 2, 4, f); t->w = h4[0]; t->h = h4[1]; t->niv = h4[2];
+		u16 h4[4]; fread(h4, 2, 4, f); t->w = h4[0]; t->h = h4[1]; t->niv = h4[2]; t->drapeau = h4[3];
 		t->clut = memalign(16, 1024); fread(t->clut, 4, 256, f);
 		for (int l = 0; l < t->niv; l++) { int sz = (t->w >> l) * (t->h >> l); t->px[l] = memalign(16, sz); fread(t->px[l], 1, sz, f); }
 	}
@@ -181,6 +190,7 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 		nb++;
 	}
 	sol_pres(px, pz);
+	choisir_tex(0);
 	sceGuDisable(GU_TEXTURE_2D); tex_actuelle = -1;
 	return nb;
 }
@@ -266,3 +276,24 @@ int monde_abri(float x, float z, float tx, float tz, float rayon, float *ox, flo
 	if (ok) monde_pousser(ox, oz, 0.45f);
 	return ok;
 }
+
+/* ombre ronde sous un personnage (texture d'ombre de la carte) : 3 x 3 carreaux qui suivent le sol */
+void monde_ombres_debut(void) {
+	int m = 0;
+	for (int i = 0; i < nb_tex; i++) if (tex[i].drapeau == 2) m = i + 1;
+	tex_actuelle = -1; choisir_tex(m);
+	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumUpdateMatrix();
+}
+void monde_ombre(float x, float z, float r, float force) {
+	SommetT *v = sceGuGetMemory(16 * sizeof(SommetT));
+	u32 c = ((u32)(force * 255) & 255) << 24;
+	for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
+		SommetT *o = &v[j * 4 + i];
+		o->u = i / 3.0f; o->v = j / 3.0f; o->c = c;
+		o->x = x + (o->u * 2 - 1) * r; o->z = z + (o->v * 2 - 1) * r; o->y = monde_sol(o->x, o->z) + 0.05f;
+	}
+	static u16 __attribute__((aligned(16))) idx[54]; static int pret;
+	if (!pret) { int k = 0; for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) { int a = j * 4 + i; idx[k++] = a; idx[k++] = a + 4; idx[k++] = a + 5; idx[k++] = a; idx[k++] = a + 5; idx[k++] = a + 1; } pret = 1; sceKernelDcacheWritebackRange(idx, sizeof idx); }
+	sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D | GU_INDEX_16BIT, 54, idx, v);
+}
+void monde_ombres_fin(void) { choisir_tex(0); sceGuDisable(GU_TEXTURE_2D); tex_actuelle = -1; }
