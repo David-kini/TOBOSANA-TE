@@ -25,6 +25,8 @@ void monde_pousser(float *x, float *z, float r);
 int monde_vue_libre(float ax, float ay, float az, float bx, float by, float bz);
 /* point à l'abri derrière la boîte la plus proche (rayon), à l'opposé de (tx, tz) ; 0 si aucune */
 int monde_abri(float x, float z, float tx, float tz, float rayon, float *ox, float *oz);
+float monde_couvert(float x, float z, float r, float *nx, float *nz, float *tx, float *tz, float *bp, float *bm);
+int monde_boite(int k, Boite *b);   /* copie la boîte k ; renvoie le nombre de boîtes */
 /* ombres rondes sous les personnages : debut, une par personnage, fin */
 void monde_ombres_debut(void);
 void monde_ombre(float x, float z, float r, float force);

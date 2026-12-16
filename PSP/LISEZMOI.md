@@ -12,8 +12,13 @@ lumière du soleil « cuite », brouillard). Seule petite texture : la police 8x
    (ou n'importe où sur le téléphone).
 3. Dans PPSSPP : onglet *Jeux* → aller jusqu'au dossier `MAKILA` → toucher `EBOOT.PBP`.
 
-Commandes : stick ou croix = avancer / tourner ; X = courir ; L = viser (verrouille un ennemi) ;
-R = tirer ; Carré = recharger ; START = pause ; SELECT = afficher les images/seconde.
+Commandes (vue 1re personne) : stick = avancer / pas de côté ; Carré / Rond = tourner ; Triangle / X = regarder haut / bas ;
+Haut = courir ; Bas = reculer / recharger ; L = viser (verrouille un ennemi) ; R = tirer ; SELECT = vue 1re / 3e personne ; START = pause.
+
+Se mettre à couvert (v0.5) : rien à appuyer, il suffit de se coller à un obstacle.
+- Derrière une voiture, un étal ou un muret : Patrick s'accroupit (« À COUVERT »). L ou R : il se relève pour tirer, puis se recache.
+- Contre un mur de maison, près d'un coin : L = il se penche hors du coin (« PENCHÉ ») pour tirer sans sortir.
+- À couvert, le M23 voit moins Patrick et le touche 2 fois moins souvent.
 
 ## Contenu
 - `src/` : code C (pspdev / pspsdk). `make` → `EBOOT.PBP`. Squelettes animés par la puce graphique
@@ -51,6 +56,11 @@ R = tirer ; Carré = recharger ; START = pause ; SELECT = afficher les images/se
   balles du chargeur, mini-carte ronde, réticule toujours visible en vue 1re personne, marque de touche, vignette rouge.
 - Voix (espeak-ng, `outils/creer_sons.py`) : cris du M23 en swahili, Patrick et habitants en français / lingala.
 - Attention : les textures CLUT de la PSP doivent garder des lignes d'au moins 16 octets (mipmaps arrêtés à 16 px).
+
+## Murs de près (v0.5)
+La PSP efface tout un triangle quand un de ses coins sort trop de l'écran : collé à un mur, la maison devenait transparente.
+`construire_monde.py` découpe donc les triangles des bâtiments et véhicules en morceaux de 2,5 m au plus (`DECOUPE_M`),
+pas le feuillage ni les ombres (+34 000 triangles, carte 10,8 Mo). Test : `make DEFS=-DTEST_COUVERT=1` (mur) ou `=2` (voiture).
 
 ## Compiler
 Chaîne pspdev (https://github.com/pspdev/pspdev) dans `/opt/pspdev` :

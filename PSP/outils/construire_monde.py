@@ -758,6 +758,32 @@ for mj in range(nm):
                 a = j * L + i; b = a + 1; c = a + L; d = c + 1
                 # même diagonale que sol() : (00,10,01) et (11,01,10)
                 M['si'] += [a, c, b, d, b, c]
+# grands triangles découpés : la PSP écarte un triangle entier quand un de ses sommets sort trop de l'écran
+# (garde-bande), ce qui arrive aux murs et carrosseries quand la caméra est tout près -> « maison transparente »
+DECOUPE_M = float(os.environ.get('DECOUPE_M', '2.5'))
+DECOUPE_MATS = {0} | {MAT_ID[n] for n in ('enduit', 'brique', 'bois', 'tole', 'tole_rouille', 'chaume')}   # bâtiments, véhicules (pas feuillage ni ombres)
+def _milieu(s1, s2):
+    p1, c1, m1, uv1 = s1; p2, c2, m2, uv2 = s2
+    c = 0
+    for sh in (0, 8, 16, 24):
+        c |= (((c1 >> sh) & 255) + ((c2 >> sh) & 255)) // 2 << sh
+    return ((p1 + p2) / 2, c, m1, ((uv1[0] + uv2[0]) / 2, (uv1[1] + uv2[1]) / 2))
+def decouper(tri, sortie, prof=0):
+    a, b, c = tri
+    l = [np.linalg.norm(a[0] - b[0]), np.linalg.norm(b[0] - c[0]), np.linalg.norm(c[0] - a[0])]
+    k = int(np.argmax(l))
+    if l[k] <= DECOUPE_M or prof > 8 or a[2] not in DECOUPE_MATS:
+        sortie += [a, b, c]; return
+    if k == 1: a, b, c = b, c, a
+    elif k == 2: a, b, c = c, a, b
+    m = _milieu(a, b)             # coupe le plus long côté (a,b) : garde le sens des faces
+    decouper((a, m, c), sortie, prof + 1); decouper((m, b, c), sortie, prof + 1)
+avant = len(objets.t) // 3
+_t = []
+for k in range(0, len(objets.t), 3):
+    decouper(objets.t[k:k + 3], _t)
+objets.t = _t
+print('objets : %d triangles -> %d après découpe à %.1f m' % (avant, len(objets.t) // 3, DECOUPE_M))
 # objets rangés par morceau (centre du triangle), puis par matériau (une texture par appel de dessin)
 tv = objets.t
 for k in range(0, len(tv), 3):

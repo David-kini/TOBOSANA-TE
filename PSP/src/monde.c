@@ -297,3 +297,33 @@ void monde_ombre(float x, float z, float r, float force) {
 	sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D | GU_INDEX_16BIT, 54, idx, v);
 }
 void monde_ombres_fin(void) { choisir_tex(0); sceGuDisable(GU_TEXTURE_2D); tex_actuelle = -1; }
+
+/* couvert : obstacle (mur, véhicule, étal) le plus proche à moins de r ; renvoie sa hauteur (0 = aucun).
+   n = normale sortante vers le joueur ; t = direction le long de la face ; bp / bm = distance au bord dans +t / -t */
+float monde_couvert(float x, float z, float r, float *nx, float *nz, float *tx, float *tz, float *bp, float *bm) {
+	float meilleur = r, h = 0;
+	for (int k = 0; k < nb_boites; k++) {
+		Boite *b = &boites[k];
+		float ex = x - b->cx, ez = z - b->cz;
+		float rb = b->hx + b->hz + r;
+		if (ex * ex + ez * ez > rb * rb) continue;
+		float lx = ex * b->c - ez * b->s, lz = ex * b->s + ez * b->c;
+		float qx = lx < -b->hx ? -b->hx : lx > b->hx ? b->hx : lx;
+		float qz = lz < -b->hz ? -b->hz : lz > b->hz ? b->hz : lz;
+		float vx = lx - qx, vz = lz - qz, d = sqrtf(vx * vx + vz * vz);
+		if (d >= meilleur) continue;
+		meilleur = d; h = b->h;
+		/* face la plus proche (en repère local) */
+		float lnx, lnz, ltx, ltz, p, m;
+		if (fabsf(vx) * b->hz >= fabsf(vz) * b->hx && fabsf(vx) > 1e-4f) { lnx = vx > 0 ? 1 : -1; lnz = 0; ltx = 0; ltz = 1; p = b->hz - lz; m = b->hz + lz; }
+		else if (fabsf(vz) > 1e-4f) { lnx = 0; lnz = vz > 0 ? 1 : -1; ltx = 1; ltz = 0; p = b->hx - lx; m = b->hx + lx; }
+		else { lnx = 0; lnz = lz > 0 ? 1 : -1; ltx = 1; ltz = 0; p = b->hx - lx; m = b->hx + lx; }
+		/* retour au repère monde : x = lx c + lz s ; z = -lx s + lz c */
+		*nx = lnx * b->c + lnz * b->s; *nz = -lnx * b->s + lnz * b->c;
+		*tx = ltx * b->c + ltz * b->s; *tz = -ltx * b->s + ltz * b->c;
+		*bp = p; *bm = m;
+	}
+	return h;
+}
+
+int monde_boite(int k, Boite *b) { if (k < 0 || k >= nb_boites) return nb_boites; *b = boites[k]; return nb_boites; }

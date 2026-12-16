@@ -116,13 +116,15 @@ static int vue_fps = 0;
 static int vue_fps = 1;
 #endif
  static float tangage, fov = 55.0f, t_bras; static int clip_bras;
+/* couvert : 0 aucun, 1 obstacle bas (voiture, étal, muret) = accroupi, 2 mur = se pencher au coin pour tirer */
+static int couvert, couvert_vu; static float oeil_h = 1.62f, pench_x, pench_z, roulis, cible_y = 1.4f;
 static Modele mod_bras; static int bras_ok; static ClipsSoldat cs_bras;
 
 static void annoncer(const char *m, float t) { strncpy(message, m, sizeof message - 1); message_t = t; }
 
 static void blesser(Perso *p, int degats, float depuis_x, float depuis_z);
 static void nouvelle_partie(void) {
-	nb_persos = 0; m23_restants = 0; civils_touches = 0; cible = -1;
+	nb_persos = 0; m23_restants = 0; civils_touches = 0; cible = -1; couvert = 0; oeil_h = 1.62f; pench_x = pench_z = roulis = 0; cible_y = 1.4f;
 	memset(traces, 0, sizeof traces); memset(parts, 0, sizeof parts);
 	int ic = 0;
 	for (int i = 0; i < monde_nb_points && nb_persos < MAX_PERSOS; i++) {
@@ -194,10 +196,11 @@ static void bouche(const Perso *p, float *x, float *y, float *z) {
 	float fx = sinf(p->a), fz = cosf(p->a);
 	if (p == patrick && vue_fps) {
 		float cp = cosf(tangage), sp = sinf(tangage);
-		*x = p->x + fx * cp * 1.05f - fz * 0.16f; *z = p->z + fz * cp * 1.05f + fx * 0.16f; *y = p->y + 1.44f + sp * 1.05f;
+		*x = p->x + pench_x + fx * cp * 1.05f - fz * 0.16f; *z = p->z + pench_z + fz * cp * 1.05f + fx * 0.16f; *y = p->y + oeil_h - 0.18f + sp * 1.05f;
 		return;
 	}
 	*x = p->x + fx * 0.75f - fz * 0.12f; *z = p->z + fz * 0.75f + fx * 0.12f; *y = p->y + 1.38f;
+	if (p == patrick) { *x += pench_x; *z += pench_z; *y += oeil_h - 1.62f; }
 }
 
 static void tir_patrick(int visee) {
@@ -269,6 +272,7 @@ static void tir_m23(Perso *p) {
 	float dx = patrick->x - p->x, dz = patrick->z - p->z, d = sqrtf(dx * dx + dz * dz);
 	float chance = 0.42f * (1.0f - d / 60.0f);
 	if (patrick->vit > 4.0f) chance *= 0.5f; else if (patrick->vit > 0.5f) chance *= 0.8f;
+	if (couvert) chance *= 0.45f;   /* seuls la tête et l'arme dépassent du couvert */
 	if (chance < 0.04f) chance = 0.04f;
 	float ex, ey, ez;
 	if (patrick->etat != E_MORT && alea() < chance) {
@@ -293,6 +297,62 @@ static void tir_m23(Perso *p) {
 }
 
 /* ------------------------------------------------------------------ logique */
+/* se mettre à couvert : tout seul, en restant contre un mur, une voiture ou un étal.
+   Obstacle bas : Patrick s'accroupit et se relève pour tirer (L ou R). Mur : en visant près d'un coin, il se penche. */
+static void maj_couvert(Perso *p, int visee, int tire, float dt) {
+	float nx, nz, tx, tz, bp, bm, h = 0;
+	int c = 0;
+	if (p->etat != E_MORT && p->vit < 4.0f) h = monde_couvert(p->x, p->z, 0.9f, &nx, &nz, &tx, &tz, &bp, &bm);
+	if (h > 0.6f) c = h < 1.75f ? 1 : 2;
+	float but_oeil = 1.62f, but_px = 0, but_pz = 0, but_roulis = 0;
+	int sortir = visee || tire;
+	if (c == 1 && !sortir) but_oeil = 1.02f;
+	if (c == 2 && sortir) {
+		/* regard vers le mur (ou le long) et coin à moins de 1,4 m : on se penche de ce côté */
+		float fx = sinf(p->a), fz = cosf(p->a);
+		float face = -(fx * nx + fz * nz);
+		float cote = 0, bord = 9;
+		if (bp < bm && bp < 1.4f) { cote = 1; bord = bp; } else if (bm < 1.4f) { cote = -1; bord = bm; }
+		if (cote != 0 && face > -0.2f) {
+			float l = bord + 0.45f; if (l > 1.3f) l = 1.3f;
+			float qx = p->x + tx * cote * l, qz = p->z + tz * cote * l;
+			monde_pousser(&qx, &qz, 0.25f);
+			but_px = qx - p->x; but_pz = qz - p->z;
+			float rx = -fz, rz = fx;   /* droite du joueur : pencher à droite = roulis négatif */
+			but_roulis = -(but_px * rx + but_pz * rz) * 0.12f;
+		}
+	}
+	float k = dt * 8; if (k > 1) k = 1;
+	oeil_h += (but_oeil - oeil_h) * k; pench_x += (but_px - pench_x) * k; pench_z += (but_pz - pench_z) * k; roulis += (but_roulis - roulis) * k;
+	couvert = c;
+	cible_y = oeil_h - 0.25f;   /* hauteur de Patrick vue par les M23 (accroupi : caché derrière une voiture) */
+	if (c && !couvert_vu) {
+		couvert_vu = 1;
+		annoncer(c == 1 ? "À couvert : L pour te relever et tirer." : "Contre le mur : L près d'un coin pour te pencher et tirer.", 4);
+	}
+}
+
+#ifdef TEST_COUVERT
+/* test : Patrick posé contre l'obstacle le plus proche du départ (1 = mur près d'un coin, 2 = voiture / étal), face à lui */
+static void test_couvert(void) {
+	Boite b, m; int n = monde_boite(0, &b), best = -1; float bd = 1e9f;
+	for (int k = 0; k < n; k++) {
+		monde_boite(k, &b);
+		if (TEST_COUVERT == 1 ? b.h < 2.5f || b.hx < 2.0f : (b.h > 1.75f || b.hx < 0.6f || b.hz < 1.5f || b.hx > 1.4f)) continue;
+		float dx = b.cx - patrick->x, dz = b.cz - patrick->z, d = dx * dx + dz * dz;
+		if (d < bd) { bd = d; best = k; }
+	}
+	if (best < 0) return;
+	monde_boite(best, &m);
+	float lx = TEST_COUVERT == 1 ? m.hx - 0.8f : 0, lz = m.hz + 0.55f;
+	patrick->x = m.cx + lx * m.c + lz * m.s; patrick->z = m.cz - lx * m.s + lz * m.c;
+	patrick->y = monde_sol(patrick->x, patrick->z);
+	float nx = m.s, nz = m.c;   /* normale locale +z en repère monde */
+	patrick->a = angle_vers(-nx, -nz);
+	for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_M23) persos[i].x += 300;   /* pas de combat pendant le test */
+}
+#endif
+
 static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	Perso *p = patrick;
 	if (p->etat == E_MORT) { p->t += dt; return; }
@@ -329,7 +389,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 				if (d > 48) continue;
 				float c = (dx * fx + dz * fz) / (d + 0.01f);
 				float score = d * (2.0f - c);
-				if (c > 0.35f && score < meilleur && monde_vue_libre(p->x, p->y + 1.5f, p->z, q->x, q->y + 1.4f, q->z)) { meilleur = score; cible = i; }
+				if (c > 0.35f && score < meilleur && monde_vue_libre(p->x + pench_x, p->y + oeil_h - 0.1f, p->z + pench_z, q->x, q->y + 1.4f, q->z)) { meilleur = score; cible = i; }
 			}
 		}
 	} else cible = -1;
@@ -358,7 +418,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 		vx = fx * -ay * v; vz = fz * -ay * v;
 	}
 	p->x += vx * dt; p->z += vz * dt;
-	monde_pousser(&p->x, &p->z, 0.4f);
+	monde_pousser(&p->x, &p->z, 0.5f);
 	p->y = monde_sol(p->x, p->z);
 	p->vit = sqrtf(vx * vx + vz * vz);
 	/* arme */
@@ -393,6 +453,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	if (ay > 0 && clip == cs_patrick.marche) k = -k * 0.8f;
 	p->t += dt * (k > 0.2f || k < -0.2f ? k : 1.0f);
 	if (p->t < 0) p->t += clip_duree(p->m, p->clip);
+	maj_couvert(p, visee, (pad->Buttons & PSP_CTRL_RTRIGGER) != 0, dt);
 	/* santé qui revient après 4 s sans blessure */
 	dernier_coup += dt;
 	if (dernier_coup > 5 && p->pv < 100) { static float reste; reste += 14 * dt; p->pv += (int)reste; reste -= (int)reste; if (p->pv > 100) p->pv = 100; }
@@ -404,7 +465,7 @@ static void maj_m23(Perso *p, float dt) {
 	if (p->etat == E_MORT) return;
 	if (p->touche > 0) { p->touche -= dt; jouer(p, cs_m23.touche); return; }
 	float dx = patrick->x - p->x, dz = patrick->z - p->z, d = sqrtf(dx * dx + dz * dz);
-	int vue = d < 70 && monde_vue_libre(p->x, p->y + 1.5f, p->z, patrick->x, patrick->y + 1.4f, patrick->z);
+	int vue = d < 70 && monde_vue_libre(p->x, p->y + 1.5f, p->z, patrick->x + pench_x, patrick->y + cible_y, patrick->z + pench_z);
 	if (p->etat == E_CALME) {
 		/* garde : regarde autour, repère Patrick à 35 m s'il est devant lui */
 		p->minuterie -= dt;
@@ -532,7 +593,9 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	oe[0] = ex; oe[1] = ey; oe[2] = ez; ov[0] = cx; ov[1] = cy; ov[2] = cz;
 	sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity(); sceGumPerspective(fov, 480.0f / 272.0f, 0.3f, 600.0f);
 	sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
-	ScePspFVector3 oeil = {ex, ey, ez}, vise = {cx, cy, cz}, haut = {0, 1, 0};
+	float hx = 0, hz = 0;
+	if (roulis != 0) { float dx = cx - ex, dz = cz - ez, l = sqrtf(dx * dx + dz * dz) + 1e-4f; hx = -dz / l * sinf(roulis); hz = dx / l * sinf(roulis); }
+	ScePspFVector3 oeil = {ex, ey, ez}, vise = {cx, cy, cz}, haut = {hx, cosf(roulis), hz};
 	sceGumLookAt(&oeil, &vise, &haut);
 	sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_FOG); sceGuDisable(GU_CULL_FACE);
 	sceGuDisable(GU_DEPTH_TEST); sceGuDepthMask(GU_TRUE);
@@ -716,6 +779,11 @@ static void dessiner_hud(int visee) {
 	u32 ch = pv > 50 ? 0xff48d060 : pv > 25 ? 0xff20b8f0 : 0xff3030f0, cb = pv > 50 ? 0xff20803a : pv > 25 ? 0xff10709a : 0xff1818a0;
 	hud_degrade(31, 16, (106 * pv) / 100, 7, ch, cb);
 	hud_texte(30, 33, "PATRICK", 1, 0xe0ffffff, 0);
+	if (couvert && patrick->etat != E_MORT) {   /* à couvert : petite pastille terre rouge sous la santé */
+		const char *t = couvert == 1 ? (oeil_h < 1.3f ? "À COUVERT" : "TIR À COUVERT") : (pench_x * pench_x + pench_z * pench_z > 0.1f ? "PENCHÉ" : "AU MUR");
+		hud_degrade(86, 34, 98, 13, 0x90000000, 0x30000000); hud_rect(86, 34, 2, 13, 0xff2f60e0);
+		hud_texte(92, 35, t, 1, 0xffffffff, 0);
+	}
 	/* combattants restants */
 	hud_degrade(352, 8, 120, 26, 0x90000000, 0x60000000); hud_rect(352, 8, 120, 1, 0x50ffffff);
 	hud_texte(360, 14, "M23", 1, 0xff9090ff, 0);
@@ -838,7 +906,11 @@ int main(void) {
 				ecran_titre(temps_scene);
 #endif
 				 if (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS)) { scene = S_INTRO; temps_scene = 0; } }
-			else { ecran_intro(temps_scene); if (temps_scene > 3.0f && (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS))) { scene = S_JEU; temps_scene = 0; nouvelle_partie(); annoncer("Libère Kivunda : élimine les combattants du M23.", 5); } }
+			else { ecran_intro(temps_scene); if (temps_scene > 3.0f && (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS))) { scene = S_JEU; temps_scene = 0; nouvelle_partie(); annoncer("Libère Kivunda : élimine les combattants du M23.", 5);
+#ifdef TEST_COUVERT
+				test_couvert();
+#endif
+			} }
 		} else {
 			int visee = scene == S_JEU && (pad.Buttons & PSP_CTRL_LTRIGGER) && patrick->etat != E_MORT;
 			if (scene == S_JEU) {
@@ -870,7 +942,7 @@ int main(void) {
 			fov += (cible_fov - fov) * (dt * 10 > 1 ? 1 : dt * 10);
 			if (vue_fps && patrick->etat != E_MORT) {
 				float cp = cosf(tangage);
-				float ex = patrick->x, ey = patrick->y + 1.62f, ez = patrick->z;
+				float ex = patrick->x + pench_x, ey = patrick->y + oeil_h, ez = patrick->z + pench_z;
 				cam_x = ex; cam_y = ey; cam_z = ez;
 				dessiner_3d(ex, ey, ez, ex + sinf(patrick->a) * cp, ey + sinf(tangage), ez + cosf(patrick->a) * cp);
 				dessiner_bras(scene == S_JEU ? dt : 0, visee);
@@ -886,7 +958,9 @@ int main(void) {
 			cam_x += (vx - cam_x) * k; cam_y += (vy - cam_y) * k; cam_z += (vz - cam_z) * k;
 			dessiner_3d(cam_x, cam_y, cam_z, px + fx * 6, patrick->y + 1.45f, pz + fz * 6);
 			}
+#ifndef CAPTURE_SANS_HUD
 			dessiner_hud(visee);
+#endif
 			if (scene == S_PAUSE) { hud_rect(0, 110, 480, 50, 0xa0000000); hud_texte(240, 120, "PAUSE", 3, 0xffffffff, 1); }
 			if (scene == S_MORT && temps_scene > 1.5f) {
 				hud_rect(0, 100, 480, 70, 0xa0000000); hud_texte(240, 110, "Patrick est tombé", 2, 0xff4040ff, 1);
