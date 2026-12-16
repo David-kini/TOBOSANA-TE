@@ -62,21 +62,66 @@ def rue(x, z):
     return 0.0
 
 # ---------------------------------------------------------------- géométrie à facettes
+# ---------------------------------------------------------------- petites textures PSP (comme les FPS de la PSP)
+# « couleur » : la texture donne la couleur (briques, tôle, chaume...), le sommet ne donne que la lumière.
+# « détail »  : texture grise (grain), le sommet donne la couleur (murs peints, sol, feuillage).
+PH = '/home/user/tobosana-te/ASSETS/'
+MATERIAUX = [  # nom, image source, mode, taille px, mètres par répétition
+    ('sol', PH + 'textures/terrain/red_laterite_soil_stones/red_laterite_soil_stones_Diffuse_1k.jpg', 'detail', 128, 4.0),
+    ('brique', PH + 'source/polyhaven/textures/large_red_bricks/large_red_bricks_Diffuse_1k.jpg', 'couleur', 128, 2.2),
+    ('enduit', PH + 'source/polyhaven/textures/plastered_wall_04/plastered_wall_04_Diffuse_1k.jpg', 'detail', 64, 3.0),
+    ('bois', PH + 'source/polyhaven/textures/wood_planks/wood_planks_Diffuse_1k.jpg', 'couleur', 64, 2.0),
+    ('tole', PH + 'source/polyhaven/textures/corrugated_iron/corrugated_iron_Diffuse_1k.jpg', 'couleur', 64, 2.0),
+    ('tole_rouille', PH + 'source/polyhaven/textures/rusty_corrugated_iron/rusty_corrugated_iron_Diffuse_1k.jpg', 'couleur', 64, 2.0),
+    ('chaume', PH + 'source/polyhaven/textures/thatch_roof_angled/thatch_roof_angled_Diffuse_1k.jpg', 'detail', 64, 2.0),
+    ('feuillage', PH + 'textures/terrain/leafy_grass/leafy_grass_Diffuse_1k.jpg', 'detail', 64, 2.5),
+    ('ecorce', PH + 'models/vegetation/boma/pachira_aquatica_01/SHARED/tex/1K/pachira_aquatica_01_bark_diff_1k.jpg', 'detail', 32, 1.5),
+]
+MAT_ID = {m[0]: i + 1 for i, m in enumerate(MATERIAUX)}   # 0 = sans texture
+MAT_INFO = {m[0]: m for m in MATERIAUX}
+DEFAUT = [None]     # matériau implicite du bâtiment en cours
+
+def mat_de(col):
+    if col in (SOMBRE, VITRE): return None
+    if col == BRIQUE: return 'brique'
+    if col in (TOLE,): return 'tole'
+    if col == TOLE_ROUILLE: return 'tole_rouille'
+    if col == CHAUME: return 'chaume'
+    if col in (BOIS, PORTE): return 'bois'
+    return DEFAUT[0]
+
+def uv_de(p, n, metres):
+    if abs(n[1]) > 0.75:
+        u, v = p[0], p[2]
+    else:
+        U = np.array([n[2], 0.0, -n[0]]); U /= np.linalg.norm(U)
+        V = np.cross(n, U)
+        if V[1] > 0: V = -V
+        u, v = float(np.dot(p, U)), float(np.dot(p, V))
+    return u / metres, v / metres
+
 class Geo:
     def __init__(self):
-        self.t = []   # (x, z, y, couleur ABGR) par sommet, triangles
-    def tri(self, a, b, c, col, recto_verso=False):
+        self.t = []   # (position, couleur ABGR, matériau, (u, v)) par sommet, triangles
+    def tri(self, a, b, c, col, recto_verso=False, mat='?'):
         a, b, c = np.array(a, float), np.array(b, float), np.array(c, float)
         n = np.cross(b - a, c - a); l = np.linalg.norm(n)
         if l < 1e-9: return
         n /= l
-        k = abgr(eclaire(col, n))
-        self.t += [(a, k), (b, k), (c, k)]
+        if mat == '?': mat = mat_de(col)
+        base = col
+        if mat and MAT_INFO[mat][2] == 'couleur':
+            base = (232, 232, 232)            # la texture donne la couleur
+        elif mat:
+            base = tuple(min(255, int(v * 1.22)) for v in col)   # compense le gris moyen de la texture de détail
+        mid = MAT_ID.get(mat, 0); m = MAT_INFO[mat][4] if mat else 1.0
+        k = abgr(eclaire(base, n))
+        self.t += [(a, k, mid, uv_de(a, n, m)), (b, k, mid, uv_de(b, n, m)), (c, k, mid, uv_de(c, n, m))]
         if recto_verso:
-            k2 = abgr(eclaire(col, -n))
-            self.t += [(a, k2), (c, k2), (b, k2)]
-    def quad(self, a, b, c, d, col, rv=False):
-        self.tri(a, b, c, col, rv); self.tri(a, c, d, col, rv)
+            k2 = abgr(eclaire(base, -n))
+            self.t += [(a, k2, mid, uv_de(a, -n, m)), (c, k2, mid, uv_de(c, -n, m)), (b, k2, mid, uv_de(b, -n, m))]
+    def quad(self, a, b, c, d, col, rv=False, mat='?'):
+        self.tri(a, b, c, col, rv, mat); self.tri(a, c, d, col, rv, mat)
 
 def repere(cx, cz, yaw_deg, y0):
     th = math.radians(yaw_deg); cs, sn = math.cos(th), math.sin(th)
@@ -168,6 +213,7 @@ def fenetres(g, P, w, d, y0, y1, n_av, n_cote, porte=True, col_f=VITRE, col_p=PO
         plaque_cote(g, P, z - 0.4, z + 0.4, y0, y1, -w / 2, col_f)
 
 def maison(g, o, y0):
+    DEFAUT[0] = 'enduit'
     m = o.get('model', ''); w, d = o.get('emprise', [8.0, 7.0])
     w *= 0.9; d *= 0.9
     P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
@@ -240,6 +286,7 @@ def maison(g, o, y0):
     return h + 1.5
 
 def batiment_ville(g, o, y0):
+    DEFAUT[0] = 'enduit'
     m = o['model'].split('/')[1]; w, d = o.get('emprise', [12.0, 10.0])
     w *= 0.92; d *= 0.92
     P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
@@ -312,6 +359,7 @@ def toit_2pans_z(g, P, w, d, y, hf, col, mur, deb=0.4):
     g.tri(P(w / 2, y, -d / 2), P(-w / 2, y, -d / 2), P(0, y + hf * (w / 2) / (w / 2 + deb), -d / 2), mur)
 
 def etal(g, o, y0):
+    DEFAUT[0] = None
     P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
     boite(g, P, -1.4, 1.4, 0.0, 0.9, -0.6, 0.6, BOIS)
     for x in (-1.4, 1.4):
@@ -326,6 +374,7 @@ def etal(g, o, y0):
         g.quad(P(x - 0.3, 0.92, 0.3), P(x + 0.3, 0.92, 0.3), P(x + 0.2, 1.1, -0.2), P(x - 0.2, 1.1, -0.2), tas)
 
 def vehicule(g, o, y0):
+    DEFAUT[0] = None
     m = o['model']
     P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
     if m == 'moto_125':
@@ -366,9 +415,10 @@ def boule(g, c, rx, ry, rz, col, var=0.18):
     for a, b, d in IF:
         # face supérieure plus claire (soleil filtré dans la canopée)
         k = 1.0 + 0.12 * ((pts[a][1] + pts[b][1] + pts[d][1]) / 3 - c[1]) / ry
-        g.tri(pts[a], pts[b], pts[d], tuple(min(255, int(v * k)) for v in col))
+        g.tri(pts[a], pts[b], pts[d], tuple(min(255, int(v * k)) for v in col), mat='feuillage')
 
 def arbre(g, x, z, y, s, espece):
+    DEFAUT[0] = 'ecorce'
     tronc = (92, 70, 52) if espece != 'eucalyptus' else (176, 160, 140)
     if espece == 'eucalyptus':
         ht = 9 * s
@@ -448,6 +498,7 @@ for o in plan['objets']:
         points.append((3, x, z, 0.0))
         emprises.append((x, z, float(o.get('rayon', 20))))
     elif t == 'terrain_foot':
+        DEFAUT[0] = None
         P = repere(x, z, yaw, sol(x, z))
         L, Wd = o['taille'][0] / 2, o['taille'][1] / 2
         for sx in (-L, L):
@@ -463,6 +514,7 @@ for o in plan['objets']:
         emprises.append((x, z, 6))
 
 # clôture (piquets) le long des segments du plan
+DEFAUT[0] = None
 for o in plan['objets']:
     if o['type'] != 'cloture': continue
     pts = [(p[0] - CX, p[1] - CZ) for p in o['points']]
@@ -601,14 +653,37 @@ for mj in range(nm):
                 a = j * L + i; b = a + 1; c = a + L; d = c + 1
                 # même diagonale que sol() : (00,10,01) et (11,01,10)
                 M['si'] += [a, c, b, d, b, c]
-# objets rangés par morceau (centre du triangle)
+# objets rangés par morceau (centre du triangle), puis par matériau (une texture par appel de dessin)
 tv = objets.t
 for k in range(0, len(tv), 3):
     tri = tv[k:k + 3]
     cx = (tri[0][0][0] + tri[1][0][0] + tri[2][0][0]) / 3; cz = (tri[0][0][2] + tri[1][0][2] + tri[2][0][2]) / 3
     mi = min(max(int((cx - X0) / (TAILLE_M * PAS)), 0), nm - 1); mj = min(max(int((cz - Z0) / (TAILLE_M * PAS)), 0), nm - 1)
-    for p, c in tri:
-        morceaux[mj][mi]['ov'].append((c, float(p[0]), float(p[1]), float(p[2])))
+    grp = morceaux[mj][mi].setdefault('groupes', {})
+    for p, c, mid, uv in tri:
+        grp.setdefault(mid, []).append((uv[0], uv[1], c, float(p[0]), float(p[1]), float(p[2])))
+
+def texture_psp(nom, chemin, mode, taille):
+    from PIL import Image, ImageEnhance
+    im = Image.open(chemin).convert('RGB').resize((taille, taille), Image.LANCZOS)
+    if mode == 'detail':
+        a = np.asarray(im.convert('L')).astype(np.float32)
+        a = (a - a.mean()) * (1.9 if nom == 'sol' else 1.35) + a.mean()
+        a = np.clip(a / a.mean() * 0.82 * 255, 0, 255).astype(np.uint8)
+        im = Image.fromarray(np.stack([a, a, a], -1))
+    else:
+        im = ImageEnhance.Color(im).enhance(1.15)
+    pal = im.quantize(256, method=Image.Quantize.MEDIANCUT)
+    niveaux = []
+    t = taille
+    while t >= 8 and len(niveaux) < 4:
+        lv = im.resize((t, t), Image.BOX) if t != taille else im
+        niveaux.append(np.asarray(lv.quantize(palette=pal, dither=Image.Dither.NONE), np.uint8))
+        t //= 2
+    p = (pal.getpalette()[:768] + [0] * 768)[:768]
+    clut = [0xff000000 | (p[3 * i + 2] << 16) | (p[3 * i + 1] << 8) | p[3 * i] for i in range(256)]
+    im.resize((taille * 2, taille * 2), Image.NEAREST).save(os.path.join(RACINE, 'monde', 'tex_' + nom + '.png'))
+    return taille, niveaux, clut
 
 # horizon : collines et volcans du Nord-Kivu au loin (sans brouillard, couleur de brume déjà appliquée)
 horizon = []
@@ -630,21 +705,34 @@ for k in range(nseg):
     A0 = (bas_c, a[0], -20.0, a[2]); B0 = (bas_c, b[0], -20.0, b[2]); A1 = (haut_c, a[0], a[1], a[2]); B1 = (haut_c, b[0], b[1], b[2])
     horizon += [A0, A1, B1, A0, B1, B0]
 
+def boost(c):
+    r, g, b2 = c & 255, (c >> 8) & 255, (c >> 16) & 255
+    return 0xff000000 | (min(255, int(b2 * 1.22)) << 16) | (min(255, int(g * 1.22)) << 8) | min(255, int(r * 1.22))
+
 with open(SORTIE, 'wb') as f:
-    f.write(b'MKW1' + struct.pack('<I3fI', nm * nm, X0, Z0, PAS, N))
+    f.write(b'MKW2' + struct.pack('<I3fI', nm * nm, X0, Z0, PAS, N))
     f.write(H.astype('<f4').tobytes())
+    f.write(struct.pack('<I', len(MATERIAUX)))
+    for nom, chemin, mode, taille, _ in MATERIAUX:
+        t, niveaux, clut = texture_psp(nom, chemin, mode, taille)
+        f.write(struct.pack('<4H', t, t, len(niveaux), 0) + struct.pack('<256I', *clut))
+        for lv in niveaux: f.write(lv.tobytes())
     tot_tri = 0
     for mj in range(nm):
         for mi in range(nm):
             M = morceaux[mj][mi]
-            allp = np.array([v[1:] for v in M['sv']] + [v[1:] for v in M['ov']], np.float32)
+            grp = M.get('groupes', {})
+            allp = np.array([v[1:] for v in M['sv']] + [v[3:] for g in grp.values() for v in g], np.float32)
             c = (allp.min(0) + allp.max(0)) / 2; r = float(np.linalg.norm(allp - c, axis=1).max())
-            f.write(struct.pack('<4f2HI', c[0], c[1], c[2], r, len(M['sv']), len(M['si']), len(M['ov'])))
-            for v in M['sv']: f.write(struct.pack('<I3f', *v))
+            f.write(struct.pack('<4f2HI', c[0], c[1], c[2], r, len(M['sv']), len(M['si']), len(grp)))
+            for v in M['sv']: f.write(struct.pack('<2fI3f', v[1] / 2.5, v[3] / 2.5, boost(v[0]), v[1], v[2], v[3]))
             f.write(np.array(M['si'], '<u2').tobytes())
             if len(M['si']) % 2: f.write(b'\0\0')
-            for v in M['ov']: f.write(struct.pack('<I3f', *v))
-            tot_tri += len(M['si']) // 3 + len(M['ov']) // 3
+            for mid in sorted(grp):
+                f.write(struct.pack('<2I', mid, len(grp[mid])))
+                for v in grp[mid]: f.write(struct.pack('<2fI3f', *v))
+                tot_tri += len(grp[mid]) // 3
+            tot_tri += len(M['si']) // 3
     f.write(struct.pack('<I', len(horizon)))
     for v in horizon: f.write(struct.pack('<I3f', *v))
     f.write(struct.pack('<I', len(boites)))
@@ -653,4 +741,4 @@ with open(SORTIE, 'wb') as f:
     for c in cercles: f.write(struct.pack('<3f', *c))
     f.write(struct.pack('<I', len(points)))
     for p in points: f.write(struct.pack('<I3f', int(p[0]), p[1], p[2], math.radians(p[3])))
-print('triangles', tot_tri, 'dont objets', len(objets.t) // 3, 'taille', os.path.getsize(SORTIE) // 1024, 'Ko')
+print('triangles', tot_tri, 'dont objets', len(objets.t) // 3, 'textures', len(MATERIAUX), 'taille', os.path.getsize(SORTIE) // 1024, 'Ko')

@@ -3,7 +3,9 @@
 #include <psptypes.h>
 /* Carte MKW1 : sol en grille, morceaux de 32 m (sol + objets à couleurs de sommets, lumière cuite), collisions. */
 typedef struct { u32 c; float x, y, z; } SommetC;   /* GU_COLOR_8888 | GU_VERTEX_32BITF */
-typedef struct { float cx, cy, cz, r; int nsv, nsi, nov; SommetC *sv; u16 *si; SommetC *ov; SommetC *fin; } Morceau;   /* fin : sol à 2 m, près de la caméra */
+typedef struct { float u, v; u32 c; float x, y, z; } SommetT;   /* GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF */
+typedef struct { int mat, n; SommetT *v; } Groupe;
+typedef struct { float cx, cy, cz, r; int nsv, nsi, ng; SommetT *sv; u16 *si; Groupe *g; SommetT *fin; } Morceau;   /* fin : sol à 2 m, près de la caméra */
 typedef struct { float cx, cz, hx, hz, c, s, h; } Boite;
 typedef struct { float x, z, r; } Cercle;
 typedef struct { u32 type; float x, z, a; } PointCarte;

@@ -9,6 +9,27 @@
 
 static int nm, n; static float x0, z0, pas; static float *haut;
 static Morceau *morceaux;
+typedef struct { int w, h, niv; u32 *clut; u8 *px[4]; } Tex;
+static Tex tex[16]; static int nb_tex, tex_actuelle = -1;
+/* matériau 0 = sans texture ; sinon texture 8 bits à palette (CLUT), avec mipmaps */
+static void choisir_tex(int mat) {
+	if (mat == tex_actuelle) return;
+	tex_actuelle = mat;
+	if (mat <= 0 || mat > nb_tex) { sceGuDisable(GU_TEXTURE_2D); return; }
+	Tex *t = &tex[mat - 1];
+	sceGuEnable(GU_TEXTURE_2D);
+	sceGuClutMode(GU_PSM_8888, 0, 0xff, 0);
+	sceGuClutLoad(256 / 8, t->clut);
+	sceGuTexMode(GU_PSM_T8, t->niv - 1, 0, 0);
+	for (int l = 0; l < t->niv; l++) sceGuTexImage(l, t->w >> l, t->h >> l, t->w >> l, t->px[l]);
+	sceGuTexFlush();
+	sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
+	sceGuTexFilter(GU_LINEAR_MIPMAP_LINEAR, GU_LINEAR);
+	sceGuTexLevelMode(GU_TEXTURE_AUTO, 0.0f);
+	sceGuTexWrap(GU_REPEAT, GU_REPEAT);
+	sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0, 0);
+}
+void monde_tex_oublier(void) { tex_actuelle = -1; }
 static u16 *index_fin;   /* grille 17 x 17 : 512 triangles */
 #define FIN 17
 static int nb_hor; static SommetC *horizon;
@@ -21,21 +42,32 @@ int monde_charger(const char *chemin) {
 	FILE *f = fopen(chemin, "rb");
 	if (!f) return -1;
 	char tag[4]; fread(tag, 1, 4, f);
-	if (memcmp(tag, "MKW1", 4)) { fclose(f); return -2; }
+	if (memcmp(tag, "MKW2", 4)) { fclose(f); return -2; }
 	u32 u; fread(&u, 4, 1, f); nm = u;
 	fread(&x0, 4, 1, f); fread(&z0, 4, 1, f); fread(&pas, 4, 1, f); fread(&u, 4, 1, f); n = u;
 	monde_demi = -x0 - 2.0f;
 	haut = malloc(4 * n * n); fread(haut, 4, n * n, f);
+	fread(&u, 4, 1, f); nb_tex = u;
+	for (int i = 0; i < nb_tex && i < 16; i++) {
+		Tex *t = &tex[i];
+		u16 h4[4]; fread(h4, 2, 4, f); t->w = h4[0]; t->h = h4[1]; t->niv = h4[2];
+		t->clut = memalign(16, 1024); fread(t->clut, 4, 256, f);
+		for (int l = 0; l < t->niv; l++) { int sz = (t->w >> l) * (t->h >> l); t->px[l] = memalign(16, sz); fread(t->px[l], 1, sz, f); }
+	}
 	morceaux = calloc(nm, sizeof(Morceau));
 	for (int i = 0; i < nm; i++) {
 		Morceau *m = &morceaux[i];
 		fread(&m->cx, 4, 4, f);
 		u16 a[2]; fread(a, 2, 2, f); fread(&u, 4, 1, f);
-		m->nsv = a[0]; m->nsi = a[1]; m->nov = u;
-		m->sv = memalign(16, sizeof(SommetC) * m->nsv); fread(m->sv, sizeof(SommetC), m->nsv, f);
+		m->nsv = a[0]; m->nsi = a[1]; m->ng = u;
+		m->sv = memalign(16, sizeof(SommetT) * m->nsv); fread(m->sv, sizeof(SommetT), m->nsv, f);
 		m->si = memalign(16, 2 * m->nsi + 2); fread(m->si, 2, m->nsi, f);
 		if (m->nsi & 1) fseek(f, 2, SEEK_CUR);
-		m->ov = memalign(16, sizeof(SommetC) * (m->nov + 1)); fread(m->ov, sizeof(SommetC), m->nov, f);
+		m->g = calloc(m->ng ? m->ng : 1, sizeof(Groupe));
+		for (int k = 0; k < m->ng; k++) {
+			u32 h2[2]; fread(h2, 4, 2, f); m->g[k].mat = h2[0]; m->g[k].n = h2[1];
+			m->g[k].v = memalign(16, sizeof(SommetT) * h2[1]); fread(m->g[k].v, sizeof(SommetT), h2[1], f);
+		}
 	}
 	fread(&u, 4, 1, f); nb_hor = u; horizon = memalign(16, sizeof(SommetC) * nb_hor); fread(horizon, sizeof(SommetC), nb_hor, f);
 	fread(&u, 4, 1, f); nb_boites = u; boites = malloc(sizeof(Boite) * nb_boites); fread(boites, sizeof(Boite), nb_boites, f);
@@ -51,12 +83,12 @@ int monde_charger(const char *chemin) {
 	}
 	for (int m = 0; m < nm; m++) {
 		Morceau *mo = &morceaux[m];
-		mo->fin = memalign(16, sizeof(SommetC) * FIN * FIN);
+		mo->fin = memalign(16, sizeof(SommetT) * FIN * FIN);
 		for (int j = 0; j < FIN; j++) for (int i = 0; i < FIN; i++) {
 			int i0 = i / 2, j0 = j / 2, i1 = (i + 1) / 2, j1 = (j + 1) / 2;
-			SommetC *a = &mo->sv[j0 * 9 + i0], *b = &mo->sv[j0 * 9 + i1], *c = &mo->sv[j1 * 9 + i0], *d = &mo->sv[j1 * 9 + i1];
-			SommetC *o = &mo->fin[j * FIN + i];
-			o->x = (a->x + b->x) * 0.5f; o->z = (a->z + c->z) * 0.5f; o->y = monde_sol(o->x, o->z);
+			SommetT *a = &mo->sv[j0 * 9 + i0], *b = &mo->sv[j0 * 9 + i1], *c = &mo->sv[j1 * 9 + i0], *d = &mo->sv[j1 * 9 + i1];
+			SommetT *o = &mo->fin[j * FIN + i];
+			o->x = (a->x + b->x) * 0.5f; o->z = (a->z + c->z) * 0.5f; o->y = monde_sol(o->x, o->z); o->u = o->x / 2.5f; o->v = o->z / 2.5f;
 			u32 col = 0xff000000;
 			for (int ch = 0; ch < 24; ch += 8) {
 				u32 s2 = ((a->c >> ch) & 255) + ((b->c >> ch) & 255) + ((c->c >> ch) & 255) + ((d->c >> ch) & 255);
@@ -80,7 +112,7 @@ float monde_sol(float x, float z) {
 }
 
 int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
-	int nb = 0;
+	int nb = 0; tex_actuelle = -1;
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumUpdateMatrix();
 	for (int i = 0; i < nm; i++) {
 		Morceau *m = &morceaux[i];
@@ -91,13 +123,19 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 		/* hors du champ latéral (champ de ~75° de chaque côté, large par sécurité) */
 		float lat = fabsf(ex * dz - ez * dx), av = ex * dx + ez * dz;
 		if (lat > av * 1.6f + m->r * 1.9f) continue;
+		const int VT = GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D;
+		choisir_tex(1);
 		if (d2 < (24 + m->r) * (24 + m->r))
-			sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, 16 * 16 * 6, index_fin, m->fin);
+			sceGuDrawArray(GU_TRIANGLES, VT | GU_INDEX_16BIT, 16 * 16 * 6, index_fin, m->fin);
 		else
-			sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, m->nsi, m->si, m->sv);
-		if (m->nov) sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, m->nov, 0, m->ov);
+			sceGuDrawArray(GU_TRIANGLES, VT | GU_INDEX_16BIT, m->nsi, m->si, m->sv);
+		for (int k = 0; k < m->ng; k++) {
+			choisir_tex(m->g[k].mat);
+			sceGuDrawArray(GU_TRIANGLES, VT, m->g[k].n, 0, m->g[k].v);
+		}
 		nb++;
 	}
+	sceGuDisable(GU_TEXTURE_2D); tex_actuelle = -1;
 	return nb;
 }
 

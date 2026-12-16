@@ -512,10 +512,7 @@ static void dessiner_bras(float dt, int visee) {
 	Perso *p = patrick;
 	int c;
 	if (recharge_t > 0) c = cs_bras.recharge;
-	else if (visee || p->rafale > 0) c = cs_bras.tir;
-	else if (p->vit > 4.5f) c = cs_bras.course;
-	else if (p->vit > 0.3f) c = cs_bras.marche;
-	else c = cs_bras.arme;
+	else c = cs_bras.tir;   /* arme épaulée : l'AK reste dans le champ de vision */
 	if (c != clip_bras) { clip_bras = c; t_bras = 0; }
 	t_bras += dt * (c == cs_bras.marche ? p->vit / 1.8f : 1.0f);
 	sceGuClear(GU_DEPTH_BUFFER_BIT);
@@ -525,7 +522,11 @@ static void dessiner_bras(float dt, int visee) {
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
 	ScePspFVector3 t = {oe[0], oe[1], oe[2]}; sceGumTranslate(&t);
 	sceGumRotateY(p->a); sceGumRotateX(-tangage);
-	ScePspFVector3 off = {visee ? -0.10f : -0.02f, visee ? -0.02f : -0.06f, visee ? -0.10f : -0.04f}; sceGumTranslate(&off);
+	/* balancement de la marche (le clip de tir est fixe) */
+	static float pas; pas += dt * p->vit * 1.9f;
+	float bal = visee ? 0.3f : p->vit > 4.5f ? 1.8f : 1.0f, bx = sinf(pas) * 0.012f * bal, by = -fabsf(cosf(pas)) * 0.014f * bal;
+	float recul = p->rafale > 3 ? -0.025f : 0;
+	ScePspFVector3 off = {(visee ? -0.10f : -0.02f) + bx, (visee ? -0.02f : -0.07f) + by, (visee ? -0.10f : -0.05f) + recul}; sceGumTranslate(&off);
 	sceGumUpdateMatrix();
 	modele_dessiner(&mod_bras, clip_bras, t_bras);
 	sceGuDisable(GU_LIGHTING);
