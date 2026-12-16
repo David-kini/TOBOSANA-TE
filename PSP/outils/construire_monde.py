@@ -403,8 +403,10 @@ def vehicule(g, o, y0):
     NB_VEH[m] = NB_VEH.get(m, 0) + 1
     tris, taille = vehicules_psp.charger(os.path.join(VEH, fichier), **reglages)
     P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
+    # recto-verso : après l'allègement, ~30 % des faces sont à l'envers (ou d'une seule épaisseur) ;
+    # la PSP écarte les faces vues de dos, la voiture paraissait alors transparente.
     for a, b, c, col in tris:
-        g.tri(P(*a), P(*b), P(*c), col, mat=None)
+        g.tri(P(*a), P(*b), P(*c), col, recto_verso=True, mat=None)
     if m == 'moto_125':   # le guidon (tubes fins) disparaît à l'allègement : guidon simple refait en boîtes
         boite(g, P, -0.36, 0.36, 1.0, 1.035, 0.40, 0.435, (45, 45, 48))
         for x in (-0.36, 0.30):

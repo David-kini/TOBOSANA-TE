@@ -31,7 +31,7 @@ R = tirer ; Carré = recharger ; START = pause ; SELECT = afficher les images/se
   - `kenney_suv/truck/van/delivery_psp.glb` ← kit « Car Kit » de Kenney, CC0 (branche vehicules) : 4x4 blanc, pick-up, minibus, camion
     (proportions et couleurs recalées dans `construire_monde.py`).
 - `outils/`
-  - `simplifier_vehicule.mjs` : allège un véhicule (soudure + meshoptimizer ; `EXCLURE=regex` retire des matériaux, ex. l'intérieur).
+  - `simplifier_vehicule.mjs` : allège un véhicule (soudure + meshoptimizer ; `EXCLURE=regex` retire des matériaux, ex. l’intérieur ; `GARDER=regex` ne simplifie pas les vitres, sinon elles se trouent). IST : `GARDER="^(Vitre|Vitre_Teintee)$" EXCLURE="^(Interieur_|Chrome|Logo|Clignotant|Miroir)" node simplifier_vehicule.mjs ist_car_PHONE_FINAL.glb toyota_ist_psp.glb 0.08 0.05`. Véhicules dessinés recto-verso.
   - `vehicules_psp.py` : lit un véhicule glb pour `construire_monde.py` (couleurs du matériau ou de la palette, repeinture, échelle).
   - `simplifier_glb.mjs` : allègement (gltf-transform + meshoptimizer) : `node simplifier_glb.mjs entree.glb sortie.glb 0.35 0.02 non`.
   - `glb_vers_psp.py` : glb → `.mkm` (textures « cuites » en couleurs de sommets, animations précalculées).
