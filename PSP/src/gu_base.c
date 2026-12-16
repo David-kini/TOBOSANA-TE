@@ -2,12 +2,32 @@
 #include <pspdisplay.h>
 #include <pspgu.h>
 #include <pspgum.h>
+#include <pspge.h>
 #include "gu_base.h"
 
 unsigned int __attribute__((aligned(16))) gu_liste[262144];
 
 static unsigned int vram_ptr = 0;
 static void *vram_alloc(unsigned int taille) { void *r = (void *)vram_ptr; vram_ptr += taille; return r; }
+/* reste de la VRAM (2 Mo) après les images : textures. Renvoie une adresse absolue (NULL si plus de place). */
+void *gu_vram_texture(unsigned int taille) {
+	taille = (taille + 15) & ~15u;
+	if (vram_ptr + taille > 0x200000) return 0;
+	void *r = (void *)((unsigned int)sceGeEdramGetAddr() + vram_ptr); vram_ptr += taille; return r;
+}
+unsigned int gu_vram_libre(void) { return 0x200000 - vram_ptr; }
+/* swizzle des textures 8 bits : blocs de 16 octets x 8 lignes, ce que la GU lit le plus vite */
+void gu_swizzle8(unsigned char *out, const unsigned char *in, unsigned int largeur, unsigned int hauteur) {
+	unsigned int bw = largeur / 16, bh = hauteur / 8, pas = (largeur - 16) / 4;
+	unsigned int *dst = (unsigned int *)out;
+	for (unsigned int by = 0; by < bh; by++) {
+		const unsigned char *ys = in + by * largeur * 8;
+		for (unsigned int bx = 0; bx < bw; bx++) {
+			const unsigned int *src = (const unsigned int *)(ys + bx * 16);
+			for (int j = 0; j < 8; j++) { *dst++ = *src++; *dst++ = *src++; *dst++ = *src++; *dst++ = *src++; src += pas; }
+		}
+	}
+}
 
 void gu_demarrer(void) {
 	/* image 32 bits (8888) : plus de dégradés en escalier (ciel, brouillard, ombres). 2 x 557 Ko + profondeur 278 Ko < 2 Mo de VRAM */

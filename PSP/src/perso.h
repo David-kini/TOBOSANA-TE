@@ -8,17 +8,22 @@ typedef struct { u8 w[8]; float u, v; u32 c; float nx, ny, nz; float x, y, z; } 
 typedef struct { u8 os[8]; u16 nb_os, nb_sommets, nb_index; s16 tex; void *s; u16 *index; } PartiePeau;
 typedef struct { int w, niv; u32 *clut; u8 *px[4]; } TexPerso;
 typedef struct { char nom[16]; u16 nb, ips, boucle, _r; float *m; } Clip;           /* m : nb x nb_os x 12 */
-typedef struct {
+typedef struct Modele_ {
 	int nb_parties, nb_os, nb_clips;
 	PartiePeau *p; Clip *clips;
 	int nb_tex, m3; TexPerso *tex;
+	struct Modele_ *loin;   /* version allégée (LOD) : même squelette, animations et textures partagées ; 0 si aucune */
 } Modele;
 
 int modele_charger(Modele *m, const char *chemin);
+/* charge la version allégée de base (fichier _loin.mkm) ; ses animations et textures sont remplacées par celles de base */
+int modele_charger_loin(Modele *base, const char *chemin);
 int modele_clip(const Modele *m, const char *nom);
 float clip_duree(const Modele *m, int clip);
 /* dessine la pose (clip, temps en s) avec la matrice modèle déjà réglée par sceGum */
 void modele_dessiner(const Modele *m, int clip, float t);
 /* mélange de deux poses (transition douce) : k = 0 -> clip a, 1 -> clip b */
 void modele_dessiner_melange(const Modele *m, int ca, float ta, int cb, float tb, float k);
+extern int perso_stat_tris, perso_stat_appels;
+void perso_tex_oublier(void);   /* à appeler quand une autre texture a été chargée (carte, HUD) */
 #endif

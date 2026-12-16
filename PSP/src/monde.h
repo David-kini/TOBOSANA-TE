@@ -4,7 +4,7 @@
 /* Carte MKW1 : sol en grille, morceaux de 32 m (sol + objets à couleurs de sommets, lumière cuite), collisions. */
 typedef struct { u32 c; float x, y, z; } SommetC;   /* GU_COLOR_8888 | GU_VERTEX_32BITF */
 typedef struct { float u, v; u32 c; float x, y, z; } SommetT;   /* GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF */
-typedef struct { int mat, n; SommetT *v; } Groupe;
+typedef struct { short mat, lod; int n; SommetT *v; } Groupe;   /* lod : 0 toujours, 1 près seulement, 2 loin seulement (MKW3) */
 typedef struct { float cx, cy, cz, r; int nsv, nsi, ng; SommetT *sv; u16 *si; Groupe *g; SommetT *fin; } Morceau;   /* fin : sol à 2 m, près de la caméra */
 typedef struct { float cx, cz, hx, hz, c, s, h; } Boite;
 typedef struct { float x, z, r; } Cercle;
@@ -12,7 +12,9 @@ typedef struct { u32 type; float x, z, a; } PointCarte;
 enum { PT_DEPART = 0, PT_M23 = 1, PT_CIVIL = 2, PT_LIEU = 3 };
 
 extern int monde_nb_points; extern PointCarte *monde_points;
-extern float monde_demi;   /* demi-taille de la zone jouable */
+extern float monde_demi;
+extern int monde_stat_tris, monde_stat_appels, monde_stat_tex, monde_tex_vram, monde_tex_ram;
+extern float monde_tan_h;   /* demi-taille de la zone jouable */
 
 int monde_charger(const char *chemin);
 float monde_sol(float x, float z);

@@ -62,6 +62,26 @@ La PSP efface tout un triangle quand un de ses coins sort trop de l'écran : col
 `construire_monde.py` découpe donc les triangles des bâtiments et véhicules en morceaux de 2,5 m au plus (`DECOUPE_M`),
 pas le feuillage ni les ombres (+34 000 triangles, carte 10,8 Mo). Test : `make DEFS=-DTEST_COUVERT=1` (mur) ou `=2` (voiture).
 
+## Moteur v0.6 : fondations de performance
+Mesures in-game (START puis SELECT affiche les compteurs) sur les 4 vues du test de partie :
+
+| | v0.5 | v0.6 |
+|---|---|---|
+| Triangles du décor | 56-58 k | 17-25 k |
+| Triangles des personnages | 62-67 k | 7-30 k |
+| Changements de texture du décor | ~240 | 14 |
+
+- Textures de la carte swizzlées et copiées en VRAM (272 Ko dans les ~700 Ko libres après les 2 images 32 bits et la profondeur) ;
+  textures des personnages swizzlées en mémoire principale, rechargées seulement si elles changent.
+- `monde_dessiner` : liste des morceaux visibles (cône du champ réel, `monde_tan_h`), puis un passage par matériau
+  (opaques, découpés, ombres mélangées).
+- Format MKW3 (MKW2 toujours lu) : niveau de détail par groupe dans les 16 bits hauts du matériau :
+  0 toujours, 1 à moins de 48 m, 2 au-delà, 3 à moins de 20 m, 4 de 20 à 48 m. Bâtiments : version découpée (murs de près)
+  et d'un seul tenant au loin ; véhicules : faces réorientées vers l'extérieur de près, silhouette en 2 boîtes au loin ;
+  touffes et petits bouquets des arbres de près seulement.
+- Personnages : `data/*_loin.mkm` (simplifier_glb.mjs 0.3 0.04 puis glb_vers_psp.py avec les mêmes options) au-delà de 14 m,
+  animations et textures partagées avec le modèle complet (`modele_charger_loin`), personnages hors champ non dessinés.
+
 ## Compiler
 Chaîne pspdev (https://github.com/pspdev/pspdev) dans `/opt/pspdev` :
 `export PSPDEV=/opt/pspdev PATH=$PATH:/opt/pspdev/bin; cd src; make`

@@ -7,10 +7,12 @@
 #include <pspgu.h>
 #include <pspgum.h>
 #include "monde.h"
+#include "gu_base.h"
 
 static int nm, n; static float x0, z0, pas; static float *haut;
 static Morceau *morceaux;
-typedef struct { int w, h, niv, drapeau; u32 *clut; u8 *px[4]; } Tex;   /* drapeau 1 = découpée, 2 = ombre mélangée */
+int monde_stat_tris, monde_stat_appels, monde_stat_tex, monde_tex_vram, monde_tex_ram;
+typedef struct { int w, h, niv, drapeau, vram; u32 *clut; u8 *px[4]; } Tex;   /* px : swizzlé, en VRAM si vram */   /* drapeau 1 = découpée, 2 = ombre mélangée */
 static Tex tex[16]; static int nb_tex, tex_actuelle = -1;
 /* matériau 0 = sans texture ; sinon texture 8 bits à palette (CLUT), avec mipmaps */
 static void choisir_tex(int mat) {
@@ -30,9 +32,10 @@ static void choisir_tex(int mat) {
 	sceGuEnable(GU_TEXTURE_2D);
 	sceGuClutMode(GU_PSM_8888, 0, 0xff, 0);
 	sceGuClutLoad(256 / 8, t->clut);
-	sceGuTexMode(GU_PSM_T8, t->niv - 1, 0, 0);
+	sceGuTexMode(GU_PSM_T8, t->niv - 1, 0, 1);   /* swizzlé */
 	for (int l = 0; l < t->niv; l++) sceGuTexImage(l, t->w >> l, t->h >> l, t->w >> l, t->px[l]);
 	sceGuTexFlush();
+	monde_stat_tex++;
 	sceGuTexFunc(GU_TFX_MODULATE, t->drapeau ? GU_TCC_RGBA : GU_TCC_RGB);
 	sceGuTexFilter(GU_LINEAR_MIPMAP_LINEAR, GU_LINEAR);
 	sceGuTexLevelMode(GU_TEXTURE_AUTO, 0.0f);
@@ -40,6 +43,8 @@ static void choisir_tex(int mat) {
 	sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0, 0);
 }
 void monde_tex_oublier(void) { tex_actuelle = -1; }
+float monde_tan_h = 0.95f;   /* tangente du demi-champ horizontal (mise à jour par la caméra) */
+#define LOD_PRES 48.0f        /* groupes « près seulement » (touffes, petits bouquets) dessinés à moins de 48 m */
 
 /* couleur du sol en (x, z), interpolée dans la grille du morceau */
 static u32 couleur_sol(float x, float z) {
@@ -96,7 +101,8 @@ int monde_charger(const char *chemin) {
 	FILE *f = fopen(chemin, "rb");
 	if (!f) return -1;
 	char tag[4]; fread(tag, 1, 4, f);
-	if (memcmp(tag, "MKW2", 4)) { fclose(f); return -2; }
+	int v3 = !memcmp(tag, "MKW3", 4);
+	if (memcmp(tag, "MKW2", 4) && !v3) { fclose(f); return -2; }
 	u32 u; fread(&u, 4, 1, f); nm = u;
 	fread(&x0, 4, 1, f); fread(&z0, 4, 1, f); fread(&pas, 4, 1, f); fread(&u, 4, 1, f); n = u;
 	monde_demi = -x0 - 2.0f;
@@ -106,7 +112,20 @@ int monde_charger(const char *chemin) {
 		Tex *t = &tex[i];
 		u16 h4[4]; fread(h4, 2, 4, f); t->w = h4[0]; t->h = h4[1]; t->niv = h4[2]; t->drapeau = h4[3];
 		t->clut = memalign(16, 1024); fread(t->clut, 4, 256, f);
-		for (int l = 0; l < t->niv; l++) { int sz = (t->w >> l) * (t->h >> l); t->px[l] = memalign(16, sz); fread(t->px[l], 1, sz, f); }
+		int total = 0; for (int l = 0; l < t->niv; l++) total += (t->w >> l) * (t->h >> l);
+		u8 *dest = gu_vram_texture(total), *ecrire;
+		t->vram = dest != 0;
+		if (!dest) dest = memalign(16, total);
+		ecrire = t->vram ? (u8 *)((u32)dest | 0x40000000) : dest;   /* VRAM : écriture sans cache */
+		u8 *tmp = memalign(16, t->w * t->h);
+		for (int l = 0; l < t->niv; l++) {
+			int w = t->w >> l, h = t->h >> l;
+			fread(tmp, 1, w * h, f);
+			gu_swizzle8(ecrire, tmp, w, h);
+			t->px[l] = dest; dest += w * h; ecrire += w * h;
+		}
+		free(tmp);
+		if (t->vram) monde_tex_vram += total; else { monde_tex_ram += total; sceKernelDcacheWritebackAll(); }
 	}
 	morceaux = calloc(nm, sizeof(Morceau));
 	for (int i = 0; i < nm; i++) {
@@ -119,7 +138,7 @@ int monde_charger(const char *chemin) {
 		if (m->nsi & 1) fseek(f, 2, SEEK_CUR);
 		m->g = calloc(m->ng ? m->ng : 1, sizeof(Groupe));
 		for (int k = 0; k < m->ng; k++) {
-			u32 h2[2]; fread(h2, 4, 2, f); m->g[k].mat = h2[0]; m->g[k].n = h2[1];
+			u32 h2[2]; fread(h2, 4, 2, f); m->g[k].mat = h2[0] & 0xffff; m->g[k].lod = v3 ? h2[0] >> 16 : 0; m->g[k].n = h2[1];
 			m->g[k].v = memalign(16, sizeof(SommetT) * h2[1]); fread(m->g[k].v, sizeof(SommetT), h2[1], f);
 		}
 	}
@@ -165,30 +184,60 @@ float monde_sol(float x, float z) {
 	return h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v);
 }
 
+/* rendu en 2 temps : morceaux visibles (cône du champ réel), puis un passage par matériau
+   (une seule texture chargée par matériau et par image) : opaques, découpées (feuillage), ombres mélangées */
+#define MAX_VUS 128
+static short vus[MAX_VUS]; static float vus_d2[MAX_VUS];
 int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 	int nb = 0; tex_actuelle = -1;
+	monde_stat_tris = monde_stat_appels = monde_stat_tex = 0;
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumUpdateMatrix();
-	for (int i = 0; i < nm; i++) {
+	float k = monde_tan_h * 1.08f + 0.05f, kr = sqrtf(1 + k * k);
+	for (int i = 0; i < nm && nb < MAX_VUS; i++) {
 		Morceau *m = &morceaux[i];
 		float ex = m->cx - px, ez = m->cz - pz;
 		float d2 = ex * ex + ez * ez, lim = vue + m->r;
 		if (d2 > lim * lim) continue;
-		if (ex * dx + ez * dz < -m->r) continue;      /* derrière la caméra */
-		/* hors du champ latéral (champ de ~75° de chaque côté, large par sécurité) */
-		float lat = fabsf(ex * dz - ez * dx), av = ex * dx + ez * dz;
-		if (lat > av * 1.6f + m->r * 1.9f) continue;
-		const int VT = GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D;
-		choisir_tex(1);
-		if (d2 < (24 + m->r) * (24 + m->r))
-			sceGuDrawArray(GU_TRIANGLES, VT | GU_INDEX_16BIT, 16 * 16 * 6, index_fin, m->fin);
-		else
-			sceGuDrawArray(GU_TRIANGLES, VT | GU_INDEX_16BIT, m->nsi, m->si, m->sv);
-		for (int k = 0; k < m->ng; k++) {
-			choisir_tex(m->g[k].mat);
-			sceGuDrawArray(GU_TRIANGLES, VT, m->g[k].n, 0, m->g[k].v);
-		}
-		nb++;
+		float av = ex * dx + ez * dz;
+		if (av < -m->r) continue;                         /* derrière la caméra */
+		float lat = fabsf(ex * dz - ez * dx);
+		if (lat - av * k > m->r * kr) continue;           /* hors du champ latéral */
+		vus[nb] = i; vus_d2[nb] = d2; nb++;
 	}
+	const int VT = GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D;
+	/* sol */
+	choisir_tex(1);
+	for (int j = 0; j < nb; j++) {
+		Morceau *m = &morceaux[vus[j]];
+		if (vus_d2[j] < (24 + m->r) * (24 + m->r)) { sceGuDrawArray(GU_TRIANGLES, VT | GU_INDEX_16BIT, 16 * 16 * 6, index_fin, m->fin); monde_stat_tris += 512; }
+		else { sceGuDrawArray(GU_TRIANGLES, VT | GU_INDEX_16BIT, m->nsi, m->si, m->sv); monde_stat_tris += m->nsi / 3; }
+		monde_stat_appels++;
+	}
+	/* objets, matériau par matériau ; ordre des passes : 0 opaques, 1 découpés, 2 mélangés */
+	for (int passe = 0; passe < 3; passe++)
+		for (int mat = 0; mat <= nb_tex; mat++) {
+			int dr = mat ? tex[mat - 1].drapeau : 0;
+			if (dr != passe) continue;
+			int pris = 0;
+			for (int j = 0; j < nb; j++) {
+				Morceau *m = &morceaux[vus[j]];
+				float lp = LOD_PRES + m->r; int pres = vus_d2[j] < lp * lp;
+				for (int g = 0; g < m->ng; g++) {
+					Groupe *gr = &m->g[g];
+					if (gr->mat != mat) continue;
+					if (gr->lod) {   /* 1 : < 48 m ; 2 : >= 48 m ; 3 : < 20 m ; 4 : 20 à 48 m (distance au morceau) */
+						int tres = vus_d2[j] < (20 + m->r) * (20 + m->r);
+						if (gr->lod == 1 && !pres) continue;
+						if (gr->lod == 2 && pres) continue;
+						if (gr->lod == 3 && !tres) continue;
+						if (gr->lod == 4 && (tres || !pres)) continue;
+					}
+					if (!pris) { choisir_tex(mat); pris = 1; }
+					sceGuDrawArray(GU_TRIANGLES, VT, gr->n, 0, gr->v);
+					monde_stat_tris += gr->n / 3; monde_stat_appels++;
+				}
+			}
+		}
 	sol_pres(px, pz);
 	choisir_tex(0);
 	sceGuDisable(GU_TEXTURE_2D); tex_actuelle = -1;

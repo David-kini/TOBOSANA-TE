@@ -4,6 +4,11 @@
 #include <malloc.h>
 #include <pspgu.h>
 #include "perso.h"
+#include "gu_base.h"
+#include <pspkernel.h>
+int perso_stat_tris, perso_stat_appels;
+static const TexPerso *tex_chargee;   /* évite de recharger la même texture entre deux morceaux */
+void perso_tex_oublier(void) { tex_chargee = 0; }
 
 int modele_charger(Modele *m, const char *chemin) {
 	FILE *f = fopen(chemin, "rb");
@@ -17,7 +22,10 @@ int modele_charger(Modele *m, const char *chemin) {
 	for (int i = 0; i < m->nb_tex; i++) {
 		TexPerso *t = &m->tex[i]; u16 h4[4]; fread(h4, 2, 4, f); t->w = h4[0]; t->niv = h4[2];
 		t->clut = memalign(16, 1024); fread(t->clut, 4, 256, f);
-		for (int l = 0; l < t->niv; l++) { int sz = (t->w >> l) * (t->w >> l); t->px[l] = memalign(16, sz); fread(t->px[l], 1, sz, f); }
+		for (int l = 0; l < t->niv; l++) {   /* swizzlée au chargement (lecture plus rapide par la GU) */
+			int w = t->w >> l, sz = w * w; u8 *tmp = malloc(sz);
+			t->px[l] = memalign(16, sz); fread(tmp, 1, sz, f); gu_swizzle8(t->px[l], tmp, w, w); free(tmp);
+		}
 	}
 	m->p = calloc(m->nb_parties, sizeof(PartiePeau));
 	for (int i = 0; i < m->nb_parties; i++) {
@@ -39,6 +47,18 @@ int modele_charger(Modele *m, const char *chemin) {
 		fread(c->m, sizeof(float) * 12 * m->nb_os, c->nb, f);
 	}
 	fclose(f);
+	sceKernelDcacheWritebackAll();
+	return 0;
+}
+
+int modele_charger_loin(Modele *base, const char *chemin) {
+	Modele *l = calloc(1, sizeof(Modele));
+	if (modele_charger(l, chemin) || l->nb_os != base->nb_os || l->nb_clips != base->nb_clips || l->nb_tex != base->nb_tex) { free(l); return -1; }
+	for (int i = 0; i < l->nb_clips; i++) free(l->clips[i].m);
+	free(l->clips); l->clips = base->clips;
+	for (int i = 0; i < l->nb_tex; i++) { free(l->tex[i].clut); for (int k = 0; k < l->tex[i].niv; k++) free(l->tex[i].px[k]); }
+	free(l->tex); l->tex = base->tex;
+	base->loin = l;
 	return 0;
 }
 
@@ -78,6 +98,7 @@ void modele_dessiner_melange(const Modele *m, int ca, float ta, int cb, float tb
 	float A[12], B[12];
 	for (int i = 0; i < m->nb_parties; i++) {
 		const PartiePeau *p = &m->p[i];
+		perso_stat_tris += p->nb_index / 3; perso_stat_appels++;
 		for (int j = 0; j < 8; j++) {
 			if (j < p->nb_os) {
 				pose_os(m, ca, ta, p->os[j], A);
@@ -91,13 +112,16 @@ void modele_dessiner_melange(const Modele *m, int ca, float ta, int cb, float tb
 		if (p->tex >= 0 && p->tex < m->nb_tex) {
 			TexPerso *t = &m->tex[p->tex];
 			sceGuEnable(GU_TEXTURE_2D);
-			sceGuClutMode(GU_PSM_8888, 0, 0xff, 0); sceGuClutLoad(256 / 8, t->clut);
-			sceGuTexMode(GU_PSM_T8, t->niv - 1, 0, 0);
-			for (int l = 0; l < t->niv; l++) sceGuTexImage(l, t->w >> l, t->w >> l, t->w >> l, t->px[l]);
-			sceGuTexFlush();
-			sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB); sceGuTexFilter(GU_LINEAR_MIPMAP_LINEAR, GU_LINEAR);
-			sceGuTexLevelMode(GU_TEXTURE_AUTO, 0.0f); sceGuTexWrap(GU_REPEAT, GU_REPEAT);
-			sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0, 0);
+			if (t != tex_chargee) {
+				tex_chargee = t;
+				sceGuClutMode(GU_PSM_8888, 0, 0xff, 0); sceGuClutLoad(256 / 8, t->clut);
+				sceGuTexMode(GU_PSM_T8, t->niv - 1, 0, 1);
+				for (int l = 0; l < t->niv; l++) sceGuTexImage(l, t->w >> l, t->w >> l, t->w >> l, t->px[l]);
+				sceGuTexFlush();
+				sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB); sceGuTexFilter(GU_LINEAR_MIPMAP_LINEAR, GU_LINEAR);
+				sceGuTexLevelMode(GU_TEXTURE_AUTO, 0.0f); sceGuTexWrap(GU_REPEAT, GU_REPEAT);
+				sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0, 0);
+			}
 			sceGuDrawArray(GU_TRIANGLES, GU_WEIGHTS(8) | GU_WEIGHT_8BIT | GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF |
 				GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->nb_index, p->index, p->s);
 			sceGuDisable(GU_TEXTURE_2D);

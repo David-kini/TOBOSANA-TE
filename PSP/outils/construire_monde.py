@@ -105,8 +105,10 @@ def uv_de(p, n, metres):
         u, v = float(np.dot(p, U)), float(np.dot(p, V))
     return u / metres, v / metres
 
+LOD_BASE = 32   # identifiant de groupe = matériau + 32 x lod (0 toujours, 1 < 48 m, 2 >= 48 m, 3 < 20 m, 4 de 20 à 48 m) ; MKW3
 class Geo:
     def __init__(self):
+        self.lod = 0
         self.t = []   # (position, couleur ABGR, matériau, (u, v)) par sommet, triangles
     def tri(self, a, b, c, col, recto_verso=False, mat='?'):
         a, b, c = np.array(a, float), np.array(b, float), np.array(c, float)
@@ -119,7 +121,7 @@ class Geo:
             base = (232, 232, 232)            # la texture donne la couleur
         elif mat:
             base = tuple(min(255, int(v * 1.22)) for v in col)   # compense le gris moyen de la texture de détail
-        mid = MAT_ID.get(mat, 0); m = MAT_INFO[mat][4] if mat else 1.0
+        mid = MAT_ID.get(mat, 0) + LOD_BASE * self.lod; m = MAT_INFO[mat][4] if mat else 1.0
         k = abgr(eclaire(base, n))
         self.t += [(a, k, mid, uv_de(a, n, m)), (b, k, mid, uv_de(b, n, m)), (c, k, mid, uv_de(c, n, m))]
         if recto_verso:
@@ -127,7 +129,7 @@ class Geo:
             self.t += [(a, k2, mid, uv_de(a, -n, m)), (c, k2, mid, uv_de(c, -n, m)), (b, k2, mid, uv_de(b, -n, m))]
     def tri_uv(self, pts, uvs, cols, mat):
         """triangle aux UV et couleurs (ABGR déjà éclairées) donnés : plans de feuillage, ombres"""
-        mid = MAT_ID[mat]
+        mid = MAT_ID[mat] + LOD_BASE * self.lod
         for p, uv, c in zip(pts, uvs, cols):
             self.t.append((np.array(p, float), c, mid, uv))
     def carte(self, P4, cols, mat, uv=((0, 1), (1, 1), (1, 0), (0, 0))):
@@ -420,8 +422,27 @@ def vehicule(g, o, y0):
     P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
     # recto-verso : après l'allègement, ~30 % des faces sont à l'envers (ou d'une seule épaisseur) ;
     # la PSP écarte les faces vues de dos, la voiture paraissait alors transparente.
+    # à moins de 48 m : faces retournées vers l'extérieur (la simplification en inverse ~30 %) ;
+    # seules les faces « de profil » (direction douteuse : pièces fines, passages de roue) restent recto-verso
+    ancien = g.lod; g.lod = 1
+    ctr = np.array([0.0, float(taille[1]) * 0.45, 0.0])
     for a, b, c, col in tris:
-        g.tri(P(*a), P(*b), P(*c), col, recto_verso=True, mat=None)
+        nrm = np.cross(np.subtract(b, a), np.subtract(c, a)); dirc = (np.array(a) + b + c) / 3 - ctr
+        ln = np.linalg.norm(nrm) * np.linalg.norm(dirc)
+        cosv = float(np.dot(nrm, dirc) / ln) if ln > 1e-12 else 0.0
+        if cosv < 0: b, c = c, b
+        g.tri(P(*a), P(*b), P(*c), col, recto_verso=abs(cosv) < 0.3, mat=None)
+    # de loin (LOD) : silhouette en 2 boîtes (caisse + habitacle), couleur moyenne de la carrosserie
+    g.lod = 2
+    aire = 0; somme = np.zeros(3); ymin = min(min(t[0][1], t[1][1], t[2][1]) for t in tris)
+    for a, b, c, col in tris:
+        ar = 0.5 * np.linalg.norm(np.cross(np.subtract(b, a), np.subtract(c, a)))
+        if max(col) - min(col) > 25 or sum(col) > 200 * 3: aire += ar; somme += np.array(col) * ar   # peinture (pas pneus, vitres)
+    teinte = tuple(int(v) for v in (somme / aire if aire else np.array([150, 150, 150])))
+    L, H, Wd = float(taille[2]) / 2, float(taille[1]), float(taille[0]) / 2
+    boite(g, P, -Wd, Wd, ymin + 0.18 * H, ymin + 0.55 * H, -L, L, teinte)
+    boite(g, P, -Wd * 0.88, Wd * 0.88, ymin + 0.55 * H, ymin + H, -L * 0.55, L * 0.45, (60, 66, 72))
+    g.lod = ancien
     ombre_sol(g, o['x'] - CX, o['z'] - CZ, float(taille[0]) / 2 + 0.7, float(taille[2]) / 2 + 0.8, o.get('yaw', 0.0), force=0.75, pas_m=1.2)
     if m == 'moto_125':   # le guidon (tubes fins) disparaît à l'allègement : guidon simple refait en boîtes
         boite(g, P, -0.36, 0.36, 1.0, 1.035, 0.40, 0.435, (45, 45, 48))
@@ -459,10 +480,12 @@ def boule(g, c, rx, ry, rz, col, var=0.18, mat='feuilles'):
     ca, sa = math.cos(a), math.sin(a)
     pts = [(c[0] + (ca * u - sa * v) * w, c[1] + ry * 0.25, c[2] + (sa * u + ca * v) * w) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
     mid_c = teinte(200)
+    ancien = g.lod; g.lod = 1   # détails de près seulement (LOD) : plan horizontal et petits bouquets
     g.carte(pts, (mid_c,) * 4, mat)
     for k in range(rnd.randint(2, 3)):
         a = rnd.uniform(0, 2 * math.pi); d = rx * 0.55
         plan(c[0] + math.cos(a) * d, c[1] + rnd.uniform(-0.2, 0.35) * ry, c[2] + math.sin(a) * d, rx * 0.55, ry * 0.55, rnd.uniform(0, math.pi))
+    g.lod = ancien
 
 def ombre_sol(g, cx, cz, rx, rz, yaw=0.0, force=0.55, pas_m=1.5):
     """ombre douce posée sur le sol (texture ronde mélangée) ; suit le relief par petits carreaux"""
@@ -727,6 +750,7 @@ for j in range(N):
 
 # touffes d'herbe (plans croisés découpés) dans les zones herbeuses, hors rues et emprises
 rnd_h = random.Random(77); nb_touffes = 0
+objets.lod = 1   # touffes : de près seulement
 for j in range(N - 1):
     for i in range(N - 1):
         if HERBE_P[j, i] < 0.55 or rnd_h.random() > 0.75: continue
@@ -740,6 +764,7 @@ for j in range(N - 1):
             objets.carte(((x - dx, y - 0.05, z - dz), (x + dx, y - 0.05, z + dz), (x + dx, y + h, z + dz), (x - dx, y + h, z - dz)),
                          (bas, bas, haut, haut), 'touffe')
         nb_touffes += 1
+objets.lod = 0
 print('touffes', nb_touffes)
 
 TAILLE_M = 8   # cellules par morceau (8 x 4 m = 32 m)
@@ -772,7 +797,7 @@ def decouper(tri, sortie, prof=0):
     a, b, c = tri
     l = [np.linalg.norm(a[0] - b[0]), np.linalg.norm(b[0] - c[0]), np.linalg.norm(c[0] - a[0])]
     k = int(np.argmax(l))
-    if l[k] <= DECOUPE_M or prof > 8 or a[2] not in DECOUPE_MATS:
+    if l[k] <= DECOUPE_M or prof > 8 or a[2] % LOD_BASE not in DECOUPE_MATS:
         sortie += [a, b, c]; return
     if k == 1: a, b, c = b, c, a
     elif k == 2: a, b, c = c, a, b
@@ -781,7 +806,14 @@ def decouper(tri, sortie, prof=0):
 avant = len(objets.t) // 3
 _t = []
 for k in range(0, len(objets.t), 3):
-    decouper(objets.t[k:k + 3], _t)
+    tri = objets.t[k:k + 3]; dec = []
+    decouper(tri, dec)
+    if len(dec) > 3 and tri[0][2] < LOD_BASE:
+        # grand triangle : version découpée de près (LOD 1), d'un seul tenant de loin (LOD 2, moins de triangles)
+        _t += [(p, c, m + LOD_BASE, uv) for p, c, m, uv in dec]
+        _t += [(p, c, m + 2 * LOD_BASE, uv) for p, c, m, uv in tri]
+    else:
+        _t += dec
 objets.t = _t
 print('objets : %d triangles -> %d après découpe à %.1f m' % (avant, len(objets.t) // 3, DECOUPE_M))
 # objets rangés par morceau (centre du triangle), puis par matériau (une texture par appel de dessin)
@@ -867,7 +899,7 @@ def boost(c):
     return 0xff000000 | (min(255, int(b2 * 1.22)) << 16) | (min(255, int(g * 1.22)) << 8) | min(255, int(r * 1.22))
 
 with open(SORTIE, 'wb') as f:
-    f.write(b'MKW2' + struct.pack('<I3fI', nm * nm, X0, Z0, PAS, N))
+    f.write(b'MKW3' + struct.pack('<I3fI', nm * nm, X0, Z0, PAS, N))
     f.write(H.astype('<f4').tobytes())
     f.write(struct.pack('<I', len(MATERIAUX)))
     for nom, chemin, mode, taille, _ in MATERIAUX:
@@ -887,7 +919,7 @@ with open(SORTIE, 'wb') as f:
             f.write(np.array(M['si'], '<u2').tobytes())
             if len(M['si']) % 2: f.write(b'\0\0')
             for mid in sorted(grp):
-                f.write(struct.pack('<2I', mid, len(grp[mid])))
+                f.write(struct.pack('<2I', (mid % LOD_BASE) | ((mid // LOD_BASE) << 16), len(grp[mid])))
                 for v in grp[mid]: f.write(struct.pack('<2fI3f', *v))
                 tot_tri += len(grp[mid]) // 3
             tot_tri += len(M['si']) // 3

@@ -26,6 +26,7 @@ PSP_HEAP_SIZE_KB(-1024);
 #define CIEL 0xffe2cdb0          /* ABGR : ciel brumeux du Kivu */
 #define BRUME 0xffd6c8b6
 #define VUE 115.0f
+#define LOD_PERSO 14.0f   /* distance (m) où les personnages passent à leur version allégée */
 #define PI 3.14159265f
 
 /* ------------------------------------------------------------------ personnages */
@@ -613,6 +614,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	monde_dessiner_horizon(ex, ez);
 	float dx = cx - ex, dz = cz - ez, l = sqrtf(dx * dx + dz * dz) + 1e-4f; dx /= l; dz /= l;
 	sceGuEnable(GU_FOG);
+	monde_tan_h = tanf(fov * 0.5f * PI / 180.0f) * (480.0f / 272.0f);
 	nb_morceaux_vus = monde_dessiner(ex, ez, dx, dz, VUE);
 	/* ombres rondes sous les personnages (avant eux : mélangées sur le sol) */
 	monde_ombres_debut();
@@ -626,18 +628,24 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	}
 	monde_ombres_fin();
 	/* personnages */
-	lumieres();
+	lumieres(); perso_tex_oublier(); perso_stat_tris = perso_stat_appels = 0;
 	for (int i = 0; i < nb_persos; i++) {
 		Perso *p = &persos[i];
 		if (p == patrick && vue_fps && p->etat != E_MORT) continue;
 		float qx = p->x - ex, qz = p->z - ez;
 		if (qx * qx + qz * qz > VUE * VUE) continue;
-		if (qx * dx + qz * dz < -2) continue;
+		{   /* hors du champ de vision (cône réel + marge d'un personnage) */
+			float av = qx * dx + qz * dz, lat = fabsf(qx * dz - qz * dx), kk = monde_tan_h * 1.08f + 0.05f;
+			if (av < -1.5f || lat - av * kk > 1.5f * sqrtf(1 + kk * kk)) continue;
+		}
 		sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
 		ScePspFVector3 t = {p->x, p->y, p->z}; sceGumTranslate(&t); sceGumRotateY(p->a);
 		sceGumUpdateMatrix();
-		if (p->melange > 0) modele_dessiner_melange(p->m, p->clip, p->t, p->clip_ant, p->t_ant, p->melange);
-		else modele_dessiner(p->m, p->clip, p->t);
+		/* LOD : au-delà de 14 m, version allégée (même squelette, mêmes animations) ; pas de mélange au-delà de 30 m */
+		float d2 = qx * qx + qz * qz;
+		const Modele *mo = (d2 > LOD_PERSO * LOD_PERSO && p->m->loin) ? p->m->loin : p->m;
+		if (p->melange > 0 && d2 < 30 * 30) modele_dessiner_melange(mo, p->clip, p->t, p->clip_ant, p->t_ant, p->melange);
+		else modele_dessiner(mo, p->clip, p->t);
 	}
 	sceGuDisable(GU_LIGHTING);
 	/* traçantes et éclairs de bouche */
@@ -695,7 +703,7 @@ static void dessiner_bras(float dt, int visee) {
 	sceGuClear(GU_DEPTH_BUFFER_BIT);
 	sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity(); sceGumPerspective(fov, 480.0f / 272.0f, 0.04f, 20.0f);
 	sceGuDisable(GU_FOG); sceGuEnable(GU_CULL_FACE);
-	lumieres();
+	lumieres(); perso_tex_oublier();
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
 	ScePspFVector3 t = {oe[0], oe[1], oe[2]}; sceGumTranslate(&t);
 	sceGumRotateY(p->a); sceGumRotateX(-tangage);
@@ -761,7 +769,7 @@ static void reticule(int x, int y, int ecart, u32 c) {
 
 static void dessiner_hud(int visee) {
 	hud_debut();
-	char b[64];
+	char b[96];
 	if (flash_rouge > 0) {   /* coup reçu : bords de l'écran rouges */
 		u32 a = (u32)(flash_rouge * 400); if (a > 200) a = 200; u32 c = (a << 24) | 0x0000b0;
 		hud_degrade(0, 0, 480, 40, c, 0x000000b0); hud_degrade(0, 232, 480, 40, 0x000000b0, c);
@@ -819,7 +827,14 @@ static void dessiner_hud(int visee) {
 		hud_rect(240 - w / 2, 52, w, 18, 0x80000000);
 		hud_texte(240, 54, message, 1, 0xffffffff, 1);
 	}
-	if (voir_ips) { sprintf(b, "%d i/s", (int)(ips_lisse + 0.5f)); hud_texte(240, 4, b, 1, 0xff00ffff, 1); }
+	if (voir_ips) {   /* compteurs (START puis SELECT) : images/s, triangles et appels du décor / des personnages, textures */
+		sprintf(b, "%d i/s", (int)(ips_lisse + 0.5f)); hud_texte(240, 4, b, 1, 0xff00ffff, 1);
+		sprintf(b, "décor %dk tri %d appels %d tex | persos %dk tri %d appels", (monde_stat_tris + 500) / 1000, monde_stat_appels, monde_stat_tex,
+			(perso_stat_tris + 500) / 1000, perso_stat_appels);
+		hud_texte(240, 18, b, 1, 0xff00ffff, 1);
+		sprintf(b, "tex VRAM %d Ko, RAM %d Ko, libre %d Ko", monde_tex_vram / 1024, monde_tex_ram / 1024, (int)(gu_vram_libre() / 1024));
+		hud_texte(240, 30, b, 1, 0xff00ffff, 1);
+	}
 }
 
 static void ecran_titre(float t) {
@@ -862,7 +877,9 @@ int main(void) {
 	ok &= modele_charger(&mod_patrick, "data/patrick.mkm") == 0;
 	ok &= modele_charger(&mod_m23, "data/m23.mkm") == 0;
 	const char *civ[4] = {"data/homme.mkm", "data/femme.mkm", "data/garcon.mkm", "data/vendeuse.mkm"};
-	for (int i = 0; i < 4; i++) if (modele_charger(&mod_civ[nb_mod_civ], civ[i]) == 0) { clips_civil(&mod_civ[nb_mod_civ], &cc[nb_mod_civ]); nb_mod_civ++; }
+	const char *civ_loin[4] = {"data/homme_loin.mkm", "data/femme_loin.mkm", "data/garcon_loin.mkm", "data/vendeuse_loin.mkm"};
+	for (int i = 0; i < 4; i++) if (modele_charger(&mod_civ[nb_mod_civ], civ[i]) == 0) { modele_charger_loin(&mod_civ[nb_mod_civ], civ_loin[i]); clips_civil(&mod_civ[nb_mod_civ], &cc[nb_mod_civ]); nb_mod_civ++; }
+	if (ok) modele_charger_loin(&mod_m23, "data/m23_loin.mkm");   /* LOD : facultatif (anciens dossiers data/) */
 	if (!ok || !nb_mod_civ) {
 		while (running()) { gu_debut_image(0xff000040); hud_debut(); hud_texte(240, 120, "Fichiers du jeu manquants :", 1, 0xffffffff, 1); hud_texte(240, 136, "copie le dossier data/ à côté de EBOOT.PBP", 1, 0xffffffff, 1); gu_fin_image(); }
 		sceKernelExitGame(); return 0;
