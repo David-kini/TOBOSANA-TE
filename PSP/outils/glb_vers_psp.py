@@ -112,10 +112,10 @@ jindex = {n: k for k, n in enumerate(joints)}
 ibm = acc(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)
 
 # variantes (même logique que SoldatFardc dans Godot, simplifiée)
-CACHER = {'patrick': {'Casque', 'Gilet', 'GiletSimple', 'VesteTorse'}, 'm23': {'GiletSimple', 'VesteTorse'}}.get(a.variante, set())
+CACHER = {'patrick': {'Casque', 'Gilet', 'GiletSimple'}, 'm23': {'GiletSimple', 'VesteTorse'}}.get(a.variante, set())
 TEX_NOEUD = {}
 if a.variante == 'patrick':
-    TEX_NOEUD = {'Veste': 'civil_carreaux_bleu.jpg', 'Pantalon': 'civil_jean.jpg'}
+    TEX_NOEUD = {'Veste': 'civil_carreaux_bleu.jpg', 'VesteTorse': 'civil_carreaux_bleu.jpg', 'Pantalon': 'civil_jean.jpg'}
 
 # images embarquées / externes
 def image_pil(img_idx):

@@ -1,3 +1,4 @@
+#include <pspkernel.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -30,6 +31,50 @@ static void choisir_tex(int mat) {
 	sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0, 0);
 }
 void monde_tex_oublier(void) { tex_actuelle = -1; }
+
+/* couleur du sol en (x, z), interpolée dans la grille du morceau */
+static u32 couleur_sol(float x, float z) {
+	int nmc = (int)(sqrtf((float)nm) + 0.5f);
+	float fx = (x - x0) / pas, fz = (z - z0) / pas;
+	int gi = (int)fx, gj = (int)fz;
+	if (gi < 0) gi = 0; if (gj < 0) gj = 0; if (gi > n - 2) gi = n - 2; if (gj > n - 2) gj = n - 2;
+	float u = fx - gi, v = fz - gj; if (u < 0) u = 0; if (u > 1) u = 1; if (v < 0) v = 0; if (v > 1) v = 1;
+	int mi = gi / 8, mj = gj / 8; if (mi >= nmc) mi = nmc - 1; if (mj >= nmc) mj = nmc - 1;
+	Morceau *m = &morceaux[mj * nmc + mi];
+	int li = gi - mi * 8, lj = gj - mj * 8;
+	u32 a = m->sv[lj * 9 + li].c, b = m->sv[lj * 9 + li + 1].c, c = m->sv[(lj + 1) * 9 + li].c, d = m->sv[(lj + 1) * 9 + li + 1].c;
+	u32 r = 0xff000000;
+	for (int ch = 0; ch < 24; ch += 8) {
+		float ca = (a >> ch) & 255, cb = (b >> ch) & 255, cc = (c >> ch) & 255, cd = (d >> ch) & 255;
+		float k = (ca * (1 - u) + cb * u) * (1 - v) + (cc * (1 - u) + cd * u) * v;
+		r |= ((u32)k & 255) << ch;
+	}
+	return r;
+}
+
+/* petit morceau de sol très fin (0,5 m) sous la caméra : la PSP écarte les triangles qui passent derrière la caméra
+   (trou blanc en bas de l'écran) ; avec de petits triangles, il ne manque plus rien de visible. */
+static u16 index_pres[16 * 16 * 6];
+static void sol_pres(float px, float pz) {
+	static int pret = 0;
+	if (!pret) {
+		int k = 0;
+		for (int j = 0; j < 16; j++) for (int i = 0; i < 16; i++) {
+			int a = j * 17 + i, b = a + 1, c = a + 17, d = c + 1;
+			index_pres[k++] = a; index_pres[k++] = c; index_pres[k++] = b; index_pres[k++] = d; index_pres[k++] = b; index_pres[k++] = c;
+		}
+		pret = 1; sceKernelDcacheWritebackRange(index_pres, sizeof index_pres);
+	}
+	SommetT *v = sceGuGetMemory(17 * 17 * sizeof(SommetT));
+	float bx = floorf(px * 2) * 0.5f - 4, bz = floorf(pz * 2) * 0.5f - 4;
+	for (int j = 0; j < 17; j++) for (int i = 0; i < 17; i++) {
+		SommetT *o = &v[j * 17 + i];
+		o->x = bx + i * 0.5f; o->z = bz + j * 0.5f; o->y = monde_sol(o->x, o->z) + 0.015f;
+		o->u = o->x / 2.5f; o->v = o->z / 2.5f; o->c = couleur_sol(o->x, o->z);
+	}
+	choisir_tex(1);
+	sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D | GU_INDEX_16BIT, 16 * 16 * 6, index_pres, v);
+}
 static u16 *index_fin;   /* grille 17 x 17 : 512 triangles */
 #define FIN 17
 static int nb_hor; static SommetC *horizon;
@@ -135,6 +180,7 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 		}
 		nb++;
 	}
+	sol_pres(px, pz);
 	sceGuDisable(GU_TEXTURE_2D); tex_actuelle = -1;
 	return nb;
 }

@@ -92,7 +92,12 @@ static int cible = -1; static int m23_restants, civils_touches;
 static char message[96]; static float message_t;
 static int voir_ips; static float ips_lisse = 60;
 static float cam_x, cam_y, cam_z;
-static int vue_fps = 1; static float tangage, fov = 55.0f, t_bras; static int clip_bras;
+#ifdef TEST_PORTRAIT
+static int vue_fps = 0;
+#else
+static int vue_fps = 1;
+#endif
+ static float tangage, fov = 55.0f, t_bras; static int clip_bras;
 static Modele mod_bras; static int bras_ok; static ClipsSoldat cs_bras;
 
 static void annoncer(const char *m, float t) { strncpy(message, m, sizeof message - 1); message_t = t; }
@@ -649,8 +654,8 @@ int main(void) {
 			float a = temps_scene * 0.08f;
 			for (int i = 0; i < nb_persos; i++) { Perso *p = &persos[i]; p->t += dt; }
 #ifdef TEST_PORTRAIT   /* test : la caméra tourne autour d'un M23 puis d'un habitant */
-			{ int k = -1, quel = ((int)(temps_scene / 6)) & 1;
-			  for (int i = 0; i < nb_persos && k < 0; i++) if (persos[i].type == (quel ? T_CIVIL : T_M23)) k = i;
+			{ int k = -1, quel = 2;
+			  for (int i = 0; i < nb_persos && k < 0; i++) if (persos[i].type == T_PATRICK) k = i;
 			  Perso *q = &persos[k]; float ex = q->x + cosf(a * 8) * 3.2f, ez = q->z + sinf(a * 8) * 3.2f;
 			  dessiner_3d(ex, q->y + 1.5f, ez, q->x, q->y + 1.0f, q->z); }
 #else
