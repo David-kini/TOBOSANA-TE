@@ -50,7 +50,7 @@ typedef struct {
 } Perso;
 
 static Modele mod_patrick, mod_m23, mod_civ[4], mod_civ_hd[4]; static int nb_mod_civ;
-static Modele mod_patrick_hd, mod_m23_hd, mod_m23_v10;   /* versions détaillées de près (v0.8) */
+static Modele mod_patrick_hd, mod_m23_hd, mod_m23_v10, mod_patrick_v10;   /* versions détaillées de près (v0.8) */
 static ClipsSoldat cs_patrick, cs_m23; static ClipsCivil cc[4];
 #define MAX_PERSOS 40
 static Perso persos[MAX_PERSOS]; static int nb_persos;
@@ -911,6 +911,7 @@ int main(void) {
 	/* v1.0 (prototype) : M23 remodélisé dans Blender (visage à part, casque, rangers, ceinturon) ; prioritaire s'il est là */
 	if (ok && modele_charger(&mod_m23_v10, "data/m23_v10.mkm") == 0 && mod_m23_v10.nb_clips == mod_m23.nb_clips) mod_m23.proche = &mod_m23_v10;
 	if (ok && modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0 && mod_patrick_hd.nb_clips == mod_patrick.nb_clips) mod_patrick.proche = &mod_patrick_hd;
+	if (ok && modele_charger(&mod_patrick_v10, "data/patrick_v10.mkm") == 0 && mod_patrick_v10.nb_clips == mod_patrick.nb_clips) mod_patrick.proche = &mod_patrick_v10;
 	if (!ok || !nb_mod_civ) {
 		while (running()) { gu_debut_image(0xff000040); hud_debut(); hud_texte(240, 120, "Fichiers du jeu manquants :", 1, 0xffffffff, 1); hud_texte(240, 136, "copie le dossier data/ à côté de EBOOT.PBP", 1, 0xffffffff, 1); gu_fin_image(); }
 		sceKernelExitGame(); return 0;

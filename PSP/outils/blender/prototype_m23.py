@@ -271,6 +271,9 @@ bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 ceint = nouvel_objet('Ceinturon', bm, [mat_couleur('Ceinturon', (48, 46, 34), 0.85), mat_couleur('Boucle', (150, 146, 130), 0.35, 0.8), mat_couleur('Poche', (70, 72, 52), 0.9)])
 lier_os(ceint, pa)
 
+if os.environ.get('PATRICK'):   # civil : ni casque, ni gilet, ni ceinturon tactique (le convertisseur pose les textures civiles)
+    for nm in ('Casque', 'Gilet', 'GiletSimple', 'Ceinturon'):
+        if sc.objects.get(nm): bpy.data.objects.remove(sc.objects[nm])
 # 7. allègement par pièce (budget en triangles) : visage et mains d'abord
 BUDGET = {'Tete': 2400, 'Humain': 1500, 'Veste': 1900, 'VesteTorse': 400, 'Pantalon': 1600, 'Rangers': 1000, 'Gilet': 1100, 'Fusil': 1300}
 for nom, cible in BUDGET.items():
