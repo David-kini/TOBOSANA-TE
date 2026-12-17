@@ -118,6 +118,24 @@ Mesures in-game (START puis SELECT affiche les compteurs) sur les 4 vues du test
 - Mémoire : data/ ~27 Mo → `PSP_LARGE_MEMORY = 1` (PSP-2000 et plus, PPSSPP). Une PSP-1000 (24 Mo) ne suffit plus.
 - Triangles visibles du décor : ~21 000 de près, ~8 500 de loin (comme la v0.7).
 
+## Finition v0.9
+- Véhicules du kit Kenney (4x4, pick-up, minibus, camion) : couleurs de la palette reclassées en vrais matériaux
+  (`vehicules_psp._kenney`, par couleur + hauteur) : vitres en verre sombre avec reflet du ciel, phares avant / feux
+  arrière, pneus noirs et jantes métal, plastique noir des pare-chocs, peinture laquée (capot et toit plus clairs).
+  Avant, une grande partie restait grise et les vitres étaient blanches : véhicule uniforme.
+- Ombres : véhicules = ombre douce décalée à l'opposé du soleil (avant : ovale dur très noir) ; corps au sol = ombre
+  allongée douce (`monde_ombre_corps`).
+- Habitants : versions détaillées de près `homme/femme/garcon/vendeuse_hd.mkm` (~5 500-6 000 triangles, tirées des
+  `*_android_leger.glb` v9 simplifiés à 0,8), même commande que les civils. Les anciens fichiers restent.
+- Animations : transition entre deux clips en courbe en S sur 0,28 s (avant : fondu linéaire de 0,2 s).
+- Marché : étals refaits (plateau sur pieds, étagère, pagne wax devant, bâche qui ploie, tas de tomates, plantains,
+  oignons, sacs, bassines de mangues, cagettes). Tirage à part (`rnd_e`) et mêmes tirages sur `rnd` qu'avant :
+  le reste de la carte (arbres, objets, collisions) ne bouge pas.
+- Textures des murs (briques, enduit) passées de 128 à 256 px (VRAM 404 Ko utilisés, tout tient en VRAM).
+- Compteurs (START puis SELECT en pause) : ajout du tas utilisé (données chargées, ~28 Mo).
+- Mesure au départ de la partie (même scène) : v0.8 décor 30k tri / 248 appels, persos 28k / 347 ;
+  v0.9 décor 31k / 251, persos 28k / 347.
+
 ## Compiler
 Chaîne pspdev (https://github.com/pspdev/pspdev) dans `/opt/pspdev` :
 `export PSPDEV=/opt/pspdev PATH=$PATH:/opt/pspdev/bin; cd src; make`

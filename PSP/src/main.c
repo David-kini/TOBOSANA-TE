@@ -1,3 +1,5 @@
+#include <malloc.h>
+#include <pspsysmem.h>
 /* MAKILA — L'Est n'oublie pas : version PSP (homebrew).
    Carte : village de Kivunda, territoire de Rutshuru (Nord-Kivu), juillet 2012.
    Patrick, civil de 20 ans, chasse les combattants du M23 qui occupent le village et protège les habitants.
@@ -47,7 +49,7 @@ typedef struct {
 	int abri; float cote_t, cote;   /* M23 : 0 cherche un abri, 1 y court, 2 en position ; pas de côté */
 } Perso;
 
-static Modele mod_patrick, mod_m23, mod_civ[4]; static int nb_mod_civ;
+static Modele mod_patrick, mod_m23, mod_civ[4], mod_civ_hd[4]; static int nb_mod_civ;
 static Modele mod_patrick_hd, mod_m23_hd;   /* versions détaillées de près (v0.8) */
 static ClipsSoldat cs_patrick, cs_m23; static ClipsCivil cc[4];
 #define MAX_PERSOS 40
@@ -631,7 +633,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		float qx = p->x - ex, qz = p->z - ez;
 		if (qx * qx + qz * qz > 45 * 45) continue;
 		if (qx * dx + qz * dz < -2) continue;
-		if (p->etat == E_MORT) monde_ombre(p->x + sinf(p->a) * 0.6f, p->z + cosf(p->a) * 0.6f, 1.1f, 0.5f);
+		if (p->etat == E_MORT) monde_ombre_corps(p->x + sinf(p->a) * 0.6f, p->z + cosf(p->a) * 0.6f, sinf(p->a), cosf(p->a));
 		else monde_ombre_perso(p->x, p->z, p->type == T_CIVIL ? 1.6f : 1.8f);
 	}
 	monde_ombres_fin();
@@ -652,7 +654,10 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		/* LOD : au-delà de 14 m, version allégée (même squelette, mêmes animations) ; pas de mélange au-delà de 30 m */
 		float d2 = qx * qx + qz * qz;
 		const Modele *mo = (d2 > LOD_PERSO * LOD_PERSO && p->m->loin) ? p->m->loin : (d2 < LOD_PROCHE * LOD_PROCHE && p->m->proche) ? p->m->proche : p->m;
-		if (p->melange > 0 && d2 < 30 * 30) modele_dessiner_melange(mo, p->clip, p->t, p->clip_ant, p->t_ant, p->melange);
+		if (p->melange > 0 && d2 < 30 * 30) {   /* v0.9 : transition adoucie (courbe en S, 0,28 s) au lieu d'un fondu linéaire de 0,2 s */
+			float k = p->melange > 1 ? 1 : p->melange; k = k * k * (3 - 2 * k);
+			modele_dessiner_melange(mo, p->clip, p->t, p->clip_ant, p->t_ant, k);
+		}
 		else modele_dessiner(mo, p->clip, p->t);
 	}
 	sceGuDisable(GU_LIGHTING);
@@ -850,6 +855,10 @@ static void dessiner_hud(int visee) {
 		hud_texte(240, 18, b, 1, 0xff00ffff, 1);
 		sprintf(b, "tex VRAM %d Ko, RAM %d Ko, libre %d Ko", monde_tex_vram / 1024, monde_tex_ram / 1024, (int)(gu_vram_libre() / 1024));
 		hud_texte(240, 30, b, 1, 0xff00ffff, 1);
+		/* v0.9 : mémoire principale encore libre (le jeu charge tout au départ) */
+		struct mallinfo mi = mallinfo();   /* tas du jeu : réservé d'un bloc au départ, utilisé = données chargées */
+		sprintf(b, "tas utilisé %d Ko (données chargées)", mi.uordblks / 1024);
+		hud_texte(240, 42, b, 1, 0xff00ffff, 1);
 	}
 }
 
@@ -894,7 +903,9 @@ int main(void) {
 	ok &= modele_charger(&mod_m23, "data/m23.mkm") == 0;
 	const char *civ[4] = {"data/homme.mkm", "data/femme.mkm", "data/garcon.mkm", "data/vendeuse.mkm"};
 	const char *civ_loin[4] = {"data/homme_loin.mkm", "data/femme_loin.mkm", "data/garcon_loin.mkm", "data/vendeuse_loin.mkm"};
-	for (int i = 0; i < 4; i++) if (modele_charger(&mod_civ[nb_mod_civ], civ[i]) == 0) { modele_charger_loin(&mod_civ[nb_mod_civ], civ_loin[i]); clips_civil(&mod_civ[nb_mod_civ], &cc[nb_mod_civ]); nb_mod_civ++; }
+	const char *civ_hd[4] = {"data/homme_hd.mkm", "data/femme_hd.mkm", "data/garcon_hd.mkm", "data/vendeuse_hd.mkm"};   /* v0.9 : de près */
+	for (int i = 0; i < 4; i++) if (modele_charger(&mod_civ[nb_mod_civ], civ[i]) == 0) { modele_charger_loin(&mod_civ[nb_mod_civ], civ_loin[i]);
+		if (modele_charger(&mod_civ_hd[nb_mod_civ], civ_hd[i]) == 0 && mod_civ_hd[nb_mod_civ].nb_clips == mod_civ[nb_mod_civ].nb_clips) mod_civ[nb_mod_civ].proche = &mod_civ_hd[nb_mod_civ]; clips_civil(&mod_civ[nb_mod_civ], &cc[nb_mod_civ]); nb_mod_civ++; }
 	if (ok) modele_charger_loin(&mod_m23, "data/m23_loin.mkm");   /* LOD : facultatif (anciens dossiers data/) */
 	if (ok && modele_charger(&mod_m23_hd, "data/m23_hd.mkm") == 0 && mod_m23_hd.nb_clips == mod_m23.nb_clips) mod_m23.proche = &mod_m23_hd;
 	if (ok && modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0 && mod_patrick_hd.nb_clips == mod_patrick.nb_clips) mod_patrick.proche = &mod_patrick_hd;
@@ -959,10 +970,10 @@ int main(void) {
 					maj_patrick(&pad, appuye, dt);
 					for (int i = 0; i < nb_persos; i++) {
 						Perso *p = &persos[i];
-						if (p->melange > 0) { p->melange -= dt * 5; p->t_ant += dt; }
+						if (p->melange > 0) { p->melange -= dt * 3.6f; p->t_ant += dt; }
 						if (p->type == T_M23) maj_m23(p, dt); else if (p->type == T_CIVIL) maj_civil(p, dt);
 					}
-					if (patrick->melange > 0) { patrick->melange -= dt * 5; patrick->t_ant += dt; }
+					if (patrick->melange > 0) { patrick->melange -= dt * 3.6f; patrick->t_ant += dt; }
 					for (int i = 0; i < MAX_TRACES; i++) traces[i].vie -= dt;
 					for (int i = 0; i < MAX_PARTS; i++) if (parts[i].vie > 0) {
 						Part *q = &parts[i]; q->vie -= dt; q->vy -= 6 * dt;

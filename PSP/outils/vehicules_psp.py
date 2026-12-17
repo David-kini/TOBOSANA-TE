@@ -83,6 +83,8 @@ def _lire(chemin):
                 pbr = m.get('pbrMetallicRoughness', {})
                 base = np.array(pbr.get('baseColorFactor', [1, 1, 1, 1]))
                 nom = m.get('name', '')
+                if nom == 'colormap':   # kit Kenney : un seul matériau (palette) ; le nom du nœud dit si c'est une roue
+                    nom = 'k:' + nd.get('name', '')
                 uv = acc(p['attributes']['TEXCOORD_0']) if 'TEXCOORD_0' in p['attributes'] else None
                 tex = None
                 if uv is not None and 'baseColorTexture' in pbr:
@@ -104,6 +106,38 @@ def _srgb(c):
     c = np.clip(c, 0, 1)
     s = np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(c, 1 / 2.4) - 0.055)
     return tuple(int(round(v * 255)) for v in s)
+
+
+def _kenney(a, b, c, rgb, nom, teinte, lo, hi):
+    """v0.9 : couleurs du kit Kenney (palette) reclassées en vrais matériaux (mesuré par hauteur et surface) :
+    couleur saturée = peinture ; gris lavande = bas de caisse et flancs (peints aussi, sauf tout en bas) ;
+    blanc pur en haut = vitres (verre sombre + reflet du ciel), en bas = phares (avant) / feux (arrière) ;
+    gris moyen = plastique noir ; roues = pneu noir + jante métal.
+    Avant : seule la couleur saturée prenait la peinture ; le reste restait gris et les vitres blanches : véhicule uniforme."""
+    import colorsys
+    h, s_, v = colorsys.rgb_to_hsv(*(x / 255 for x in rgb))
+    yc = ((a[1] + b[1] + c[1]) / 3 - lo[1]) / max(1e-6, hi[1] - lo[1])     # hauteur relative 0 (bas) .. 1 (toit)
+    zc = ((a[2] + b[2] + c[2]) / 3 - lo[2]) / max(1e-6, hi[2] - lo[2])     # 0 arrière .. 1 avant
+    n = np.cross(b - a, c - a); ln = np.linalg.norm(n); ny = abs(n[1] / ln) if ln > 1e-12 else 0
+    if nom.startswith('k:wheel'):
+        return (150, 152, 156) if v > 0.62 else (34, 34, 36)              # jante métal / pneu
+    def peinture(k):
+        r = [min(255, x * k) for x in teinte]
+        if ny > 0.6:   # capot, toit : la laque reflète le ciel
+            r = [min(255, x * 1.05 + 8) for x in r]; r[2] = min(255, r[2] + 6)
+        return tuple(int(x) for x in r)
+    if v > 0.88 and s_ < 0.1:
+        if yc > 0.5:   # vitre : verre sombre, plus clair vers le haut et sur les faces couchées (pare-brise)
+            f = min(1.0, max(0.0, (yc - 0.55) * 1.6)) * 0.55 + ny * 0.45
+            return tuple(int(30 + (q - 30) * f) for q in (92, 112, 128))
+        return (252, 246, 214) if zc > 0.5 else (196, 36, 28)            # phares avant / feux arrière
+    if s_ > 0.2:
+        return peinture(v / 0.8)
+    if 0.6 < v < 0.88:
+        if yc < 0.16: return (58, 56, 54)                                  # dessous, bas de caisse
+        if yc > 0.93: return (128, 130, 134)                               # galerie de toit (métal)
+        return peinture(0.96)
+    return (56, 56, 58)                                                    # pare-chocs, joints : plastique noir
 
 
 def charger(chemin, repeindre=None, longueur=None, plancher=40, taille=None, teinte=None):
@@ -134,11 +168,14 @@ def charger(chemin, repeindre=None, longueur=None, plancher=40, taille=None, tei
             dom = max(sat, key=aires.get); h0, _, v0 = hsv[dom]
             corps = {cl: hsv[cl][2] / v0 for cl in sat
                      if min(abs(hsv[cl][0] - h0), 1 - abs(hsv[cl][0] - h0)) < 25 / 360}
+    kenney = teinte and any(t[4].startswith('k:') for t in tris)
     out = []
     for a, b, c, col, nom, alpha in tris:
-        if repeindre and nom in repeindre:
+        if kenney:
+            rgb = _kenney(a, b, c, _srgb(col), nom, teinte, lo, hi)
+        elif repeindre and nom in repeindre:
             rgb = repeindre[nom]
-        elif corps and _srgb(col) in corps:
+        elif corps and _srgb(col) in corps and not kenney:
             f = corps[_srgb(col)]
             rgb = tuple(min(255, int(v * f)) for v in teinte)
         else:

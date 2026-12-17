@@ -35,6 +35,7 @@ SOLS = np.array(T['sols'], np.float32).reshape(N, N, 5)
 DEMI = T['taille'] / 2 - 2.0
 rnd = random.Random(1992)    # année de naissance de Patrick : graine fixe, carte reproductible
 rnd_v = random.Random(31)    # variété de la végétation (espèces, branches) : tirage à part, ne décale pas le reste
+rnd_e = random.Random(77)    # étals de marché (v0.9) : tirage à part
 
 SOLEIL = np.array([0.45, 0.80, 0.40]); SOLEIL /= np.linalg.norm(SOLEIL)
 AMB, DIF = 0.50, 0.62
@@ -69,8 +70,8 @@ def rue(x, z):
 PH = '/home/user/tobosana-te/ASSETS/'
 MATERIAUX = [  # nom, image source, mode, taille px, mètres par répétition
     ('sol', PH + 'textures/terrain/red_laterite_soil_stones/red_laterite_soil_stones_Diffuse_1k.jpg', 'detail', 256, 4.0),
-    ('brique', PH + 'source/polyhaven/textures/large_red_bricks/large_red_bricks_Diffuse_1k.jpg', 'couleur', 128, 2.2),
-    ('enduit', PH + 'source/polyhaven/textures/plastered_wall_04/plastered_wall_04_Diffuse_1k.jpg', 'detail', 128, 3.0),
+    ('brique', PH + 'source/polyhaven/textures/large_red_bricks/large_red_bricks_Diffuse_1k.jpg', 'couleur', 256, 2.2),
+    ('enduit', PH + 'source/polyhaven/textures/plastered_wall_04/plastered_wall_04_Diffuse_1k.jpg', 'detail', 256, 3.0),
     ('bois', PH + 'source/polyhaven/textures/wood_planks/wood_planks_Diffuse_1k.jpg', 'couleur', 128, 2.0),
     ('tole', PH + 'source/polyhaven/textures/corrugated_iron/corrugated_iron_Diffuse_1k.jpg', 'couleur', 128, 2.0),
     ('tole_rouille', PH + 'source/polyhaven/textures/rusty_corrugated_iron/rusty_corrugated_iron_Diffuse_1k.jpg', 'couleur', 128, 2.0),
@@ -408,19 +409,63 @@ def toit_2pans_z(g, P, w, d, y, hf, col, mur, deb=0.4):
     g.tri(P(w / 2, y, -d / 2), P(-w / 2, y, -d / 2), P(0, y + hf * (w / 2) / (w / 2 + deb), -d / 2), mur)
 
 def etal(g, o, y0):
+    """v0.9 : étal de marché détaillé. Avant : un bloc plein de 0,9 m + 3 losanges de couleur.
+    Maintenant : plateau sur pieds, pagne wax devant, bâche qui ploie, et vrais tas de marchandises
+    (tomates, bananes plantains, oignons, sacs de haricots/farine, bassines en plastique)."""
     DEFAUT[0] = None
     P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
-    boite(g, P, -1.4, 1.4, 0.0, 0.9, -0.6, 0.6, BOIS)
-    for x in (-1.4, 1.4):
+    r = rnd_e
+    # mêmes tirages qu'avant sur rnd (1 bâche + 3 tas) : sinon tout le reste de la carte (arbres, objets) se décale
+    rnd.choice([0, 1, 2, 3]); [rnd.choice([0, 1, 2, 3]) for _ in range(3)]
+    boite(g, P, -1.4, 1.4, 0.82, 0.9, -0.6, 0.6, BOIS)                       # plateau
+    for x in (-1.32, 1.32):
+        for z in (-0.52, 0.52):
+            boite(g, P, x - 0.04, x + 0.04, 0.0, 0.82, z - 0.04, z + 0.04, (78, 58, 40), haut=False)
+    boite(g, P, -1.36, 1.36, 0.18, 0.22, -0.56, 0.56, (86, 64, 44))          # étagère basse
+    # pagne wax tendu devant le plateau (bandes de couleurs)
+    wax = r.choice([((200, 70, 30), (240, 180, 40)), ((40, 90, 160), (230, 200, 60)), ((150, 30, 60), (240, 140, 40)), ((30, 120, 80), (240, 230, 200))])
+    n = 8
+    for k in range(n):
+        x0 = -1.4 + 2.8 * k / n; x1 = -1.4 + 2.8 * (k + 1) / n
+        g.quad(P(x0, 0.4, 0.62), P(x1, 0.4, 0.62), P(x1, 0.88, 0.62), P(x0, 0.88, 0.62), wax[k % 2])
+    for x in (-1.4, 1.4):   # poteaux de la bâche
         for z in (-0.7, 0.7):
-            boite(g, P, x - 0.05, x + 0.05, 0.9, 2.2, z - 0.05, z + 0.05, BOIS, haut=False)
-    bache = rnd.choice([(40, 90, 170), (200, 60, 40), (220, 170, 40), (60, 140, 80)])
-    g.quad(P(-1.7, 2.2, 1.0), P(1.7, 2.2, 1.0), P(1.7, 2.45, -1.0), P(-1.7, 2.45, -1.0), bache, True)
-    # marchandises (tas colorés)
-    for k in range(3):
-        x = -0.9 + 0.9 * k
-        tas = rnd.choice([(220, 120, 30), (90, 150, 40), (200, 40, 30), (230, 220, 180)])
-        g.quad(P(x - 0.3, 0.92, 0.3), P(x + 0.3, 0.92, 0.3), P(x + 0.2, 1.1, -0.2), P(x - 0.2, 1.1, -0.2), tas)
+            boite(g, P, x - 0.04, x + 0.04, 0.9, 2.2 + (0.25 if z < 0 else 0), z - 0.04, z + 0.04, (88, 66, 46), haut=False)
+    bache = r.choice([(40, 90, 170), (200, 60, 40), (220, 170, 40), (60, 140, 80), (210, 210, 205)])
+    sombre = tuple(int(v * 0.8) for v in bache)
+    # bâche en 2 pans qui ploient au milieu (vue des deux côtés)
+    g.quad(P(-1.7, 2.22, 1.0), P(1.7, 2.22, 1.0), P(1.7, 2.3, 0.0), P(-1.7, 2.3, 0.0), bache, True)
+    g.quad(P(-1.7, 2.3, 0.0), P(1.7, 2.3, 0.0), P(1.7, 2.48, -1.0), P(-1.7, 2.48, -1.0), sombre, True)
+    g.quad(P(-1.7, 2.22, 1.0), P(1.7, 2.22, 1.0), P(1.7, 2.06, 1.04), P(-1.7, 2.06, 1.04), sombre, True)   # rabat
+    ancien = g.lod; g.lod = 1
+    def tas(cx, cz, col, rr, hh):   # tas de fruits : pyramide à 6 faces, couleur variée par face
+        sommet = P(cx, 0.9 + hh, cz)
+        for q in range(6):
+            a0, a1 = q * math.pi / 3, (q + 1) * math.pi / 3
+            c = tuple(min(255, int(v * r.uniform(0.82, 1.1))) for v in col)
+            g.tri(P(cx + math.cos(a1) * rr, 0.9, cz + math.sin(a1) * rr), P(cx + math.cos(a0) * rr, 0.9, cz + math.sin(a0) * rr), sommet, c)
+    def sac(cx, cz, col):
+        boite(g, P, cx - 0.17, cx + 0.17, 0.9, 1.28, cz - 0.13, cz + 0.13, col)
+        boite(g, P, cx - 0.15, cx + 0.15, 1.28, 1.33, cz - 0.11, cz + 0.11, tuple(int(v * 1.08) for v in col))   # contenu
+    def bassine(cx, cz, col, contenu):
+        for q in range(8):
+            a0, a1 = q * math.pi / 4, (q + 1) * math.pi / 4
+            g.quad(P(cx + math.cos(a0) * 0.2, 0.9, cz + math.sin(a0) * 0.2), P(cx + math.cos(a1) * 0.2, 0.9, cz + math.sin(a1) * 0.2),
+                   P(cx + math.cos(a1) * 0.27, 1.05, cz + math.sin(a1) * 0.27), P(cx + math.cos(a0) * 0.27, 1.05, cz + math.sin(a0) * 0.27), col, True)
+        tas(cx, cz, contenu, 0.24, 0.2)
+    produits = [lambda x, z: tas(x, z, (200, 40, 30), 0.26, 0.2),             # tomates
+                lambda x, z: tas(x, z, (120, 150, 40), 0.3, 0.16),            # plantains verts
+                lambda x, z: tas(x, z, (190, 120, 70), 0.24, 0.18),           # oignons
+                lambda x, z: sac(x, z, (200, 186, 150)),                      # sac de farine / haricots
+                lambda x, z: bassine(x, z, r.choice([(40, 110, 200), (220, 60, 60), (240, 200, 40)]), (230, 150, 40)),   # bassine de mangues
+                lambda x, z: tas(x, z, (90, 50, 30), 0.25, 0.14)]             # charbon / arachides
+    for k in range(4):
+        x = -1.0 + 0.66 * k + r.uniform(-0.06, 0.06)
+        r.choice(produits)(x, r.uniform(-0.25, 0.25))
+    for k in range(2):   # cagettes et sacs posés par terre devant
+        x = r.uniform(-1.2, 1.2)
+        boite(g, P, x - 0.2, x + 0.2, 0.0, 0.3, 0.75, 1.05, (150, 112, 70))
+    g.lod = ancien
 
 # Véhicules : vrais modèles 3D du dépôt GTA-BOMA-MAP de dev (branches vehicule-test et vehicules), allégés
 # par outils/simplifier_vehicule.mjs, rendus en couleurs de sommets (aucune texture).
@@ -486,7 +531,8 @@ def vehicule(g, o, y0):
     boite(g, P, -Wd, Wd, ymin + 0.18 * H, ymin + 0.55 * H, -L, L, teinte)
     boite(g, P, -Wd * 0.88, Wd * 0.88, ymin + 0.55 * H, ymin + H, -L * 0.55, L * 0.45, (60, 66, 72))
     g.lod = ancien
-    ombre_sol(g, o['x'] - CX, o['z'] - CZ, float(taille[0]) / 2 + 0.7, float(taille[2]) / 2 + 0.8, o.get('yaw', 0.0), force=0.75, pas_m=1.2)
+    # v0.9 : ombre douce, un peu décalée à l'opposé du soleil (avant : ovale dur et très noir)
+    ombre_sol(g, o['x'] - CX - 0.3, o['z'] - CZ - 0.27, float(taille[0]) / 2 + 0.75, float(taille[2]) / 2 + 0.9, o.get('yaw', 0.0), force=0.66, pas_m=1.0, mat='ombre_douce')
     if m == 'moto_125':   # le guidon (tubes fins) disparaît à l'allègement : guidon simple refait en boîtes
         boite(g, P, -0.36, 0.36, 1.0, 1.035, 0.40, 0.435, (45, 45, 48))
         for x in (-0.36, 0.30):

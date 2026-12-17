@@ -368,6 +368,10 @@ void monde_ombre_perso(float x, float z, float hauteur) {
 	ombre_ell(x + sx * L * 0.5f, z + sz * L * 0.5f, sx, sz, L * 0.5f + 0.25f, 0.32f, 0.34f);
 	ombre_ell(x, z, 1, 0, 0.42f, 0.34f, 0.42f);   /* contact sous les pieds */
 }
+/* v0.9 : corps au sol = ombre douce allongée le long du corps (avant : ellipse ronde très noire) */
+void monde_ombre_corps(float x, float z, float dx, float dz) {
+	ombre_ell(x, z, dx, dz, 1.0f, 0.42f, 0.30f);
+}
 void monde_ombres_fin(void) { choisir_tex(0); sceGuDisable(GU_TEXTURE_2D); tex_actuelle = -1; }
 
 /* couvert : obstacle (mur, véhicule, étal) le plus proche à moins de r ; renvoie sa hauteur (0 = aucun).
