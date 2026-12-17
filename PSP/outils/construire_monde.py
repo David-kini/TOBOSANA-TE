@@ -34,6 +34,7 @@ H -= float(H.min())          # le point le plus bas du sol est à y = 0
 SOLS = np.array(T['sols'], np.float32).reshape(N, N, 5)
 DEMI = T['taille'] / 2 - 2.0
 rnd = random.Random(1992)    # année de naissance de Patrick : graine fixe, carte reproductible
+rnd_v = random.Random(31)    # variété de la végétation (espèces, branches) : tirage à part, ne décale pas le reste
 
 SOLEIL = np.array([0.45, 0.80, 0.40]); SOLEIL /= np.linalg.norm(SOLEIL)
 AMB, DIF = 0.50, 0.62
@@ -80,7 +81,8 @@ MATERIAUX = [  # nom, image source, mode, taille px, mètres par répétition
     ('feuilles', os.path.join(RACINE, 'monde', 'feuilles.png'), 'alpha', 128, 1.0),
     ('feuilles_sombre', os.path.join(RACINE, 'monde', 'feuilles_sombre.png'), 'alpha', 128, 1.0),
     ('touffe', os.path.join(RACINE, 'monde', 'touffe.png'), 'alpha', 64, 1.0),
-    ('ombre', os.path.join(RACINE, 'monde', 'ombre.png'), 'ombre', 64, 1.0),   # mélangée (assombrit le sol)
+    ('ombre', os.path.join(RACINE, 'monde', 'ombre.png'), 'ombre', 64, 1.0),
+    ('ombre_douce', os.path.join(RACINE, 'monde', 'ombre_douce.png'), 'ombre', 64, 1.0),   # gaussienne : arbres, personnages (v0.8)   # mélangée (assombrit le sol)
 ]
 MAT_ID = {m[0]: i + 1 for i, m in enumerate(MATERIAUX)}   # 0 = sans texture
 MAT_INFO = {m[0]: m for m in MATERIAUX}
@@ -216,18 +218,45 @@ SOMBRE = (34, 30, 28); VITRE = (40, 52, 60); PORTE = (82, 52, 34); BETON = (150,
 PEINTURES = [(222, 214, 170), (150, 190, 205), (160, 196, 140), (226, 170, 160), (230, 210, 120), (200, 200, 205)]
 ENSEIGNES = [(196, 40, 36), (230, 190, 30), (36, 90, 170), (220, 110, 30), (40, 140, 70)]
 
-def fenetres(g, P, w, d, y0, y1, n_av, n_cote, porte=True, col_f=VITRE, col_p=PORTE):
+DETAILS = {'rnd': random.Random(5)}   # tirage à part pour les détails v0.8 (ne décale pas le reste de la carte)
+CADRES = [(222, 216, 200), (60, 50, 42), (150, 60, 40), (40, 80, 110), (90, 110, 60)]
+VOLETS = [(70, 110, 140), (60, 120, 80), (120, 80, 50), (170, 60, 45), (200, 190, 160)]
+def fenetres(g, P, w, d, y0, y1, n_av, n_cote, porte=True, col_f=VITRE, col_p=PORTE, barreaux=False):
+    """fenêtres et porte avec cadres (toujours), appuis, volets, barreaux et marche (de près seulement)"""
+    r = DETAILS['rnd']
+    cadre = r.choice(CADRES); volets = r.random() < 0.5; c_vol = r.choice(VOLETS)
+    def une(x0, x1, z, avant):
+        plaque(g, P, x0 - 0.09, x1 + 0.09, y0 - 0.09, y1 + 0.09, z, cadre, 0.02)
+        plaque(g, P, x0, x1, y0, y1, z, col_f, 0.035)
+        anc = g.lod; g.lod = 1
+        s_ = 1 if z >= 0 else -1
+        boite(g, P, x0 - 0.12, x1 + 0.12, y0 - 0.14, y0 - 0.06, min(z, z + s_ * 0.14), max(z, z + s_ * 0.14), (196, 190, 178))   # appui
+        if volets:
+            plaque(g, P, x0 - 0.5, x0 - 0.1, y0 - 0.05, y1 + 0.05, z, c_vol, 0.03)
+            plaque(g, P, x1 + 0.1, x1 + 0.5, y0 - 0.05, y1 + 0.05, z, c_vol, 0.03)
+        if barreaux:
+            for k in range(4):
+                bx = x0 + (x1 - x0) * (k + 0.5) / 4
+                plaque(g, P, bx - 0.02, bx + 0.02, y0, y1, z, (50, 50, 50), 0.06)
+        g.lod = anc
     if porte:
-        plaque(g, P, -0.5, 0.5, 0.0, 2.1, d / 2, col_p)
+        plaque(g, P, -0.6, 0.6, 0.0, 2.2, d / 2, cadre, 0.02)
+        plaque(g, P, -0.5, 0.5, 0.0, 2.1, d / 2, col_p, 0.035)
+        anc = g.lod; g.lod = 1
+        plaque(g, P, -0.42, 0.42, 1.15, 1.25, d / 2, tuple(int(v * 0.7) for v in col_p), 0.045)   # traverse de la porte
+        boite(g, P, -0.75, 0.75, -0.3, 0.14, d / 2, d / 2 + 0.55, (150, 146, 138))                    # marche en ciment
+        g.lod = anc
     xs = [(-w / 2 + w * (k + 0.5) / (n_av + 1)) for k in range(n_av + 1)]
     for k, x in enumerate(xs):
         if porte and abs(x) < 1.0: continue
-        plaque(g, P, x - 0.45, x + 0.45, y0, y1, d / 2, col_f)
-        plaque(g, P, x - 0.45, x + 0.45, y0, y1, -d / 2, col_f)
+        une(x - 0.45, x + 0.45, d / 2, True)
+        une(x - 0.45, x + 0.45, -d / 2, False)
     for k in range(n_cote):
         z = -d / 2 + d * (k + 1) / (n_cote + 1)
-        plaque_cote(g, P, z - 0.4, z + 0.4, y0, y1, w / 2, col_f)
-        plaque_cote(g, P, z - 0.4, z + 0.4, y0, y1, -w / 2, col_f)
+        plaque_cote(g, P, z - 0.49, z + 0.49, y0 - 0.09, y1 + 0.09, w / 2, cadre, 0.02)
+        plaque_cote(g, P, z - 0.4, z + 0.4, y0, y1, w / 2, col_f, 0.035)
+        plaque_cote(g, P, z - 0.49, z + 0.49, y0 - 0.09, y1 + 0.09, -w / 2, cadre, 0.02)
+        plaque_cote(g, P, z - 0.4, z + 0.4, y0, y1, -w / 2, col_f, 0.035)
 
 def maison(g, o, y0):
     DEFAUT[0] = 'enduit'
@@ -287,11 +316,14 @@ def maison(g, o, y0):
     elif m == 'maison_08_cuisine_exterieure': c, toit = BRIQUE, TOLE_ROUILLE
     elif m == 'maison_09_peinte_barreaux': c, toit = rnd.choice(PEINTURES), TOLE
     else: c, toit = CREPI, TOLE
-    bande = tuple(int(v * 0.6) for v in c)
+    rb = DETAILS['rnd']
+    c = tuple(min(255, int(v * rb.uniform(0.88, 1.06))) for v in c)          # chaque maison un peu différente
+    bande = rb.choice([tuple(int(v * 0.6) for v in c), (70, 62, 56), (120, 50, 40), (52, 70, 90)])   # soubassement peint
     boite(g, P, -w / 2, w / 2, hb, 0.6, -d / 2, d / 2, bande, haut=False)       # soubassement plus sombre
     boite(g, P, -w / 2, w / 2, 0.6, h, -d / 2, d / 2, c, haut=False)
-    fenetres(g, P, w, d, 1.0, 1.8, 1 if w < 9 else 2, 1)
-    toit_2pans(g, P, w, d, h, 1.5, toit, pignons=c)
+    fenetres(g, P, w, d, 1.0, 1.8, 1 if w < 9 else 2, 1, barreaux=(m == 'maison_09_peinte_barreaux' or rb.random() < 0.25))
+    boite(g, P, -w / 2 - 0.06, w / 2 + 0.06, h - 0.18, h, -d / 2 - 0.06, d / 2 + 0.06, tuple(int(v * 0.8) for v in c), haut=False)   # bandeau sous le toit
+    toit_2pans(g, P, w, d, h, 1.5 + rb.uniform(-0.25, 0.3), toit, pignons=c)
     if m == 'maison_04_crepie_veranda':
         for x in (-w / 2 + 0.3, 0.0, w / 2 - 0.3):
             boite(g, P, x - 0.1, x + 0.1, 0, 2.6, d / 2 + 1.9, d / 2 + 2.1, (230, 225, 215), haut=False)
@@ -408,6 +440,10 @@ VEHICULES = {
 # couleurs des Toyota IST (taxis jaunes, et voitures de particuliers)
 COULEURS_IST = [(225, 190, 30), (225, 190, 30), (200, 200, 205), (232, 232, 228), (150, 30, 30), (40, 60, 120)]
 NB_VEH = {}
+BLANCS_VARIES = {
+    'vehicule_4x4_blanc': [(232, 232, 228), (214, 206, 190), (196, 200, 204), (226, 218, 198), (180, 170, 150), (238, 236, 226)],
+    'microbus':           [(226, 226, 220), (210, 196, 170), (200, 206, 212), (188, 176, 156), (232, 222, 200)],
+}
 
 def vehicule(g, o, y0):
     DEFAUT[0] = None
@@ -417,6 +453,9 @@ def vehicule(g, o, y0):
     if fichier.startswith('toyota_ist'):
         k = NB_VEH.get(m, 0)
         reglages['repeindre'] = {'Carrosserie': COULEURS_IST[k % len(COULEURS_IST)]}
+    elif m in BLANCS_VARIES:   # v0.8 : les véhicules blancs n'ont plus tous le même blanc (crème, beige, gris clair, sale)
+        k = NB_VEH.get(m, 0)
+        reglages['teinte'] = BLANCS_VARIES[m][k % len(BLANCS_VARIES[m])]
     NB_VEH[m] = NB_VEH.get(m, 0) + 1
     tris, taille = vehicules_psp.charger(os.path.join(VEH, fichier), **reglages)
     P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
@@ -431,6 +470,10 @@ def vehicule(g, o, y0):
         ln = np.linalg.norm(nrm) * np.linalg.norm(dirc)
         cosv = float(np.dot(nrm, dirc) / ln) if ln > 1e-12 else 0.0
         if cosv < 0: b, c = c, b
+        hy = (a[1] + b[1] + c[1]) / 3 / max(0.3, float(taille[1]))
+        if hy < 0.42:   # v0.8 : latérite collée sur le bas de caisse et les roues
+            f = (0.42 - hy) / 0.42 * 0.45
+            col = tuple(int(col[i] * (1 - f) + (172, 92, 58)[i] * f) for i in range(3))
         g.tri(P(*a), P(*b), P(*c), col, recto_verso=abs(cosv) < 0.3, mat=None)
     # de loin (LOD) : silhouette en 2 boîtes (caisse + habitacle), couleur moyenne de la carrosserie
     g.lod = 2
@@ -487,7 +530,7 @@ def boule(g, c, rx, ry, rz, col, var=0.18, mat='feuilles'):
         plan(c[0] + math.cos(a) * d, c[1] + rnd.uniform(-0.2, 0.35) * ry, c[2] + math.sin(a) * d, rx * 0.55, ry * 0.55, rnd.uniform(0, math.pi))
     g.lod = ancien
 
-def ombre_sol(g, cx, cz, rx, rz, yaw=0.0, force=0.55, pas_m=1.5):
+def ombre_sol(g, cx, cz, rx, rz, yaw=0.0, force=0.55, pas_m=1.5, mat='ombre'):
     """ombre douce posée sur le sol (texture ronde mélangée) ; suit le relief par petits carreaux"""
     nx = max(2, int(2 * rx / pas_m) + 1); nz = max(2, int(2 * rz / pas_m) + 1)
     cs, sn = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
@@ -501,8 +544,8 @@ def ombre_sol(g, cx, cz, rx, rz, yaw=0.0, force=0.55, pas_m=1.5):
     for j in range(nz):
         for i in range(nx):
             (p00, t00), (p10, t10), (p11, t11), (p01, t01) = pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)
-            g.tri_uv((p00, p01, p11), (t00, t01, t11), (col,) * 3, 'ombre')
-            g.tri_uv((p00, p11, p10), (t00, t11, t10), (col,) * 3, 'ombre')
+            g.tri_uv((p00, p01, p11), (t00, t01, t11), (col,) * 3, mat)
+            g.tri_uv((p00, p11, p10), (t00, t11, t10), (col,) * 3, mat)
 
 def _enveloppe(pts):
     pts = sorted(set(pts))
@@ -573,6 +616,40 @@ def pierre(g, x, z, s, col):
         if min(pa[1], pb[1], pc[1]) < -0.2 * s: continue
         g.tri(P(*pa), P(*pb), P(*pc), col, mat=None)
 
+def branche(g, a, b, r0, r1, col, n=4):
+    """branche : prisme à 4 faces effilé de a vers b (visible sous les feuillages découpés)"""
+    a = np.array(a, float); b = np.array(b, float); d = b - a; d /= np.linalg.norm(d)
+    u = np.cross(d, [0, 1, 0]); u = u / (np.linalg.norm(u) + 1e-9) if np.linalg.norm(u) > 1e-6 else np.array([1.0, 0, 0])
+    v = np.cross(d, u)
+    for k in range(n):
+        t0, t1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+        o0 = u * math.cos(t0) + v * math.sin(t0); o1 = u * math.cos(t1) + v * math.sin(t1)
+        g.quad(tuple(a + o0 * r0), tuple(a + o1 * r0), tuple(b + o1 * r1), tuple(b + o0 * r1), col, mat='ecorce')
+
+def acacia(g, x, z, y, s):
+    """acacia : tronc fourchu et houppier plat en ombrelle (savane du Nord-Kivu)"""
+    ht = 3.6 * s; col_t = (96, 78, 58)
+    P = repere(x, z, rnd_v.uniform(0, 360), y)
+    cylindre(g, P, 0.2 * s, -0.3, ht * 0.55, 5, col_t)
+    base = (x, y + ht * 0.55, z)
+    vert = rnd_v.choice([(78, 100, 40), (92, 110, 46), (70, 92, 38)])
+    haut_c, bas_c = abgr(tuple(min(255, int(v * 1.05)) for v in vert)), abgr(tuple(int(v * 0.6) for v in vert))
+    for k in range(rnd_v.randint(2, 3)):
+        a = rnd_v.uniform(0, 2 * math.pi); r = rnd_v.uniform(1.2, 2.2) * s
+        bout = (x + math.cos(a) * r, y + ht + rnd_v.uniform(-0.2, 0.3) * s, z + math.sin(a) * r)
+        branche(g, base, bout, 0.14 * s, 0.07 * s, col_t)
+        # nappe de feuillage plate au bout de la branche : 2 plans horizontaux + bord vertical
+        R = rnd_v.uniform(1.8, 2.6) * s; a0 = rnd_v.uniform(0, math.pi)
+        for dy, rr in ((0.0, 1.0), (0.35 * s, 0.75)):
+            pts = [(bout[0] + math.cos(a0 + q * math.pi / 2) * R * rr, bout[1] + dy, bout[2] + math.sin(a0 + q * math.pi / 2) * R * rr) for q in range(4)]
+            g.carte(pts, (haut_c,) * 4, 'feuilles')
+        for q in range(2):
+            aa = a0 + q * math.pi / 2; dx, dz = math.cos(aa) * R, math.sin(aa) * R
+            g.carte(((bout[0] - dx, bout[1] - 0.3 * s, bout[2] - dz), (bout[0] + dx, bout[1] - 0.3 * s, bout[2] + dz),
+                     (bout[0] + dx, bout[1] + 0.5 * s, bout[2] + dz), (bout[0] - dx, bout[1] + 0.5 * s, bout[2] - dz)), (bas_c, bas_c, haut_c, haut_c), 'feuilles')
+    ombre_sol(g, x - 0.5 * ht, z - 0.45 * ht, 3.4 * s, 3.4 * s, force=0.5, pas_m=3.0, mat='ombre_douce')
+    return 0.22 * s
+
 def palmier(g, x, z, y, s):
     """palmier à huile : tronc fin et 9 palmes en cartes découpées qui retombent"""
     ht = 6.5 * s
@@ -590,7 +667,7 @@ def palmier(g, x, z, y, s):
                  (mx + px, my, mz + pz), (mx - px, my, mz - pz)), (bas_c, bas_c, haut_c, haut_c), 'feuilles')
         g.carte(((mx - px, my, mz - pz), (mx + px, my, mz + pz), (ex + px * 0.4, ey, ez + pz * 0.4), (ex - px * 0.4, ey, ez - pz * 0.4)),
                 (haut_c, haut_c, bas_c, bas_c), 'feuilles')
-    ombre_sol(g, x - 0.4 * ht, z - 0.35 * ht, 2.6 * s, 2.6 * s, force=0.35, pas_m=3.0)
+    ombre_sol(g, x - 0.4 * ht, z - 0.35 * ht, 2.6 * s, 2.6 * s, force=0.35, pas_m=3.0, mat='ombre_douce')
     return 0.22 * s
 
 def arbre(g, x, z, y, s, espece):
@@ -601,10 +678,12 @@ def arbre(g, x, z, y, s, espece):
         P = repere(x, z, rnd.uniform(0, 360), y)
         cylindre(g, P, 0.18 * s, -0.3, ht, 4, tronc)
         boule(g, (x, y + ht + 1.5 * s, z), 1.6 * s, 3.0 * s, 1.6 * s, (70, 104, 66), 0.25, 'feuilles_sombre')
-        ombre_sol(g, x, z, 1.8 * s, 1.8 * s, force=0.4, pas_m=3.0)
+        ombre_sol(g, x, z, 1.8 * s, 1.8 * s, force=0.4, pas_m=3.0, mat='ombre_douce')
         return 0.25 * s
     if espece == 'palmier':
         return palmier(g, x, z, y, s)
+    if espece == 'acacia':
+        return acacia(g, x, z, y, s)
     if espece == 'manguier':   # houppier large, dense et sombre, tronc court et épais
         ht = 2.4 * s
         P = repere(x, z, rnd.uniform(0, 360), y)
@@ -613,23 +692,28 @@ def arbre(g, x, z, y, s, espece):
         boule(g, (x, y + ht + 1.6 * s, z), 3.4 * s, 2.2 * s, 3.4 * s, vert, 0.2, 'feuilles_sombre')
         boule(g, (x + rnd.uniform(-1.2, 1.2) * s, y + ht + 2.9 * s, z + rnd.uniform(-1.2, 1.2) * s), 2.4 * s, 1.7 * s, 2.4 * s,
               tuple(int(v * 1.12) for v in vert), 0.2, 'feuilles_sombre')
-        ombre_sol(g, x - 0.5 * ht, z - 0.45 * ht, 3.6 * s, 3.6 * s, force=0.6, pas_m=3.0)
+        ombre_sol(g, x - 0.5 * ht, z - 0.45 * ht, 3.6 * s, 3.6 * s, force=0.6, pas_m=3.0, mat='ombre_douce')
         return 0.35 * s
     if espece == 'buisson':
         teinte = rnd.choice([(58, 96, 34), (70, 104, 40), (88, 108, 44), (50, 84, 36), (96, 100, 48)])
         boule(g, (x, y + 0.6 * s, z), 1.1 * s, 0.8 * s, 1.1 * s, teinte, 0.25, 'feuilles_sombre' if rnd.random() < 0.6 else 'feuilles')
-        ombre_sol(g, x, z, 1.3 * s, 1.3 * s, force=0.45, pas_m=3.0)
+        ombre_sol(g, x, z, 1.3 * s, 1.3 * s, force=0.45, pas_m=3.0, mat='ombre_douce')
         return 0
     ht = 3.2 * s
     P = repere(x, z, rnd.uniform(0, 360), y)
     cylindre(g, P, 0.22 * s, -0.3, ht + 0.6 * s, 5, tronc)
     verts = [(52, 98, 34), (64, 110, 40), (44, 84, 30), (78, 112, 42), (58, 92, 30), (92, 118, 46), (70, 96, 38), (104, 112, 52)]
     col = tuple(int(v * rnd.uniform(0.9, 1.1)) for v in rnd.choice(verts))
+    anc = g.lod; g.lod = 1   # branches maîtresses (de près) : du haut du tronc vers le houppier
+    for k in range(rnd_v.randint(2, 3)):
+        a = rnd_v.uniform(0, 2 * math.pi); r = rnd_v.uniform(1.0, 1.8) * s
+        branche(g, (x, y + ht * 0.85, z), (x + math.cos(a) * r, y + ht + rnd_v.uniform(0.8, 1.6) * s, z + math.sin(a) * r), 0.13 * s, 0.05 * s, tronc)
+    g.lod = anc
     boule(g, (x, y + ht + 1.4 * s, z), 2.6 * s, 2.0 * s, 2.6 * s, col)
     if s > 1.1:
         col2 = tuple(int(v * 0.92) for v in col)
         boule(g, (x + rnd.uniform(-1, 1) * s, y + ht + 2.6 * s, z + rnd.uniform(-1, 1) * s), 1.8 * s, 1.5 * s, 1.8 * s, col2)
-    ombre_sol(g, x - 0.5 * ht, z - 0.45 * ht, 2.8 * s, 2.8 * s, force=0.5, pas_m=3.0)
+    ombre_sol(g, x - 0.5 * ht, z - 0.45 * ht, 2.8 * s, 2.8 * s, force=0.5, pas_m=3.0, mat='ombre_douce')
     return 0.3 * s
 
 # ---------------------------------------------------------------- remplissage
@@ -769,7 +853,6 @@ def hors_clairiere(x, z):
         if (x - cx) ** 2 + (z - cz) ** 2 < r * r: return False
     return True
 
-rnd_v = random.Random(31)   # variété des espèces : tirage à part (ne décale pas le reste de la carte)
 arbres = []
 for p in T['arbres']:
     x, z = p[0] - CX, p[2] - CZ
@@ -786,7 +869,7 @@ for gz in zs:
         if not libre(x, z, 1.0): continue
         r = rnd.random()
         esp = 'eucalyptus' if (f > 0.75 and r < 0.35) else 'buisson' if r < 0.2 else 'feuillu'
-        if esp == 'feuillu' and rnd_v.random() < (0.10 if bord else 0.22): esp = rnd_v.choice(['manguier', 'manguier', 'palmier'])
+        if esp == 'feuillu' and rnd_v.random() < (0.12 if bord else 0.3): esp = rnd_v.choice(['manguier', 'manguier', 'palmier', 'acacia', 'acacia'])
         arbres.append((x, z, rnd.uniform(0.8, 1.35), esp))
 # arbres épars près des maisons (manguiers, avocatiers)
 for cx, cz, r in emprises[:nb_bat]:
@@ -891,7 +974,50 @@ for i, (x, z) in enumerate(poteaux):   # fil vers le poteau le plus proche (26-4
         a, b = pt(k / 6), pt((k + 1) / 6)
         objets.quad(a, b, (b[0], b[1] + 0.035, b[2]), (a[0], a[1] + 0.035, a[2]), (40, 40, 40), rv=True, mat=None)
     fils += 1
-print('petits objets', nb_obj, 'poteaux', len(poteaux), 'fils', fils)
+# traces de pneus sur les rues (v0.8) : deux bandes sombres à bords doux, de près seulement
+objets.lod = 1; nb_traces = 0
+def bande(a, b, w, alpha):
+    ax, az = a; bx, bz = b; dx, dz = bx - ax, bz - az; l = math.hypot(dx, dz) or 1; px, pz = -dz / l * w, dx / l * w
+    rang = [(-1, 0.02), (0, 0.3), (1, 0.02)]   # bord, milieu (plateau de ombre.png), bord
+    col = int(alpha * 255) << 24
+    for (k0, u0), (k1, u1) in zip(rang, rang[1:]):
+        p00 = (ax + px * k0, 0, az + pz * k0); p01 = (ax + px * k1, 0, az + pz * k1)
+        p10 = (bx + px * k0, 0, bz + pz * k0); p11 = (bx + px * k1, 0, bz + pz * k1)
+        P_ = [(q[0], sol(q[0], q[2]) + 0.07, q[2]) for q in (p00, p01, p11, p10)]
+        U = [(u0, 0.3), (u1, 0.3), (u1, 0.7), (u0, 0.7)]
+        n = np.cross(np.subtract(P_[1], P_[0]), np.subtract(P_[2], P_[0]))
+        o = (0, 1, 2, 3) if n[1] > 0 else (0, 3, 2, 1)
+        objets.tri_uv((P_[o[0]], P_[o[1]], P_[o[2]]), (U[o[0]], U[o[1]], U[o[2]]), (col,) * 3, 'ombre')
+        objets.tri_uv((P_[o[0]], P_[o[2]], P_[o[3]]), (U[o[0]], U[o[2]], U[o[3]]), (col,) * 3, 'ombre')
+rnd_t = random.Random(66)
+for rue_ in plan['rues'] + [plan['route']]:
+    pts = [(q[0] - CX, q[1] - CZ) for q in rue_['points']]
+    for (ax, az), (bx, bz) in zip(pts, pts[1:]):
+        L = math.hypot(bx - ax, bz - az); n = max(1, int(L / 2.0)); dx, dz = (bx - ax) / L, (bz - az) / L; px, pz = -dz, dx
+        dec = rnd_t.uniform(-0.6, 0.6)
+        for k in range(n):
+            t0, t1 = k / n, (k + 1) / n
+            x0, z0 = ax + (bx - ax) * t0, az + (bz - az) * t0; x1, z1 = ax + (bx - ax) * t1, az + (bz - az) * t1
+            if not (dans_zone(x0, z0, 2) and dans_zone(x1, z1, 2)): continue
+            if rnd_t.random() < 0.15: continue   # traces interrompues
+            dec += rnd_t.uniform(-0.08, 0.08); dec = max(-0.9, min(0.9, dec))
+            for cote in (-0.85, 0.85):
+                o = cote + dec
+                bande((x0 + px * o, z0 + pz * o), (x1 + px * o, z1 + pz * o), 0.3, 0.11); nb_traces += 1
+# gravillons (tétraèdres plats) sur les rues et la poussière, de près seulement
+nb_grav = 0
+for k in range(2500):
+    x, z = rnd_t.uniform(-DEMI, DEMI), rnd_t.uniform(-DEMI, DEMI)
+    if rue(x, z) < 0.3 and rnd_t.random() < 0.9: continue   # surtout sur les rues (sur l'herbe : rares)
+    y = sol(x, z); r_ = rnd_t.uniform(0.04, 0.10); a0 = rnd_t.uniform(0, 6.28)
+    g0 = rnd_t.uniform(125, 185); col = (int(g0), int(g0 * 0.94), int(g0 * 0.88))   # cailloux gris-beige
+    b_ = [(x + math.cos(a0 + q * 2.094) * r_, y - 0.01, z + math.sin(a0 + q * 2.094) * r_) for q in range(3)]
+    t_ = (x, y + r_ * 0.45, z)
+    for q in range(3):
+        objets.tri(b_[q], b_[(q + 1) % 3], t_, col, mat=None) if False else objets.tri(b_[(q + 1) % 3], b_[q], t_, col, mat=None)
+    nb_grav += 1
+objets.lod = 0
+print('petits objets', nb_obj, 'poteaux', len(poteaux), 'fils', fils, 'traces', nb_traces, 'gravillons', nb_grav)
 
 # points de départ des combattants M23 et des habitants
 def lieu(nom_contient):
@@ -955,6 +1081,12 @@ for j in range(N):
         orniere = 0.9 + 0.1 * bruit(x, z, 0.5, 13)   # traces plus sombres sur la latérite
         c = c * (1 - bord) + RUE * orniere * bord
         HERBE_P[j, i] = (s[2] / tot * (1 - g) + g) * (1 - terre) * (1 - s[4])
+        # v0.8 : plus de nuances sur la terre (hors herbe) : plaques de poussière claire et de terre plus sombre et humide
+        nonherbe = 1.0 - min(1.0, HERBE_P[j, i] if False else (s[2] / tot * (1 - g) + g))
+        pouss = bruit(x, z, 0.045, 31) * 0.7 + bruit(x, z, 0.21, 32) * 0.3
+        if pouss > 0.58: c = c * (1 - (pouss - 0.58) * 1.6 * nonherbe) + np.array([200, 146, 104]) * (pouss - 0.58) * 1.6 * nonherbe
+        hum = bruit(x, z, 0.08, 41)
+        if hum < 0.32: c = c * (1 - (0.32 - hum) * 1.8 * nonherbe) + np.array([116, 56, 36]) * (0.32 - hum) * 1.8 * nonherbe
         c = c * (0.94 + 0.12 * rnd.random())
         COUL[j, i] = abgr(eclaire(tuple(int(v) for v in np.clip(c, 0, 255)), normale(i, j)))
 
@@ -1033,6 +1165,10 @@ for k, (p, c, mid, uv) in enumerate(objets.t):
     t = min(1.0, max(0.0, h / 2.0)); f = 0.6 + 0.4 * t * t * (3 - 2 * t)
     if f >= 0.999: continue
     r_, g_, b_ = c & 255, (c >> 8) & 255, (c >> 16) & 255
+    # poussière de latérite projetée sur le bas des murs et des carrosseries (v0.8)
+    pz = min(1.0, max(0.0, 1.0 - h / 0.8)) * 0.4
+    if mid % LOD_BASE != MAT_ID['ecorce'] and pz > 0:
+        r_, g_, b_ = r_ * (1 - pz) + 150 * pz, g_ * (1 - pz) + 78 * pz, b_ * (1 - pz) + 50 * pz
     # un peu de teinte chaude (lumière renvoyée par la latérite) dans l'ombre
     objets.t[k] = (p, (c & 0xff000000) | (min(255, int(b_ * f * 0.97)) << 16) | (min(255, int(g_ * f)) << 8) | min(255, int(r_ * (f + (1 - f) * 0.25))), mid, uv)
 print('objets : %d triangles -> %d après découpe à %.1f m' % (avant, len(objets.t) // 3, DECOUPE_M))
@@ -1140,7 +1276,9 @@ with open(SORTIE, 'wb') as f:
             if len(M['si']) % 2: f.write(b'\0\0')
             for mid in sorted(grp):
                 f.write(struct.pack('<2I', (mid % LOD_BASE) | ((mid // LOD_BASE) << 16), len(grp[mid])))
-                for v in grp[mid]: f.write(struct.pack('<2fI3f', *v))
+                for v in grp[mid]:
+                    if not (0 <= v[2] <= 0xffffffff): print('COULEUR', mid, v); raise SystemExit
+                    f.write(struct.pack('<2fI3f', *v))
                 tot_tri += len(grp[mid]) // 3
             tot_tri += len(M['si']) // 3
     f.write(struct.pack('<I', len(horizon)))

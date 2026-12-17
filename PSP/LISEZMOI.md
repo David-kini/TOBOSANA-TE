@@ -96,6 +96,28 @@ Mesures in-game (START puis SELECT affiche les compteurs) sur les 4 vues du test
   poteaux électriques avec fils le long des rues.
 - Test : `make DEFS="-DTEST_VEHICULES -DTEST_HAUT"` = vue de dessus pour vérifier les ombres.
 
+## Deuxième passe v0.8 : personnages, sol, bâtiments, arme
+- Personnages de près (< 9 m) : versions détaillées `m23_hd.mkm` / `patrick_hd.mkm` (~10 000 triangles, tirées de
+  `soldat_android_normal_v9.glb` simplifié à 0,26). De 9 à 16 m : modèle normal ; au-delà : `*_loin.mkm`. Les anciens
+  fichiers restent ; si un `_hd` manque, le jeu prend le modèle normal.
+- Ombres des personnages : plus de rond noir. Ombre portée allongée dans le sens opposé au soleil (longueur = taille x 0,62)
+  + petite ellipse de contact sous les pieds (`monde_ombre_perso`), texture `monde/ombre_douce.png` (bord très doux).
+  Les arbres utilisent aussi l'ombre douce.
+- Bâtiments : cadres de fenêtres et de portes, appuis, volets (1 sur 2), grilles (maison_09 + 1 sur 4), marche en ciment
+  devant la porte, couleur des murs variée, soubassement peint, bandeau sous le toit, hauteur de toit variée,
+  poussière rouge au pied des murs (80 cm).
+- Sol : plaques de poussière claire et zones humides plus sombres, traces de pneus le long des rues et de la route,
+  cailloux gris-beige (de près seulement).
+- Végétation : branches sur les feuillus, acacias (tronc fourchu, houppier plat en parasol).
+- Véhicules : les 4x4 et minibus blancs ont chacun leur blanc (crème, beige, gris clair, sale) ; latérite sur le bas de caisse.
+- Arme 1re personne : `bras_hd.mkm` = vrai AK texturé (`fusil_ak_detaille.glb`, Quantek Studio, CC BY 4.0) greffé à la
+  place du fusil intégré du soldat (`outils/greffer_ak.mjs`, même placement que le jeu Godot), textures 256 px, reflet
+  spéculaire du soleil sur le métal ; dessiné sans élimination des faces (modèle double face). `bras.mkm` est gardé.
+  Commandes : `node greffer_ak.mjs soldat_android_normal_v9.glb fusil_ak_detaille.glb soldat_ak.glb 0.15` puis
+  `glb_vers_psp.py soldat_ak.glb bras_hd.mkm --vue-fps --tex-psp 256 --ips 15 --clips debout_tir,debout_changer_arme`.
+- Mémoire : data/ ~27 Mo → `PSP_LARGE_MEMORY = 1` (PSP-2000 et plus, PPSSPP). Une PSP-1000 (24 Mo) ne suffit plus.
+- Triangles visibles du décor : ~21 000 de près, ~8 500 de loin (comme la v0.7).
+
 ## Compiler
 Chaîne pspdev (https://github.com/pspdev/pspdev) dans `/opt/pspdev` :
 `export PSPDEV=/opt/pspdev PATH=$PATH:/opt/pspdev/bin; cd src; make`

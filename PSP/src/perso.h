@@ -13,6 +13,7 @@ typedef struct Modele_ {
 	PartiePeau *p; Clip *clips;
 	int nb_tex, m3; TexPerso *tex;
 	struct Modele_ *loin;   /* version allégée (LOD) : même squelette, animations et textures partagées ; 0 si aucune */
+	struct Modele_ *proche; /* version détaillée de près (v0.8) : fichier complet à part (ses propres animations) ; 0 si aucune */
 } Modele;
 
 int modele_charger(Modele *m, const char *chemin);

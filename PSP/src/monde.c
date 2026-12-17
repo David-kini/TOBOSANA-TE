@@ -345,6 +345,29 @@ void monde_ombre(float x, float z, float r, float force) {
 	if (!pret) { int k = 0; for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) { int a = j * 4 + i; idx[k++] = a; idx[k++] = a + 4; idx[k++] = a + 5; idx[k++] = a; idx[k++] = a + 5; idx[k++] = a + 1; } pret = 1; sceKernelDcacheWritebackRange(idx, sizeof idx); }
 	sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D | GU_INDEX_16BIT, 54, idx, v);
 }
+/* ombre d'un personnage (v0.8) : contact doux sous les pieds + ombre allongée à l'opposé du soleil du matin,
+   comme celle cuite des maisons et des arbres. Texture gaussienne (dernier matériau « ombre » de la carte). */
+static void ombre_ell(float x, float z, float ax, float az, float la, float lw, float force) {
+	SommetT *v = sceGuGetMemory(16 * sizeof(SommetT));
+	u32 c = ((u32)(force * 255) & 255) << 24;
+	for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
+		SommetT *o = &v[j * 4 + i];
+		o->u = i / 3.0f; o->v = j / 3.0f; o->c = c;
+		float s = (o->u * 2 - 1) * la, t = (o->v * 2 - 1) * lw;
+		o->x = x + ax * s - az * t; o->z = z + az * s + ax * t; o->y = monde_sol(o->x, o->z) + 0.05f;
+	}
+	static u16 __attribute__((aligned(16))) idx[54]; static int pret;
+	if (!pret) { int k = 0; for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) { int a = j * 4 + i; idx[k++] = a; idx[k++] = a + 5; idx[k++] = a + 4; idx[k++] = a; idx[k++] = a + 1; idx[k++] = a + 5; } pret = 1; sceKernelDcacheWritebackRange(idx, sizeof idx); }
+	sceGuDisable(GU_CULL_FACE);
+	sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D | GU_INDEX_16BIT, 54, idx, v);
+	sceGuEnable(GU_CULL_FACE);
+}
+void monde_ombre_perso(float x, float z, float hauteur) {
+	const float sx = -0.747f, sz = -0.664f;   /* à l'opposé du soleil (0,45 ; 0,8 ; 0,4), sur le sol */
+	float L = hauteur * 0.62f;                  /* longueur de l'ombre portée */
+	ombre_ell(x + sx * L * 0.5f, z + sz * L * 0.5f, sx, sz, L * 0.5f + 0.25f, 0.32f, 0.34f);
+	ombre_ell(x, z, 1, 0, 0.42f, 0.34f, 0.42f);   /* contact sous les pieds */
+}
 void monde_ombres_fin(void) { choisir_tex(0); sceGuDisable(GU_TEXTURE_2D); tex_actuelle = -1; }
 
 /* couvert : obstacle (mur, véhicule, étal) le plus proche à moins de r ; renvoie sa hauteur (0 = aucun).

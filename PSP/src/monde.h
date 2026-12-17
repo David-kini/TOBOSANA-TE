@@ -32,5 +32,6 @@ int monde_boite(int k, Boite *b);   /* copie la boîte k ; renvoie le nombre de 
 /* ombres rondes sous les personnages : debut, une par personnage, fin */
 void monde_ombres_debut(void);
 void monde_ombre(float x, float z, float r, float force);
+void monde_ombre_perso(float x, float z, float hauteur);
 void monde_ombres_fin(void);
 #endif

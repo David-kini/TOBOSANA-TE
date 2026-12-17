@@ -26,7 +26,8 @@ PSP_HEAP_SIZE_KB(-1024);
 #define CIEL 0xffe2cdb0          /* ABGR : ciel brumeux du Kivu */
 #define BRUME 0xffd6c8b6
 #define VUE 115.0f
-#define LOD_PERSO 14.0f   /* distance (m) où les personnages passent à leur version allégée */
+#define LOD_PERSO 16.0f
+#define LOD_PROCHE 9.0f   /* en deçà : modèle détaillé (~10 000 triangles) */   /* distance (m) où les personnages passent à leur version allégée */
 #define PI 3.14159265f
 
 /* ------------------------------------------------------------------ personnages */
@@ -47,6 +48,7 @@ typedef struct {
 } Perso;
 
 static Modele mod_patrick, mod_m23, mod_civ[4]; static int nb_mod_civ;
+static Modele mod_patrick_hd, mod_m23_hd;   /* versions détaillées de près (v0.8) */
 static ClipsSoldat cs_patrick, cs_m23; static ClipsCivil cc[4];
 #define MAX_PERSOS 40
 static Perso persos[MAX_PERSOS]; static int nb_persos;
@@ -629,8 +631,8 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		float qx = p->x - ex, qz = p->z - ez;
 		if (qx * qx + qz * qz > 45 * 45) continue;
 		if (qx * dx + qz * dz < -2) continue;
-		if (p->etat == E_MORT) monde_ombre(p->x + sinf(p->a) * 0.6f, p->z + cosf(p->a) * 0.6f, 1.0f, 0.55f);
-		else monde_ombre(p->x, p->z, 0.55f, 0.6f);
+		if (p->etat == E_MORT) monde_ombre(p->x + sinf(p->a) * 0.6f, p->z + cosf(p->a) * 0.6f, 1.1f, 0.5f);
+		else monde_ombre_perso(p->x, p->z, p->type == T_CIVIL ? 1.6f : 1.8f);
 	}
 	monde_ombres_fin();
 	/* personnages */
@@ -649,7 +651,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		sceGumUpdateMatrix();
 		/* LOD : au-delà de 14 m, version allégée (même squelette, mêmes animations) ; pas de mélange au-delà de 30 m */
 		float d2 = qx * qx + qz * qz;
-		const Modele *mo = (d2 > LOD_PERSO * LOD_PERSO && p->m->loin) ? p->m->loin : p->m;
+		const Modele *mo = (d2 > LOD_PERSO * LOD_PERSO && p->m->loin) ? p->m->loin : (d2 < LOD_PROCHE * LOD_PROCHE && p->m->proche) ? p->m->proche : p->m;
 		if (p->melange > 0 && d2 < 30 * 30) modele_dessiner_melange(mo, p->clip, p->t, p->clip_ant, p->t_ant, p->melange);
 		else modele_dessiner(mo, p->clip, p->t);
 	}
@@ -708,8 +710,16 @@ static void dessiner_bras(float dt, int visee) {
 	t_bras += dt * (c == cs_bras.marche ? p->vit / 1.8f : 1.0f);
 	sceGuClear(GU_DEPTH_BUFFER_BIT);
 	sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity(); sceGumPerspective(fov, 480.0f / 272.0f, 0.04f, 20.0f);
-	sceGuDisable(GU_FOG); sceGuEnable(GU_CULL_FACE);
+	/* v0.8 : le vrai AK (fusil_ak_detaille, modèle « double face ») a des faces dans les deux sens : pas d'élimination */
+	sceGuDisable(GU_FOG); sceGuDisable(GU_CULL_FACE);
 	lumieres(); perso_tex_oublier();
+	{	/* v0.8 : reflet du soleil sur le métal de l'AK (spéculaire sur la lumière 0 seulement, discret
+		   pour ne pas faire briller la peau des mains) */
+		ScePspFVector3 soleil = {0.45f, 0.8f, 0.4f};
+		sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE_AND_SPECULAR, &soleil);
+		sceGuLightColor(0, GU_SPECULAR, 0xff90b0d0);
+		sceGuMaterial(GU_SPECULAR, 0xff505050); sceGuSpecular(14.0f);
+	}
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
 	ScePspFVector3 t = {oe[0], oe[1], oe[2]}; sceGumTranslate(&t);
 	sceGumRotateY(p->a); sceGumRotateX(-tangage);
@@ -886,12 +896,15 @@ int main(void) {
 	const char *civ_loin[4] = {"data/homme_loin.mkm", "data/femme_loin.mkm", "data/garcon_loin.mkm", "data/vendeuse_loin.mkm"};
 	for (int i = 0; i < 4; i++) if (modele_charger(&mod_civ[nb_mod_civ], civ[i]) == 0) { modele_charger_loin(&mod_civ[nb_mod_civ], civ_loin[i]); clips_civil(&mod_civ[nb_mod_civ], &cc[nb_mod_civ]); nb_mod_civ++; }
 	if (ok) modele_charger_loin(&mod_m23, "data/m23_loin.mkm");   /* LOD : facultatif (anciens dossiers data/) */
+	if (ok && modele_charger(&mod_m23_hd, "data/m23_hd.mkm") == 0 && mod_m23_hd.nb_clips == mod_m23.nb_clips) mod_m23.proche = &mod_m23_hd;
+	if (ok && modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0 && mod_patrick_hd.nb_clips == mod_patrick.nb_clips) mod_patrick.proche = &mod_patrick_hd;
 	if (!ok || !nb_mod_civ) {
 		while (running()) { gu_debut_image(0xff000040); hud_debut(); hud_texte(240, 120, "Fichiers du jeu manquants :", 1, 0xffffffff, 1); hud_texte(240, 136, "copie le dossier data/ à côté de EBOOT.PBP", 1, 0xffffffff, 1); gu_fin_image(); }
 		sceKernelExitGame(); return 0;
 	}
 	clips_soldat(&mod_patrick, &cs_patrick); clips_soldat(&mod_m23, &cs_m23);
-	if (modele_charger(&mod_bras, "data/bras.mkm") == 0) { bras_ok = 1; clips_soldat(&mod_bras, &cs_bras); }
+	/* v0.8 : AK en textures 256 px si présent, sinon l'ancien bras.mkm (128 px) */
+	if (modele_charger(&mod_bras, "data/bras_hd.mkm") == 0 || modele_charger(&mod_bras, "data/bras.mkm") == 0) { bras_ok = 1; clips_soldat(&mod_bras, &cs_bras); }
 	sceKernelDcacheWritebackAll();
 	if (son_init("data/sons.bin") == 0) son_boucle(SON_VENT, 0.8f);
 	srand(1992);

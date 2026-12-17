@@ -22,10 +22,14 @@ int modele_charger(Modele *m, const char *chemin) {
 	for (int i = 0; i < m->nb_tex; i++) {
 		TexPerso *t = &m->tex[i]; u16 h4[4]; fread(h4, 2, 4, f); t->w = h4[0]; t->niv = h4[2];
 		t->clut = memalign(16, 1024); fread(t->clut, 4, 256, f);
+		int niv_ok = t->niv;   /* le swizzle demande des lignes d'au moins 16 octets : niveaux plus petits ignorés */
+		while (niv_ok > 1 && (t->w >> (niv_ok - 1)) < 16) niv_ok--;
 		for (int l = 0; l < t->niv; l++) {   /* swizzlée au chargement (lecture plus rapide par la GU) */
+			if (l >= niv_ok) { fseek(f, (t->w >> l) * (t->w >> l), SEEK_CUR); continue; }
 			int w = t->w >> l, sz = w * w; u8 *tmp = malloc(sz);
 			t->px[l] = memalign(16, sz); fread(tmp, 1, sz, f); gu_swizzle8(t->px[l], tmp, w, w); free(tmp);
 		}
+		t->niv = niv_ok;
 	}
 	m->p = calloc(m->nb_parties, sizeof(PartiePeau));
 	for (int i = 0; i < m->nb_parties; i++) {
