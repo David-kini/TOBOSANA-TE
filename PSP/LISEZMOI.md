@@ -136,6 +136,15 @@ Mesures in-game (START puis SELECT affiche les compteurs) sur les 4 vues du test
 - Mesure au départ de la partie (même scène) : v0.8 décor 30k tri / 248 appels, persos 28k / 347 ;
   v0.9 décor 31k / 251, persos 28k / 347.
 
+## Prototypes v1.0 (à valider avant de généraliser)
+Trois prototypes seulement ; le reste du jeu est inchangé (rien de la v0.9 supprimé).
+- **Personnage** : `data/m23_v10.mkm` (proche, < 9 m, à la place de m23_hd s'il a les mêmes clips ; m23_hd reste dans data/). Fait dans Blender (`outils/blender/prototype_m23.py`, depuis soldat_complet_v9.glb) : peau cachée sous les habits retirée, tête séparée avec texture de visage 512 px, casque refait (bord, bande, jugulaire), rangers remodelées (semelle 3 étages, tige, laçage), ceinturon avec boucle et 2 poches, décimation par pièce (12,4k triangles). Conversion : `glb_vers_psp.py m23_v10.glb data/m23_v10.mkm --variante m23 --ips 10 --tex-psp 128 --clips debout_arme,debout_marche,debout_course,debout_tir,debout_changer_arme,HitReaction,Death`.
+- **Véhicule** : `modeles_sources/vehicules/4x4_makila_v10.glb` (`outils/blender/prototype_4x4.py`), 4x4 générique sans marque, ~3,3k triangles : roues rondes 24 segments + jantes 6 branches, rétroviseurs, phares ronds, pare-chocs, portières, galerie, roue de secours, snorkel. Remplace les 4x4 Kenney dans la carte (`vehicule_4x4_blanc`), collisions forcées identiques à la v0.9 ; l'ancienne entrée est gardée (`vehicule_4x4_kenney`).
+- **Maison** : `maison_briques_v10()` dans construire_monde.py (interrupteur `PROTO_MAISON_V10`) pour les 76 maisons en briques : briques texturées, soubassement, piliers d'angle, linteaux et appuis, croisillons, volets entrouverts, porte à planches, marches, chevrons, rives, faîtage, pierres sur la tôle. Mêmes tirages aléatoires que la v0.9 (la carte ne bouge pas). Petits détails en LOD 3 (< 20 m). Découpe : triangles fins (< 0,35 m) découpés seulement au-delà de 6 m.
+- **Validation** : `python3 outils/valider_modeles.py` (budgets de triangles, textures, UV, os/poids, clips obligatoires, mémoire principale et VRAM séparées). Code de sortie 1 en cas d'erreur.
+- **Tests caméra fixe** : `-DTEST_PORTRAIT_M23`, `-DTEST_PORTRAIT_PRES`, `-DTEST_MAISON` ; `DATA=dossier outils/tester.sh …` pour comparer avec d'anciennes données.
+- **Mesures (même scène, début de partie)** : décor 31k → 37k triangles, 251 → 280 appels ; personnages 28k inchangé ; VRAM 404 Ko (inchangée) ; tas 28 → 30 Mo. FPS réel à mesurer sur téléphone/PSP.
+
 ## Compiler
 Chaîne pspdev (https://github.com/pspdev/pspdev) dans `/opt/pspdev` :
 `export PSPDEV=/opt/pspdev PATH=$PATH:/opt/pspdev/bin; cd src; make`

@@ -50,7 +50,7 @@ typedef struct {
 } Perso;
 
 static Modele mod_patrick, mod_m23, mod_civ[4], mod_civ_hd[4]; static int nb_mod_civ;
-static Modele mod_patrick_hd, mod_m23_hd;   /* versions détaillées de près (v0.8) */
+static Modele mod_patrick_hd, mod_m23_hd, mod_m23_v10;   /* versions détaillées de près (v0.8) */
 static ClipsSoldat cs_patrick, cs_m23; static ClipsCivil cc[4];
 #define MAX_PERSOS 40
 static Perso persos[MAX_PERSOS]; static int nb_persos;
@@ -908,6 +908,8 @@ int main(void) {
 		if (modele_charger(&mod_civ_hd[nb_mod_civ], civ_hd[i]) == 0 && mod_civ_hd[nb_mod_civ].nb_clips == mod_civ[nb_mod_civ].nb_clips) mod_civ[nb_mod_civ].proche = &mod_civ_hd[nb_mod_civ]; clips_civil(&mod_civ[nb_mod_civ], &cc[nb_mod_civ]); nb_mod_civ++; }
 	if (ok) modele_charger_loin(&mod_m23, "data/m23_loin.mkm");   /* LOD : facultatif (anciens dossiers data/) */
 	if (ok && modele_charger(&mod_m23_hd, "data/m23_hd.mkm") == 0 && mod_m23_hd.nb_clips == mod_m23.nb_clips) mod_m23.proche = &mod_m23_hd;
+	/* v1.0 (prototype) : M23 remodélisé dans Blender (visage à part, casque, rangers, ceinturon) ; prioritaire s'il est là */
+	if (ok && modele_charger(&mod_m23_v10, "data/m23_v10.mkm") == 0 && mod_m23_v10.nb_clips == mod_m23.nb_clips) mod_m23.proche = &mod_m23_v10;
 	if (ok && modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0 && mod_patrick_hd.nb_clips == mod_patrick.nb_clips) mod_patrick.proche = &mod_patrick_hd;
 	if (!ok || !nb_mod_civ) {
 		while (running()) { gu_debut_image(0xff000040); hud_debut(); hud_texte(240, 120, "Fichiers du jeu manquants :", 1, 0xffffffff, 1); hud_texte(240, 136, "copie le dossier data/ à côté de EBOOT.PBP", 1, 0xffffffff, 1); gu_fin_image(); }
@@ -934,7 +936,10 @@ int main(void) {
 		if (scene == S_TITRE || scene == S_INTRO) {
 			float a = temps_scene * 0.08f;
 			for (int i = 0; i < nb_persos; i++) { Perso *p = &persos[i]; p->t += dt; }
-#if defined(TEST_VEHICULES)   /* test : la caméra tourne autour de chaque véhicule de la carte (4 s chacun) */
+#if defined(TEST_MAISON)   /* test v1.0 : la caméra tourne autour de la maison en briques prototype (1re du plan) */
+			{ const float vx = 1.5f, vz = -14.8f; float ex = vx + cosf(a * 6) * 9.0f, ez = vz + sinf(a * 6) * 9.0f;
+			  dessiner_3d(ex, monde_sol(ex, ez) + 2.0f, ez, vx, monde_sol(vx, vz) + 2.0f, vz); }
+#elif defined(TEST_VEHICULES)   /* test : la caméra tourne autour de chaque véhicule de la carte (4 s chacun) */
 			{ static const float V[7][2] = {{-6.5f,-52},{-13.8f,-81.3f},{10.55f,-6.46f},{18.35f,23.13f},{-11.3f,35.1f},{39,11},{8,43}};
 			  int k = ((int)(temps_scene / 4)) % 7; float vx = V[k][0], vz = V[k][1];
 			  float ex = vx + cosf(a * 6) * 6.5f, ez = vz + sinf(a * 6) * 6.5f;
@@ -945,15 +950,24 @@ int main(void) {
 #endif
 #elif defined(TEST_PORTRAIT)   /* test : la caméra tourne autour d'un M23 puis d'un habitant */
 			{ int k = -1, quel = 2;
+			  #ifdef TEST_PORTRAIT_M23
+			  for (int i = 0; i < nb_persos && k < 0; i++) if (persos[i].type == T_M23) k = i;
+#else
 			  for (int i = 0; i < nb_persos && k < 0; i++) if (persos[i].type == T_PATRICK) k = i;
+#endif
+#ifdef TEST_PORTRAIT_PRES   /* gros plan : buste et visage */
+			  Perso *q = &persos[k]; float ex = q->x + cosf(a * 8) * 1.0f, ez = q->z + sinf(a * 8) * 1.0f;
+			  dessiner_3d(ex, q->y + 1.72f, ez, q->x, q->y + 1.55f, q->z); }
+#else
 			  Perso *q = &persos[k]; float ex = q->x + cosf(a * 8) * 3.2f, ez = q->z + sinf(a * 8) * 3.2f;
 			  dessiner_3d(ex, q->y + 1.5f, ez, q->x, q->y + 1.0f, q->z); }
+#endif
 #else
 			float ex = 24 + cosf(a) * 26, ez = 24 + sinf(a) * 26;
 			dessiner_3d(ex, monde_sol(ex, ez) + 7, ez, 24, monde_sol(24, 24) + 1, 24);
 #endif
 			if (scene == S_TITRE) {
-#if !defined(TEST_PORTRAIT) && !defined(TEST_VEHICULES)
+#if !defined(TEST_PORTRAIT) && !defined(TEST_VEHICULES) && !defined(TEST_MAISON)
 				ecran_titre(temps_scene);
 #endif
 				 if (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS)) { scene = S_INTRO; temps_scene = 0; } }
