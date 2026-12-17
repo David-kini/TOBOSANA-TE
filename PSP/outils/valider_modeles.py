@@ -124,6 +124,9 @@ for fn in sorted(glob.glob(os.path.join(D, '*.mkw'))):
         if w & (w - 1) or w > 512: err(f, f'texture {i} : {w} px')
     print(f'\n{f} : {tag}, {nm} morceaux, {nt} textures {tx}, {os.path.getsize(fn) // 1024} Ko')
 for fn in glob.glob(os.path.join(D, '*.bin')): total += os.path.getsize(fn)
+# le jeu charge le _v10 À LA PLACE du _hd quand il existe : l'_hd reste sur disque mais n'est pas en mémoire
+for fn in glob.glob(os.path.join(D, '*_hd.mkm')):
+    if os.path.exists(fn.replace('_hd.mkm', '_v10.mkm')): total -= os.path.getsize(fn)
 print(f'\nMÉMOIRE PRINCIPALE (tout est chargé au départ) : {total // 1024} Ko de données (budget {BUDGET_TAS_KO} Ko)')
 print(f'MÉMOIRE VIDÉO : textures de la carte {vram // 1024} Ko (VRAM libre après les tampons d\'image ≈ {VRAM_LIBRE_KO} Ko ; '
       f'les textures des personnages restent en mémoire principale)')

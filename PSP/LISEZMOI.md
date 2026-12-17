@@ -160,6 +160,12 @@ Trois prototypes seulement ; le reste du jeu est inchangé (rien de la v0.9 supp
 - Pas refaits : cases rondes, pisé/chaume, planches à appentis, boutiques, étages, maisons endommagées, immeubles « ville/ ».
 - Mesures : carte 16,9 Mo (+1,2 Mo), décor 38k triangles / 283 appels au départ, tas ~31,7 Mo.
 
+## Lot 4 v1.0 : cases rondes, boutiques, étages (et corrections)
+- `case_ronde_v10()` (12 cases) : mur à 12 pans sur soubassement, toit de chaume en 2 étages avec débord, sous-face sombre, bouts de poutres (de près), coiffe de paille, porte à planches avec cadre et marche, petite fenêtre. `renfort_boutique_v10()` (boutiques, boutiques à étage, maisons à balcon) : soubassement, piliers d'angle, ceintures béton, rideau métallique à lames, poteaux d'auvent, enseigne lettrée. Tirages sur `rnd_c` seulement (la carte ne bouge pas) ; même interrupteur `PROTO_MAISON_V10`.
+- Corrections : fenêtres de pignon (z-fighting qui laissait un triangle vert) ; `valider_modeles.py` ne compte plus les `_hd` remplacés par un `_v10` (non chargés).
+- Mesures au départ : décor 41k triangles / 287 appels, tas 32,6 Mo, carte 17,8 Mo. Mesure réelle de dev sur téléphone (lots 1 à 3) : 60 i/s.
+- Pas refaits : maisons en planches à appentis, pisé/chaume rectangulaires, maisons endommagées, immeubles « ville/ », végétation.
+
 ## Compiler
 Chaîne pspdev (https://github.com/pspdev/pspdev) dans `/opt/pspdev` :
 `export PSPDEV=/opt/pspdev PATH=$PATH:/opt/pspdev/bin; cd src; make`

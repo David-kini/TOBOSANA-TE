@@ -260,6 +260,91 @@ def fenetres(g, P, w, d, y0, y1, n_av, n_cote, porte=True, col_f=VITRE, col_p=PO
         plaque_cote(g, P, z - 0.4, z + 0.4, y0, y1, -w / 2, col_f, 0.035)
 
 
+
+rnd_c = random.Random(120)   # v1.0 lot 4 : cases rondes, boutiques, étages (tirages à part)
+def case_ronde_v10(g, P, r):
+    """case ronde en pisé à toit de chaume en 2 étages de paille, avec débord, poutres, porte à planches, petite fenêtre, soubassement"""
+    n = 12; off = math.radians(15); R = rnd_c
+    pise = tuple(min(255, int(v * R.uniform(0.92, 1.06))) for v in PISE)
+    chaume = tuple(min(255, int(v * R.uniform(1.0, 1.25))) for v in CHAUME)
+    def ang(k): return math.pi / 2 + off + 2 * math.pi * k / n
+    def pt(rr, y, k): return P(rr * math.cos(ang(k)), y, rr * math.sin(ang(k)))
+    ap = r * math.cos(math.pi / n)            # apothème : la face de la porte est centrée sur +z
+    for k in range(n):   # soubassement en saillie puis mur
+        g.quad(pt(r + 0.1, -1.2, k + 1), pt(r + 0.1, -1.2, k), pt(r + 0.1, 0.4, k), pt(r + 0.1, 0.4, k + 1), (int(pise[0] * 0.72), int(pise[1] * 0.7), int(pise[2] * 0.68)), mat='enduit')
+        g.quad(pt(r + 0.1, 0.4, k + 1), pt(r + 0.1, 0.4, k), pt(r, 0.4, k), pt(r, 0.4, k + 1), (int(pise[0] * 0.8), int(pise[1] * 0.78), int(pise[2] * 0.74)), mat='enduit')
+        g.quad(pt(r, 0.4, k + 1), pt(r, 0.4, k), pt(r, 2.25, k), pt(r, 2.25, k + 1), tuple(int(v * (0.96 + 0.08 * ((k * 7) % 3) / 2)) for v in pise), mat='enduit')
+    # toit : sous-face sombre, 2 étages de chaume, calotte, poteau de faîte
+    for k in range(n):
+        g.quad(pt(r, 2.25, k + 1), pt(r, 2.25, k), pt(r + 0.85, 2.1, k), pt(r + 0.85, 2.1, k + 1), (70, 52, 36), True)
+        t = 0.9 + 0.2 * ((k * 5) % 4) / 3
+        c1 = tuple(min(255, int(v * t)) for v in chaume); c2 = tuple(min(255, int(v * (1.02 + 0.1 * ((k * 3) % 3) / 2))) for v in chaume)
+        a0, a1 = ang(k), ang(k + 1)
+        g.tri(pt(r + 0.85, 2.1, k + 1), pt(r + 0.85, 2.1, k), pt(r + 0.45, 3.35, k), c1, True, mat='chaume')
+        g.tri(pt(r + 0.85, 2.1, k + 1), pt(r + 0.45, 3.35, k), pt(r + 0.45, 3.35, k + 1), c1, True, mat='chaume')
+        g.tri(pt(r + 0.55, 3.1, k + 1), pt(r + 0.55, 3.1, k), pt(0.0, 5.0, 0), c2, True, mat='chaume')
+        g.quad(pt(r + 0.58, 3.05, k + 1), pt(r + 0.58, 3.05, k), pt(r + 0.5, 3.2, k), pt(r + 0.5, 3.2, k + 1), (int(chaume[0] * 0.7), int(chaume[1] * 0.7), int(chaume[2] * 0.7)), True)   # ligature entre étages
+    anc = g.lod; g.lod = 3
+    for k in range(n):   # bouts de poutres au débord (de près)
+        g.quad(pt(r + 0.5, 2.05, k), pt(r + 0.92, 2.0, k), pt(r + 0.92, 2.1, k), pt(r + 0.5, 2.2, k), BOIS, True, mat='bois')
+    g.lod = anc
+    boite(g, P, -0.04, 0.04, 4.9, 5.5, -0.04, 0.04, BOIS, mat='bois')              # poteau de faîte
+    cone(g, P, 0.28, 4.75, 5.35, 6, tuple(int(v * 0.85) for v in chaume))   # coiffe de paille au sommet
+    # porte à planches avec cadre, linteau, 1 marche ; fenêtre opposée à volet
+    z = ap + 0.015
+    boite(g, P, -0.62, 0.62, 2.0, 2.16, ap - 0.05, ap + 0.08, BOIS, mat='bois')
+    for sx in (-1, 1): boite(g, P, sx * 0.5 - 0.06 + (0.06 if sx > 0 else 0.06) * 0, sx * 0.5 + 0.06 + (0 if sx > 0 else 0), 0.0, 2.0, ap - 0.04, ap + 0.07, BOIS, mat='bois')
+    plaque(g, P, -0.46, 0.46, 0.0, 1.96, z + 0.035, PORTE, 0.0)
+    anc = g.lod; g.lod = 1
+    for yy in (0.3, 1.0, 1.65): plaque(g, P, -0.44, 0.44, yy, yy + 0.09, z + 0.035, tuple(int(v * 0.72) for v in PORTE), 0.025)
+    boite(g, P, -0.7, 0.7, -0.3, 0.14, ap, ap + 0.5, (150, 140, 128), mat='enduit')
+    g.lod = anc
+    ak = ang(6) - math.pi / 2 + math.pi / 2   # fenêtre sur la face opposée (z négatif)
+    zf = -(ap + 0.02)
+    boite(g, P, -0.34, 0.34, 1.05, 1.1, zf - 0.07, zf + 0.02, BOIS, mat='bois')
+    plaque(g, P, -0.28, 0.28, 1.1, 1.75, zf, SOMBRE, -0.03)
+    if R.random() < 0.6: plaque(g, P, -0.55, -0.3, 1.05, 1.8, zf, (70, 110, 140), -0.05)
+    return 5.5
+
+def renfort_boutique_v10(g, P, w, d, htop, hb, etage=False, rideau=False, auvent=0.0, enseigne=True):
+    """détails neufs pour les boutiques et maisons à étage : soubassement, piliers d'angle, ceinture béton, rideau métallique,
+    poteaux de l'auvent, enseigne lettrée (blocs). Tirages sur rnd_c uniquement (la carte ne bouge pas)."""
+    R = rnd_c
+    cim = (150, 146, 138)
+    boite(g, P, -w / 2 - 0.05, w / 2 + 0.05, hb, 0.4, -d / 2 - 0.05, d / 2 + 0.05, (118, 112, 104), haut=True, mat='enduit')
+    anc = g.lod; g.lod = 1
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            xc, zc = sx * w / 2, sz * d / 2
+            boite(g, P, xc - 0.15, xc + 0.15, 0.4, htop, zc - 0.15, zc + 0.15, cim, haut=False, mat='enduit')
+    g.lod = anc
+    boite(g, P, -w / 2 - 0.07, w / 2 + 0.07, htop - 0.22, htop, -d / 2 - 0.07, d / 2 + 0.07, cim, haut=False, mat='enduit')
+    if etage:
+        boite(g, P, -w / 2 - 0.08, w / 2 + 0.08, 3.05, 3.3, -d / 2 - 0.08, d / 2 + 0.08, cim, haut=True, mat='enduit')
+    if rideau:   # rideau métallique roulant : cadre béton + lames horizontales (de près)
+        x0, x1 = -w / 2 + 0.5, w / 2 - 0.5
+        boite(g, P, x0 - 0.12, x0, 0.0, 2.45, d / 2, d / 2 + 0.09, cim, mat='enduit')
+        boite(g, P, x1, x1 + 0.12, 0.0, 2.45, d / 2, d / 2 + 0.09, cim, mat='enduit')
+        boite(g, P, x0 - 0.12, x1 + 0.12, 2.3, 2.45, d / 2, d / 2 + 0.09, cim, mat='enduit')
+        anc = g.lod; g.lod = 3
+        for k in range(10):
+            yy = 0.15 + k * 0.21
+            plaque(g, P, x0, x1, yy, yy + 0.04, d / 2, (92, 94, 98), 0.02)
+        g.lod = anc
+    if auvent:   # poteaux sous l'auvent
+        anc = g.lod; g.lod = 1
+        for sx in (-1, 1): boite(g, P, sx * (w / 2 - 0.25) - 0.06, sx * (w / 2 - 0.25) + 0.06, 0.0, 2.5, d / 2 + auvent - 0.1, d / 2 + auvent, BOIS, mat='bois')
+        g.lod = anc
+    # enseigne : blocs clairs figurant des lettres
+    anc = g.lod; g.lod = 3
+    y0s = 2.95 if not etage else 2.62
+    xs = -w / 2 + 0.7
+    while enseigne and xs < w / 2 - 1.0:
+        lw = R.uniform(0.2, 0.4)
+        boite(g, P, xs, xs + lw, y0s + 0.1, y0s + 0.38, d / 2 + 0.16, d / 2 + 0.2, (240, 236, 228), haut=False, mat=None)
+        xs += lw + 0.15
+    g.lod = anc
+
 class NullGeo(Geo):
     """puits : consomme les tirages aléatoires du chemin v0.9 sans produire de triangles (v1.0 lot 3)"""
     def tri(self, *a, **k): pass
@@ -338,8 +423,10 @@ def maison_briques_v10(g, P, w, d, h, hb, toit_col, kind='brique', mur=None, r=N
         if abs(x) > 1.0: baie(x - 0.42, x + 0.42, 1.0, 1.85, 1)
         baie(x - 0.42, x + 0.42, 1.0, 1.85, -1)
     for sx in (-1, 1):   # fenêtre de pignon : plaque simple
-        plaque_cote(g, P, -0.42, 0.42, 1.0, 1.85, sx * w / 2, SOMBRE, 0.012)
-        plaque_cote(g, P, -0.5, 0.5, 0.92, 1.93, sx * w / 2, menuis, 0.008)
+        plaque_cote(g, P, -0.5, 0.5, 0.92, 1.93, sx * w / 2, menuis, 0.02)      # cadre (devant le mur)
+        plaque_cote(g, P, -0.42, 0.42, 1.0, 1.85, sx * w / 2, SOMBRE, 0.04)     # vitre (devant le cadre : plus de z-fighting)
+        plaque_cote(g, P, -0.025, 0.025, 1.0, 1.85, sx * w / 2, menuis, 0.05)
+        plaque_cote(g, P, -0.42, 0.42, 1.405, 1.445, sx * w / 2, menuis, 0.05)
     # toit : tôle (texture) + planches de rive + chevrons + faîtière + pierres
     hf = 1.45 + r.uniform(-0.2, 0.25); deb = 0.6
     toit_2pans(g, P, w, d, h, hf, toit_col, deb=deb, pignons=brique)
@@ -380,6 +467,8 @@ def maison(g, o, y0):
     P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
     hb = -1.2   # fondation enterrée (pentes)
     h = 2.8; hauteur = h + 1.5
+    if m == 'maison_02_case_ronde' and PROTO_MAISON_V10:
+        return case_ronde_v10(g, P, min(w, d) / 2)
     if m == 'maison_02_case_ronde':
         r = min(w, d) / 2
         cylindre(g, P, r, hb, 2.4, 9, PISE)
@@ -408,6 +497,7 @@ def maison(g, o, y0):
             boite(g, P, -w / 2 + 0.5, w / 2 - 0.5, 2.9, 3.05, d / 2, d / 2 + 1.4, BETON, bas=True)
             boite(g, P, -w / 2 + 0.5, w / 2 - 0.5, 3.05, 3.9, d / 2 + 1.3, d / 2 + 1.4, (230, 230, 225), haut=True)
         toit_4pans(g, P, w, d, 5.8, 1.4, TOLE)
+        if PROTO_MAISON_V10: renfort_boutique_v10(g, P, w, d, 5.8, hb, etage=True, rideau=(m == 'maison_12_boutique_etage'), enseigne=(m == 'maison_12_boutique_etage'))
         return 7.2
     if m in ('maison_06_boutique',):
         c = rnd.choice(PEINTURES)
@@ -416,6 +506,7 @@ def maison(g, o, y0):
         boite(g, P, -w / 2, w / 2, 2.7, 3.6, d / 2, d / 2 + 0.15, rnd.choice(ENSEIGNES))   # enseigne
         boite(g, P, -w / 2, w / 2, 2.5, 2.6, d / 2, d / 2 + 1.8, TOLE, bas=True)
         toit_appentis(g, P, w, d, 3.0, 0.7, TOLE)
+        if PROTO_MAISON_V10: renfort_boutique_v10(g, P, w, d, 3.0, hb, rideau=True, auvent=1.8)
         return 3.8
     if m == 'maison_10_endommagee':
         boite(g, P, -w / 2, w / 2, hb, 2.7, -d / 2, d / 2, (70, 60, 52), haut=False)
