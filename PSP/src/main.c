@@ -903,15 +903,15 @@ int main(void) {
 	ok &= modele_charger(&mod_m23, "data/m23.mkm") == 0;
 	const char *civ[4] = {"data/homme.mkm", "data/femme.mkm", "data/garcon.mkm", "data/vendeuse.mkm"};
 	const char *civ_loin[4] = {"data/homme_loin.mkm", "data/femme_loin.mkm", "data/garcon_loin.mkm", "data/vendeuse_loin.mkm"};
-	const char *civ_hd[4] = {"data/homme_hd.mkm", "data/femme_hd.mkm", "data/garcon_hd.mkm", "data/vendeuse_hd.mkm"};   /* v0.9 : de près */
+	const char *civ_hd[4] = {"data/homme_hd.mkm", "data/femme_hd.mkm", "data/garcon_hd.mkm", "data/vendeuse_hd.mkm"};
+	const char *civ_v10[4] = {"data/homme_v10.mkm", "data/femme_v10.mkm", "data/garcon_v10.mkm", "data/vendeuse_v10.mkm"};   /* v1.0 : remodelés dans Blender, prioritaires (l'_hd n'est alors pas chargé : mémoire) */   /* v0.9 : de près */
 	for (int i = 0; i < 4; i++) if (modele_charger(&mod_civ[nb_mod_civ], civ[i]) == 0) { modele_charger_loin(&mod_civ[nb_mod_civ], civ_loin[i]);
-		if (modele_charger(&mod_civ_hd[nb_mod_civ], civ_hd[i]) == 0 && mod_civ_hd[nb_mod_civ].nb_clips == mod_civ[nb_mod_civ].nb_clips) mod_civ[nb_mod_civ].proche = &mod_civ_hd[nb_mod_civ]; clips_civil(&mod_civ[nb_mod_civ], &cc[nb_mod_civ]); nb_mod_civ++; }
+		if ((modele_charger(&mod_civ_hd[nb_mod_civ], civ_v10[i]) == 0 || modele_charger(&mod_civ_hd[nb_mod_civ], civ_hd[i]) == 0) && mod_civ_hd[nb_mod_civ].nb_clips == mod_civ[nb_mod_civ].nb_clips) mod_civ[nb_mod_civ].proche = &mod_civ_hd[nb_mod_civ]; clips_civil(&mod_civ[nb_mod_civ], &cc[nb_mod_civ]); nb_mod_civ++; }
 	if (ok) modele_charger_loin(&mod_m23, "data/m23_loin.mkm");   /* LOD : facultatif (anciens dossiers data/) */
-	if (ok && modele_charger(&mod_m23_hd, "data/m23_hd.mkm") == 0 && mod_m23_hd.nb_clips == mod_m23.nb_clips) mod_m23.proche = &mod_m23_hd;
-	/* v1.0 (prototype) : M23 remodélisé dans Blender (visage à part, casque, rangers, ceinturon) ; prioritaire s'il est là */
-	if (ok && modele_charger(&mod_m23_v10, "data/m23_v10.mkm") == 0 && mod_m23_v10.nb_clips == mod_m23.nb_clips) mod_m23.proche = &mod_m23_v10;
-	if (ok && modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0 && mod_patrick_hd.nb_clips == mod_patrick.nb_clips) mod_patrick.proche = &mod_patrick_hd;
-	if (ok && modele_charger(&mod_patrick_v10, "data/patrick_v10.mkm") == 0 && mod_patrick_v10.nb_clips == mod_patrick.nb_clips) mod_patrick.proche = &mod_patrick_v10;
+	if (ok && (modele_charger(&mod_m23_v10, "data/m23_v10.mkm") == 0 || modele_charger(&mod_m23_hd, "data/m23_hd.mkm") == 0)) {
+		Modele *q = mod_m23_v10.nb_parties ? &mod_m23_v10 : &mod_m23_hd; if (q->nb_clips == mod_m23.nb_clips) mod_m23.proche = q; }
+	if (ok && (modele_charger(&mod_patrick_v10, "data/patrick_v10.mkm") == 0 || modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0)) {
+		Modele *q = mod_patrick_v10.nb_parties ? &mod_patrick_v10 : &mod_patrick_hd; if (q->nb_clips == mod_patrick.nb_clips) mod_patrick.proche = q; }
 	if (!ok || !nb_mod_civ) {
 		while (running()) { gu_debut_image(0xff000040); hud_debut(); hud_texte(240, 120, "Fichiers du jeu manquants :", 1, 0xffffffff, 1); hud_texte(240, 136, "copie le dossier data/ à côté de EBOOT.PBP", 1, 0xffffffff, 1); gu_fin_image(); }
 		sceKernelExitGame(); return 0;
@@ -953,12 +953,18 @@ int main(void) {
 			{ int k = -1, quel = 2;
 			  #ifdef TEST_PORTRAIT_M23
 			  for (int i = 0; i < nb_persos && k < 0; i++) if (persos[i].type == T_M23) k = i;
+#elif defined(TEST_CIV)   /* v1.0 : civil de modèle N (0 homme, 1 femme, 2 garçon, 3 vendeuse) */
+			  for (int i = 0; i < nb_persos && k < 0; i++) if (persos[i].type == T_CIVIL && (int)persos[i].vit == TEST_CIV) k = i;
+			  if (k < 0) k = 0;
 #else
 			  for (int i = 0; i < nb_persos && k < 0; i++) if (persos[i].type == T_PATRICK) k = i;
 #endif
 #ifdef TEST_PORTRAIT_PRES   /* gros plan : buste et visage */
 			  Perso *q = &persos[k]; float ex = q->x + cosf(a * 8) * 1.0f, ez = q->z + sinf(a * 8) * 1.0f;
 			  dessiner_3d(ex, q->y + 1.72f, ez, q->x, q->y + 1.55f, q->z); }
+#elif defined(TEST_CIV)
+			  Perso *q = &persos[k]; float ex = q->x + cosf(a * 8) * 2.4f, ez = q->z + sinf(a * 8) * 2.4f;
+			  dessiner_3d(ex, q->y + 1.4f, ez, q->x, q->y + 0.9f, q->z); }
 #else
 			  Perso *q = &persos[k]; float ex = q->x + cosf(a * 8) * 3.2f, ez = q->z + sinf(a * 8) * 3.2f;
 			  dessiner_3d(ex, q->y + 1.5f, ez, q->x, q->y + 1.0f, q->z); }

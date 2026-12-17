@@ -145,6 +145,11 @@ Trois prototypes seulement ; le reste du jeu est inchangé (rien de la v0.9 supp
 - **Tests caméra fixe** : `-DTEST_PORTRAIT_M23`, `-DTEST_PORTRAIT_PRES`, `-DTEST_MAISON` ; `DATA=dossier outils/tester.sh …` pour comparer avec d'anciennes données.
 - **Mesures (même scène, début de partie)** : décor 31k → 37k triangles, 251 → 280 appels ; personnages 28k inchangé ; VRAM 404 Ko (inchangée) ; tas 28 → 30 Mo. FPS réel à mesurer sur téléphone/PSP.
 
+## Lot 1 v1.0 : personnages (Patrick + civils)
+- `patrick_v10.mkm`, `homme/femme/garcon/vendeuse_v10.mkm` (8,9k à 11,2k triangles, de près) : `outils/blender/prototype_m23.py` (Patrick : variable `PATRICK=1`) et `prototype_civil.py` (civils, depuis les `*_pc_normal.glb` v9 : peau cachée retirée, visage séparé 512 px, allègement par pièce). Même squelette et mêmes clips que les anciens modèles (`valider_modeles.py` le contrôle).
+- Le jeu charge le `_v10` s'il existe, sinon l'`_hd` (les `_hd` restent dans data/ mais ne sont plus chargés : même tas qu'avant, ~30 Mo). Pas encore remodelés : versions `_loin` et les autres civils.
+- Test : `-DTEST_PORTRAIT -DTEST_CIV=N` (0 homme, 1 femme, 2 garçon, 3 vendeuse), `outils/portrait_civ.sh N sortie`.
+
 ## Compiler
 Chaîne pspdev (https://github.com/pspdev/pspdev) dans `/opt/pspdev` :
 `export PSPDEV=/opt/pspdev PATH=$PATH:/opt/pspdev/bin; cd src; make`
