@@ -82,6 +82,20 @@ Mesures in-game (START puis SELECT affiche les compteurs) sur les 4 vues du test
 - Personnages : `data/*_loin.mkm` (simplifier_glb.mjs 0.3 0.04 puis glb_vers_psp.py avec les mêmes options) au-delà de 14 m,
   animations et textures partagées avec le modèle complet (`modele_charger_loin`), personnages hors champ non dessinés.
 
+## Beauté v0.7 : éclairage et décors (tout cuit dans la carte, coût quasi nul en jeu)
+- Ombres portées des bâtiments sur le sol (`ombre_portee` : enveloppe de l'emprise + emprise décalée à l'opposé du soleil,
+  carreaux de 1,5 m qui suivent le relief, bord doux par la rampe de `ombre.png`). PIÈGE : un alpha qui varie par sommet
+  ne s'affiche pas dans PPSSPP ; garder l'alpha des sommets constant et faire le dégradé avec les UV.
+- Occlusion ambiante par sommet : bas des murs, véhicules et troncs assombris sur 2 m, avec une teinte chaude (latérite).
+- Personnages : 3 lumières GU (soleil chaud, ciel bleuté à l'opposé, reflet rouge-orangé du sol), ambiance plus basse.
+- Ciel en 3 bandes (bleu profond, bleu clair, voile chaud) avant la brume.
+- Sol : bords de rue irréguliers (bruit), traces plus sombres sur la latérite.
+- Végétation : manguiers (houppier large et sombre), palmiers à huile (palmes en cartes découpées), teintes au hasard ;
+  tirages à part (`rnd_v`, `rnd_d`) pour ne pas déplacer le reste de la carte.
+- Objets : bidons jaunes, chaises en plastique, sacs devant les maisons, clôtures en bois, pierres (de près seulement),
+  poteaux électriques avec fils le long des rues.
+- Test : `make DEFS="-DTEST_VEHICULES -DTEST_HAUT"` = vue de dessus pour vérifier les ombres.
+
 ## Compiler
 Chaîne pspdev (https://github.com/pspdev/pspdev) dans `/opt/pspdev` :
 `export PSPDEV=/opt/pspdev PATH=$PATH:/opt/pspdev/bin; cd src; make`

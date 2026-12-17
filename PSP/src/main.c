@@ -568,11 +568,14 @@ static void maj_civil(Perso *p, float dt) {
 
 /* ------------------------------------------------------------------ rendu */
 static void lumieres(void) {
-	sceGuEnable(GU_LIGHTING); sceGuEnable(GU_LIGHT0);
-	ScePspFVector3 dir = {0.45f, 0.8f, 0.4f};
-	sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE, &dir);
-	sceGuLightColor(0, GU_DIFFUSE, 0xff707070);
-	sceGuAmbient(0xffb4b4b4);
+	/* 3 lumières, comme le décor cuit : soleil du matin chaud, ciel bleuté à l'opposé, lumière renvoyée
+	   par la latérite (rouge-orangé, par en dessous) ; ambiance plus basse = plus de relief */
+	sceGuEnable(GU_LIGHTING); sceGuEnable(GU_LIGHT0); sceGuEnable(GU_LIGHT1); sceGuEnable(GU_LIGHT2);
+	ScePspFVector3 soleil = {0.45f, 0.8f, 0.4f}, ciel = {-0.5f, 0.55f, -0.45f}, sol_r = {0.0f, -1.0f, 0.0f};
+	sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE, &soleil); sceGuLightColor(0, GU_DIFFUSE, 0xff7088a0);   /* ABGR : R a0 G 88 B 70 */
+	sceGuLight(1, GU_DIRECTIONAL, GU_DIFFUSE, &ciel);   sceGuLightColor(1, GU_DIFFUSE, 0xff40342a);
+	sceGuLight(2, GU_DIRECTIONAL, GU_DIFFUSE, &sol_r);  sceGuLightColor(2, GU_DIFFUSE, 0xff203050);
+	sceGuAmbient(0xff9a9a9a);
 	sceGuColorMaterial(GU_AMBIENT | GU_DIFFUSE);
 }
 
@@ -602,10 +605,13 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	sceGuDisable(GU_DEPTH_TEST); sceGuDepthMask(GU_TRUE);
 	{   /* ciel : dégradé bleu -> brume de l'horizon */
 		typedef struct { u32 c; s16 x, y, z, p; } V2;
-		V2 *v = sceGuGetMemory(4 * sizeof(V2));
-		v[0] = (V2){0xffd8a070, 0, 0, 0, 0}; v[1] = (V2){0xffd8a070, 480, 0, 0, 0};
-		v[2] = (V2){BRUME, 0, 150, 0, 0}; v[3] = (V2){BRUME, 480, 150, 0, 0};
-		sceGuDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 4, 0, v);
+		/* 3 bandes : bleu profond en haut, bleu clair, voile chaud du matin vers l'horizon, brume */
+		V2 *v = sceGuGetMemory(8 * sizeof(V2));
+		v[0] = (V2){0xffc88850, 0, 0, 0, 0};    v[1] = (V2){0xffc88850, 480, 0, 0, 0};
+		v[2] = (V2){0xffe0b888, 0, 80, 0, 0};   v[3] = (V2){0xffe0b888, 480, 80, 0, 0};
+		v[4] = (V2){0xffc8d4e0, 0, 125, 0, 0};  v[5] = (V2){0xffc8d4e0, 480, 125, 0, 0};
+		v[6] = (V2){BRUME, 0, 160, 0, 0};       v[7] = (V2){BRUME, 480, 160, 0, 0};
+		sceGuDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 8, 0, v);
 	}
 	sceGuDepthMask(GU_FALSE);
 	sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_BLEND);
@@ -908,7 +914,11 @@ int main(void) {
 			{ static const float V[7][2] = {{-6.5f,-52},{-13.8f,-81.3f},{10.55f,-6.46f},{18.35f,23.13f},{-11.3f,35.1f},{39,11},{8,43}};
 			  int k = ((int)(temps_scene / 4)) % 7; float vx = V[k][0], vz = V[k][1];
 			  float ex = vx + cosf(a * 6) * 6.5f, ez = vz + sinf(a * 6) * 6.5f;
+#ifdef TEST_HAUT
+			  ex = vx + 3; ez = vz; dessiner_3d(ex, monde_sol(vx, vz) + 45, ez, vx, monde_sol(vx, vz), vz); }
+#else
 			  dessiner_3d(ex, monde_sol(ex, ez) + 2.6f, ez, vx, monde_sol(vx, vz) + 0.8f, vz); }
+#endif
 #elif defined(TEST_PORTRAIT)   /* test : la caméra tourne autour d'un M23 puis d'un habitant */
 			{ int k = -1, quel = 2;
 			  for (int i = 0; i < nb_persos && k < 0; i++) if (persos[i].type == T_PATRICK) k = i;

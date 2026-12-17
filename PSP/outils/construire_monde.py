@@ -504,6 +504,95 @@ def ombre_sol(g, cx, cz, rx, rz, yaw=0.0, force=0.55, pas_m=1.5):
             g.tri_uv((p00, p01, p11), (t00, t01, t11), (col,) * 3, 'ombre')
             g.tri_uv((p00, p11, p10), (t00, t11, t10), (col,) * 3, 'ombre')
 
+def _enveloppe(pts):
+    pts = sorted(set(pts))
+    if len(pts) < 3: return pts
+    def cr(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, hi = [], []
+    for p in pts:
+        while len(lo) >= 2 and cr(lo[-2], lo[-1], p) <= 0: lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(hi) >= 2 and cr(hi[-2], hi[-1], p) <= 0: hi.pop()
+        hi.append(p)
+    return lo[:-1] + hi[:-1]   # sens trigonométrique (x, z)
+
+def _dist_poly(poly, x, z):
+    """distance signée approchée à un polygone convexe (négative dedans)"""
+    d = -1e9
+    for k in range(len(poly)):
+        ax, az = poly[k]; bx, bz = poly[(k + 1) % len(poly)]
+        ex, ez = bx - ax, bz - az; l = math.hypot(ex, ez) or 1
+        d = max(d, ((x - ax) * ez - (z - az) * ex) / l)   # normale sortante (polygone trigonométrique)
+    return d
+
+def ombre_portee(g, pied, h, force=0.55, pas_m=1.5):
+    """ombre portée d'un bâtiment sur le sol, à l'opposé du soleil du matin, + liseré sombre au pied des murs
+    (occlusion de contact). pied = coins (x, z) de l'emprise. Carreaux qui suivent le relief, bords adoucis
+    par l'alpha des sommets ; les carreaux cachés sous le bâtiment sont sautés."""
+    ox, oz = -SOLEIL[0] / SOLEIL[1] * h, -SOLEIL[2] / SOLEIL[1] * h
+    cx = sum(p[0] for p in pied) / len(pied); cz = sum(p[1] for p in pied) / len(pied)
+    large = []
+    for px, pz in pied:
+        dx, dz = px - cx, pz - cz; l = math.hypot(dx, dz) or 1
+        large.append((px + dx / l * 0.7, pz + dz / l * 0.7))
+    poly = _enveloppe(large + [(px + ox, pz + oz) for px, pz in pied])
+    dedans = _enveloppe(pied)
+    xs = [p[0] for p in poly]; zs = [p[1] for p in poly]
+    x0, x1, z0, z1 = min(xs) - 0.5, max(xs) + 0.5, min(zs) - 0.5, max(zs) + 0.5
+    nx = max(2, int((x1 - x0) / pas_m) + 1); nz = max(2, int((z1 - z0) / pas_m) + 1)
+    def a_de(x, z):
+        d = _dist_poly(poly, x, z)
+        return max(0.0, min(1.0, (0.45 - d) / 0.9)) * force
+    grille = {}
+    for j in range(nz + 1):
+        for i in range(nx + 1):
+            x = x0 + (x1 - x0) * i / nx; z = z0 + (z1 - z0) * j / nz
+            grille[i, j] = (x, z, a_de(x, z), _dist_poly(dedans, x, z) < -0.35)
+    for j in range(nz):
+        for i in range(nx):
+            q = [grille[i, j], grille[i + 1, j], grille[i + 1, j + 1], grille[i, j + 1]]
+            if max(v[2] for v in q) < 0.02 or all(v[3] for v in q): continue
+            pts = [(v[0], sol(v[0], v[1]) + 0.10, v[1]) for v in q]
+            # alpha des sommets constant (un alpha qui varie d'un sommet à l'autre n'a rien donné dans PPSSPP) ;
+            # le bord doux vient de la texture : u dans la rampe 0-0,19 de ombre.png, plateau opaque au-delà
+            cols = [(int(force * 255) << 24)] * 4
+            uvs = []
+            for (di, dj), v in zip(((0, 0), (1, 0), (1, 1), (0, 1)), q):
+                t = v[2] / force
+                u = 0.3 + 0.4 * ((i + di) % 2) if t > 0.995 else 0.01 + 0.18 * t
+                uvs.append((u, 0.3 + 0.4 * ((j + dj) % 2)))
+            g.tri_uv((pts[0], pts[3], pts[2]), (uvs[0], uvs[3], uvs[2]), (cols[0], cols[3], cols[2]), 'ombre')
+            g.tri_uv((pts[0], pts[2], pts[1]), (uvs[0], uvs[2], uvs[1]), (cols[0], cols[2], cols[1]), 'ombre')
+
+def pierre(g, x, z, s, col):
+    y = sol(x, z); P = repere(x, z, rnd_d.uniform(0, 360), y - 0.12 * s)
+    k = [rnd_d.uniform(0.7, 1.3) for _ in IV]
+    for a, b, c in IF:
+        pa, pb, pc = (IV[a] * k[a] * s * np.array([0.55, 0.38, 0.5])), (IV[b] * k[b] * s * np.array([0.55, 0.38, 0.5])), (IV[c] * k[c] * s * np.array([0.55, 0.38, 0.5]))
+        if min(pa[1], pb[1], pc[1]) < -0.2 * s: continue
+        g.tri(P(*pa), P(*pb), P(*pc), col, mat=None)
+
+def palmier(g, x, z, y, s):
+    """palmier à huile : tronc fin et 9 palmes en cartes découpées qui retombent"""
+    ht = 6.5 * s
+    P = repere(x, z, rnd.uniform(0, 360), y)
+    cylindre(g, P, 0.2 * s, -0.3, ht, 5, (120, 104, 82))
+    sommet = (x, y + ht, z)
+    haut_c = abgr((150, 185, 105)); bas_c = abgr((70, 95, 52))
+    for k in range(9):
+        a = 2 * math.pi * k / 9 + rnd.uniform(-0.2, 0.2)
+        L = rnd.uniform(3.0, 3.8) * s; w = 0.55 * s
+        dx, dz = math.cos(a), math.sin(a); px, pz = -dz * w, dx * w
+        mx, my, mz = sommet[0] + dx * L * 0.55, sommet[1] + 0.7 * s, sommet[2] + dz * L * 0.55
+        ex, ey, ez = sommet[0] + dx * L, sommet[1] - 1.1 * s, sommet[2] + dz * L
+        g.carte(((sommet[0] - px * 0.3, sommet[1], sommet[2] - pz * 0.3), (sommet[0] + px * 0.3, sommet[1], sommet[2] + pz * 0.3),
+                 (mx + px, my, mz + pz), (mx - px, my, mz - pz)), (bas_c, bas_c, haut_c, haut_c), 'feuilles')
+        g.carte(((mx - px, my, mz - pz), (mx + px, my, mz + pz), (ex + px * 0.4, ey, ez + pz * 0.4), (ex - px * 0.4, ey, ez - pz * 0.4)),
+                (haut_c, haut_c, bas_c, bas_c), 'feuilles')
+    ombre_sol(g, x - 0.4 * ht, z - 0.35 * ht, 2.6 * s, 2.6 * s, force=0.35, pas_m=3.0)
+    return 0.22 * s
+
 def arbre(g, x, z, y, s, espece):
     DEFAUT[0] = 'ecorce'
     tronc = (92, 70, 52) if espece != 'eucalyptus' else (176, 160, 140)
@@ -514,15 +603,28 @@ def arbre(g, x, z, y, s, espece):
         boule(g, (x, y + ht + 1.5 * s, z), 1.6 * s, 3.0 * s, 1.6 * s, (70, 104, 66), 0.25, 'feuilles_sombre')
         ombre_sol(g, x, z, 1.8 * s, 1.8 * s, force=0.4, pas_m=3.0)
         return 0.25 * s
+    if espece == 'palmier':
+        return palmier(g, x, z, y, s)
+    if espece == 'manguier':   # houppier large, dense et sombre, tronc court et épais
+        ht = 2.4 * s
+        P = repere(x, z, rnd.uniform(0, 360), y)
+        cylindre(g, P, 0.3 * s, -0.3, ht + 0.8 * s, 5, (80, 62, 46))
+        vert = rnd.choice([(40, 78, 30), (46, 86, 34), (36, 70, 28)])
+        boule(g, (x, y + ht + 1.6 * s, z), 3.4 * s, 2.2 * s, 3.4 * s, vert, 0.2, 'feuilles_sombre')
+        boule(g, (x + rnd.uniform(-1.2, 1.2) * s, y + ht + 2.9 * s, z + rnd.uniform(-1.2, 1.2) * s), 2.4 * s, 1.7 * s, 2.4 * s,
+              tuple(int(v * 1.12) for v in vert), 0.2, 'feuilles_sombre')
+        ombre_sol(g, x - 0.5 * ht, z - 0.45 * ht, 3.6 * s, 3.6 * s, force=0.6, pas_m=3.0)
+        return 0.35 * s
     if espece == 'buisson':
-        boule(g, (x, y + 0.6 * s, z), 1.1 * s, 0.8 * s, 1.1 * s, (58, 96, 34), 0.25, 'feuilles_sombre')
+        teinte = rnd.choice([(58, 96, 34), (70, 104, 40), (88, 108, 44), (50, 84, 36), (96, 100, 48)])
+        boule(g, (x, y + 0.6 * s, z), 1.1 * s, 0.8 * s, 1.1 * s, teinte, 0.25, 'feuilles_sombre' if rnd.random() < 0.6 else 'feuilles')
         ombre_sol(g, x, z, 1.3 * s, 1.3 * s, force=0.45, pas_m=3.0)
         return 0
     ht = 3.2 * s
     P = repere(x, z, rnd.uniform(0, 360), y)
     cylindre(g, P, 0.22 * s, -0.3, ht + 0.6 * s, 5, tronc)
-    verts = [(52, 98, 34), (64, 110, 40), (44, 84, 30), (78, 112, 42), (58, 92, 30)]
-    col = rnd.choice(verts)
+    verts = [(52, 98, 34), (64, 110, 40), (44, 84, 30), (78, 112, 42), (58, 92, 30), (92, 118, 46), (70, 96, 38), (104, 112, 52)]
+    col = tuple(int(v * rnd.uniform(0.9, 1.1)) for v in rnd.choice(verts))
     boule(g, (x, y + ht + 1.4 * s, z), 2.6 * s, 2.0 * s, 2.6 * s, col)
     if s > 1.1:
         col2 = tuple(int(v * 0.92) for v in col)
@@ -562,6 +664,7 @@ for x_, z_, yaw_ in IST_EN_PLUS:
     plan['objets'].append({'type': 'vehicule', 'x': x_, 'z': z_, 'yaw': yaw_, 'model': 'taxi_break'})
 
 nb_bat = 0
+facades = []   # (x, z, largeur, profondeur, angle, y) des bâtiments, pour les petits objets devant
 for o in plan['objets']:
     x, z = o['x'] - CX, o['z'] - CZ
     if not dans_zone(x, z, 3):
@@ -581,7 +684,13 @@ for o in plan['objets']:
             hauteur = maison(objets, o, y0)
             ww, dd = w * 0.9, d * 0.9
         # ombre douce au pied des murs (occlusion), un peu décalée à l'opposé du soleil
-        ombre_sol(objets, x - 0.35 * min(hauteur, 6), z - 0.3 * min(hauteur, 6), ww / 2 + 1.6, dd / 2 + 1.6, yaw, force=0.6, pas_m=3.0)
+        if o['model'] == 'maison_02_case_ronde':
+            rr = min(ww, dd) / 2; pied = [(x + rr * math.cos(2 * math.pi * k / 8), z + rr * math.sin(2 * math.pi * k / 8)) for k in range(8)]
+        else:
+            cs_, sn_ = math.cos(th), math.sin(th)
+            pied = [(x + a * cs_ + b * sn_, z - a * sn_ + b * cs_) for a, b in ((-ww / 2, -dd / 2), (ww / 2, -dd / 2), (ww / 2, dd / 2), (-ww / 2, dd / 2))]
+        ombre_portee(objets, pied, min(hauteur, 7.0) * 1.5, force=0.55)   # soleil du matin : ombres plus longues que la lumière cuite
+        facades.append((x, z, ww, dd, th, y0))
         if o['model'] == 'maison_02_case_ronde':
             cercles.append((x, z, min(ww, dd) / 2))
         else:
@@ -660,6 +769,7 @@ def hors_clairiere(x, z):
         if (x - cx) ** 2 + (z - cz) ** 2 < r * r: return False
     return True
 
+rnd_v = random.Random(31)   # variété des espèces : tirage à part (ne décale pas le reste de la carte)
 arbres = []
 for p in T['arbres']:
     x, z = p[0] - CX, p[2] - CZ
@@ -676,16 +786,112 @@ for gz in zs:
         if not libre(x, z, 1.0): continue
         r = rnd.random()
         esp = 'eucalyptus' if (f > 0.75 and r < 0.35) else 'buisson' if r < 0.2 else 'feuillu'
+        if esp == 'feuillu' and rnd_v.random() < (0.10 if bord else 0.22): esp = rnd_v.choice(['manguier', 'manguier', 'palmier'])
         arbres.append((x, z, rnd.uniform(0.8, 1.35), esp))
 # arbres épars près des maisons (manguiers, avocatiers)
 for cx, cz, r in emprises[:nb_bat]:
     if rnd.random() < 0.35:
         a = rnd.uniform(0, 2 * math.pi); x, z = cx + math.cos(a) * (r + 2.5), cz + math.sin(a) * (r + 2.5)
-        if libre(x, z, 0.5): arbres.append((x, z, rnd.uniform(0.9, 1.3), 'feuillu'))
+        if libre(x, z, 0.5): arbres.append((x, z, rnd.uniform(0.9, 1.3), 'feuillu' if rnd_v.random() < 0.4 else rnd_v.choice(['manguier', 'palmier', 'manguier'])))
 
 for x, z, s, esp in arbres:
     r = arbre(objets, x, z, sol(x, z), s, esp)
     if r > 0: cercles.append((x, z, r))
+
+# ---------------------------------------------------------------- petits objets du quotidien (v0.7), de près seulement
+rnd_d = random.Random(55)
+JAUNE = (226, 186, 40); PLASTIQUES = [(220, 220, 214), (200, 50, 40), (40, 90, 170), (60, 140, 70)]
+def bidon(g, x, z, a, col=JAUNE):
+    P = repere(x, z, a, sol(x, z))
+    boite(g, P, -0.17, 0.17, 0, 0.42, -0.09, 0.09, col)
+    boite(g, P, 0.07, 0.13, 0.42, 0.48, -0.03, 0.03, (40, 40, 40))       # bouchon
+    boite(g, P, -0.12, 0.02, 0.42, 0.46, -0.025, 0.025, col)              # poignée
+def chaise(g, x, z, a):
+    col = rnd_d.choice(PLASTIQUES); P = repere(x, z, a, sol(x, z))
+    boite(g, P, -0.22, 0.22, 0.42, 0.47, -0.22, 0.22, col)
+    boite(g, P, -0.22, 0.22, 0.47, 0.88, -0.24, -0.2, col)
+    for lx in (-0.19, 0.16):
+        for lz in (-0.19, 0.16):
+            boite(g, P, lx, lx + 0.035, 0, 0.42, lz, lz + 0.035, col, haut=False)
+def sac(g, x, z, a):
+    P = repere(x, z, a, sol(x, z))
+    boite(g, P, -0.25, 0.25, 0, 0.32, -0.18, 0.18, rnd_d.choice([(210, 204, 186), (190, 176, 140), (150, 150, 150)]))
+def cloture(g, x0, z0, x1, z1):
+    # clôture en bois : piquets tous les 1,6 m et deux traverses (pas de collision : on l'enjambe)
+    L = math.hypot(x1 - x0, z1 - z0); n = max(1, int(L / 1.6)); a = math.degrees(math.atan2(x1 - x0, z1 - z0))
+    bois_c = (118, 90, 60)
+    for k in range(n + 1):
+        t = k / n; x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
+        P = repere(x, z, a + rnd_d.uniform(-6, 6), sol(x, z))
+        boite(g, P, -0.05, 0.05, -0.1, 1.15 + rnd_d.uniform(-0.1, 0.1), -0.05, 0.05, bois_c)
+    for hy in (0.45, 0.9):
+        for k in range(n):
+            t0, t1 = k / n, (k + 1) / n
+            xa, za = x0 + (x1 - x0) * t0, z0 + (z1 - z0) * t0; xb, zb = x0 + (x1 - x0) * t1, z0 + (z1 - z0) * t1
+            xm, zm = (xa + xb) / 2, (za + zb) / 2
+            P = repere(xm, zm, a, (sol(xa, za) + sol(xb, zb)) / 2)
+            boite(g, P, -0.03, 0.03, hy, hy + 0.07, -L / n / 2, L / n / 2, tuple(int(v * 0.9) for v in bois_c))
+objets.lod = 1
+nb_obj = 0
+for x, z, w, d, th, y0 in facades:
+    cs_, sn_ = math.cos(th), math.sin(th)
+    def monde_pt(lx, lz): return x + lx * cs_ + lz * sn_, z - lx * sn_ + lz * cs_
+    yaw = math.degrees(th)
+    r = rnd_d.random()
+    if r < 0.55:   # devant la porte : bidons, chaises, sacs
+        for k in range(rnd_d.randint(1, 4)):
+            lx = rnd_d.uniform(-w / 2 + 0.5, w / 2 - 0.5); lz = d / 2 + rnd_d.uniform(0.5, 1.3)
+            px, pz = monde_pt(lx, lz)
+            if not dans_zone(px, pz, 2) or rue(px, pz) > 0.3: continue
+            q = rnd_d.random()
+            if q < 0.45: bidon(objets, px, pz, yaw + rnd_d.uniform(-40, 40), JAUNE if rnd_d.random() < 0.8 else (40, 90, 170))
+            elif q < 0.8: chaise(objets, px, pz, yaw + rnd_d.uniform(-30, 30))
+            else: sac(objets, px, pz, yaw + rnd_d.uniform(-50, 50))
+            nb_obj += 1
+    if rnd_d.random() < 0.3 and w < 14:   # clôture derrière la maison
+        lz = -d / 2 - rnd_d.uniform(2.5, 4.0)
+        ax, az = monde_pt(-w / 2 - 1.0, lz); bx, bz = monde_pt(w / 2 + 1.0, lz)
+        ok = all(dans_zone(px, pz, 2) and rue(px, pz) < 0.04 and
+                 not any((px - b[0]) ** 2 + (pz - b[1]) ** 2 < (max(b[2], b[3]) + 0.3) ** 2 for b in boites)
+                 for px, pz in ((ax, az), (bx, bz), ((ax + bx) / 2, (az + bz) / 2)))
+        if ok: cloture(objets, ax, az, bx, bz); nb_obj += 1
+# pierres : bords de rues et lisières
+for k in range(500):
+    x, z = rnd_d.uniform(-DEMI, DEMI), rnd_d.uniform(-DEMI, DEMI)
+    rr = rue(x, z)
+    if not (0.0 < rr < 0.25 or (rr == 0 and rnd_d.random() < 0.25)): continue
+    if any((x - b[0]) ** 2 + (z - b[1]) ** 2 < (max(b[2], b[3]) + 1.0) ** 2 for b in boites): continue
+    g0 = rnd_d.uniform(95, 135); pierre(objets, x, z, rnd_d.uniform(0.3, 0.8), (int(g0 * 1.05), int(g0), int(g0 * 0.92))); nb_obj += 1
+objets.lod = 0
+# poteaux électriques le long des rues (avec fils), visibles de loin
+poteaux = []
+for k in range(4000):
+    x, z = rnd_d.uniform(-DEMI + 4, DEMI - 4), rnd_d.uniform(-DEMI + 4, DEMI - 4)
+    if not (0.02 < rue(x, z) < 0.2): continue
+    if any(math.hypot(x - px, z - pz) < 28 for px, pz in poteaux): continue
+    if any((x - b[0]) ** 2 + (z - b[1]) ** 2 < (max(b[2], b[3]) + 1.2) ** 2 for b in boites): continue
+    poteaux.append((x, z))
+for x, z in poteaux:
+    P = repere(x, z, 0, sol(x, z))
+    cylindre(objets, P, 0.11, -0.3, 7.2, 4, (96, 80, 64))
+    boite(objets, P, -0.7, 0.7, 6.8, 6.9, -0.05, 0.05, (80, 68, 56))
+    cercles.append((x, z, 0.18))
+fils = 0
+for i, (x, z) in enumerate(poteaux):   # fil vers le poteau le plus proche (26-40 m), une fois par paire
+    best = None
+    for j, (x2, z2) in enumerate(poteaux):
+        if j <= i: continue
+        d = math.hypot(x2 - x, z2 - z)
+        if 26 < d < 40 and (best is None or d < best[0]): best = (d, x2, z2)
+    if not best: continue
+    d, x2, z2 = best
+    y1, y2 = sol(x, z), sol(x2, z2)
+    def pt(t): return (x + (x2 - x) * t, y1 + (y2 - y1) * t + 6.85 - 1.6 * 4 * t * (1 - t), z + (z2 - z) * t)
+    for k in range(6):   # chaînette en 6 segments, fil = bande fine vue des deux côtés
+        a, b = pt(k / 6), pt((k + 1) / 6)
+        objets.quad(a, b, (b[0], b[1] + 0.035, b[2]), (a[0], a[1] + 0.035, a[2]), (40, 40, 40), rv=True, mat=None)
+    fils += 1
+print('petits objets', nb_obj, 'poteaux', len(poteaux), 'fils', fils)
 
 # points de départ des combattants M23 et des habitants
 def lieu(nom_contient):
@@ -743,7 +949,11 @@ for j in range(N):
         c = c * (1 - g) + herbe * g
         terre = min(1.0, max(0.0, (0.40 - tache) * 4.0)) * 0.6
         c = c * (1 - terre) + BRUN * terre
-        c = c * (1 - s[4]) + RUE * s[4]
+        bord = float(s[4])
+        if 0.0 < bord < 1.0:   # bords de rue irréguliers : bruit fin sur le mélange
+            bord = min(1.0, max(0.0, bord + (bruit(x, z, 0.35, 9) - 0.5) * 0.7))
+        orniere = 0.9 + 0.1 * bruit(x, z, 0.5, 13)   # traces plus sombres sur la latérite
+        c = c * (1 - bord) + RUE * orniere * bord
         HERBE_P[j, i] = (s[2] / tot * (1 - g) + g) * (1 - terre) * (1 - s[4])
         c = c * (0.94 + 0.12 * rnd.random())
         COUL[j, i] = abgr(eclaire(tuple(int(v) for v in np.clip(c, 0, 255)), normale(i, j)))
@@ -815,6 +1025,16 @@ for k in range(0, len(objets.t), 3):
     else:
         _t += dec
 objets.t = _t
+# occlusion ambiante cuite (v0.7) : bas des murs, des véhicules et des troncs plus sombres
+AO_MATS = DECOUPE_MATS | {MAT_ID['ecorce']}
+for k, (p, c, mid, uv) in enumerate(objets.t):
+    if mid % LOD_BASE not in AO_MATS: continue
+    h = p[1] - sol(p[0], p[2])
+    t = min(1.0, max(0.0, h / 2.0)); f = 0.6 + 0.4 * t * t * (3 - 2 * t)
+    if f >= 0.999: continue
+    r_, g_, b_ = c & 255, (c >> 8) & 255, (c >> 16) & 255
+    # un peu de teinte chaude (lumière renvoyée par la latérite) dans l'ombre
+    objets.t[k] = (p, (c & 0xff000000) | (min(255, int(b_ * f * 0.97)) << 16) | (min(255, int(g_ * f)) << 8) | min(255, int(r_ * (f + (1 - f) * 0.25))), mid, uv)
 print('objets : %d triangles -> %d après découpe à %.1f m' % (avant, len(objets.t) // 3, DECOUPE_M))
 # objets rangés par morceau (centre du triangle), puis par matériau (une texture par appel de dessin)
 tv = objets.t
