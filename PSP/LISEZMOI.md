@@ -170,6 +170,10 @@ Trois prototypes seulement ; le reste du jeu est inchangé (rien de la v0.9 supp
 - Arbres (manguiers et arbres communs) : empattements de racines et 1 touffe de feuillage en bordure de houppier, de près seulement (< 48 m). Maisons en planches : joints verticaux, poteaux d'angle, soubassement en pierres (de près). Tout utilise des générateurs à part (`rnd_a`) : `boule()` accepte maintenant `rnd=` (sinon elle consomme le générateur global et DÉCALE toute la forêt : piège rencontré et corrigé pendant ce lot).
 - Mesures au départ : décor 42k triangles / 287 appels, tas 34,2 Mo, carte 19,4 Mo.
 
+## Lot 6 v1.0 : bâtiments de la ville (église, école, château d'eau)
+- `eglise_v10()` : soubassement, contreforts, fenêtres à cadre et tête en arc, corniches, portail à double battant, ouïes du clocher. `ecole_v10()` : cadres et appuis béton, pare-soleil, piliers d'angle, ceinture, porte à encadrement, auvent et perron. Château d'eau : croisillons, cerclage, calotte, échelle, socles. Aucun tirage aléatoire (la carte ne bouge pas). Piège : vue de loin, le tampon de profondeur 16 bits est grossier, les plaques superposées doivent être décalées d'au moins 5 cm (sinon éclats blancs).
+- Test : `-DTEST_MAISON -DTEST_MX=.. -DTEST_MZ=.. -DTEST_MR=rayon`.
+
 ## Compiler
 Chaîne pspdev (https://github.com/pspdev/pspdev) dans `/opt/pspdev` :
 `export PSPDEV=/opt/pspdev PATH=$PATH:/opt/pspdev/bin; cd src; make`

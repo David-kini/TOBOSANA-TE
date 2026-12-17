@@ -938,11 +938,14 @@ int main(void) {
 			float a = temps_scene * 0.08f;
 			for (int i = 0; i < nb_persos; i++) { Perso *p = &persos[i]; p->t += dt; }
 #if defined(TEST_MAISON)   /* test v1.0 : la caméra tourne autour de la maison en briques prototype (1re du plan) */
-			#ifndef TEST_MX
+			#ifndef TEST_MR
+#define TEST_MR 9.5f
+#endif
+#ifndef TEST_MX
 #define TEST_MX 1.5f
 #define TEST_MZ -14.8f
 #endif
-			{ const float vx = TEST_MX, vz = TEST_MZ; float ex = vx + cosf(a * 6) * 9.5f, ez = vz + sinf(a * 6) * 9.5f;
+			{ const float vx = TEST_MX, vz = TEST_MZ; float ex = vx + cosf(a * 6) * TEST_MR, ez = vz + sinf(a * 6) * TEST_MR;
 			  dessiner_3d(ex, monde_sol(ex, ez) + 2.0f, ez, vx, monde_sol(vx, vz) + 2.0f, vz); }
 #elif defined(TEST_VEHICULES)   /* test : la caméra tourne autour de chaque véhicule de la carte (4 s chacun) */
 			{ static const float V[7][2] = {{-6.5f,-52},{-13.8f,-81.3f},{10.55f,-6.46f},{18.35f,23.13f},{-11.3f,35.1f},{39,11},{8,43}};

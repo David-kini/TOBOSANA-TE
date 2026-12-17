@@ -564,6 +564,61 @@ def maison(g, o, y0):
         toit_appentis(g, P2, 0.1, 0.1, 2.0, 0.4, TOLE_ROUILLE, 0.0)
     return h + 1.5
 
+
+def eglise_v10(g, P, w, d, hb, tz):
+    """v1.0 : soubassement, contreforts, fenêtres à cadre et tête en arc, porte à double battant avec encadrement, ouïes du clocher, ceinture"""
+    cim = (170, 164, 150); blanc = (226, 220, 204)
+    boite(g, P, -w / 2 - 0.1, w / 2 + 0.1, hb, 0.9, -d / 2 - 0.1, d / 2 + 0.1, (150, 140, 126), haut=True, mat='enduit')
+    anc = g.lod; g.lod = 1
+    for sx in (-1, 1):
+        for k in range(5):   # contreforts entre les fenêtres
+            z = -d / 2 + d * (k + 0.5) / 5 + (0.0)
+            boite(g, P, sx * w / 2 - 0.25 if sx < 0 else w / 2, sx * w / 2 if sx < 0 else w / 2 + 0.25, 0.9, 7.6, z - 0.2, z + 0.2, blanc, haut=False, mat='enduit')
+    g.lod = anc
+    for sx in (-1, 1):   # fenêtres : cadre clair + tête en arc (triangle)
+        for k in range(4):
+            z = -d / 2 + d * (k + 1) / 5
+            plaque_cote(g, P, z - 0.7, z + 0.7, 2.4, 6.1, sx * w / 2, cim, 0.05)       # cadre (offsets larges : vu de loin, le tampon de profondeur 16 bits est grossier)
+            plaque_cote(g, P, z - 0.6, z + 0.6, 2.5, 6.0, sx * w / 2, (60, 80, 120), 0.10)
+            g.tri(P(sx * w / 2 + sx * 0.05, 6.1, z - 0.7), P(sx * w / 2 + sx * 0.05, 6.1, z + 0.7), P(sx * w / 2 + sx * 0.05, 6.9, z), cim, True)
+    boite(g, P, -w / 2 - 0.12, w / 2 + 0.12, 7.7, 8.0, -d / 2 - 0.12, d / 2 + 0.12, cim, haut=False, mat='enduit')   # corniche
+    z = tz + 2.2
+    boite(g, P, -1.3, 1.3, 0.0, 3.5, z, z + 0.14, cim, mat='enduit')                                           # encadrement du portail
+    plaque(g, P, -0.02, 0.02, 0.0, 3.2, z + 0.16, (40, 28, 20), 0.0)                                            # joint des deux battants
+    for yy in (0.9, 1.8, 2.7): plaque(g, P, -0.95, 0.95, yy, yy + 0.08, z + 0.16, (60, 40, 28), 0.0)
+    for (y0_, y1_) in ((9.9, 12.9),):   # ouïes du clocher sur les 4 faces
+        plaque(g, P, -0.7, 0.7, y0_ + 0.5, y1_ - 0.2, z + 0.03, SOMBRE, 0.0)
+        for sx in (-1, 1): plaque_cote(g, P, tz - 0.7, tz + 0.7, y0_ + 0.5, y1_ - 0.2, sx * 2.2, SOMBRE, 0.03)
+        plaque(g, P, -0.7, 0.7, y0_ + 0.5, y1_ - 0.2, tz - 2.2, SOMBRE, -0.03)
+    boite(g, P, -2.3, 2.3, 14.6, 15.0, tz - 2.3, tz + 2.3, cim, haut=False, mat='enduit')                       # corniche du clocher
+
+def ecole_v10(g, P, w, d, hb, etages, ht, bande):
+    """v1.0 : cadres et appuis béton, pare-soleil, piliers, ceinture, porte à encadrement, auvent d'entrée"""
+    cim = (176, 170, 156)
+    n = int(w / 3.5)
+    for e in range(etages):
+        y = e * 3.3
+        for k in range(n):
+            x = -w / 2 + w * (k + 0.5) / n
+            for face in (1, -1):
+                z = face * d / 2
+                for (a0, a1, b0, b1) in ((x - 0.8, x - 0.7, y + 1.1, y + 2.5), (x + 0.7, x + 0.8, y + 1.1, y + 2.5), (x - 0.8, x + 0.8, y + 2.4, y + 2.5)):
+                    boite(g, P, a0, a1, b0, b1, min(z, z + face * 0.06), max(z, z + face * 0.06), cim, mat='enduit')
+                anc = g.lod; g.lod = 3
+                boite(g, P, x - 0.9, x + 0.9, y + 1.0, y + 1.1, min(z, z + face * 0.14), max(z, z + face * 0.14), cim, mat='enduit')   # appui
+                boite(g, P, x - 0.95, x + 0.95, y + 2.5, y + 2.56, min(z, z + face * 0.3), max(z, z + face * 0.3), (120, 116, 106), mat=None)  # pare-soleil
+                plaque(g, P, x - 0.02, x + 0.02, y + 1.2, y + 2.4, z, cim, 0.05)
+                g.lod = anc
+    if etages > 1: boite(g, P, -w / 2 - 0.06, w / 2 + 0.06, 3.1, 3.4, -d / 2 - 0.06, d / 2 + 0.06, cim, haut=True, mat='enduit')
+    anc = g.lod; g.lod = 1
+    for sx in (-1, 1):
+        for sz in (-1, 1): boite(g, P, sx * w / 2 - 0.2, sx * w / 2 + 0.2, 1.0, ht, sz * d / 2 - 0.2, sz * d / 2 + 0.2, cim, haut=False, mat='enduit')
+    g.lod = anc
+    boite(g, P, -1.2, 1.2, 0.0, 2.6, d / 2, d / 2 + 0.1, cim, mat='enduit')                                    # encadrement de la porte
+    boite(g, P, -1.6, 1.6, 2.9, 3.0, d / 2, d / 2 + 1.8, BETON, bas=True)                                      # auvent d'entrée
+    for sx in (-1, 1): boite(g, P, sx * 1.5 - 0.1, sx * 1.5 + 0.1, 0.0, 2.9, d / 2 + 1.6, d / 2 + 1.8, cim, haut=False, mat='enduit')
+    boite(g, P, -1.2, 1.2, 0.0, 0.2, d / 2 + 0.1, d / 2 + 1.0, (150, 146, 138), mat='enduit')                  # perron
+
 def batiment_ville(g, o, y0):
     DEFAUT[0] = 'enduit'
     m = o['model'].split('/')[1]; w, d = o.get('emprise', [12.0, 10.0])
@@ -591,12 +646,26 @@ def batiment_ville(g, o, y0):
         g.tri(Pt(-2.5, 15, tz - 2.5), Pt(-2.5, 15, tz + 2.5), Pt(0, 19.5, tz), (150, 60, 45))
         boite(g, P, -0.1, 0.1, 19.3, 21.5, tz - 0.1, tz + 0.1, (240, 240, 235))
         boite(g, P, -0.6, 0.6, 20.5, 20.7, tz - 0.1, tz + 0.1, (240, 240, 235))
+        if PROTO_MAISON_V10: eglise_v10(g, P, w, d, hb, tz)
         return 15.0, [(0, tz, 2.3, 2.3)]
     if m == 'chateau_eau':
         for sx in (-2, 2):
             for sz in (-2, 2):
                 boite(g, P, sx - 0.2, sx + 0.2, hb, 10, sz - 0.2, sz + 0.2, BETON, haut=False)
         cylindre(g, P, 3.2, 10, 13.5, 10, (200, 200, 195), haut=True)
+        if PROTO_MAISON_V10:   # v1.0 : croisillons entre les pieds, cerclage et calotte du réservoir, échelle, socle béton
+            for (xa, za, xb, zb) in ((-2, -2, 2, -2), (2, -2, 2, 2), (2, 2, -2, 2), (-2, 2, -2, -2)):
+                for (ya, yb) in ((0.5, 5.0), (5.0, 9.6)):
+                    g.quad(P(xa - 0.06, ya, za), P(xb - 0.06, yb, zb), P(xb + 0.06, yb, zb), P(xa + 0.06, ya, za), (120, 118, 112), True)
+                    g.quad(P(xa - 0.06, yb, za), P(xb - 0.06, ya, zb), P(xb + 0.06, ya, zb), P(xa + 0.06, yb, za), (120, 118, 112), True)
+            for yy in (10.4, 12.2): cylindre(g, P, 3.28, yy, yy + 0.16, 10, (120, 120, 118))
+            cone(g, P, 3.2, 13.5, 14.6, 10, (170, 168, 162))
+            for sx in (-2, 2):
+                for sz in (-2, 2): boite(g, P, sx - 0.5, sx + 0.5, hb, 0.5, sz - 0.5, sz + 0.5, BETON, mat='enduit')
+            anc = g.lod; g.lod = 1
+            for k in range(9): boite(g, P, 2.35, 2.45, 0.2 + k * 1.1, 0.3 + k * 1.1, -0.45, 0.45, (80, 80, 80), mat=None)
+            boite(g, P, 2.38, 2.42, 0.0, 10.4, -0.45, -0.38, (80, 80, 80), mat=None); boite(g, P, 2.38, 2.42, 0.0, 10.4, 0.38, 0.45, (80, 80, 80), mat=None)
+            g.lod = anc
         return 13.5, []
     if m in ('ecole_primaire', 'centre_sante'):
         c = (222, 210, 170) if m == 'ecole_primaire' else (235, 235, 230)
@@ -614,6 +683,7 @@ def batiment_ville(g, o, y0):
                 plaque(g, P, x - 0.7, x + 0.7, y + 1.2, y + 2.4, -d / 2, VITRE)
         plaque(g, P, -0.8, 0.8, 0.0, 2.3, d / 2, PORTE, 0.05)
         toit_2pans(g, P, w, d, ht, 1.6, TOLE, pignons=c)
+        if PROTO_MAISON_V10: ecole_v10(g, P, w, d, hb, etages, ht, bande)
         return ht + 1.6, []
     # immeubles de la cité (hors zone PSP pour l'instant, gardés pour la suite)
     etages = 3 if 'r2' in m else 4 if 'r3' in m else 5 if 'r4' in m else 2
