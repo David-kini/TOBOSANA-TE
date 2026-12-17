@@ -584,14 +584,24 @@ VEHICULES = {
     # v1.0 (prototype) : 4x4 remodélisé dans Blender (outils/blender/prototype_4x4.py) ; collision identique à l'ancien
     'vehicule_4x4_blanc': ('4x4_makila_v10.glb', {'longueur': 4.75, 'collision': (1.85, 4.6)}, 1.9),
     'vehicule_4x4_kenney': ('kenney_suv_psp.glb', {'taille': (1.85, 1.85, 4.6), 'teinte': (232, 232, 228)}, 1.9),   # ancien (gardé)
-    'pickup_gris':        ('kenney_truck_psp.glb', {'taille': (1.85, 1.8, 5.2), 'teinte': (165, 167, 170)}, 1.8),
-    'microbus':           ('kenney_van_psp.glb', {'taille': (1.9, 2.0, 4.8), 'teinte': (226, 226, 220)}, 2.0),
-    'camion':             ('kenney_delivery_psp.glb', {'taille': (2.3, 3.0, 7.0), 'teinte': (60, 90, 140)}, 3.0),
+    # v1.0 lot 2 : pickup, microbus et camion remodélisés dans Blender (outils/blender/vehicule_v10.py) ; collisions = anciennes tailles
+    'pickup_gris':        ('pickup_makila_v10.glb', {'longueur': 5.24, 'collision': (1.85, 5.2)}, 1.8),
+    'microbus':           ('microbus_makila_v10.glb', {'longueur': 4.84, 'collision': (1.9, 4.8)}, 2.0),
+    'camion':             ('camion_makila_v10.glb', {'longueur': 7.1, 'collision': (2.3, 7.0)}, 3.0),
+    # anciens (kit Kenney, gardés)
+    'pickup_gris_kenney': ('kenney_truck_psp.glb', {'taille': (1.85, 1.8, 5.2), 'teinte': (165, 167, 170)}, 1.8),
+    'microbus_kenney':    ('kenney_van_psp.glb', {'taille': (1.9, 2.0, 4.8), 'teinte': (226, 226, 220)}, 2.0),
+    'camion_kenney':      ('kenney_delivery_psp.glb', {'taille': (2.3, 3.0, 7.0), 'teinte': (60, 90, 140)}, 3.0),
     'moto_125':           ('honda_cb750_psp.glb', {'longueur': 2.0}, 1.2),
 }
 # couleurs des Toyota IST (taxis jaunes, et voitures de particuliers)
 COULEURS_IST = [(225, 190, 30), (225, 190, 30), (200, 200, 205), (232, 232, 228), (150, 30, 30), (40, 60, 120)]
 NB_VEH = {}
+COULEURS_V10 = {
+    'pickup_gris': [(165, 167, 170), (150, 154, 146), (186, 184, 176), (120, 126, 132)],
+    'microbus':    [(226, 226, 220), (210, 196, 170), (200, 206, 212), (188, 176, 156), (232, 222, 200)],
+    'camion':      [(60, 90, 140), (150, 52, 44), (226, 226, 220), (70, 110, 80)],
+}
 BLANCS_VARIES = {
     'vehicule_4x4_blanc': [(232, 232, 228), (214, 206, 190), (196, 200, 204), (226, 218, 198), (180, 170, 150), (238, 236, 226)],
     'microbus':           [(226, 226, 220), (210, 196, 170), (200, 206, 212), (188, 176, 156), (232, 222, 200)],
@@ -605,6 +615,9 @@ def vehicule(g, o, y0):
     if fichier.startswith('toyota_ist'):
         k = NB_VEH.get(m, 0)
         reglages['repeindre'] = {'Carrosserie': COULEURS_IST[k % len(COULEURS_IST)]}
+    elif fichier.startswith(('pickup_makila', 'microbus_makila', 'camion_makila')):   # v1.0 lot 2 : peinture par instance
+        k = NB_VEH.get(m, 0); lst = COULEURS_V10[m]
+        reglages['repeindre'] = {'Carrosserie': lst[k % len(lst)]}
     elif fichier.startswith('4x4_makila'):   # v1.0 : peinture par instance sur le matériau Carrosserie
         k = NB_VEH.get(m, 0)
         reglages['repeindre'] = {'Carrosserie': BLANCS_VARIES['vehicule_4x4_blanc'][k % len(BLANCS_VARIES['vehicule_4x4_blanc'])]}

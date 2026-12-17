@@ -150,6 +150,10 @@ Trois prototypes seulement ; le reste du jeu est inchangé (rien de la v0.9 supp
 - Le jeu charge le `_v10` s'il existe, sinon l'`_hd` (les `_hd` restent dans data/ mais ne sont plus chargés : même tas qu'avant, ~30 Mo). Pas encore remodelés : versions `_loin` et les autres civils.
 - Test : `-DTEST_PORTRAIT -DTEST_CIV=N` (0 homme, 1 femme, 2 garçon, 3 vendeuse), `outils/portrait_civ.sh N sortie`.
 
+## Lot 2 v1.0 : véhicules
+- Pickup, microbus et camion remodélisés dans Blender (`outils/blender/vehicule_v10.py -- sortie.glb pickup|microbus|camion`, ~3k triangles chacun, sans marque : roues rondes à crampons, jantes, rétroviseurs, phares, pare-chocs, portières, benne / fourgon). Entrées `pickup_gris`, `microbus`, `camion` de `construire_monde.py` ; les anciens Kenney restent (`*_kenney`). Collisions forcées aux anciennes tailles, conduite non touchée. Peinture par instance (`COULEURS_V10`). Le camion n'apparaît pas dans la zone PSP (320 m) : il est prêt mais non visible en jeu.
+- Pas refaits : taxi Toyota IST (déjà un vrai modèle) et moto Honda.
+
 ## Compiler
 Chaîne pspdev (https://github.com/pspdev/pspdev) dans `/opt/pspdev` :
 `export PSPDEV=/opt/pspdev PATH=$PATH:/opt/pspdev/bin; cd src; make`
