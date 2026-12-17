@@ -166,6 +166,10 @@ Trois prototypes seulement ; le reste du jeu est inchangé (rien de la v0.9 supp
 - Mesures au départ : décor 41k triangles / 287 appels, tas 32,6 Mo, carte 17,8 Mo. Mesure réelle de dev sur téléphone (lots 1 à 3) : 60 i/s.
 - Pas refaits : maisons en planches à appentis, pisé/chaume rectangulaires, maisons endommagées, immeubles « ville/ », végétation.
 
+## Lot 5 v1.0 : arbres et maisons en planches
+- Arbres (manguiers et arbres communs) : empattements de racines et 1 touffe de feuillage en bordure de houppier, de près seulement (< 48 m). Maisons en planches : joints verticaux, poteaux d'angle, soubassement en pierres (de près). Tout utilise des générateurs à part (`rnd_a`) : `boule()` accepte maintenant `rnd=` (sinon elle consomme le générateur global et DÉCALE toute la forêt : piège rencontré et corrigé pendant ce lot).
+- Mesures au départ : décor 42k triangles / 287 appels, tas 34,2 Mo, carte 19,4 Mo.
+
 ## Compiler
 Chaîne pspdev (https://github.com/pspdev/pspdev) dans `/opt/pspdev` :
 `export PSPDEV=/opt/pspdev PATH=$PATH:/opt/pspdev/bin; cd src; make`

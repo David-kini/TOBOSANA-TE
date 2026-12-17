@@ -34,6 +34,7 @@ H -= float(H.min())          # le point le plus bas du sol est à y = 0
 SOLS = np.array(T['sols'], np.float32).reshape(N, N, 5)
 DEMI = T['taille'] / 2 - 2.0
 rnd = random.Random(1992)    # année de naissance de Patrick : graine fixe, carte reproductible
+_RND_GLOBAL = [rnd]
 rnd_v = random.Random(31)    # variété de la végétation (espèces, branches) : tirage à part, ne décale pas le reste
 rnd_e = random.Random(77)    # étals de marché (v0.9) : tirage à part
 
@@ -484,6 +485,18 @@ def maison(g, o, y0):
         boite(g, P, -w / 2, w / 2, hb, 2.6, -d / 2, d / 2, BOIS, haut=False)
         fenetres(g, P, w, d, 1.1, 1.8, 1, 1)
         toit_appentis(g, P, w, d, 2.6, 0.9, TOLE_ROUILLE)
+        if PROTO_MAISON_V10:   # v1.0 lot 4 : joints de planches verticales, poteaux d'angle, soubassement en pierres (de près)
+            anc = g.lod; g.lod = 3
+            for sz in (-1, 1):
+                for k in range(int(w / 0.5)):
+                    x = -w / 2 + 0.25 + k * 0.5
+                    boite(g, P, x - 0.006, x + 0.006, 0.3, 2.6, sz * d / 2, sz * d / 2 + sz * 0.012, (62, 44, 30), haut=False, mat='bois')
+            g.lod = 1
+            for sx in (-1, 1):
+                for sz in (-1, 1):
+                    boite(g, P, sx * w / 2 - 0.1, sx * w / 2 + 0.1, 0.0, 2.6, sz * d / 2 - 0.1, sz * d / 2 + 0.1, (88, 62, 40), haut=False, mat='bois')
+            boite(g, P, -w / 2 - 0.04, w / 2 + 0.04, hb, 0.3, -d / 2 - 0.04, d / 2 + 0.04, (120, 110, 98), haut=True, mat='enduit')
+            g.lod = anc
         return 3.6
     if m in ('maison_11_etage_balcon', 'maison_12_boutique_etage'):
         c = rnd.choice(PEINTURES) if m == 'maison_11_etage_balcon' else CREPI
@@ -786,9 +799,10 @@ def ico():
     return v, f
 IV, IF = ico()
 
-def boule(g, c, rx, ry, rz, col, var=0.18, mat='feuilles'):
+def boule(g, c, rx, ry, rz, col, var=0.18, mat='feuilles', rnd=None):
     """houppier en plans croisés à texture découpée (comme les jeux PSP) : 3 plans verticaux tournés de 60°,
     1 plan horizontal et 2 à 3 petits bouquets décalés pour le volume. ~16 triangles."""
+    rnd = rnd or _RND_GLOBAL[0]   # v1.0 : un générateur explicite évite de décaler la forêt
     ang0 = rnd.uniform(0, math.pi)
     def teinte(k):   # lumière (haut clair, bas sombre) x couleur de l'espèce (ramenée autour du gris)
         m = max(1, sum(col) / 3)
@@ -952,6 +966,18 @@ def palmier(g, x, z, y, s):
     ombre_sol(g, x - 0.4 * ht, z - 0.35 * ht, 2.6 * s, 2.6 * s, force=0.35, pas_m=3.0, mat='ombre_douce')
     return 0.22 * s
 
+rnd_a = random.Random(130)   # v1.0 lot 4 : détails d'arbres (aucun tirage sur rnd / rnd_v : la forêt ne bouge pas)
+def pied_arbre_v10(g, x, z, y, s, rayon, col):
+    """empattements de racines (3 à 4 coins de bois au pied du tronc), de près seulement"""
+    anc = g.lod; g.lod = 1
+    a0 = rnd_a.uniform(0, 2 * math.pi)
+    for k in range(rnd_a.choice((3, 4))):
+        a = a0 + 2 * math.pi * k / 4 + rnd_a.uniform(-0.3, 0.3); l = rayon * rnd_a.uniform(2.0, 2.8)
+        ca, sa = math.cos(a), math.sin(a); pa, pb = -sa * rayon * 0.5, ca * rayon * 0.5
+        g.tri((x + ca * rayon * 0.6 + pa, y + 0.55 * s, z + sa * rayon * 0.6 + pb), (x + ca * rayon * 0.6 - pa, y + 0.55 * s, z + sa * rayon * 0.6 - pb), (x + ca * l, y - 0.05, z + sa * l), col, True)
+        g.tri((x + ca * rayon * 0.6 + pa, y + 0.55 * s, z + sa * rayon * 0.6 + pb), (x + ca * l, y - 0.05, z + sa * l), (x + ca * rayon * 0.9 + pa * 1.4, y - 0.05, z + sa * rayon * 0.9 + pb * 1.4), col, True)
+    g.lod = anc
+
 def arbre(g, x, z, y, s, espece):
     DEFAUT[0] = 'ecorce'
     tronc = (92, 70, 52) if espece != 'eucalyptus' else (176, 160, 140)
@@ -974,6 +1000,13 @@ def arbre(g, x, z, y, s, espece):
         boule(g, (x, y + ht + 1.6 * s, z), 3.4 * s, 2.2 * s, 3.4 * s, vert, 0.2, 'feuilles_sombre')
         boule(g, (x + rnd.uniform(-1.2, 1.2) * s, y + ht + 2.9 * s, z + rnd.uniform(-1.2, 1.2) * s), 2.4 * s, 1.7 * s, 2.4 * s,
               tuple(int(v * 1.12) for v in vert), 0.2, 'feuilles_sombre')
+        if PROTO_MAISON_V10:
+            pied_arbre_v10(g, x, z, y, s, 0.3 * s, (80, 62, 46))
+            anc = g.lod; g.lod = 1
+            for k in range(1):   # touffe en bordure du houppier (silhouette moins ronde), de près
+                a = rnd_a.uniform(0, 2 * math.pi); d_ = rnd_a.uniform(2.0, 2.8) * s
+                boule(g, (x + math.cos(a) * d_, y + ht + rnd_a.uniform(1.0, 1.6) * s, z + math.sin(a) * d_), 1.3 * s, 0.9 * s, 1.3 * s, tuple(int(v * rnd_a.uniform(0.9, 1.1)) for v in vert), 0.2, 'feuilles_sombre', rnd=rnd_a)
+            g.lod = anc
         ombre_sol(g, x - 0.5 * ht, z - 0.45 * ht, 3.6 * s, 3.6 * s, force=0.6, pas_m=3.0, mat='ombre_douce')
         return 0.35 * s
     if espece == 'buisson':
@@ -995,6 +1028,13 @@ def arbre(g, x, z, y, s, espece):
     if s > 1.1:
         col2 = tuple(int(v * 0.92) for v in col)
         boule(g, (x + rnd.uniform(-1, 1) * s, y + ht + 2.6 * s, z + rnd.uniform(-1, 1) * s), 1.8 * s, 1.5 * s, 1.8 * s, col2)
+    if PROTO_MAISON_V10:
+        pied_arbre_v10(g, x, z, y, s, 0.22 * s, tronc)
+        anc = g.lod; g.lod = 1
+        for k in range(1 if s > 1.0 else 0):
+            a = rnd_a.uniform(0, 2 * math.pi); d_ = rnd_a.uniform(1.6, 2.3) * s
+            boule(g, (x + math.cos(a) * d_, y + ht + rnd_a.uniform(0.8, 1.5) * s, z + math.sin(a) * d_), 1.1 * s, 0.85 * s, 1.1 * s, tuple(min(255, int(v * rnd_a.uniform(0.92, 1.12))) for v in col), rnd=rnd_a)
+        g.lod = anc
     ombre_sol(g, x - 0.5 * ht, z - 0.45 * ht, 2.8 * s, 2.8 * s, force=0.5, pas_m=3.0, mat='ombre_douce')
     return 0.3 * s
 
