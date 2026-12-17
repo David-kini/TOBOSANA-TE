@@ -154,6 +154,12 @@ Trois prototypes seulement ; le reste du jeu est inchangé (rien de la v0.9 supp
 - Pickup, microbus et camion remodélisés dans Blender (`outils/blender/vehicule_v10.py -- sortie.glb pickup|microbus|camion`, ~3k triangles chacun, sans marque : roues rondes à crampons, jantes, rétroviseurs, phares, pare-chocs, portières, benne / fourgon). Entrées `pickup_gris`, `microbus`, `camion` de `construire_monde.py` ; les anciens Kenney restent (`*_kenney`). Collisions forcées aux anciennes tailles, conduite non touchée. Peinture par instance (`COULEURS_V10`). Le camion n'apparaît pas dans la zone PSP (320 m) : il est prêt mais non visible en jeu.
 - Pas refaits : taxi Toyota IST (déjà un vrai modèle) et moto Honda.
 
+## Lot 3 v1.0 : bâtiments
+- La construction de `maison_briques_v10()` est généralisée (paramètre `kind`) aux maisons crépies à véranda (37), longues en adobe (35), à cuisine extérieure (26) et peintes à barreaux (58), avec soubassement, piliers, linteaux, volets entrouverts, porte à planches, marches, planches de rive, chevrons, faîtière et pierres sur la tôle. Variantes : couleur de mur et de toit, volets ouverts ou non, menuiseries peintes ou bois, barreaux. Petits détails en LOD 1 / 3 (de près seulement).
+- Les tirages aléatoires du chemin v0.9 sont consommés à vide (`NullGeo`), donc arbres, collisions et le reste de la carte ne bougent pas. Interrupteur : `PROTO_MAISON_V10 = False` rend les maisons de la v0.9.
+- Pas refaits : cases rondes, pisé/chaume, planches à appentis, boutiques, étages, maisons endommagées, immeubles « ville/ ».
+- Mesures : carte 16,9 Mo (+1,2 Mo), décor 38k triangles / 283 appels au départ, tas ~31,7 Mo.
+
 ## Compiler
 Chaîne pspdev (https://github.com/pspdev/pspdev) dans `/opt/pspdev` :
 `export PSPDEV=/opt/pspdev PATH=$PATH:/opt/pspdev/bin; cd src; make`

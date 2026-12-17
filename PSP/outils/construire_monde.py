@@ -260,29 +260,39 @@ def fenetres(g, P, w, d, y0, y1, n_av, n_cote, porte=True, col_f=VITRE, col_p=PO
         plaque_cote(g, P, z - 0.4, z + 0.4, y0, y1, -w / 2, col_f, 0.035)
 
 
+class NullGeo(Geo):
+    """puits : consomme les tirages aléatoires du chemin v0.9 sans produire de triangles (v1.0 lot 3)"""
+    def tri(self, *a, **k): pass
+    def tri_uv(self, *a, **k): pass
+    def carte(self, *a, **k): pass
+    def quad(self, *a, **k): pass
+GEN_V10 = {'maison_04_crepie_veranda': 'crepi', 'maison_07_longue_adobe': 'adobe', 'maison_08_cuisine_exterieure': 'brique', 'maison_09_peinte_barreaux': 'peint'}
+rnd_k = {k: random.Random(90 + i) for i, k in enumerate(GEN_V10)}
 PROTO_MAISON_V10 = True   # False = maisons en briques de la v0.9
 rnd_m = random.Random(88)   # v1.0 : tirages de la maison prototype (ne décale ni la carte ni les autres détails)
-def maison_briques_v10(g, P, w, d, h, hb, toit_col):
+def maison_briques_v10(g, P, w, d, h, hb, toit_col, kind='brique', mur=None, r=None, barreaux=False):
     """v1.0 (PROTOTYPE) - maison en briques cuites à toit de tôle, typique du Nord-Kivu, remodélisée :
     soubassement en ciment en saillie, chaînages d'angle (piliers), linteaux et appuis en béton, fenêtres en retrait
     (cadre en saillie de 5 cm), volets en planches entrouverts, porte en planches avec cadre, linteau et 2 marches,
     toit : planches de rive, chevrons visibles sous le débord, faîtière, pierres posées sur la tôle (contre le vent).
     Les briques gardent leur texture (corrige v0.8 : la teinte variée faisait perdre la texture de briques)."""
-    r = rnd_m
-    brique = tuple(min(255, int(v * r.uniform(0.9, 1.05))) for v in BRIQUE)
+    r = r or rnd_m
+    MM = 'brique' if kind == 'brique' else 'enduit'   # v1.0 lot 3 : même construction pour crépi / adobe / murs peints
+    brique = tuple(min(255, int(v * r.uniform(0.9, 1.05))) for v in (mur or BRIQUE))
     ciment = (int(150 * r.uniform(0.9, 1.05)),) * 2 + (140,)
+    if kind in ('crepi', 'peint'): ciment = tuple(int(v * 0.62) for v in brique)   # soubassement peint plus sombre
     bois_c = (r.choice([(96, 66, 42), (70, 52, 38), (110, 84, 56)]))
     peint = r.choice([None, None, (70, 110, 140), (60, 120, 80), (150, 60, 45)])    # menuiseries peintes ou bois brut
     menuis = peint or bois_c
     # murs (briques texturées) + soubassement ciment en saillie
     boite(g, P, -w / 2 - 0.04, w / 2 + 0.04, hb, 0.45, -d / 2 - 0.04, d / 2 + 0.04, ciment, haut=True, mat='enduit')
-    boite(g, P, -w / 2, w / 2, 0.45, h, -d / 2, d / 2, brique, haut=False, mat='brique')
+    boite(g, P, -w / 2, w / 2, 0.45, h, -d / 2, d / 2, brique, haut=False, mat=MM)
     anc = g.lod; g.lod = 1
     # chaînages d'angle (piliers en briques en saillie)
     for sx in (-1, 1):
         for sz in (-1, 1):
             x, z = sx * w / 2, sz * d / 2
-            boite(g, P, x - 0.16, x + 0.16, 0.45, h, z - 0.16, z + 0.16, tuple(int(v * 0.93) for v in brique), haut=False, mat='brique')
+            boite(g, P, x - 0.16, x + 0.16, 0.45, h, z - 0.16, z + 0.16, tuple(int(v * 0.93) for v in brique), haut=False, mat=MM)
     g.lod = anc
     # ceinture béton sous le toit
     boite(g, P, -w / 2 - 0.07, w / 2 + 0.07, h - 0.22, h, -d / 2 - 0.07, d / 2 + 0.07, ciment, haut=False, mat='enduit')
@@ -302,6 +312,10 @@ def maison_briques_v10(g, P, w, d, h, hb, toit_col):
             plaque(g, P, x0, x1, y0, y1, z, VITRE, 0.02)
             plaque(g, P, (x0 + x1) / 2 - 0.02, (x0 + x1) / 2 + 0.02, y0, y1, z, menuis, 0.03)
             plaque(g, P, x0, x1, (y0 + y1) / 2 - 0.02, (y0 + y1) / 2 + 0.02, z, menuis, 0.03)
+            if barreaux:   # grille de protection (maisons peintes à barreaux)
+                for kb in range(5):
+                    bx = x0 + (x1 - x0) * (kb + 0.5) / 5
+                    plaque(g, P, bx - 0.015, bx + 0.015, y0, y1, z, (48, 48, 50), 0.06)
             if r.random() < 0.7:
                 lv = (x1 - x0) / 2
                 for cote, xa in ((-1, x0 - 0.08), (1, x1 + 0.08)):
@@ -424,12 +438,18 @@ def maison(g, o, y0):
         rb.choice([0, 1, 2, 3]); rb.random(); rb.choice(CADRES); rb.random(); rb.choice(VOLETS); rb.uniform(-0.25, 0.3)
         maison_briques_v10(g, P, w, d, h, hb, toit)
         return h + 1.5
+    gv = None
+    if m in GEN_V10 and PROTO_MAISON_V10:   # v1.0 lot 3 : géométrie neuve, mais le chemin v0.9 tourne à vide (mêmes tirages -> la carte ne bouge pas)
+        gv = g; g = NullGeo()
     bande = rb.choice([tuple(int(v * 0.6) for v in c), (70, 62, 56), (120, 50, 40), (52, 70, 90)])   # soubassement peint
     boite(g, P, -w / 2, w / 2, hb, 0.6, -d / 2, d / 2, bande, haut=False)       # soubassement plus sombre
     boite(g, P, -w / 2, w / 2, 0.6, h, -d / 2, d / 2, c, haut=False)
     fenetres(g, P, w, d, 1.0, 1.8, 1 if w < 9 else 2, 1, barreaux=(m == 'maison_09_peinte_barreaux' or rb.random() < 0.25))
     boite(g, P, -w / 2 - 0.06, w / 2 + 0.06, h - 0.18, h, -d / 2 - 0.06, d / 2 + 0.06, tuple(int(v * 0.8) for v in c), haut=False)   # bandeau sous le toit
     toit_2pans(g, P, w, d, h, 1.5 + rb.uniform(-0.25, 0.3), toit, pignons=c)
+    if gv is not None:
+        g = gv
+        maison_briques_v10(g, P, w, d, h, hb, toit, kind=GEN_V10[m], mur=c, r=rnd_k[m], barreaux=(m == 'maison_09_peinte_barreaux'))
     if m == 'maison_04_crepie_veranda':
         for x in (-w / 2 + 0.3, 0.0, w / 2 - 0.3):
             boite(g, P, x - 0.1, x + 0.1, 0, 2.6, d / 2 + 1.9, d / 2 + 2.1, (230, 225, 215), haut=False)
