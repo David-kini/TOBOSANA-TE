@@ -287,7 +287,7 @@ static void tir_m23(Perso *p) {
 	float ex, ey, ez;
 	if (patrick->etat != E_MORT && alea() < chance) {
 		blesser(patrick, 7 + (rand() % 6), p->x, p->z); dernier_coup = 0; flash_rouge = 0.35f;
-		{ static float dernier = -30; if (patrick->pv > 0 && patrick->pv < 35 && temps_scene - dernier > 12) { voix_attente = 0; dire(VOIX_TOUCHE, patrick->x, patrick->z, 2.0f); dernier = temps_scene; } }
+		
 		ex = patrick->x; ey = patrick->y + 1.2f; ez = patrick->z;
 		son_jouer(SON_TOUCHE, 0.8f, 0);
 	} else {
@@ -572,6 +572,9 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	maj_couvert(p, visee, (pad->Buttons & PSP_CTRL_RTRIGGER) != 0, dt);
 	/* santé qui revient après 4 s sans blessure */
 	dernier_coup += dt;
+	{   /* blessé : à 50 % de santé, Patrick appelle à l'aide (une fois par descente ; ré-armé quand la santé remonte au-dessus de 75 %) */
+		static int dit; if (p->pv > 0 && p->pv <= 50 && !dit) { dit = 1; voix_attente = 0; dire(VOIX_TOUCHE, p->x, p->z, 2.0f); } else if (p->pv >= 75) dit = 0;
+	}
 	if (dernier_coup > 5 && p->pv < 100) { static float reste; reste += 14 * dt; p->pv += (int)reste; reste -= (int)reste; if (p->pv > 100) p->pv = 100; }
 	if (p->pv <= 0 && p->etat != E_MORT) { p->etat = E_MORT; jouer(p, cs_patrick.mort); }
 }

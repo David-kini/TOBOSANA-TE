@@ -98,7 +98,7 @@ voix_lignes = [
     voix('Zunguka! Haraka!', 'sw', 35, 185, filtre='cri', variante='m1'),      # M23 : « Contourne ! Vite ! »
     libre('voix_recharge_pilipi_kuku_mokili', duree=2.0, gain=0.9, fondu=0.05),   # Patrick : « nazo kotisa masasi » (lingala), enregistrement fourni par dev (remplace la voix de synthèse « Je recharge ! »)
     voix('Restez à l\'abri !', 'fr', 35, 170, filtre='proche', variante='m2'),  # Patrick aux habitants
-    voix('Je suis touché…', 'fr', 30, 150, filtre='proche', variante='m2'),     # Patrick, santé basse
+    libre('voix_blesse_pilipi_kuku_mokili', duree=2.2, gain=0.9, fondu=0.05),   # Patrick à 50 % de santé : « kimisanga, nako kufa » (lingala), enregistrement fourni par dev
     voix('Bokima! Bokima!', 'fr', 60, 190, filtre='cri', variante='f2'),        # habitante (lingala : « fuyez ! »)
     voix('Au secours !', 'fr', 55, 180, filtre='cri', variante='m4'),           # habitant
     voix('Kivunda est libre.', 'fr', 35, 150, filtre='proche', variante='m2'),  # Patrick, victoire

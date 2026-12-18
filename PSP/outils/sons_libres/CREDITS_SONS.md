@@ -14,3 +14,5 @@ Les tirs, rechargements et impacts restent synthétisés (aucun enregistrement r
 **Tir continu (Patrick)** : mitrailleuse_dragonstudio.wav = « Machine Gun » de Dragon Studio (fichier dragon-studio-machine-gun-653000.mp3 fourni par dev, probablement Pixabay : licence Pixabay Content License, à confirmer sur la page d'origine). 0-0,75 s rejoué tant qu'on tire, 0,80-1,0 s joué à l'arrêt. Le tir isolé des ennemis reste le « Gunshot » de Universfield.
 
 **Voix de rechargement** : voix_recharge_pilipi_kuku_mokili.wav (« nazo kotisa masasi », lingala) = fichier « Pilipi Kuku Mokili - nazo kotisa, masasi » fourni par dev (probablement une voix générée ; source et licence à confirmer par dev). Remplace la voix de synthèse « Je recharge ! ».
+
+**Voix de Patrick blessé (50 % de santé)** : voix_blesse_pilipi_kuku_mokili.wav (« kimisanga, nako kufa », lingala) = fichier fourni par dev (probablement une voix générée ; source et licence à confirmer). Remplace « Je suis touché… ».
