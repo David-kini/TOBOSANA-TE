@@ -805,6 +805,8 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 			const Modele *q = p->m->proche;
 			mo = d2 < LOD_PROCHE * LOD_PROCHE ? q : (d2 < LOD_PERSO * LOD_PERSO || !q->moyen->loin) ? q->moyen : q->moyen->loin;
 		}
+		/* v1.1 : au-delà de 18 m, les personnages sont plus lumineux (ils se détachaient mal du décor, surtout sous le ciel couvert) */
+		sceGuAmbient(d2 > 18 * 18 ? (d2 > 30 * 30 ? 0xffd0d0d0 : 0xffc0c0c0) : 0xff9a9a9a);
 		if (p->melange > 0 && d2 < 30 * 30) {   /* v0.9 : transition adoucie (courbe en S, 0,28 s) au lieu d'un fondu linéaire de 0,2 s */
 			float k = p->melange > 1 ? 1 : p->melange; k = k * k * (3 - 2 * k);
 			modele_dessiner_melange(mo, p->clip, p->t, p->clip_ant, p->t_ant, k);

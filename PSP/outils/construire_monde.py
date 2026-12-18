@@ -92,12 +92,12 @@ MATERIAUX = [  # nom, image source, mode, taille px, mètres par répétition
     ('tole', PH + 'source/polyhaven/textures/corrugated_iron/corrugated_iron_Diffuse_1k.jpg', 'couleur', 128, 2.0),
     ('tole_rouille', PH + 'source/polyhaven/textures/rusty_corrugated_iron/rusty_corrugated_iron_Diffuse_1k.jpg', 'couleur', 128, 2.0),
     ('chaume', PH + 'source/polyhaven/textures/thatch_roof_angled/thatch_roof_angled_Diffuse_1k.jpg', 'detail', 128, 2.0),
-    ('feuillage', PH + 'textures/terrain/leafy_grass/leafy_grass_Diffuse_1k.jpg', 'detail', 64, 2.5),
-    ('ecorce', PH + 'models/vegetation/boma/pachira_aquatica_01/SHARED/tex/1K/pachira_aquatica_01_bark_diff_1k.jpg', 'detail', 32, 1.5),
+    ('feuillage', PH + 'textures/terrain/leafy_grass/leafy_grass_Diffuse_1k.jpg', 'detail', 128, 2.5),
+    ('ecorce', PH + 'models/vegetation/boma/pachira_aquatica_01/SHARED/tex/1K/pachira_aquatica_01_bark_diff_1k.jpg', 'detail', 64, 1.5),
     # textures à transparence (outils/textures_vegetation.py) : plans croisés des arbres, buissons, herbes, ombres
-    ('feuilles', os.path.join(RACINE, 'monde', 'feuilles.png'), 'alpha', 128, 1.0),
-    ('feuilles_sombre', os.path.join(RACINE, 'monde', 'feuilles_sombre.png'), 'alpha', 128, 1.0),
-    ('touffe', os.path.join(RACINE, 'monde', 'touffe.png'), 'alpha', 64, 1.0),
+    ('feuilles', os.path.join(RACINE, 'monde', 'feuilles.png'), 'alpha', 256, 1.0),
+    ('feuilles_sombre', os.path.join(RACINE, 'monde', 'feuilles_sombre.png'), 'alpha', 256, 1.0),
+    ('touffe', os.path.join(RACINE, 'monde', 'touffe.png'), 'alpha', 128, 1.0),
     ('ombre', os.path.join(RACINE, 'monde', 'ombre.png'), 'ombre', 64, 1.0),
     ('ombre_douce', os.path.join(RACINE, 'monde', 'ombre_douce.png'), 'ombre', 64, 1.0),   # gaussienne : arbres, personnages (v0.8)   # mélangée (assombrit le sol)
 ]

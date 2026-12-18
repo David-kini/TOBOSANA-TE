@@ -91,9 +91,9 @@ def ombre(taille):
 if __name__ == '__main__':
     fe = decouper(A + 'island_tree_01/textures/island_tree_01_leaves_diff_1k.jpg')
     print(len(fe), 'feuilles découpées')
-    bouquet(fe, 128, (0.95, 1.05, 0.85), 1).save(os.path.join(SORTIE, 'feuilles.png'))
-    bouquet(fe, 128, (0.78, 0.92, 0.62), 2).save(os.path.join(SORTIE, 'feuilles_sombre.png'))
+    bouquet(fe, 256, (0.95, 1.05, 0.85), 1).save(os.path.join(SORTIE, 'feuilles.png'))
+    bouquet(fe, 256, (0.78, 0.92, 0.62), 2).save(os.path.join(SORTIE, 'feuilles_sombre.png'))
     br = [b for b in decouper(A + 'grass_medium_02/textures/grass_medium_02_diff_1k.jpg', 20) if b.height > 3 * b.width]
     print(len(br), 'brins découpés')
-    touffe(br, 64, 3).save(os.path.join(SORTIE, 'touffe.png'))
+    touffe(br, 128, 3).save(os.path.join(SORTIE, 'touffe.png'))
     ombre(32).save(os.path.join(SORTIE, 'ombre.png'))
