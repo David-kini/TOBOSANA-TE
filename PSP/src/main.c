@@ -769,7 +769,7 @@ static void dessiner_bras(float dt, int visee) {
 	static float pas; static int pas_n; pas += dt * p->vit * 1.9f;
 	{   /* v1.1 : un bruit de pas réel à chaque pas (même phase que le balancement) */
 		int n = (int)(pas / 3.14159f);
-		if (n != pas_n) { pas_n = n; if (p->vit > 0.5f) son_jouer(SON_PAS0 + (int)(alea() * 3.99f), p->vit > 4.5f ? 0.55f : 0.38f, (n & 1) ? 0.12f : -0.12f); }
+		if (n != pas_n) { pas_n = n; if (p->vit > 0.5f) son_jouer(SON_PAS0 + (int)(alea() * 3.99f), p->vit > 4.5f ? 0.45f : 0.30f, (n & 1) ? 0.12f : -0.12f); }
 	}
 	float bal = visee ? 0.3f : p->vit > 4.5f ? 1.8f : 1.0f, bx = sinf(pas) * 0.012f * bal, by = (cosf(2 * pas) - 1.0f) * 0.007f * bal;   /* v1.1 : courbe lisse (avant |cos| : pointe brusque à chaque pas) */
 	float recul = p->rafale > 3 ? -0.025f : 0;
@@ -978,7 +978,7 @@ int main(void) {
 	/* v0.8 : AK en textures 256 px si présent, sinon l'ancien bras.mkm (128 px) */
 	if (modele_charger(&mod_bras, "data/bras_hd.mkm") == 0 || modele_charger(&mod_bras, "data/bras.mkm") == 0) { bras_ok = 1; clips_soldat(&mod_bras, &cs_bras); }
 	sceKernelDcacheWritebackAll();
-	if (son_init("data/sons.bin") == 0) son_boucle(SON_VENT, 0.8f);
+	son_init("data/sons.bin");   /* v1.1 : plus d'ambiance (vent), dev la trouvait insupportable */
 	srand(1992);
 	nouvelle_partie();
 	u32 avant = 0; SceCtrlData pad; u64 t0; sceRtcGetCurrentTick(&t0);
