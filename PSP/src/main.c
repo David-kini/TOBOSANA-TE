@@ -115,8 +115,8 @@ static int cible = -1; static int m23_restants, civils_touches;
 static char message[96]; static float message_t;
 static int voir_ips; static float ips_lisse = 60;
 static float cam_x, cam_y, cam_z;
-#ifdef TEST_PORTRAIT
 static float raf_t, raf_rejoue; static int en_raf;   /* son de tir continu */
+#ifdef TEST_PORTRAIT
 static int vue_fps = 0;
 #else
 static int vue_fps = 1;
