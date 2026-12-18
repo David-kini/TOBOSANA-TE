@@ -3,7 +3,10 @@
 #include <malloc.h>
 #include <pspkernel.h>
 #include <pspgu.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include "hud.h"
+#include "gu_base.h"
 #include "police_hud.h"
 
 static u32 *tex;   /* atlas 256 x 256, blanc + alpha (texte lissé) */
@@ -116,4 +119,30 @@ void hud_texte(int x, int y, const char *t, int e, u32 c, int align) {
 	texte_brut(x, y, t, e, c);
 	sceGuDisable(GU_TEXTURE_2D);
 	sceGuTexScale(1.0f, 1.0f);
+}
+
+/* ---- image du jeu (écran titre) */
+static u8 *logo_px; static u32 *logo_clut;
+int hud_logo_charger(const char *chemin) {
+	FILE *f = fopen(chemin, "rb"); if (!f) return -1;
+	char tag[4]; u16 d[2];
+	if (fread(tag, 1, 4, f) != 4 || memcmp(tag, "LOGO", 4) || fread(d, 2, 2, f) != 2 || d[0] != 512 || d[1] != 256) { fclose(f); return -2; }
+	logo_clut = memalign(16, 1024); fread(logo_clut, 4, 256, f);
+	u8 *tmp = malloc(512 * 256); logo_px = memalign(16, 512 * 256); fread(tmp, 1, 512 * 256, f); fclose(f);
+	gu_swizzle8(logo_px, tmp, 512, 256); free(tmp);
+	sceKernelDcacheWritebackRange(logo_clut, 1024); sceKernelDcacheWritebackRange(logo_px, 512 * 256);
+	return 0;
+}
+void hud_logo(int x, int y, int w, int h, int a) {
+	if (!logo_px) return;
+	sceGuEnable(GU_TEXTURE_2D);
+	sceGuClutMode(GU_PSM_8888, 0, 0xff, 0); sceGuClutLoad(256 / 8, logo_clut);
+	sceGuTexMode(GU_PSM_T8, 0, 0, 1); sceGuTexImage(0, 512, 256, 512, logo_px); sceGuTexFlush();
+	sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexFilter(GU_LINEAR, GU_LINEAR); sceGuTexWrap(GU_CLAMP, GU_CLAMP);
+	sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0, 0);
+	SommetT *v = sceGuGetMemory(2 * sizeof(SommetT));
+	u32 c = ((u32)a << 24) | 0xffffff;
+	v[0] = (SommetT){0, 0, c, x, y, 0}; v[1] = (SommetT){512, 256, c, x + w, y + h, 0};
+	sceGuDrawArray(GU_SPRITES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 2, 0, v);
+	sceGuDisable(GU_TEXTURE_2D);
 }

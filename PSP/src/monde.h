@@ -35,4 +35,5 @@ void monde_ombre(float x, float z, float r, float force);
 void monde_ombre_corps(float x, float z, float dx, float dz);
 void monde_ombre_perso(float x, float z, float hauteur);
 void monde_ombres_fin(void);
+void monde_tex_oublier(void);   /* à appeler quand une autre texture a été chargée (titre, HUD) */
 #endif

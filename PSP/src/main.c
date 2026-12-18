@@ -880,14 +880,12 @@ static void dessiner_hud(int visee) {
 
 static void ecran_titre(float t) {
 	hud_debut();
-	hud_degrade(0, 0, 480, 60, 0x60000000, 0x00000000);
-	hud_degrade(0, 58, 480, 60, 0x00000000, 0xb0000000); hud_degrade(0, 118, 480, 60, 0xb0000000, 0x00000000);
-	hud_rect(140, 115, 200, 1, 0xa03a9ae6);
-	hud_texte(240, 64, "MAKILA", 4, 0xff3a9ae6, 1);
-	hud_texte(240, 121, "L'EST N'OUBLIE PAS", 2, 0xffffffff, 1);
-	hud_texte(240, 150, "Kivunda - territoire de Rutshuru, Nord-Kivu", 1, 0xffd0d0d0, 1);
-	if (((int)(t * 2)) & 1) hud_texte(240, 216, "Appuie sur START", 2, 0xffffffff, 1);
-	hud_texte(240, 256, "Version PSP", 1, 0xa0ffffff, 1);
+	hud_logo(0, 0, 480, 240, t < 0.5f ? (int)(t * 510) : 255);   /* image du jeu (fournie par dev), apparition en fondu */
+	monde_tex_oublier(); perso_tex_oublier();                     /* la texture du logo remplace celles du décor */
+	hud_rect(0, 240, 480, 32, 0xff000000);
+	hud_rect(0, 239, 480, 1, 0xff3a9ae6);
+	if (((int)(t * 2)) & 1) hud_texte(240, 242, "Appuie sur START", 2, 0xffffffff, 1);
+	hud_texte(474, 258, "Version PSP", 1, 0x80ffffff, 2);
 }
 
 static void ecran_intro(float t) {
@@ -945,6 +943,7 @@ int main(void) {
 	if (ok && (modele_charger(&mod_patrick_v10, "data/patrick_v10.mkm") == 0 || modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0)) {
 		Modele *q = mod_patrick_v10.nb_parties ? &mod_patrick_v10 : &mod_patrick_hd; if (q->nb_clips == mod_patrick.nb_clips) mod_patrick.proche = q; }
 	if (ok && mod_patrick.proche == &mod_patrick_v10) lod_v10(&mod_patrick_v10, "data/patrick_v10_moyen.mkm", "data/patrick_v10_loin.mkm");
+	hud_logo_charger("data/logo.bin");   /* écran titre : image du jeu (facultative) */
 	if (!ok || !nb_mod_civ) {
 		while (running()) { gu_debut_image(0xff000040); hud_debut(); hud_texte(240, 120, "Fichiers du jeu manquants :", 1, 0xffffffff, 1); hud_texte(240, 136, "copie le dossier data/ à côté de EBOOT.PBP", 1, 0xffffffff, 1); gu_fin_image(); }
 		sceKernelExitGame(); return 0;
