@@ -6,3 +6,5 @@
 
 Conversion : ffmpeg -ac 1 -ar 44100, puis outils/creer_sons.py (coupe à 0,5 s, fondu, normalisation).
 Les tirs, rechargements et impacts restent synthétisés (aucun enregistrement réel libre vérifiable n'a pu être téléchargé).
+
+| tir_sks_0/1.wav, tir_mosin_0.wav (coupés dans sks.wav / mosin.wav) | OpenGameArt « Gunshot Sounds » https://opengameart.org/content/gunshot-sounds (enregistrements réels d'un SKS, d'un Mosin Nagant, d'un CZ-52 et d'un fusil à pompe) | Vincent Sevedge (© 2009) | La page indique CC0 ; le fichier creativecommons.txt de l'archive indique CC BY 3.0. Par prudence on applique la plus stricte : attribution « Gunshot Sounds, Vincent Sevedge, OpenGameArt.org » (écran de crédits / page du jeu). |
