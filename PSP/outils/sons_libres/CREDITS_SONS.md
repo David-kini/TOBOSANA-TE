@@ -1,0 +1,8 @@
+# Sons réels libres de droits
+
+| Fichiers | Source | Auteur | Licence |
+|---|---|---|---|
+| pas_herbe_0..3.wav, pas_dur_0..1.wav (convertis depuis footstep_grass_000..003.ogg, footstep_concrete_000..001.ogg) | Kenney « Impact Sounds » (copie dans https://github.com/Boyquotes/kenney-impact-sounds-for-godot, licence CC0-1.0 du dépôt) | Kenney (kenney.nl) | CC0 1.0 (domaine public, aucune attribution requise) |
+
+Conversion : ffmpeg -ac 1 -ar 44100, puis outils/creer_sons.py (coupe à 0,5 s, fondu, normalisation).
+Les tirs, rechargements et impacts restent synthétisés (aucun enregistrement réel libre vérifiable n'a pu être téléchargé).

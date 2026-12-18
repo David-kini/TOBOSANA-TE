@@ -96,7 +96,16 @@ voix_lignes = [
     voix('Kivunda est libre.', 'fr', 35, 150, filtre='proche', variante='m2'),  # Patrick, victoire
 ]
 
-sons = [tir_ak(), tir_ak(loin=True), recharge(), impact(), vide(), touche(), vent()] + voix_lignes
+def libre(nom, duree=0.5, gain=0.9):   # vrai son libre (CC0) : outils/sons_libres/*.wav, mono 44,1 kHz
+    import wave
+    w = wave.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sons_libres', nom + '.wav'))
+    a = np.frombuffer(w.readframes(w.getnframes()), dtype='<i2').astype(np.float32) / 32768
+    a = a[:int(duree * 44100)].copy()
+    n = min(len(a), 4000); a[-n:] *= np.linspace(1, 0, n)   # fondu de fin
+    return a / max(1e-3, np.abs(a).max()) * gain
+
+pas_reels = [libre('pas_herbe_%d' % i) for i in range(4)]   # Kenney Impact Sounds (CC0), voir CREDITS_SONS.md
+sons = [tir_ak(), tir_ak(loin=True), recharge(), impact(), vide(), touche(), vent()] + voix_lignes + pas_reels
 sortie = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'sons.bin')
 with open(sortie, 'wb') as f:
     f.write(b'SON1' + struct.pack('<I', len(sons)))

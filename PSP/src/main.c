@@ -745,7 +745,11 @@ static void dessiner_bras(float dt, int visee) {
 	ScePspFVector3 t = {oe[0], oe[1], oe[2]}; sceGumTranslate(&t);
 	sceGumRotateY(p->a); sceGumRotateX(-tangage);
 	/* balancement de la marche (le clip de tir est fixe) */
-	static float pas; pas += dt * p->vit * 1.9f;
+	static float pas; static int pas_n; pas += dt * p->vit * 1.9f;
+	{   /* v1.1 : un bruit de pas réel à chaque pas (même phase que le balancement) */
+		int n = (int)(pas / 3.14159f);
+		if (n != pas_n) { pas_n = n; if (p->vit > 0.5f) son_jouer(SON_PAS0 + (int)(alea() * 3.99f), p->vit > 4.5f ? 0.55f : 0.38f, (n & 1) ? 0.12f : -0.12f); }
+	}
 	float bal = visee ? 0.3f : p->vit > 4.5f ? 1.8f : 1.0f, bx = sinf(pas) * 0.012f * bal, by = (cosf(2 * pas) - 1.0f) * 0.007f * bal;   /* v1.1 : courbe lisse (avant |cos| : pointe brusque à chaque pas) */
 	float recul = p->rafale > 3 ? -0.025f : 0;
 	ScePspFVector3 off = {(visee ? -0.10f : -0.02f) + bx, (visee ? -0.02f : -0.07f) + by, (visee ? -0.10f : -0.05f) + recul}; sceGumTranslate(&off);
