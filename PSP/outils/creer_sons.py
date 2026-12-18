@@ -113,7 +113,15 @@ def tir_reel(loin=False):   # vrai tir de fusil (choisi et fourni par dev : « g
         a = e / np.abs(e).max() * 0.8
     return a
 
-sons = [tir_reel(), tir_reel(loin=True), recharge(), impact(), vide(), touche(), vent()] + voix_lignes + pas_reels
+def mitrailleuse(deb, fin, fondu=0.004):   # extrait de sons_libres/mitrailleuse_dragonstudio.wav (fourni par dev)
+    import wave
+    w = wave.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sons_libres', 'mitrailleuse_dragonstudio.wav'))
+    a = np.frombuffer(w.readframes(w.getnframes()), dtype='<i2').astype(np.float32) / 32768
+    a = a[int(deb * 44100):int(fin * 44100)].copy(); n = int(fondu * 44100)
+    a[:n] *= np.linspace(0, 1, n); a[-n:] *= np.linspace(1, 0, n)
+    return a / 0.82 * 0.9
+
+sons = [tir_reel(), tir_reel(loin=True), recharge(), impact(), vide(), touche(), vent()] + voix_lignes + pas_reels + [mitrailleuse(0.0, 0.75), mitrailleuse(0.80, 1.0, 0.02)]
 sortie = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'sons.bin')
 with open(sortie, 'wb') as f:
     f.write(b'SON1' + struct.pack('<I', len(sons)))

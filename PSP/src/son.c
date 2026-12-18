@@ -57,3 +57,7 @@ static void lancer(int s, float vol, float pan, int boucle) {
 }
 void son_jouer(int s, float vol, float pan) { lancer(s, vol, pan, 0); }
 void son_boucle(int s, float vol) { lancer(s, vol, 0, 1); }
+void son_arreter(int s) {
+	if (s < 0 || s >= NB_SONS) return;
+	for (int k = 0; k < NB_VOIX; k++) if (voix[k].s == &sons[s]) voix[k].s = 0;
+}

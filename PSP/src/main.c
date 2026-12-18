@@ -116,6 +116,7 @@ static char message[96]; static float message_t;
 static int voir_ips; static float ips_lisse = 60;
 static float cam_x, cam_y, cam_z;
 #ifdef TEST_PORTRAIT
+static float raf_t, raf_rejoue; static int en_raf;   /* son de tir continu */
 static int vue_fps = 0;
 #else
 static int vue_fps = 1;
@@ -266,7 +267,6 @@ static void tir_patrick(int visee) {
 		}
 	}
 	ajouter_trace(bx, by, bz, ex, ey, ez, 0xc060e0ff);
-	son_jouer(SON_TIR, 0.85f, 0.1f);
 	if (marque_touche > 0.14f) impact(ex, ey, ez, 1);
 	else { impact(ex, monde_sol(ex, ez) + 0.05f > ey - 1.5f ? monde_sol(ex, ez) + 0.05f : ey, ez, 0); }
 }
@@ -445,11 +445,20 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 		if (recharge_t <= 0) { int n = 30 - munitions; if (n > reserve) n = reserve; munitions += n; reserve -= n; }
 	} else if ((appuye & (vue_fps ? PSP_CTRL_DOWN : PSP_CTRL_SQUARE)) && munitions < 30 && reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); son_jouer(SON_RECHARGE, 0.8f, 0); if (alea() < 0.6f) { voix_attente = 0; dire(VOIX_RECHARGE, p->x, p->z, 2.0f); } }
 	else if ((pad->Buttons & PSP_CTRL_RTRIGGER) && p->tir_cd <= 0) {
-		if (munitions > 0) { munitions--; p->tir_cd = 0.11f; tir_patrick(visee); p->rafale = 6; }
+		if (munitions > 0) { munitions--; p->tir_cd = 0.11f; tir_patrick(visee); p->rafale = 6; raf_t = 0.16f; }
 		else if (reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); son_jouer(SON_VIDE, 0.6f, 0); son_jouer(SON_RECHARGE, 0.8f, 0); voix_attente = 0; dire(VOIX_RECHARGE, p->x, p->z, 2.0f); }
 		else if (appuye & PSP_CTRL_RTRIGGER) annoncer("Plus de munitions : ramasse celles des M23 tombés.", 2);
 	}
 	if (p->rafale > 0) p->rafale--;
+	{   /* tir continu : le son de mitrailleuse (0-0,75 s) est rejoué tant qu'on tire sans lâcher ; à l'arrêt on joue sa fin (0,80-1,0 s) */
+		if (raf_t > 0) {
+			raf_t -= dt;
+			if (!en_raf) { en_raf = 1; raf_rejoue = 0; }
+			if (raf_rejoue <= 0) { son_jouer(SON_RAFALE, 0.8f, 0.1f); raf_rejoue = 0.72f; }
+			raf_rejoue -= dt;
+			if (raf_t <= 0) { son_arreter(SON_RAFALE); son_jouer(SON_RAFALE_FIN, 0.8f, 0.1f); en_raf = 0; }
+		}
+	}
 	/* ramasser les munitions sur les M23 tombés */
 	for (int i = 0; i < nb_persos; i++) {
 		Perso *q = &persos[i];
