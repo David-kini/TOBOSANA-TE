@@ -8,6 +8,7 @@ enum { SON_TIR, SON_TIR_LOIN, SON_RECHARGE, SON_IMPACT, SON_VIDE, SON_TOUCHE, SO
        SON_PAS0, SON_PAS1, SON_PAS2, SON_PAS3,
        /* tir continu de Patrick (mitrailleuse fournie par dev) : 0-0,75 s rejoués tant qu'on tire, puis 0,80-1,0 s à l'arrêt */
        SON_RAFALE, SON_RAFALE_FIN,
+       SON_SWISH, SON_BOUM,   /* machette, explosion de grenade (synthétisés) */
        NB_SONS };
 int son_init(const char *chemin);
 /* volume 0..1, panoramique -1 (gauche) .. 1 (droite) */

@@ -93,7 +93,7 @@ static void ajouter_trace(float ax, float ay, float az, float bx, float by, floa
 
 /* impacts : poussière (sol, murs) et sang */
 typedef struct { float x, y, z, vx, vy, vz, vie; u32 c; } Part;
-#define MAX_PARTS 96
+#define MAX_PARTS 160
 static Part parts[MAX_PARTS];
 static void impact(float x, float y, float z, int sang) {
 	int n = sang ? 7 : 6;
@@ -125,6 +125,11 @@ static int vue_fps = 1;
 /* couvert : 0 aucun, 1 obstacle bas (voiture, étal, muret) = accroupi, 2 mur = se pencher au coin pour tirer */
 static int couvert, couvert_vu; static float oeil_h = 1.62f, pench_x, pench_z, roulis, cible_y = 1.4f;
 static Modele mod_bras; static int bras_ok; static ClipsSoldat cs_bras;
+/* v1.1 : 3 armes en 1re personne : AK (0), machette (1), grenade (2) ; SELECT change d'arme (L + SELECT : vue 1re / 3e personne) */
+static Modele mod_bras_m, mod_bras_g; static int bras_m_ok, bras_g_ok, clip_bras_m, clip_bras_g;
+static int arme, arme_voulue, grenades = 4, coup_fait, lance_fait; static float chg_t, coup_t, coup_cd, lance_t, secousse;
+typedef struct { float x, y, z, vx, vy, vz, t; int actif; } Gren; static Gren grens[4];
+typedef struct { float x, y, z, t; } Boum; static Boum boums[3];
 
 static void annoncer(const char *m, float t) { strncpy(message, m, sizeof message - 1); message_t = t; }
 
@@ -359,6 +364,90 @@ static void test_couvert(void) {
 #endif
 
 static float zone_morte(float a) { float s = a < 0 ? -1.0f : 1.0f, v = fabsf(a); return v < 0.25f ? 0.0f : s * (v - 0.25f) / 0.75f; }
+
+/* ---- machette et grenades (v1.1) */
+static void changer_arme(void) {
+	if (chg_t > 0 || recharge_t > 0 || coup_t > 0 || lance_t > 0) return;
+	int n = arme;
+	for (int k = 0; k < 3; k++) {
+		n = (n + 1) % 3;
+		if ((n == 1 && !bras_m_ok) || (n == 2 && (!bras_g_ok || grenades <= 0))) continue;
+		if (n == arme) return;
+		arme_voulue = n; chg_t = 0.5f; son_jouer(SON_VIDE, 0.5f, 0); return;
+	}
+}
+static void frapper(Perso *p) {   /* coup de machette : tout ce qui est à moins de 2,3 m devant */
+	float fx = sinf(p->a), fz = cosf(p->a); int touche = 0;
+	for (int i = 0; i < nb_persos; i++) {
+		Perso *q = &persos[i];
+		if (q == p || q->etat == E_MORT || (q->type != T_M23 && q->type != T_CIVIL)) continue;
+		float dx = q->x - p->x, dz = q->z - p->z, d = sqrtf(dx * dx + dz * dz);
+		if (d > 2.3f || d < 0.01f || (dx * fx + dz * fz) / d < 0.55f) continue;
+		if (q->type == T_M23) { blesser(q, 70, p->x, p->z); marque_touche = 0.15f; }
+		else { blesser(q, 40, p->x, p->z); civils_touches++; annoncer("Attention ! Tu as touché un habitant.", 3); }
+		impact(q->x, q->y + 1.2f, q->z, 1); touche = 1;
+	}
+	son_jouer(touche ? SON_IMPACT : SON_SWISH, touche ? 0.9f : 0.4f, 0);
+}
+static void lancer_grenade(Perso *p) {
+	for (int i = 0; i < 4; i++) if (!grens[i].actif) {
+		Gren *g = &grens[i]; float ca = cosf(tangage), fx = sinf(p->a) * ca, fy = sinf(tangage), fz = cosf(p->a) * ca;
+		g->x = p->x + fx * 0.6f; g->y = p->y + oeil_h - 0.15f + fy * 0.6f; g->z = p->z + fz * 0.6f;
+		g->vx = fx * 13; g->vy = fy * 13 + 3.5f; g->vz = fz * 13; g->t = 2.4f; g->actif = 1; return;
+	}
+}
+static void exploser(float x, float y, float z) {
+	for (int i = 0; i < 3; i++) if (boums[i].t <= 0 || i == 2) { boums[i] = (Boum){x, y, z, 0.001f}; break; }
+	float dp = sqrtf((x - patrick->x) * (x - patrick->x) + (z - patrick->z) * (z - patrick->z));
+	son_jouer(SON_BOUM, dp < 70 ? 1.0f - dp / 90.0f : 0.2f, 0);
+	if (dp < 30) { float s = 1.0f - dp / 30.0f; if (s > secousse) secousse = s; }
+	for (int i = 0; i < nb_persos; i++) {
+		Perso *q = &persos[i];
+		if (q->etat == E_MORT) continue;
+		float dx = q->x - x, dz = q->z - z, d = sqrtf(dx * dx + dz * dz + 0.25f);
+		float R = q == patrick ? 6.0f : 7.0f;
+		if (d > R) continue;
+		int dmg = (int)(160 * (1 - d / R)); if (!monde_vue_libre(x, y + 0.4f, z, q->x, q->y + 1.0f, q->z)) dmg /= 3;
+		if (dmg <= 0) continue;
+		if (q == patrick) { blesser(q, dmg > 90 ? 90 : dmg, x, z); dernier_coup = 0; flash_rouge = 0.45f; }
+		else if (q->type == T_M23) { blesser(q, dmg, x, z); marque_touche = 0.2f; }
+		else if (q->type == T_CIVIL) { blesser(q, dmg, x, z); civils_touches++; }
+	}
+	for (int i = 0, k = 0; i < MAX_PARTS && k < 48; i++) if (parts[i].vie <= 0) {
+		Part *p = &parts[i]; k++;
+		float a = (rand() & 255) / 255.0f * 6.2832f, v = 1.5f + (rand() & 255) / 255.0f * 4.5f;
+		p->x = x; p->y = y + 0.3f; p->z = z; p->vx = cosf(a) * v; p->vz = sinf(a) * v; p->vy = 1.0f + (rand() & 255) / 255.0f * 6.0f;
+		p->vie = 0.6f + (rand() & 255) / 255.0f * 0.6f;
+		p->c = (k & 3) == 0 ? 0xff606870 : (k & 3) == 1 ? 0xff3070d0 : (k & 3) == 2 ? 0xff1858f0 : 0xff5a7aa8;
+	}
+}
+static void maj_armes(Perso *p, u32 appuye, float dt) {
+	if (chg_t > 0) { float av = chg_t; chg_t -= dt; if (av > 0.25f && chg_t <= 0.25f) arme = arme_voulue; if (chg_t < 0) chg_t = 0; }
+	if (coup_cd > 0) coup_cd -= dt;
+	if (arme == 1 && chg_t <= 0 && coup_t <= 0 && coup_cd <= 0 && (appuye & PSP_CTRL_RTRIGGER)) { coup_t = 0.45f; coup_cd = 0.65f; coup_fait = 0; son_jouer(SON_SWISH, 0.7f, 0.1f); }
+	if (coup_t > 0) { float u = 1 - coup_t / 0.45f; coup_t -= dt; if (!coup_fait && u > 0.4f) { coup_fait = 1; frapper(p); } }
+	if (arme == 2 && chg_t <= 0 && lance_t <= 0 && grenades > 0 && (appuye & PSP_CTRL_RTRIGGER)) { lance_t = 0.9f; lance_fait = 0; son_jouer(SON_VIDE, 0.6f, 0); }
+	if (lance_t > 0) {
+		float u = 1 - lance_t / 0.9f; lance_t -= dt;
+		if (!lance_fait && u > 0.4f) { lance_fait = 1; lancer_grenade(p); grenades--; }
+		if (lance_t <= 0 && grenades <= 0) { annoncer("Plus de grenades.", 2); arme_voulue = 0; chg_t = 0.5f; }
+	}
+}
+static void maj_grenades(float dt) {
+	for (int i = 0; i < 4; i++) {
+		Gren *g = &grens[i]; if (!g->actif) continue;
+		g->t -= dt; g->vy -= 14 * dt;
+		float nx = g->x + g->vx * dt, ny = g->y + g->vy * dt, nz = g->z + g->vz * dt;
+		float sol = monde_sol(nx, nz) + 0.07f;
+		if (ny < sol) { ny = sol; g->vy = -g->vy * 0.35f; g->vx *= 0.6f; g->vz *= 0.6f; if (fabsf(g->vy) < 0.8f) g->vy = 0; }
+		if (!monde_vue_libre(g->x, g->y, g->z, nx, ny, nz)) { g->vx *= -0.3f; g->vz *= -0.3f; g->vy *= 0.5f; nx = g->x; nz = g->z; }
+		g->x = nx; g->y = ny; g->z = nz;
+		if (g->t <= 0) { g->actif = 0; exploser(g->x, g->y, g->z); }
+	}
+	for (int i = 0; i < 3; i++) if (boums[i].t > 0) { boums[i].t += dt; if (boums[i].t > 1.8f) boums[i].t = 0; }
+	if (secousse > 0) { secousse -= dt * 1.6f; if (secousse < 0) secousse = 0; }
+}
+
 static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	Perso *p = patrick;
 	if (p->etat == E_MORT) { p->t += dt; return; }
@@ -443,13 +532,14 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	if (recharge_t > 0) {
 		recharge_t -= dt;
 		if (recharge_t <= 0) { int n = 30 - munitions; if (n > reserve) n = reserve; munitions += n; reserve -= n; }
-	} else if ((appuye & (vue_fps ? PSP_CTRL_DOWN : PSP_CTRL_SQUARE)) && munitions < 30 && reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); son_jouer(SON_RECHARGE, 0.8f, 0); if (alea() < 0.6f) { voix_attente = 0; dire(VOIX_RECHARGE, p->x, p->z, 2.0f); } }
-	else if ((pad->Buttons & PSP_CTRL_RTRIGGER) && p->tir_cd <= 0) {
+	} else if (arme == 0 && chg_t <= 0 && (appuye & (vue_fps ? PSP_CTRL_DOWN : PSP_CTRL_SQUARE)) && munitions < 30 && reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); son_jouer(SON_RECHARGE, 0.8f, 0); if (alea() < 0.6f) { voix_attente = 0; dire(VOIX_RECHARGE, p->x, p->z, 2.0f); } }
+	else if (arme == 0 && chg_t <= 0 && (pad->Buttons & PSP_CTRL_RTRIGGER) && p->tir_cd <= 0) {
 		if (munitions > 0) { munitions--; p->tir_cd = 0.11f; tir_patrick(visee); p->rafale = 6; raf_t = 0.16f; }
 		else if (reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); son_jouer(SON_VIDE, 0.6f, 0); son_jouer(SON_RECHARGE, 0.8f, 0); voix_attente = 0; dire(VOIX_RECHARGE, p->x, p->z, 2.0f); }
 		else if (appuye & PSP_CTRL_RTRIGGER) annoncer("Plus de munitions : ramasse celles des M23 tombés.", 2);
 	}
 	if (p->rafale > 0) p->rafale--;
+	maj_armes(p, appuye, dt);
 	{   /* tir continu : le son de mitrailleuse (0-0,75 s) est rejoué tant qu'on tire sans lâcher ; à l'arrêt on joue sa fin (0,80-1,0 s) */
 		if (raf_t > 0) {
 			raf_t -= dt;
@@ -726,6 +816,41 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 			sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, k, 0, v);
 		}
 	}
+	/* v1.1 : grenades en vol (petits octaèdres olive) et explosions (boule de feu puis fumée, plans face à la caméra) */
+	for (int i = 0; i < 4; i++) {
+		Gren *g = &grens[i]; if (!g->actif) continue;
+		SommetC *v = sceGuGetMemory(24 * sizeof(SommetC)); float r = 0.05f;
+		float P[6][3] = {{r, 0, 0}, {-r, 0, 0}, {0, r * 1.3f, 0}, {0, -r * 1.3f, 0}, {0, 0, r}, {0, 0, -r}};
+		static const int F[8][3] = {{0, 2, 4}, {4, 2, 1}, {1, 2, 5}, {5, 2, 0}, {4, 3, 0}, {1, 3, 4}, {5, 3, 1}, {0, 3, 5}};
+		for (int f = 0; f < 8; f++) for (int j = 0; j < 3; j++) {
+			int q = F[f][j]; v[f * 3 + j] = (SommetC){f & 1 ? 0xff2a3a20 : 0xff3a5030, g->x + P[q][0], g->y + P[q][1], g->z + P[q][2]};
+		}
+		sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 24, 0, v);
+	}
+	for (int i = 0; i < 3; i++) {
+		Boum *b = &boums[i]; if (b->t <= 0) continue;
+		float ux = -dz, uz = dx;   /* horizontale, perpendiculaire à la vue */
+		for (int couche = 0; couche < 2; couche++) {
+			float r, cy, a; u32 c0, c1;
+			if (couche == 0) {   /* boule de feu : 0 - 0,5 s */
+				if (b->t > 0.5f) continue; float k = b->t / 0.5f;
+				r = 0.8f + 3.0f * sqrtf(k); cy = b->y + 0.6f + k; a = 235 * (1 - k) * (1 - k * 0.3f); c0 = 0x40c0ff; c1 = 0x1060ff;
+			} else {   /* fumée : 0,1 - 1,8 s */
+				if (b->t < 0.1f) continue; float k = b->t / 1.8f;
+				r = 1.4f + 2.6f * k; cy = b->y + 1.0f + k * 2.5f; a = 150 * (1 - k); c0 = 0x585858; c1 = 0x383838;
+			}
+			if (a < 2) continue;
+			SommetC *v = sceGuGetMemory(30 * sizeof(SommetC));
+			u32 cc = ((u32)a << 24) | c0, ce = ((u32)(a * 0.3f) << 24) | c1;
+			for (int j = 0; j < 10; j++) {
+				float a0 = 6.2832f * j / 10, a1 = 6.2832f * (j + 1) / 10;
+				v[j * 3] = (SommetC){cc, b->x, cy, b->z};
+				v[j * 3 + 1] = (SommetC){ce, b->x + ux * cosf(a0) * r, cy + sinf(a0) * r, b->z + uz * cosf(a0) * r};
+				v[j * 3 + 2] = (SommetC){ce, b->x + ux * cosf(a1) * r, cy + sinf(a1) * r, b->z + uz * cosf(a1) * r};
+			}
+			sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 30, 0, v);
+		}
+	}
 	sceGuDepthMask(GU_FALSE); sceGuDisable(GU_BLEND);
 }
 
@@ -734,9 +859,14 @@ static void dessiner_bras(float dt, int visee) {
 	if (!bras_ok) return;
 	Perso *p = patrick;
 	int c;
+	Modele *mb = &mod_bras;
 	if (recharge_t > 0) c = cs_bras.recharge;
 	else c = cs_bras.tir;   /* arme épaulée : l'AK reste dans le champ de vision */
+	if (arme == 1 && bras_m_ok) { mb = &mod_bras_m; c = clip_bras_m; }
+	else if (arme == 2 && bras_g_ok) { mb = &mod_bras_g; c = clip_bras_g; }
+	c += 1000 * arme;   /* clip_bras identifie (arme, clip) : t_bras repart à 0 au changement d'arme */
 	if (c != clip_bras) { clip_bras = c; t_bras = 0; }
+	c -= 1000 * arme;
 	t_bras += dt * (c == cs_bras.marche ? p->vit / 1.8f : 1.0f);
 	sceGuClear(GU_DEPTH_BUFFER_BIT);
 	sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity(); sceGumPerspective(fov, 480.0f / 272.0f, 0.04f, 20.0f);
@@ -764,6 +894,25 @@ static void dessiner_bras(float dt, int visee) {
 	}
 	sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+	{   /* v1.1 : gestes de l'arme, dans le repère de la caméra (autour de la main) : changement, coup de machette, lancer de grenade */
+		float dy = 0, rz = 0, ry = 0, rx = 0, tx = 0, tz = 0;
+		if (chg_t > 0) dy -= 0.5f * sinf(PI * (1 - chg_t / 0.5f));
+		if (coup_t > 0) {
+			float u = 1 - coup_t / 0.45f, a;
+			if (u < 0.3f) { a = u / 0.3f; a = a * a * (3 - 2 * a); rz = 0.7f * a; ry = 0.4f * a; dy += 0.05f * a; }
+			else if (u < 0.65f) { a = (u - 0.3f) / 0.35f; a = a * a * (3 - 2 * a); rz = 0.7f - 1.5f * a; ry = 0.4f - 0.8f * a; dy += 0.05f - 0.10f * a; tz = -0.1f * sinf(PI * a); }
+			else { a = (u - 0.65f) / 0.35f; a = a * a * (3 - 2 * a); rz = -0.8f * (1 - a); ry = -0.4f * (1 - a); dy += -0.05f * (1 - a); }
+		}
+		if (lance_t > 0) {
+			float u = 1 - lance_t / 0.9f, k, a;
+			if (u < 0.42f) {
+				k = u / 0.42f; a = k * k; dy += 0.10f * a; tz += 0.10f * a; rx = -0.55f * a;
+				if (k > 0.72f) { float f = (k - 0.72f) / 0.28f; tz -= 0.38f * f; rx += 1.1f * f; dy -= 0.05f * f; }
+			} else if (u < 0.7f) dy = -0.8f;                                   /* la main est vide : elle quitte l'écran */
+			else { a = (u - 0.7f) / 0.3f; a = a * a * (3 - 2 * a); dy = -0.8f * (1 - a); }   /* nouvelle grenade */
+		}
+		sceGumTranslate(&(ScePspFVector3){tx, dy, tz}); sceGumRotateZ(rz); sceGumRotateY(ry); sceGumRotateX(rx);
+	}
 	sceGumRotateY(PI);   /* l'avant de l'arme (+z) devient l'avant de la caméra (-z) */
 	/* balancement de la marche (le clip de tir est fixe) */
 	static float pas; static int pas_n; pas += dt * p->vit * 1.9f;
@@ -773,9 +922,11 @@ static void dessiner_bras(float dt, int visee) {
 	}
 	float bal = visee ? 0.3f : p->vit > 4.5f ? 1.8f : 1.0f, bx = sinf(pas) * 0.012f * bal, by = (cosf(2 * pas) - 1.0f) * 0.007f * bal;   /* v1.1 : courbe lisse (avant |cos| : pointe brusque à chaque pas) */
 	float recul = p->rafale > 3 ? -0.025f : 0;
-	ScePspFVector3 off = {(visee ? -0.10f : -0.02f) + bx, (visee ? -0.02f : -0.07f) + by, (visee ? -0.10f : -0.05f) + recul}; sceGumTranslate(&off);
+	ScePspFVector3 off = {(visee ? -0.10f : -0.02f) + bx, (visee ? -0.02f : -0.07f) + by, (visee ? -0.10f : -0.05f) + recul};
+	if (arme == 1) { off.x = -0.13f + bx; off.y = 0.13f + by; off.z = 0.32f; }   /* machette et grenade : la main du clip « debout_machette » pend à 32 cm sous l'œil, on la remonte dans le champ */
+	else if (arme == 2) { off.x = -0.13f + bx; off.y = 0.13f + by; off.z = 0.42f; } sceGumTranslate(&off);
 	sceGumUpdateMatrix();
-	modele_dessiner(&mod_bras, clip_bras, t_bras);
+	modele_dessiner(mb, clip_bras - 1000 * arme, t_bras);
 	sceGuDisable(GU_LIGHTING);
 	if (p->rafale > 4) {   /* éclair au bout du canon (position mesurée sur le fusil du clip de tir) */
 		sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffffff); sceGuDisable(GU_CULL_FACE);
@@ -860,6 +1011,12 @@ static void dessiner_hud(int visee) {
 	sprintf(b, "%d", m23_restants); hud_texte(466, 6, b, 2, 0xffffffff, 2);
 	/* munitions : chargeur (grand), réserve, balles dessinées */
 	hud_degrade(352, 226, 120, 40, 0x60000000, 0x90000000); hud_rect(352, 226, 120, 1, 0x50ffffff);
+	if (arme == 1) {   /* machette : pas de munitions */
+		hud_texte(360, 228, "MACHETTE", 1, 0xa0ffffff, 0); hud_texte(360, 252, "R:frapper  SELECT:arme", 1, 0xb0c0c0c0, 0);
+	} else if (arme == 2) {
+		sprintf(b, "x%d", grenades); hud_texte(466, 228, b, 2, grenades ? 0xffffffff : 0xff4040ff, 2);
+		hud_texte(360, 228, "GRENADE", 1, 0xa0ffffff, 0); hud_texte(360, 252, "R:lancer  SELECT:arme", 1, 0xb0c0c0c0, 0);
+	} else {
 	sprintf(b, "%d", munitions); hud_texte(420, 228, b, 2, munitions > 8 ? 0xffffffff : munitions ? 0xff40c0ff : 0xff4040ff, 2);
 	sprintf(b, "/ %d", reserve); hud_texte(426, 240, b, 1, 0xffc0c0c0, 0);
 	for (int i = 0; i < 30; i++) {
@@ -867,8 +1024,9 @@ static void dessiner_hud(int visee) {
 		hud_rect(x, 257, 2, 6, i < munitions ? 0xff70c8e8 : 0x50ffffff);
 	}
 	hud_texte(360, 228, "AK-47", 1, 0xa0ffffff, 0);
-	if (recharge_t > 0) { hud_texte(240, 160, "RECHARGE", 1, 0xff40e0ff, 1); hud_rect(200, 176, 80, 3, 0x80000000); hud_rect(200, 176, (int)(80 * (1 - recharge_t / 2.0f)), 3, 0xff40e0ff); }
-	else if (munitions == 0) hud_texte(240, 160, reserve ? "Bas : recharger" : "Plus de munitions", 1, 0xff4040ff, 1);
+	}
+	if (arme == 0 && recharge_t > 0) { hud_texte(240, 160, "RECHARGE", 1, 0xff40e0ff, 1); hud_rect(200, 176, 80, 3, 0x80000000); hud_rect(200, 176, (int)(80 * (1 - recharge_t / 2.0f)), 3, 0xff40e0ff); }
+	else if (arme == 0 && munitions == 0) hud_texte(240, 160, reserve ? "Bas : recharger" : "Plus de munitions", 1, 0xff4040ff, 1);
 	radar();
 	/* réticule : toujours visible en vue 1re personne ; en visant, il se cale sur la cible */
 	if (vue_fps || visee) {
@@ -978,6 +1136,8 @@ int main(void) {
 	clips_soldat(&mod_patrick, &cs_patrick); clips_soldat(&mod_m23, &cs_m23);
 	/* v0.8 : AK en textures 256 px si présent, sinon l'ancien bras.mkm (128 px) */
 	if (modele_charger(&mod_bras, "data/bras_hd.mkm") == 0 || modele_charger(&mod_bras, "data/bras.mkm") == 0) { bras_ok = 1; clips_soldat(&mod_bras, &cs_bras); }
+	bras_m_ok = modele_charger(&mod_bras_m, "data/bras_machette.mkm") == 0; bras_g_ok = modele_charger(&mod_bras_g, "data/bras_grenade.mkm") == 0;
+	if (bras_m_ok) clip_bras_m = modele_clip(&mod_bras_m, "debout_machette"); if (bras_g_ok) clip_bras_g = modele_clip(&mod_bras_g, "debout_machette");
 	sceKernelDcacheWritebackAll();
 	son_init("data/sons.bin");   /* v1.1 : plus d'ambiance (vent), dev la trouvait insupportable */
 	srand(1992);
@@ -996,7 +1156,7 @@ int main(void) {
 		sceCtrlPeekBufferPositive(&pad, 1);
 		u32 appuye = pad.Buttons & ~avant; avant = pad.Buttons;
 		temps_scene += dt;
-		if (appuye & PSP_CTRL_SELECT) { if (scene == S_JEU) vue_fps ^= 1; else voir_ips ^= 1; }
+		if (appuye & PSP_CTRL_SELECT) { if (scene == S_JEU) { if (pad.Buttons & PSP_CTRL_LTRIGGER) vue_fps ^= 1; else changer_arme(); } else voir_ips ^= 1; }
 		gu_debut_image(BRUME);
 		if (scene == S_TITRE || scene == S_INTRO) {
 			float a = temps_scene * 0.08f;
@@ -1087,6 +1247,7 @@ int main(void) {
 					}
 					if (patrick->melange > 0) { patrick->melange -= dt * 3.6f; patrick->t_ant += dt; }
 					for (int i = 0; i < MAX_TRACES; i++) traces[i].vie -= dt;
+					maj_grenades(dt);
 					for (int i = 0; i < MAX_PARTS; i++) if (parts[i].vie > 0) {
 						Part *q = &parts[i]; q->vie -= dt; q->vy -= 6 * dt;
 						q->x += q->vx * dt; q->y += q->vy * dt; q->z += q->vz * dt;
@@ -1115,6 +1276,7 @@ int main(void) {
 #ifdef TEST_MARCHE
 				{ static FILE *fm; if (!fm) fm = fopen("marche.txt", "w"); if (scene == S_JEU && fm) { fprintf(fm, "MV %f %f %f %f\n", cam_x, cam_y, cam_z, dt); fflush(fm); } }
 #endif
+				if (secousse > 0) ey += ((rand() & 255) / 128.0f - 1) * secousse * 0.07f;   /* explosion de grenade */
 				dessiner_3d(ex, ey, ez, ex + sinf(patrick->a) * cp, ey + sinf(tangage), ez + cosf(patrick->a) * cp);
 				dessiner_bras(scene == S_JEU ? dt : 0, visee);
 			} else {

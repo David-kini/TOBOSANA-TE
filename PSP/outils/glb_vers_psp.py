@@ -11,6 +11,7 @@ Fichier MKM (petit-boutiste) :
   clips : nom 16 octets, nb_images u16, ips u16 (images/s), boucle u16, _ u16, puis nb_images x nb_os x 12 f32 (matrice 3x4 de peau)
 Usage : glb_vers_psp.py entree.glb sortie.mkm --clips Attente,Marche --tex 64 [--variante patrick|m23] [--teinte-peau]
 """
+import os
 import argparse, json, struct, math
 import numpy as np
 from PIL import Image
@@ -301,6 +302,11 @@ for nom in a.clips.split(','):
         mats = [(G[joints[k]] @ ibm[k]) for k in range(len(joints))]
         if a.vue_fps:
             tete = G[[n['name'] for n in nodes].index('Head')][:3, 3]
+            if os.environ.get('POS_MAIN') and len(images) == 0:
+                for nn in ('Arme', 'RightHand', 'LeftHand'):
+                    print('POS', nom, nn, np.round(G[[n['name'] for n in nodes].index(nn)][:3, 3] - tete, 3))
+                R = G[[n['name'] for n in nodes].index('Arme')][:3, :3]
+                for dd in ([0, 0.35, 0.94], [0, 0, 1], [0, 1, 0], [1, 0, 0]): print('DIR', nom, dd, np.round(R @ np.array(dd, np.float32), 3))
             T = np.eye(4, dtype=np.float32); T[:3, 3] = -tete
             mats = [T @ m for m in mats]
         mats = [m[:3, :4] for m in mats]

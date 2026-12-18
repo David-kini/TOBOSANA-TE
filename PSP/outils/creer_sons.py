@@ -113,6 +113,21 @@ def tir_reel(loin=False):   # vrai tir de fusil (choisi et fourni par dev : « g
         a = e / np.abs(e).max() * 0.8
     return a
 
+def swish():   # coup de machette : souffle filtré qui monte puis retombe
+    n = int(0.3 * 44100); t = np.arange(n) / 44100; rng = np.random.default_rng(5)
+    x = rng.standard_normal(n).astype(np.float32)
+    k = np.convolve(x, np.ones(6) / 6, 'same') - np.convolve(x, np.ones(40) / 40, 'same')   # bande médium
+    env = np.sin(np.pi * np.clip(t / 0.3, 0, 1)) ** 2
+    return norm(k * env, 0.8)
+
+def boum():   # explosion : coup sourd grave + souffle de bruit filtré qui s'éteint
+    n = int(1.6 * 44100); t = np.arange(n) / 44100; rng = np.random.default_rng(9)
+    x = rng.standard_normal(n).astype(np.float32)
+    bruit = np.convolve(x, np.ones(30) / 30, 'same') * np.exp(-t * 3.2)
+    grave = np.sin(2 * np.pi * (48 * t + 60 * (1 - np.exp(-t * 9)) / 9 * 9 / 9)) * np.exp(-t * 4.0)
+    claque = rng.standard_normal(n).astype(np.float32) * np.exp(-t * 60) * 0.7
+    return norm(bruit * 1.4 + grave * 1.1 + claque, 0.95)
+
 def mitrailleuse(deb, fin, fondu=0.004):   # extrait de sons_libres/mitrailleuse_dragonstudio.wav (fourni par dev)
     import wave
     w = wave.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sons_libres', 'mitrailleuse_dragonstudio.wav'))
@@ -121,7 +136,7 @@ def mitrailleuse(deb, fin, fondu=0.004):   # extrait de sons_libres/mitrailleuse
     a[:n] *= np.linspace(0, 1, n); a[-n:] *= np.linspace(1, 0, n)
     return a / 0.82 * 0.9
 
-sons = [tir_reel(), tir_reel(loin=True), recharge(), impact(), vide(), touche(), vent()] + voix_lignes + pas_reels + [mitrailleuse(0.0, 0.75), mitrailleuse(0.80, 1.0, 0.02)]
+sons = [tir_reel(), tir_reel(loin=True), recharge(), impact(), vide(), touche(), vent()] + voix_lignes + pas_reels + [mitrailleuse(0.0, 0.75), mitrailleuse(0.80, 1.0, 0.02), swish(), boum()]
 sortie = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'sons.bin')
 with open(sortie, 'wb') as f:
     f.write(b'SON1' + struct.pack('<I', len(sons)))
