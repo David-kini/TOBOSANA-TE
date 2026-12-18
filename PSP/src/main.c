@@ -968,6 +968,22 @@ int main(void) {
 #endif
 			{ const float vx = TEST_MX, vz = TEST_MZ; float ex = vx + cosf(a * 6) * TEST_MR, ez = vz + sinf(a * 6) * TEST_MR;
 			  dessiner_3d(ex, monde_sol(ex, ez) + 2.0f, ez, vx, monde_sol(vx, vz) + 2.0f, vz); }
+#elif defined(TEST_VUES)   /* v1.1 : 8 vues fixes de référence (2 s chacune) pour les comparaisons avant / après, même caméra */
+			{ static const float V[8][6] = {
+				{2, 1.7f, 2, 24, 1.2f, 24},          /* marché */
+				{-13, 1.7f, -60, -13, 1.5f, -20},    /* rue depuis le départ */
+				{-10, 1.7f, 62, -10, 5, 88},         /* église */
+				{-50, 1.8f, -108, -85, 2, -145},     /* champ et lisière de forêt */
+				{-131, 1.7f, 35, -140, 2, 26},       /* maison en pisé */
+				{40, 7, -40, 0, 0, 0},               /* village vu d'un peu plus haut */
+				{12, 1.7f, -4, 30, 1.5f, 20},        /* marché depuis la rue (personnages) */
+				{-30, 1.7f, 10, -51, 3, 38}};        /* école */
+			  #ifndef TEST_VUE_N
+#define TEST_VUE_N 0
+#endif
+			  const int k = TEST_VUE_N;   /* une vue par compilation (-DTEST_VUE_N=0..7) */
+			  const float *v = V[k];   /* temps système : mêmes instants que les captures */
+			  dessiner_3d(v[0], monde_sol(v[0], v[2]) + v[1], v[2], v[3], monde_sol(v[3], v[5]) + v[4], v[5]); }
 #elif defined(TEST_VEHICULES)   /* test : la caméra tourne autour de chaque véhicule de la carte (4 s chacun) */
 			{ static const float V[7][2] = {{-6.5f,-52},{-13.8f,-81.3f},{10.55f,-6.46f},{18.35f,23.13f},{-11.3f,35.1f},{39,11},{8,43}};
 			  int k = ((int)(temps_scene / 4)) % 7; float vx = V[k][0], vz = V[k][1];
@@ -1005,7 +1021,7 @@ int main(void) {
 			dessiner_3d(ex, monde_sol(ex, ez) + 7, ez, 24, monde_sol(24, 24) + 1, 24);
 #endif
 			if (scene == S_TITRE) {
-#if !defined(TEST_PORTRAIT) && !defined(TEST_VEHICULES) && !defined(TEST_MAISON)
+#if !defined(TEST_PORTRAIT) && !defined(TEST_VEHICULES) && !defined(TEST_MAISON) && !defined(TEST_VUES)
 				ecran_titre(temps_scene);
 #endif
 				 if (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS)) { scene = S_INTRO; temps_scene = 0; } }

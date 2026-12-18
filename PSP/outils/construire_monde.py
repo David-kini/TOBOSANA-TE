@@ -41,9 +41,19 @@ rnd_e = random.Random(77)    # étals de marché (v0.9) : tirage à part
 SOLEIL = np.array([0.45, 0.80, 0.40]); SOLEIL /= np.linalg.norm(SOLEIL)
 AMB, DIF = 0.50, 0.62
 
+ECLAIRAGE_V11 = True   # False = éclairage v1.0 (un seul facteur gris)
+# v1.1 : éclairage hémisphérique cuit dans les couleurs de sommets (coût nul sur la PSP) : lumière du soleil chaude,
+# ombre froide (ciel), rebond rougeâtre de la terre sur les faces tournées vers le sol. Moyenne ≈ v1.0 : la luminosité ne bouge pas.
+TEINTE_SOLEIL = np.array([1.14, 1.02, 0.78]); TEINTE_CIEL = np.array([0.82, 0.95, 1.22]); TEINTE_SOL = np.array([1.18, 0.96, 0.76])
 def eclaire(c, n):
-    k = AMB + DIF * max(0.0, float(np.dot(n, SOLEIL)))
-    return tuple(min(255, int(v * k)) for v in c)
+    sun = max(0.0, float(np.dot(n, SOLEIL)))
+    if not ECLAIRAGE_V11:
+        k = AMB + DIF * sun
+        return tuple(min(255, int(v * k)) for v in c)
+    h = 0.5 + 0.5 * float(n[1])                                   # 1 = face vers le ciel, 0 = vers le sol
+    amb = AMB * (TEINTE_CIEL * h + TEINTE_SOL * (1 - h)) * (0.86 + 0.28 * h)   # ciel plus lumineux que le sol
+    k = amb + DIF * sun * TEINTE_SOLEIL
+    return tuple(min(255, int(v * kk)) for v, kk in zip(c, k))
 
 def abgr(c):
     return 0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0]
