@@ -146,7 +146,7 @@ def voix_patrick(prefixe):   # jusqu'à 5 répliques tirées au hasard par le je
         n = min(len(a), 2205); a[-n:] *= np.linspace(1, 0, n); r.append(a / max(1e-3, np.abs(a).max()) * 0.9)
     return r
 
-sons = [tir_reel(), tir_reel(loin=True), recharge(), impact(), vide(), touche(), vent()] + voix_lignes + pas_reels + [mitrailleuse(0.0, 0.75), mitrailleuse(0.80, 1.0, 0.02), swish(), boum()] + voix_patrick('tir') + voix_patrick('bas')
+sons = [tir_reel(), tir_reel(loin=True), recharge(), impact(), vide(), touche(), vent()] + voix_lignes + pas_reels + [mitrailleuse(0.0, 0.75), mitrailleuse(0.80, 1.0, 0.02), swish(), boum()] + voix_patrick('tir') + voix_patrick('bas') + voix_patrick('cherche')
 sortie = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'sons.bin')
 with open(sortie, 'wb') as f:
     f.write(b'SON1' + struct.pack('<I', len(sons)))

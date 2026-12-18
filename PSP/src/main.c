@@ -578,6 +578,24 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	maj_couvert(p, visee, (pad->Buttons & PSP_CTRL_RTRIGGER) != 0, dt);
 	/* santé qui revient après 4 s sans blessure */
 	dernier_coup += dt;
+	{   /* aucun ennemi en vue : toutes les 20 à 35 s, Patrick lance une réplique au hasard (test de vue toutes les 0,5 s) */
+		static float test_t, sans, prochaine = 20; static int voit;
+		test_t -= dt;
+		if (test_t <= 0) {
+			test_t = 0.5f; voit = 0;
+			for (int i = 0; i < nb_persos && !voit; i++) {
+				Perso *q = &persos[i]; if (q->type != T_M23 || q->etat == E_MORT) continue;
+				float dx = q->x - p->x, dz = q->z - p->z; if (dx * dx + dz * dz > 60 * 60) continue;
+				if (monde_vue_libre(p->x, p->y + 1.6f, p->z, q->x, q->y + 1.3f, q->z)) voit = 1;
+			}
+		}
+		if (voit || p->pv <= 50) sans = 0; else sans += dt;
+		if (sans > prochaine) {
+			int n = 0, ok[5]; for (int i = 0; i < 5; i++) if (son_existe(VOIX_PCHE0 + i)) ok[n++] = i;
+			if (n) { voix_attente = 0; dire(VOIX_PCHE0 + ok[rand() % n], p->x, p->z, 2.0f); }
+			sans = 0; prochaine = 20 + alea() * 15;
+		}
+	}
 	{   /* santé basse (50 % ou moins) : Patrick lance une réplique au hasard parmi celles de dev, au plus toutes les 14 s */
 		static float cd_bas = 4; if (cd_bas > 0) cd_bas -= dt;
 		if (p->pv > 0 && p->pv <= 50 && cd_bas <= 0) {

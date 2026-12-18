@@ -18,3 +18,5 @@ Les tirs, rechargements et impacts restent synthétisés (aucun enregistrement r
 **Voix de Patrick blessé (50 % de santé)** : voix_blesse_pilipi_kuku_mokili.wav (« kimisanga, nako kufa », lingala) = fichier fourni par dev (probablement une voix générée ; source et licence à confirmer). Remplace « Je suis touché… ».
 
 **Répliques de Patrick** (outils/sons_libres/voix_patrick/) : tir_1.wav = « yo, kamata lisasi » (en tirant), bas_1.wav = « kimisanga, nako kufa » (santé ≤ 50 %). Fichiers fournis par dev, source et licence à confirmer. On peut ajouter tir_2..5.wav et bas_2..5.wav puis relancer outils/creer_sons.py : le jeu tire au hasard parmi celles qui existent.
+
+**Répliques « aucun ennemi en vue »** (voix_patrick/cherche_1..5.wav) : cherche_1.wav = « Bo bima awa, maboma na bino, bilongi mabe » (lingala), fichier fourni par dev, source et licence à confirmer.
