@@ -19,7 +19,7 @@ import struct, sys, os, math, glob
 import numpy as np
 
 D = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
-BUDGET_TRIS = {'': 6000, '_loin': 3000, '_hd': 13000, '_v10': 13000, 'bras': 9000}
+BUDGET_TRIS = {'': 6000, '_loin': 3000, '_v10_moyen': 6000, '_v10_loin': 3000, '_hd': 13000, '_v10': 13000, 'bras': 9000}
 BUDGET_TAS_KO = 40 * 1024        # PSP-2000/3000 (mémoire étendue, MEMSIZE=1) : ~52 Mo pour le jeu ; marge pour le code et les allocations
 VRAM_LIBRE_KO = 2048 - (2 * 512 * 272 * 4 + 512 * 272 * 2) // 1024
 CLIPS_SOLDAT = ['debout_arme', 'debout_marche', 'debout_course', 'debout_tir', 'debout_changer_ar', 'HitReaction', 'Death']
@@ -33,11 +33,11 @@ def lire_mkm(fn):
     tag = b[:4]; o = 4
     if tag not in (b'MKM2', b'MKM3'): raise ValueError('en-tête inconnu ' + repr(tag))
     np_, nos, ncl, ntex = struct.unpack_from('<4I', b, o); o += 16; m3 = tag == b'MKM3'
-    tex = []
+    tex = []; tex_oct = []
     for i in range(ntex if m3 else 0):
-        w, h, niv, _ = struct.unpack_from('<4H', b, o); o += 8 + 1024; s = 0
+        w, h, niv, _ = struct.unpack_from('<4H', b, o); o0 = o; o += 8 + 1024; s = 0
         for l in range(niv): s += (w >> l) * (w >> l)
-        o += s; tex.append((w, h, niv, s + 1024))
+        o += s; tex.append((w, h, niv, s + 1024)); tex_oct.append(b[o0:o])
     tv = 44 if m3 else 36; parties = []
     for i in range(np_):
         os_ = struct.unpack_from('<8B', b, o); o += 8
@@ -45,17 +45,17 @@ def lire_mkm(fn):
         S = np.frombuffer(b, np.uint8, tv * ns, o).reshape(ns, tv); o += tv * ns
         I = np.frombuffer(b, '<u2', ni, o); o += 2 * ni + (2 if ni & 1 else 0)
         parties.append((os_, nb_os, S, I, t))
-    clips = []
+    clips = []; o_clips = o
     for i in range(ncl):
         nom = b[o:o + 16].split(b'\0')[0].decode('latin-1'); o += 16
         nb, ips, boucle, _ = struct.unpack_from('<4H', b, o); o += 8
         M = np.frombuffer(b, '<f4', nb * nos * 12, o); o += 48 * nos * nb
         clips.append((nom, nb, ips, M))
-    return dict(tag=tag.decode(), m3=m3, nos=nos, tex=tex, parties=parties, clips=clips, taille=len(b), reste=len(b) - o)
+    return dict(tex_oct=tex_oct, oct_clips=o - o_clips, tag=tag.decode(), m3=m3, nos=nos, tex=tex, parties=parties, clips=clips, taille=len(b), reste=len(b) - o)
 
 def role(nom):
     base = os.path.basename(nom)[:-4]
-    for suf in ('_loin', '_hd', '_v10'):
+    for suf in ('_v10_moyen', '_v10_loin', '_loin', '_hd', '_v10'):
         if base.endswith(suf): return base[:-len(suf)], suf
     return base, ''
 
@@ -108,9 +108,12 @@ for (base, suf), m in modeles.items():
     if suf and (base, '') in modeles:
         b0 = modeles[(base, '')]
         if len(b0['clips']) != len(m['clips']) or [c[0] for c in b0['clips']] != noms: err(f, 'clips différents du modèle de base : le jeu refusera cette version')
-        if suf == '_loin' and b0['nos'] != m['nos']: err(f, 'squelette différent du modèle de base')
+        if suf in ('_loin', '_v10_moyen', '_v10_loin') and b0['nos'] != m['nos']: err(f, 'squelette différent du modèle de base')
         t0 = sum(len(p[3]) // 3 for p in b0['parties']); t1 = sum(len(p[3]) // 3 for p in m['parties'])
         if suf == '_loin' and t1 >= t0: alerte(f, 'la version de loin n\'est pas plus légère')
+        if suf in ('_v10_moyen', '_v10_loin') and (base, '_v10') in modeles:
+            tv10 = sum(len(p[3]) // 3 for p in modeles[(base, '_v10')]['parties'])
+            if t1 >= tv10: alerte(f, 'pas plus légère que le _v10')
         if suf in ('_hd', '_v10') and t1 <= t0: alerte(f, 'la version de près n\'est pas plus détaillée')
 # carte
 vram = 0
@@ -127,6 +130,17 @@ for fn in glob.glob(os.path.join(D, '*.bin')): total += os.path.getsize(fn)
 # le jeu charge le _v10 À LA PLACE du _hd quand il existe : l'_hd reste sur disque mais n'est pas en mémoire
 for fn in glob.glob(os.path.join(D, '*_hd.mkm')):
     if os.path.exists(fn.replace('_hd.mkm', '_v10.mkm')): total -= os.path.getsize(fn)
+# v1.0 : chaîne _v10 / _v10_moyen / _v10_loin complète -> l'ancien _loin n'est pas chargé ; les versions
+# moyenne et éloignée partagent les animations du _v10 et ses textures identiques (libérées au chargement)
+for (base, suf), m in modeles.items():
+    if suf not in ('_v10_moyen', '_v10_loin') or (base, '_v10') not in modeles: continue
+    ref = set(modeles[(base, '_v10')]['tex_oct'])
+    total -= m['oct_clips'] + sum(len(t) for t in m['tex_oct'] if t in ref)
+    nb_part = sum(1 for t in m['tex_oct'] if t in ref)
+    if nb_part < len(m['tex_oct']): alerte(base + suf + '.mkm', f'{len(m["tex_oct"]) - nb_part} texture(s) non partagée(s) avec le _v10')
+for base in {b for (b, s) in modeles}:
+    if all((base, s) in modeles for s in ('_v10', '_v10_moyen', '_v10_loin')) and os.path.exists(os.path.join(D, base + '_loin.mkm')):
+        total -= os.path.getsize(os.path.join(D, base + '_loin.mkm'))
 print(f'\nMÉMOIRE PRINCIPALE (tout est chargé au départ) : {total // 1024} Ko de données (budget {BUDGET_TAS_KO} Ko)')
 print(f'MÉMOIRE VIDÉO : textures de la carte {vram // 1024} Ko (VRAM libre après les tampons d\'image ≈ {VRAM_LIBRE_KO} Ko ; '
       f'les textures des personnages restent en mémoire principale)')

@@ -1,5 +1,7 @@
 """MAKILA PSP v1.0 lot 2 : véhicules génériques sans marque (pickup, microbus, camion) dans Blender.
-Usage : python vehicule_v10.py -- sortie.glb pickup|microbus|camion"""
+Usage : python vehicule_v10.py -- sortie.glb pickup|microbus|camion|citadine|taxi|moto
+(v1.0 lot 7 : citadine / taxi = voiture compacte 5 portes générique à la place de la Toyota IST du dépôt de dev ;
+ moto = moto 125 cm3 générique, type moto-taxi de la région, à la place de la Honda CB750)"""
 """(base) MAKILA PSP v1.0 - prototype véhicule : 4x4 tout-terrain blanc (type véhicule d'ONG / pick-up long de la région,
 modèle générique, sans marque) modélisé dans Blender (bpy 5.0) pour la carte PSP.
 Remplace (à côté, rien n'est supprimé) le 4x4 du kit Kenney : carrosserie anguleuse, roues à 6 pans.
@@ -26,7 +28,7 @@ def mat(nom, rgb, rough=0.6, metal=0.0):
     MATS[nom] = m; return m
 for args in (('Carrosserie', (236, 236, 232), 0.35), ('Vitre', (34, 44, 52), 0.1), ('Noir', (38, 38, 40), 0.8), ('Caoutchouc', (30, 30, 30), 0.95),
              ('Jante', (170, 172, 176), 0.4, 0.8), ('Chrome', (205, 208, 212), 0.2, 1.0), ('Phare', (250, 246, 222), 0.2), ('Feu', (200, 30, 26), 0.3),
-             ('Clignotant', (240, 150, 30), 0.3), ('Joint', (90, 92, 94), 0.6)):
+             ('Clignotant', (240, 150, 30), 0.3), ('Joint', (90, 92, 94), 0.6), ('Enseigne', (240, 236, 222), 0.4)):
     mat(*args)
 ORDRE = list(MATS)
 
@@ -102,7 +104,9 @@ def vitre_laterale(x0, x1, z0, z1, W, cadre=True, haut_x1=None):
         if cadre:
             for (p, q) in zip(pts, pts[1:] + pts[:1]):
                 pv, qv = Vector(p), Vector(q); mid = (pv + qv) / 2; dl = qv - pv
-                boite(mid + Vector((0, cote * 0.004, 0)), max(abs(dl.x) / 2, 0.012), 0.006, max(abs(dl.z) / 2, 0.012), 'Noir')
+                if abs(dl.x) > 0.05 and abs(dl.z) > 0.05:   # bord incliné : baguette tournée (v1.0 lot 7 ; avant : boîte englobante = gros pavé noir)
+                    boite(mid + Vector((0, cote * 0.004, 0)), dl.length / 2, 0.006, 0.012, 'Noir', Matrix.Rotation(-math.atan2(dl.z, dl.x), 3, 'Y'))
+                else: boite(mid + Vector((0, cote * 0.004, 0)), max(abs(dl.x) / 2, 0.012), 0.006, max(abs(dl.z) / 2, 0.012), 'Noir')
 
 def portes(W, joints, poignees, z0, z1, zp):
     for cote in (-1, 1):
@@ -206,10 +210,84 @@ elif TYPE == 'camion':
     arriere_feux(-3.54, W, 1.35, 0.18)
     boite((-3.5, 0, 0.98), 0.06, W / 2, 0.06, 'Noir')   # pare-chocs / protection arrière
     for cote in (-1, 1): boite((0.5, cote * (W / 2 + 0.05), 0.98), 0.35, 0.10, 0.20, 'Noir')   # réservoirs
+elif TYPE in ('citadine', 'taxi'):
+    W = 1.70; R_ROUE, L_ROUE = 0.30, 0.19; XAV, XAR = 1.25, -1.25; AXES = (XAV, XAR)
+    caisse = caisse_profil([(-1.93, 0.34), (1.90, 0.34), (1.95, 0.48), (1.95, 0.70), (1.80, 0.80), (1.05, 0.92), (0.42, 1.40), (-1.30, 1.46), (-1.76, 1.37), (-1.92, 1.02), (-1.95, 0.52)], W, bevel=0.07, noir_bas=0.40)
+    bm = bmesh.new()
+    plaque([(1.02, -W / 2 + 0.12, 0.96), (1.02, W / 2 - 0.12, 0.96), (0.47, W / 2 - 0.13, 1.39), (0.47, -W / 2 + 0.13, 1.39)], 'Vitre', Vector((0.6, 0, 0.75)).normalized() * 0.03)
+    vitre_laterale(0.06, 0.96, 0.98, 1.38, W, haut_x1=0.50)
+    vitre_laterale(-0.86, -0.04, 0.98, 1.37, W)
+    vitre_laterale(-1.40, -0.96, 0.98, 1.34, W, haut_x1=-1.25)
+    plaque([(-1.92 - e, W / 2 - 0.16, 1.06), (-1.92 - e, -W / 2 + 0.16, 1.06), (-1.78 - e, -W / 2 + 0.2, 1.34), (-1.78 - e, W / 2 - 0.2, 1.34)], 'Vitre', Vector((-0.9, 0, 0.35)).normalized() * 0.01)
+    portes(W, (1.02, 0.0, -0.92), (0.14, -0.80), 0.55, 0.96, 0.90)
+    retro(W, 0.98, 1.0); aile_arcs(W, (XAV, XAR), R_ROUE, R_ROUE)
+    avant(1.95, W, 0.44, 0.52, 0.66, 0.70, ecart=0.55, rphare=0.075)
+    arriere_feux(-1.95, W, 0.86, 0.12)
+    boite((-1.94, 0, 0.66), 0.01, 0.22, 0.06, 'Enseigne')   # plaque d'immatriculation
+    boite((1.99, 0, 0.42), 0.01, 0.22, 0.06, 'Enseigne')
+    for cote in (-1, 1): boite((0.0, cote * (W / 2 + 0.006), 0.42), 1.0, 0.012, 0.03, 'Noir')   # bas de caisse
+    if TYPE == 'taxi':
+        boite((-0.35, 0, 1.54), 0.14, 0.30, 0.08, 'Enseigne')   # enseigne TAXI sur le toit
+        boite((-0.35, 0, 1.47), 0.16, 0.32, 0.02, 'Noir')
+        for cote in (-1, 1):   # bande à damier sur les portières
+            for k in range(14):
+                boite((-0.95 + k * 0.14 + 0.07, cote * (W / 2 + 0.008), 0.78 + (0.035 if k % 2 else -0.0)), 0.07, 0.006, 0.0175, 'Noir')
+elif TYPE == 'moto':
+    W = 0.2; AXES = ()
+    bm = bmesh.new()
+    def tube(p0, p1, r, m, seg=6):
+        p0, p1 = Vector(p0), Vector(p1); cylindre((p0 + p1) / 2, p1 - p0, r, (p1 - p0).length, seg, m)
+    RR = 0.30; XF, XR = 0.66, -0.64
+    for xe in (XF, XR):   # roues fines à rayons
+        cylindre((xe, 0, RR), (0, 1, 0), RR, 0.09, 18, 'Caoutchouc')
+        cylindre((xe, 0, RR), (0, 1, 0), RR * 0.78, 0.095, 18, 'Jante', bouts=False)
+        cylindre((xe, 0, RR), (0, 1, 0), 0.055, 0.13, 8, 'Chrome')
+        for k in range(8):
+            t = math.pi * k / 8
+            boite((xe, 0, RR), RR * 0.76, 0.004, 0.006, 'Jante', Matrix.Rotation(-t, 3, 'Y'))
+        for k in range(7):   # garde-boue en arc au-dessus de la roue
+            t0, t1 = math.radians(20 + 20 * k), math.radians(40 + 20 * k)
+            p0 = Vector((xe + math.cos(t0) * (RR + 0.06), 0, RR + math.sin(t0) * (RR + 0.06))); p1 = Vector((xe + math.cos(t1) * (RR + 0.06), 0, RR + math.sin(t1) * (RR + 0.06)))
+            if xe == XF and k > 4: continue
+            if xe == XR and k < 2: continue
+            mid = (p0 + p1) / 2; ang = math.atan2(p1.z - p0.z, p1.x - p0.x)
+            boite(mid, (p1 - p0).length / 2 + 0.005, 0.065, 0.006, 'Carrosserie', Matrix.Rotation(-ang, 3, 'Y'))
+    for cote in (-1, 1):
+        tube((XF, cote * 0.075, RR), (0.47, cote * 0.075, 0.96), 0.022, 'Chrome')        # fourche
+        tube((XR, cote * 0.08, RR), (-0.05, cote * 0.09, 0.42), 0.022, 'Noir')           # bras oscillant
+        tube((XR + 0.08, cote * 0.1, RR + 0.05), (-0.48, cote * 0.1, 0.84), 0.022, 'Chrome')   # amortisseurs
+        boite((0.05, cote * 0.2, 0.34), 0.05, 0.06, 0.012, 'Noir')                       # repose-pieds
+        boite((-0.35, cote * 0.18, 0.40), 0.04, 0.05, 0.012, 'Noir')
+    tube((0.47, 0, 0.98), (0.08, 0, 0.55), 0.03, 'Carrosserie')                          # cadre
+    tube((0.47, 0, 0.98), (-0.05, 0, 0.82), 0.025, 'Carrosserie')
+    tube((-0.05, 0, 0.82), (-0.78, 0, 0.88), 0.02, 'Noir')
+    boite((0.22, 0, 0.88), 0.21, 0.14, 0.09, 'Carrosserie', Matrix.Rotation(math.radians(8), 3, 'Y'))   # réservoir
+    boite((0.22, 0, 0.975), 0.08, 0.05, 0.012, 'Chrome')                                 # bouchon
+    boite((-0.28, 0, 0.86), 0.36, 0.13, 0.05, 'Noir')                                    # selle longue (2 places)
+    boite((-0.16, 0, 0.70), 0.15, 0.11, 0.09, 'Carrosserie')                             # caches latéraux
+    boite((0.08, 0, 0.44), 0.17, 0.11, 0.13, 'Jante')                                    # moteur
+    for k in range(4): boite((0.22 + 0.0, 0, 0.42 + k * 0.05), 0.05, 0.1, 0.008, 'Joint')   # ailettes du cylindre
+    cylindre((-0.05, 0.13, 0.45), (0, 1, 0), 0.09, 0.03, 10, 'Jante')                    # carter
+    tube((0.2, 0.08, 0.32), (-0.30, 0.15, 0.34), 0.03, 'Chrome')                         # échappement
+    tube((-0.30, 0.15, 0.34), (-0.78, 0.15, 0.48), 0.045, 'Chrome', 8)
+    boite((-0.35, -0.12, 0.40), 0.30, 0.012, 0.04, 'Noir')                               # carter de chaîne
+    cylindre((0.54, 0, 0.93), (1, 0, 0), 0.085, 0.08, 12, 'Chrome')                      # phare
+    cylindre((0.585, 0, 0.93), (1, 0, 0), 0.065, 0.01, 12, 'Phare')
+    for cote in (-1, 1): boite((0.53, cote * 0.12, 0.88), 0.025, 0.02, 0.02, 'Clignotant')
+    boite((0.44, 0, 1.08), 0.015, 0.34, 0.014, 'Noir')                                   # guidon
+    for cote in (-1, 1):
+        boite((0.44, cote * 0.32, 1.08), 0.022, 0.06, 0.022, 'Caoutchouc')               # poignées
+        tube((0.44, cote * 0.22, 1.08), (0.40, cote * 0.27, 1.22), 0.008, 'Chrome', 4)    # rétroviseurs
+        boite((0.40, cote * 0.28, 1.24), 0.01, 0.045, 0.03, 'Noir')
+    boite((0.46, 0, 1.03), 0.05, 0.06, 0.04, 'Noir')                                     # compteur
+    boite((-0.72, 0, 0.92), 0.17, 0.12, 0.012, 'Noir')                                   # porte-bagages
+    boite((-0.84, 0, 0.84), 0.015, 0.06, 0.03, 'Feu')
+    boite((-0.84, 0, 0.76), 0.01, 0.08, 0.04, 'Enseigne')                                # plaque
+    caisse = None
 else:
     raise SystemExit('type inconnu')
 # ------------------------------------------------------------------ roues : pneus à crampons, jantes à 6 rayons
-for xe in (XAV, XAR):
+for xe in AXES:
     for cote in (-1, 1):
         yc = cote * (W / 2 - 0.10)
         SEG = 24
@@ -249,9 +327,11 @@ for xe in (XAV, XAR):
 bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces])
 details = objet('Details', bm)
 # fusion en un seul objet
-bpy.context.view_layer.objects.active = caisse
-caisse.select_set(True); details.select_set(True)
-with bpy.context.temp_override(active_object=caisse, selected_editable_objects=[caisse, details], selected_objects=[caisse, details]):
+if caisse is None: caisse = details
+else:
+  bpy.context.view_layer.objects.active = caisse
+  caisse.select_set(True); details.select_set(True)
+  with bpy.context.temp_override(active_object=caisse, selected_editable_objects=[caisse, details], selected_objects=[caisse, details]):
     bpy.ops.object.join()
 caisse.name = 'Vehicule_' + TYPE
 caisse.rotation_euler = (0, 0, -math.pi / 2)   # avant (+X) -> -Y Blender = +Z glTF (convention de vehicules_psp)

@@ -461,6 +461,121 @@ def maison_briques_v10(g, P, w, d, h, hb, toit_col, kind='brique', mur=None, r=N
               (int(110 * r.uniform(0.8, 1.1)),) * 3, mat=None)
     g.lod = anc
 
+rnd_p = random.Random(140)   # v1.0 lot 7 : maisons en pisé (tirages à part, la carte ne bouge pas)
+def maison_pise_v10(g, P, w, d, hb):
+    """maison rectangulaire en pisé (terre sur ossature de perches) à toit de chaume en croupe, remodelée v1.0 :
+    soubassement de pierres, bas de mur plus sombre (éclaboussures de pluie), perches visibles aux angles et sur les murs,
+    un pan de terre tombé qui montre le clayonnage, sablière, petites fenêtres à volet en planches, porte à planches
+    avec cadre et pierre de seuil, toit de chaume en 2 couches avec débord, sous-face, bouts de chevrons, frange et faîtage,
+    2 perches fourchues sous le débord avant, banc, jarre et tas de bois (de près)."""
+    R = rnd_p
+    pise = tuple(min(255, int(v * R.uniform(0.9, 1.06))) for v in PISE)
+    bas = tuple(int(v * 0.74) for v in pise)
+    chaume = tuple(min(255, int(v * R.uniform(1.0, 1.2))) for v in CHAUME)
+    perche = (96, 72, 50)
+    hm = 2.45   # haut des murs
+    # soubassement de pierres (en saillie), bas de mur sombre, mur
+    boite(g, P, -w / 2 - 0.08, w / 2 + 0.08, hb, 0.32, -d / 2 - 0.08, d / 2 + 0.08, (112, 104, 94), haut=True, mat='enduit')
+    boite(g, P, -w / 2, w / 2, 0.32, 0.8, -d / 2, d / 2, bas, haut=False, mat='enduit')
+    boite(g, P, -w / 2, w / 2, 0.8, hm, -d / 2, d / 2, pise, haut=False, mat='enduit')
+    anc = g.lod; g.lod = 1
+    for sx in (-1, 1):   # perches d'angle (dépassent un peu du mur)
+        for sz in (-1, 1):
+            boite(g, P, sx * w / 2 - 0.07, sx * w / 2 + 0.07, 0.3, hm + 0.05, sz * d / 2 - 0.07, sz * d / 2 + 0.07, perche, haut=False, mat='bois')
+    boite(g, P, -w / 2 - 0.06, w / 2 + 0.06, hm - 0.14, hm, -d / 2 - 0.06, d / 2 + 0.06, perche, haut=False, mat='bois')   # sablière
+    g.lod = 3
+    for sz in (-1, 1):   # perches intermédiaires à peine visibles sous la terre (de près)
+        for k in range(1, int(w / 1.4)):
+            x = -w / 2 + w * k / int(w / 1.4)
+            if abs(x) < 0.9: continue
+            boite(g, P, x - 0.035, x + 0.035, 0.85, hm - 0.14, sz * d / 2, sz * d / 2 + sz * 0.025, tuple(int(v * 0.86) for v in pise), haut=False, mat='enduit')
+    # pan de terre tombé : clayonnage visible (côté +x)
+    zc = R.uniform(-d / 4, d / 4); y0p = R.uniform(1.0, 1.3)
+    plaque_cote(g, P, zc - 0.45, zc + 0.45, y0p, y0p + 0.6, w / 2, (64, 46, 32), 0.012)
+    for k in range(4):
+        yy = y0p + 0.06 + k * 0.15
+        plaque_cote(g, P, zc - 0.45, zc + 0.45, yy, yy + 0.05, w / 2, perche, 0.03)
+    for zz in (zc - 0.25, zc + 0.15):
+        plaque_cote(g, P, zz - 0.03, zz + 0.03, y0p - 0.05, y0p + 0.65, w / 2, tuple(int(v * 0.8) for v in perche), 0.045)
+    g.lod = anc
+    # porte à planches : cadre, linteau, traverses, pierre de seuil
+    z = d / 2
+    boite(g, P, -0.6, 0.6, 1.9, 2.05, z, z + 0.08, perche, mat='bois')
+    for sx in (-1, 1): boite(g, P, sx * 0.53 - 0.06, sx * 0.53 + 0.06, 0.32, 1.9, z, z + 0.07, perche, mat='bois')
+    plaque(g, P, -0.47, 0.47, 0.32, 1.9, z, PORTE, 0.02)
+    anc = g.lod; g.lod = 1
+    for yy in (0.55, 1.15, 1.65): plaque(g, P, -0.45, 0.45, yy, yy + 0.08, z, tuple(int(v * 0.7) for v in PORTE), 0.05)
+    boite(g, P, -0.65, 0.65, -0.3, 0.12, z, z + 0.45, (128, 122, 112), mat='enduit')
+    g.lod = anc
+    # petites fenêtres : cadre, ouverture sombre, volet en planches (fermé ou entrouvert)
+    def fen(x, face):
+        zf = face * d / 2
+        for (a0, a1, b0, b1) in ((x - 0.4, x - 0.32, 1.1, 1.75), (x + 0.32, x + 0.4, 1.1, 1.75), (x - 0.4, x + 0.4, 1.75, 1.85), (x - 0.4, x + 0.4, 1.02, 1.1)):
+            boite(g, P, a0, a1, b0, b1, min(zf, zf + face * 0.06), max(zf, zf + face * 0.06), perche, mat='bois')
+        plaque(g, P, x - 0.32, x + 0.32, 1.1, 1.75, zf, SOMBRE, 0.012)
+        if R.random() < 0.55:
+            plaque(g, P, x - 0.3, x + 0.3, 1.12, 1.73, zf, (104, 76, 50), 0.035)
+            anc = g.lod; g.lod = 3
+            for kk in range(3): plaque(g, P, x - 0.3 + 0.2 * kk + 0.095, x - 0.3 + 0.2 * kk + 0.105, 1.12, 1.73, zf, (60, 42, 28), 0.05)
+            g.lod = anc
+    nf = 1 if w < 7 else 2
+    for k in range(nf):
+        x = (-w / 2 + w * (k + 0.5) / nf) if nf > 1 else -w / 4
+        if abs(x) < 1.0: x = -w / 4
+        fen(x, 1); fen(-x, -1)
+    for sx in (-1, 1):   # fenêtres de côté : simple ouverture à cadre
+        plaque_cote(g, P, -0.4, 0.4, 1.02, 1.85, sx * w / 2, perche, 0.02)
+        plaque_cote(g, P, -0.32, 0.32, 1.1, 1.75, sx * w / 2, SOMBRE, 0.06)
+    # toit de chaume en croupe : sous-face, couche basse (jupe), couche haute, frange, faîtage
+    deb = 0.85; hf = 2.3 + R.uniform(-0.2, 0.2); y0 = hm - 0.1
+    W, D = w / 2 + deb, d / 2 + deb
+    def anneau(f, ex=0.0, dy=0.0):
+        hw, hd = W - f * D + ex, D - f * D + ex
+        return [P(-hw, y0 + f * hf + dy, hd), P(hw, y0 + f * hf + dy, hd), P(hw, y0 + f * hf + dy, -hd), P(-hw, y0 + f * hf + dy, -hd)]
+    def bande_toit(A, B, col, mat='chaume', rv=True):
+        for k in range(4):
+            a0, a1, b0, b1 = A[k], A[(k + 1) % 4], B[k], B[(k + 1) % 4]
+            if b0 == b1 or np.allclose(b0, b1): g.tri(a0, a1, b0, col, rv, mat=mat)
+            else: g.quad(a0, a1, b1, b0, col, rv, mat=mat)
+    mur = [P(-w / 2, hm, d / 2), P(w / 2, hm, d / 2), P(w / 2, hm, -d / 2), P(-w / 2, hm, -d / 2)]
+    bande_toit(anneau(0.0, 0, -0.02), mur, (64, 48, 34), mat='bois')                          # sous-face
+    c1 = tuple(int(v * 0.95) for v in chaume); c2 = tuple(min(255, int(v * 1.06)) for v in chaume)
+    bande_toit(anneau(0.0), anneau(0.45), c1)                                                    # couche basse
+    bande_toit(anneau(0.38, 0.16, 0.0), anneau(1.0, 0.0, 0.06), c2)                              # couche haute (recouvre la basse)
+    bande_toit(anneau(0.38, 0.16, 0.0), anneau(0.4, 0.0, 0.0), tuple(int(v * 0.7) for v in chaume))   # bord de la couche haute
+    anc = g.lod; g.lod = 1
+    A = anneau(0.0)
+    for k in range(4):   # frange de paille en dents de scie sous l'égout
+        a, b = np.array(A[k]), np.array(A[(k + 1) % 4]); L = float(np.linalg.norm(b - a)); n = max(2, int(L / 0.32))
+        for i in range(n):
+            p0 = a + (b - a) * i / n; p1 = a + (b - a) * (i + 1) / n; pm = (p0 + p1) / 2 - np.array([0, 0.13 + 0.06 * ((i * 7) % 3), 0])
+            g.tri(p0, p1, pm, tuple(int(v * 0.82) for v in chaume), True, mat='chaume')
+    r = max(0.0, (w - d) / 2)   # faîtage : boudin de paille sombre
+    boite(g, P, -r - 0.3, r + 0.3, y0 + hf - 0.05, y0 + hf + 0.16, -0.16, 0.16, tuple(int(v * 0.72) for v in chaume), mat='chaume')
+    g.lod = 3
+    for k in range(int(w / 0.6) + 1):   # bouts de chevrons sous le débord avant et arrière (de près)
+        x = -w / 2 + w * k / int(w / 0.6)
+        for sz in (-1, 1):
+            g.quad(P(x - 0.03, hm - 0.02, sz * d / 2), P(x + 0.03, hm - 0.02, sz * d / 2), P(x + 0.03, y0 - 0.04, sz * (D - 0.1)), P(x - 0.03, y0 - 0.04, sz * (D - 0.1)), perche, True, mat='bois')
+    g.lod = 1
+    for sx in (-1, 1):   # 2 perches fourchues sous le débord avant
+        x = sx * (w / 2 - 0.4)
+        boite(g, P, x - 0.06, x + 0.06, 0.0, y0 - 0.06 - 0.1, D - 0.2 - 0.06, D - 0.2 + 0.06, perche, haut=False, mat='bois')
+    g.lod = 3
+    # banc contre le mur, jarre en terre cuite, petit tas de bois (de près)
+    xb = R.choice((-1, 1)) * (w / 2 - 1.2)
+    boite(g, P, xb - 0.7, xb + 0.7, 0.42, 0.48, z + 0.12, z + 0.42, (110, 80, 52), mat='bois')
+    for sx in (-1, 1): boite(g, P, xb + sx * 0.6 - 0.04, xb + sx * 0.6 + 0.04, 0.0, 0.42, z + 0.2, z + 0.34, (90, 64, 42), haut=False, mat='bois')
+    xj = -xb + R.uniform(-0.3, 0.3)
+    cylindre(g, P, 0.2, 0.0, 0.3, 7, (150, 82, 52), cx=xj, cz=z + 0.35)
+    cone(g, P, 0.22, 0.3, 0.55, 7, (140, 76, 48), cx=xj, cz=z + 0.35)
+    for k in range(5):   # bûches empilées contre le pignon
+        yy = 0.05 + (k // 3) * 0.11; zz = -d / 4 + (k % 3) * 0.12
+        boite(g, P, -w / 2 - 0.6, -w / 2 - 0.08, yy, yy + 0.1, zz - 0.05, zz + 0.05, (118, 88, 60) if k % 2 else (96, 70, 46), mat='bois')
+    g.lod = anc
+    return hm + hf
+
+
 def maison(g, o, y0):
     DEFAUT[0] = 'enduit'
     m = o.get('model', ''); w, d = o.get('emprise', [8.0, 7.0])
@@ -477,9 +592,12 @@ def maison(g, o, y0):
         plaque(g, P, -0.45, 0.45, 0, 1.9, r - 0.02, PORTE)
         return 5.0
     if m == 'maison_01_pise_chaume':
+        gv = g
+        if PROTO_MAISON_V10: g = NullGeo()   # v1.0 lot 7 : chemin v0.9 à vide (fenetres() tire sur DETAILS['rnd'] : mêmes tirages)
         boite(g, P, -w / 2, w / 2, hb, 2.5, -d / 2, d / 2, PISE, haut=False)
         fenetres(g, P, w, d, 1.0, 1.7, 1, 1)
         toit_4pans(g, P, w, d, 2.5, 2.6, CHAUME, 0.8)
+        if PROTO_MAISON_V10: maison_pise_v10(gv, P, w, d, hb); return 5.0   # même hauteur qu'avant : collisions et ombre inchangées
         return 5.0
     if m == 'maison_05_planches_appentis':
         boite(g, P, -w / 2, w / 2, hb, 2.6, -d / 2, d / 2, BOIS, haut=False)
@@ -774,7 +892,9 @@ import vehicules_psp
 VEH = os.path.join(RACINE, 'modeles_sources', 'vehicules')
 VEHICULES = {
     # modèle de la carte : (fichier, réglages de vehicules_psp.charger, demi-hauteur de collision)
-    'taxi_break':         ('toyota_ist_psp.glb', {'longueur': 3.9}, 1.5),
+    # v1.0 lot 7 : taxi / voiture compacte générique (outils/blender/vehicule_v10.py taxi|citadine) ; collision = ancienne IST
+    'taxi_break':         ('taxi_makila_v10.glb', {'longueur': 3.9, 'collision': (1.99, 3.9)}, 1.5),
+    'taxi_break_ist':     ('toyota_ist_psp.glb', {'longueur': 3.9}, 1.5),   # ancienne Toyota IST (gardée)
     # v1.0 (prototype) : 4x4 remodélisé dans Blender (outils/blender/prototype_4x4.py) ; collision identique à l'ancien
     'vehicule_4x4_blanc': ('4x4_makila_v10.glb', {'longueur': 4.75, 'collision': (1.85, 4.6)}, 1.9),
     'vehicule_4x4_kenney': ('kenney_suv_psp.glb', {'taille': (1.85, 1.85, 4.6), 'teinte': (232, 232, 228)}, 1.9),   # ancien (gardé)
@@ -786,7 +906,8 @@ VEHICULES = {
     'pickup_gris_kenney': ('kenney_truck_psp.glb', {'taille': (1.85, 1.8, 5.2), 'teinte': (165, 167, 170)}, 1.8),
     'microbus_kenney':    ('kenney_van_psp.glb', {'taille': (1.9, 2.0, 4.8), 'teinte': (226, 226, 220)}, 2.0),
     'camion_kenney':      ('kenney_delivery_psp.glb', {'taille': (2.3, 3.0, 7.0), 'teinte': (60, 90, 140)}, 3.0),
-    'moto_125':           ('honda_cb750_psp.glb', {'longueur': 2.0}, 1.2),
+    'moto_125':           ('moto_makila_v10.glb', {'longueur': 2.0, 'collision': (0.8, 2.0)}, 1.2),   # v1.0 lot 7 : moto 125 générique
+    'moto_125_honda':     ('honda_cb750_psp.glb', {'longueur': 2.0}, 1.2),   # ancienne Honda CB750 (gardée)
 }
 # couleurs des Toyota IST (taxis jaunes, et voitures de particuliers)
 COULEURS_IST = [(225, 190, 30), (225, 190, 30), (200, 200, 205), (232, 232, 228), (150, 30, 30), (40, 60, 120)]
@@ -795,6 +916,7 @@ COULEURS_V10 = {
     'pickup_gris': [(165, 167, 170), (150, 154, 146), (186, 184, 176), (120, 126, 132)],
     'microbus':    [(226, 226, 220), (210, 196, 170), (200, 206, 212), (188, 176, 156), (232, 222, 200)],
     'camion':      [(60, 90, 140), (150, 52, 44), (226, 226, 220), (70, 110, 80)],
+    'moto_125':    [(170, 36, 32), (30, 60, 130), (40, 40, 44)],
 }
 BLANCS_VARIES = {
     'vehicule_4x4_blanc': [(232, 232, 228), (214, 206, 190), (196, 200, 204), (226, 218, 198), (180, 170, 150), (238, 236, 226)],
@@ -809,7 +931,11 @@ def vehicule(g, o, y0):
     if fichier.startswith('toyota_ist'):
         k = NB_VEH.get(m, 0)
         reglages['repeindre'] = {'Carrosserie': COULEURS_IST[k % len(COULEURS_IST)]}
-    elif fichier.startswith(('pickup_makila', 'microbus_makila', 'camion_makila')):   # v1.0 lot 2 : peinture par instance
+    elif fichier.startswith('taxi_makila'):   # v1.0 lot 7 : mêmes couleurs que les IST ; enseigne et damier pour les jaunes seulement
+        k = NB_VEH.get(m, 0); c = COULEURS_IST[k % len(COULEURS_IST)]
+        if c != (225, 190, 30): fichier = 'citadine_makila_v10.glb'
+        reglages['repeindre'] = {'Carrosserie': c}
+    elif fichier.startswith(('pickup_makila', 'microbus_makila', 'camion_makila', 'moto_makila')):   # v1.0 lot 2 : peinture par instance
         k = NB_VEH.get(m, 0); lst = COULEURS_V10[m]
         reglages['repeindre'] = {'Carrosserie': lst[k % len(lst)]}
     elif fichier.startswith('4x4_makila'):   # v1.0 : peinture par instance sur le matériau Carrosserie
@@ -852,7 +978,7 @@ def vehicule(g, o, y0):
     g.lod = ancien
     # v0.9 : ombre douce, un peu décalée à l'opposé du soleil (avant : ovale dur et très noir)
     ombre_sol(g, o['x'] - CX - 0.3, o['z'] - CZ - 0.27, float(taille[0]) / 2 + 0.75, float(taille[2]) / 2 + 0.9, o.get('yaw', 0.0), force=0.66, pas_m=1.0, mat='ombre_douce')
-    if m == 'moto_125':   # le guidon (tubes fins) disparaît à l'allègement : guidon simple refait en boîtes
+    if m == 'moto_125' and fichier.startswith('honda'):   # le guidon (tubes fins) disparaît à l'allègement : guidon simple refait en boîtes
         boite(g, P, -0.36, 0.36, 1.0, 1.035, 0.40, 0.435, (45, 45, 48))
         for x in (-0.36, 0.30):
             boite(g, P, x, x + 0.06, 0.99, 1.045, 0.39, 0.445, (30, 30, 30))

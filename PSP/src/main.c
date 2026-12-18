@@ -654,6 +654,10 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		/* LOD : au-delà de 14 m, version allégée (même squelette, mêmes animations) ; pas de mélange au-delà de 30 m */
 		float d2 = qx * qx + qz * qz;
 		const Modele *mo = (d2 > LOD_PERSO * LOD_PERSO && p->m->loin) ? p->m->loin : (d2 < LOD_PROCHE * LOD_PROCHE && p->m->proche) ? p->m->proche : p->m;
+		if (p->m->proche && p->m->proche->moyen) {   /* v1.0 : même modèle à toutes les distances (pas de saut d'apparence à 9 m ni à 16 m) */
+			const Modele *q = p->m->proche;
+			mo = d2 < LOD_PROCHE * LOD_PROCHE ? q : (d2 < LOD_PERSO * LOD_PERSO || !q->moyen->loin) ? q->moyen : q->moyen->loin;
+		}
 		if (p->melange > 0 && d2 < 30 * 30) {   /* v0.9 : transition adoucie (courbe en S, 0,28 s) au lieu d'un fondu linéaire de 0,2 s */
 			float k = p->melange > 1 ? 1 : p->melange; k = k * k * (3 - 2 * k);
 			modele_dessiner_melange(mo, p->clip, p->t, p->clip_ant, p->t_ant, k);
@@ -891,6 +895,13 @@ static void ecran_intro(float t) {
 }
 
 /* ------------------------------------------------------------------ boucle */
+/* v1.0 : charge les versions moyenne et éloignée d'un modèle _v10 ; 1 si les deux sont là */
+static int lod_v10(Modele *q, const char *moyen, const char *loin) {
+	q->moyen = modele_charger_lod(q, moyen);
+	if (q->moyen) q->moyen->loin = modele_charger_lod(q, loin);
+	return q->moyen && q->moyen->loin;
+}
+
 int main(void) {
 	setupCallbacks();
 	sceCtrlSetSamplingCycle(0); sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
@@ -905,13 +916,23 @@ int main(void) {
 	const char *civ_loin[4] = {"data/homme_loin.mkm", "data/femme_loin.mkm", "data/garcon_loin.mkm", "data/vendeuse_loin.mkm"};
 	const char *civ_hd[4] = {"data/homme_hd.mkm", "data/femme_hd.mkm", "data/garcon_hd.mkm", "data/vendeuse_hd.mkm"};
 	const char *civ_v10[4] = {"data/homme_v10.mkm", "data/femme_v10.mkm", "data/garcon_v10.mkm", "data/vendeuse_v10.mkm"};   /* v1.0 : remodelés dans Blender, prioritaires (l'_hd n'est alors pas chargé : mémoire) */   /* v0.9 : de près */
-	for (int i = 0; i < 4; i++) if (modele_charger(&mod_civ[nb_mod_civ], civ[i]) == 0) { modele_charger_loin(&mod_civ[nb_mod_civ], civ_loin[i]);
-		if ((modele_charger(&mod_civ_hd[nb_mod_civ], civ_v10[i]) == 0 || modele_charger(&mod_civ_hd[nb_mod_civ], civ_hd[i]) == 0) && mod_civ_hd[nb_mod_civ].nb_clips == mod_civ[nb_mod_civ].nb_clips) mod_civ[nb_mod_civ].proche = &mod_civ_hd[nb_mod_civ]; clips_civil(&mod_civ[nb_mod_civ], &cc[nb_mod_civ]); nb_mod_civ++; }
-	if (ok) modele_charger_loin(&mod_m23, "data/m23_loin.mkm");   /* LOD : facultatif (anciens dossiers data/) */
+	/* v1.0 : chaîne de détail tirée des modèles _v10 : _v10 (< 9 m), _v10_moyen (9-16 m), _v10_loin (> 16 m).
+	   Si elle est complète, les anciens _loin ne sont pas chargés (mémoire) ; sinon tout marche comme avant. */
+	const char *civ_moy[4] = {"data/homme_v10_moyen.mkm", "data/femme_v10_moyen.mkm", "data/garcon_v10_moyen.mkm", "data/vendeuse_v10_moyen.mkm"};
+	const char *civ_vl[4] = {"data/homme_v10_loin.mkm", "data/femme_v10_loin.mkm", "data/garcon_v10_loin.mkm", "data/vendeuse_v10_loin.mkm"};
+	for (int i = 0; i < 4; i++) if (modele_charger(&mod_civ[nb_mod_civ], civ[i]) == 0) {
+		Modele *b = &mod_civ[nb_mod_civ], *q = &mod_civ_hd[nb_mod_civ];
+		int v10 = modele_charger(q, civ_v10[i]) == 0;
+		if ((v10 || modele_charger(q, civ_hd[i]) == 0) && q->nb_clips == b->nb_clips) b->proche = q; else v10 = 0;
+		if (!(v10 && lod_v10(q, civ_moy[i], civ_vl[i]))) modele_charger_loin(b, civ_loin[i]);
+		clips_civil(b, &cc[nb_mod_civ]); nb_mod_civ++; }
 	if (ok && (modele_charger(&mod_m23_v10, "data/m23_v10.mkm") == 0 || modele_charger(&mod_m23_hd, "data/m23_hd.mkm") == 0)) {
 		Modele *q = mod_m23_v10.nb_parties ? &mod_m23_v10 : &mod_m23_hd; if (q->nb_clips == mod_m23.nb_clips) mod_m23.proche = q; }
+	if (ok && !(mod_m23.proche == &mod_m23_v10 && lod_v10(&mod_m23_v10, "data/m23_v10_moyen.mkm", "data/m23_v10_loin.mkm")))
+		modele_charger_loin(&mod_m23, "data/m23_loin.mkm");   /* LOD : facultatif (anciens dossiers data/) */
 	if (ok && (modele_charger(&mod_patrick_v10, "data/patrick_v10.mkm") == 0 || modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0)) {
 		Modele *q = mod_patrick_v10.nb_parties ? &mod_patrick_v10 : &mod_patrick_hd; if (q->nb_clips == mod_patrick.nb_clips) mod_patrick.proche = q; }
+	if (ok && mod_patrick.proche == &mod_patrick_v10) lod_v10(&mod_patrick_v10, "data/patrick_v10_moyen.mkm", "data/patrick_v10_loin.mkm");
 	if (!ok || !nb_mod_civ) {
 		while (running()) { gu_debut_image(0xff000040); hud_debut(); hud_texte(240, 120, "Fichiers du jeu manquants :", 1, 0xffffffff, 1); hud_texte(240, 136, "copie le dossier data/ à côté de EBOOT.PBP", 1, 0xffffffff, 1); gu_fin_image(); }
 		sceKernelExitGame(); return 0;
@@ -969,6 +990,9 @@ int main(void) {
 #ifdef TEST_PORTRAIT_PRES   /* gros plan : buste et visage */
 			  Perso *q = &persos[k]; float ex = q->x + cosf(a * 8) * 1.0f, ez = q->z + sinf(a * 8) * 1.0f;
 			  dessiner_3d(ex, q->y + 1.72f, ez, q->x, q->y + 1.55f, q->z); }
+#elif defined(TEST_PORTRAIT_R)   /* v1.0 lot 7 : vue à distance fixe (m) pour comparer les versions moyenne / éloignée */
+			  Perso *q = &persos[k]; float ex = q->x + cosf(a * 3) * TEST_PORTRAIT_R, ez = q->z + sinf(a * 3) * TEST_PORTRAIT_R;
+			  dessiner_3d(ex, q->y + 1.7f, ez, q->x, q->y + 1.0f, q->z); }
 #elif defined(TEST_CIV)
 			  Perso *q = &persos[k]; float ex = q->x + cosf(a * 8) * 2.4f, ez = q->z + sinf(a * 8) * 2.4f;
 			  dessiner_3d(ex, q->y + 1.4f, ez, q->x, q->y + 0.9f, q->z); }

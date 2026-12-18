@@ -66,6 +66,26 @@ int modele_charger_loin(Modele *base, const char *chemin) {
 	return 0;
 }
 
+static int tex_identique(const TexPerso *a, const TexPerso *b) {
+	if (a->w != b->w || a->niv != b->niv || memcmp(a->clut, b->clut, 1024)) return 0;
+	for (int l = 0; l < a->niv; l++) if (memcmp(a->px[l], b->px[l], (a->w >> l) * (a->w >> l))) return 0;
+	return 1;
+}
+
+Modele *modele_charger_lod(const Modele *ref, const char *chemin) {
+	Modele *l = calloc(1, sizeof(Modele));
+	if (modele_charger(l, chemin) || l->nb_os != ref->nb_os || l->nb_clips != ref->nb_clips) { free(l); return 0; }
+	for (int i = 0; i < l->nb_clips; i++) free(l->clips[i].m);
+	free(l->clips); l->clips = ref->clips;
+	for (int i = 0; i < l->nb_tex; i++)
+		for (int j = 0; j < ref->nb_tex; j++)
+			if (tex_identique(&l->tex[i], &ref->tex[j])) {
+				free(l->tex[i].clut); for (int k = 0; k < l->tex[i].niv; k++) free(l->tex[i].px[k]);
+				l->tex[i] = ref->tex[j]; break;
+			}
+	return l;
+}
+
 int modele_clip(const Modele *m, const char *nom) {
 	for (int i = 0; i < m->nb_clips; i++) if (!strncmp(m->clips[i].nom, nom, 15)) return i;
 	return 0;

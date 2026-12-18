@@ -14,11 +14,15 @@ typedef struct Modele_ {
 	int nb_tex, m3; TexPerso *tex;
 	struct Modele_ *loin;   /* version allégée (LOD) : même squelette, animations et textures partagées ; 0 si aucune */
 	struct Modele_ *proche; /* version détaillée de près (v0.8) : fichier complet à part (ses propres animations) ; 0 si aucune */
+	struct Modele_ *moyen;  /* v1.0 : version moyenne d'un modèle _v10 (9-16 m) ; son ->loin = version éloignée (> 16 m) */
 } Modele;
 
 int modele_charger(Modele *m, const char *chemin);
 /* charge la version allégée de base (fichier _loin.mkm) ; ses animations et textures sont remplacées par celles de base */
 int modele_charger_loin(Modele *base, const char *chemin);
+/* v1.0 : version allégée (_v10_moyen / _v10_loin) d'un modèle _v10 : animations partagées avec ref,
+   textures partagées quand elles sont identiques (sinon gardées) ; 0 si absente ou incompatible */
+Modele *modele_charger_lod(const Modele *ref, const char *chemin);
 int modele_clip(const Modele *m, const char *nom);
 float clip_duree(const Modele *m, int clip);
 /* dessine la pose (clip, temps en s) avec la matrice modèle déjà réglée par sceGum */
