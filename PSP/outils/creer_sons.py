@@ -98,7 +98,7 @@ voix_lignes = [
     voix('Zunguka! Haraka!', 'sw', 35, 185, filtre='cri', variante='m1'),      # M23 : « Contourne ! Vite ! »
     libre('voix_recharge_pilipi_kuku_mokili', duree=2.0, gain=0.9, fondu=0.05),   # Patrick : « nazo kotisa masasi » (lingala), enregistrement fourni par dev (remplace la voix de synthèse « Je recharge ! »)
     voix('Restez à l\'abri !', 'fr', 35, 170, filtre='proche', variante='m2'),  # Patrick aux habitants
-    libre('voix_blesse_pilipi_kuku_mokili', duree=2.2, gain=0.9, fondu=0.05),   # Patrick à 50 % de santé : « kimisanga, nako kufa » (lingala), enregistrement fourni par dev
+    np.zeros(0, dtype=np.float32),   # (ancienne place de « Je suis touché… » : voir voix_patrick('bas'))
     voix('Bokima! Bokima!', 'fr', 60, 190, filtre='cri', variante='f2'),        # habitante (lingala : « fuyez ! »)
     voix('Au secours !', 'fr', 55, 180, filtre='cri', variante='m4'),           # habitant
     voix('Kivunda est libre.', 'fr', 35, 150, filtre='proche', variante='m2'),  # Patrick, victoire
@@ -136,7 +136,17 @@ def mitrailleuse(deb, fin, fondu=0.004):   # extrait de sons_libres/mitrailleuse
     a[:n] *= np.linspace(0, 1, n); a[-n:] *= np.linspace(1, 0, n)
     return a / 0.82 * 0.9
 
-sons = [tir_reel(), tir_reel(loin=True), recharge(), impact(), vide(), touche(), vent()] + voix_lignes + pas_reels + [mitrailleuse(0.0, 0.75), mitrailleuse(0.80, 1.0, 0.02), swish(), boum()]
+def voix_patrick(prefixe):   # jusqu'à 5 répliques tirées au hasard par le jeu : outils/sons_libres/voix_patrick/<prefixe>_1.wav ... <prefixe>_5.wav (vides si absentes)
+    import wave
+    r = []
+    for i in range(1, 6):
+        f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sons_libres', 'voix_patrick', '%s_%d.wav' % (prefixe, i))
+        if not os.path.exists(f): r.append(np.zeros(0, dtype=np.float32)); continue
+        w = wave.open(f); a = np.frombuffer(w.readframes(w.getnframes()), dtype='<i2').astype(np.float32) / 32768
+        n = min(len(a), 2205); a[-n:] *= np.linspace(1, 0, n); r.append(a / max(1e-3, np.abs(a).max()) * 0.9)
+    return r
+
+sons = [tir_reel(), tir_reel(loin=True), recharge(), impact(), vide(), touche(), vent()] + voix_lignes + pas_reels + [mitrailleuse(0.0, 0.75), mitrailleuse(0.80, 1.0, 0.02), swish(), boum()] + voix_patrick('tir') + voix_patrick('bas')
 sortie = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'sons.bin')
 with open(sortie, 'wb') as f:
     f.write(b'SON1' + struct.pack('<I', len(sons)))

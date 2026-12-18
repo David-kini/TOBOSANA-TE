@@ -543,7 +543,13 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	{   /* tir continu : le son de mitrailleuse (0-0,75 s) est rejoué tant qu'on tire sans lâcher ; à l'arrêt on joue sa fin (0,80-1,0 s) */
 		if (raf_t > 0) {
 			raf_t -= dt;
-			if (!en_raf) { en_raf = 1; raf_rejoue = 0; }
+			if (!en_raf) {
+				en_raf = 1; raf_rejoue = 0;
+				{   /* réplique de Patrick au début d'une rafale (1 fois sur 3, au plus toutes les 8 s) */
+					static float cd_tir = 0; int n = 0, ok[5]; for (int i = 0; i < 5; i++) if (son_existe(VOIX_PTIR0 + i)) ok[n++] = i;
+					if (n && temps_scene - cd_tir > 8 && alea() < 0.34f) { voix_attente = 0; dire(VOIX_PTIR0 + ok[rand() % n], p->x, p->z, 2.0f); cd_tir = temps_scene; }
+				}
+			}
 			if (raf_rejoue <= 0) { son_jouer(SON_RAFALE, 0.8f, 0.1f); raf_rejoue = 0.72f; }
 			raf_rejoue -= dt;
 			if (raf_t <= 0) { son_arreter(SON_RAFALE); son_jouer(SON_RAFALE_FIN, 0.8f, 0.1f); en_raf = 0; }
@@ -572,8 +578,12 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	maj_couvert(p, visee, (pad->Buttons & PSP_CTRL_RTRIGGER) != 0, dt);
 	/* santé qui revient après 4 s sans blessure */
 	dernier_coup += dt;
-	{   /* blessé : à 50 % de santé, Patrick appelle à l'aide (une fois par descente ; ré-armé quand la santé remonte au-dessus de 75 %) */
-		static int dit; if (p->pv > 0 && p->pv <= 50 && !dit) { dit = 1; voix_attente = 0; dire(VOIX_TOUCHE, p->x, p->z, 2.0f); } else if (p->pv >= 75) dit = 0;
+	{   /* santé basse (50 % ou moins) : Patrick lance une réplique au hasard parmi celles de dev, au plus toutes les 14 s */
+		static float cd_bas = 4; if (cd_bas > 0) cd_bas -= dt;
+		if (p->pv > 0 && p->pv <= 50 && cd_bas <= 0) {
+			int n = 0, ok[5]; for (int i = 0; i < 5; i++) if (son_existe(VOIX_PBAS0 + i)) ok[n++] = i;
+			if (n) { voix_attente = 0; dire(VOIX_PBAS0 + ok[rand() % n], p->x, p->z, 2.0f); cd_bas = 14; }
+		}
 	}
 	if (dernier_coup > 5 && p->pv < 100) { static float reste; reste += 14 * dt; p->pv += (int)reste; reste -= (int)reste; if (p->pv > 100) p->pv = 100; }
 	if (p->pv <= 0 && p->etat != E_MORT) { p->etat = E_MORT; jouer(p, cs_patrick.mort); }

@@ -9,10 +9,13 @@ enum { SON_TIR, SON_TIR_LOIN, SON_RECHARGE, SON_IMPACT, SON_VIDE, SON_TOUCHE, SO
        /* tir continu de Patrick (mitrailleuse fournie par dev) : 0-0,75 s rejoués tant qu'on tire, puis 0,80-1,0 s à l'arrêt */
        SON_RAFALE, SON_RAFALE_FIN,
        SON_SWISH, SON_BOUM,   /* machette, explosion de grenade (synthétisés) */
+       /* répliques de Patrick (enregistrements de dev, jusqu'à 5 de chaque ; vides si absentes) : en tirant, et quand sa santé est basse */
+       VOIX_PTIR0, VOIX_PTIR1, VOIX_PTIR2, VOIX_PTIR3, VOIX_PTIR4, VOIX_PBAS0, VOIX_PBAS1, VOIX_PBAS2, VOIX_PBAS3, VOIX_PBAS4,
        NB_SONS };
 int son_init(const char *chemin);
 /* volume 0..1, panoramique -1 (gauche) .. 1 (droite) */
 void son_jouer(int son, float volume, float pan);
 void son_boucle(int son, float volume);
+int son_existe(int son);     /* 1 si ce son contient quelque chose */
 void son_arreter(int son);   /* coupe net toutes les voix de ce son */
 #endif

@@ -61,3 +61,4 @@ void son_arreter(int s) {
 	if (s < 0 || s >= NB_SONS) return;
 	for (int k = 0; k < NB_VOIX; k++) if (voix[k].s == &sons[s]) voix[k].s = 0;
 }
+int son_existe(int s) { return s >= 0 && s < NB_SONS && sons[s].n > 0; }
