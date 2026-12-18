@@ -96,20 +96,20 @@ voix_lignes = [
     voix('Kivunda est libre.', 'fr', 35, 150, filtre='proche', variante='m2'),  # Patrick, victoire
 ]
 
-def libre(nom, duree=0.5, gain=0.9):   # vrai son libre (CC0) : outils/sons_libres/*.wav, mono 44,1 kHz
+def libre(nom, duree=0.5, gain=0.9, fondu=None):   # vrai son libre (CC0) : outils/sons_libres/*.wav, mono 44,1 kHz
     import wave
     w = wave.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sons_libres', nom + '.wav'))
     a = np.frombuffer(w.readframes(w.getnframes()), dtype='<i2').astype(np.float32) / 32768
     a = a[:int(duree * 44100)].copy()
-    n = min(len(a), 4000 if duree <= 0.5 else 9000); a[-n:] *= np.linspace(1, 0, n)   # fondu de fin
+    n = min(len(a), int(fondu * 44100) if fondu else 4000); a[-n:] *= np.linspace(1, 0, n)   # fondu de fin
     return a / max(1e-3, np.abs(a).max()) * gain
 
 pas_reels = [libre('pas_herbe_%d' % i) for i in range(4)]   # Kenney Impact Sounds (CC0), voir CREDITS_SONS.md
 def tir_reel(loin=False):   # vrai tir de fusil (SKS) ; de loin : sourd, plus faible, avec un peu d'écho
-    a = libre('tir_sks_1' if loin else 'tir_sks_0', duree=0.75, gain=0.95)
+    a = libre('tir_sks_1' if loin else 'tir_sks_0', duree=0.26, gain=0.95, fondu=0.14)   # un seul claquement : la queue de l'enregistrement contient des échos qui sonnent comme plusieurs coups
     if loin:
         k = np.ones(18) / 18; a = np.convolve(a, k, 'same') * 0.8   # filtre passe-bas simple
-        e = np.zeros(len(a) + 4000, dtype=np.float32); e[:len(a)] += a; e[3500:3500 + len(a)] += a * 0.25
+        e = np.zeros(len(a) + 4000, dtype=np.float32); e[:len(a)] += a; e[1500:1500 + len(a)] += a * 0.12
         a = e / np.abs(e).max() * 0.8
     return a
 
