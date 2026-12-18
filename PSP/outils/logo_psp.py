@@ -23,6 +23,15 @@ with open(os.path.join(R, 'data', 'logo.bin'), 'wb') as f:
     f.write(q.tobytes())
 print('data/logo.bin', os.path.getsize(os.path.join(R, 'data', 'logo.bin')) // 1024, 'Ko')
 # icône du menu XMB : le titre « Makila »
+# v1.1 : affiche 16:9 de dev (monde/affiche_icone_16x9.jpg) ; le haut (logos PSP/PlayStation, marques Sony) est rogné
+AFF169 = os.path.join(R, 'monde', 'affiche_icone_16x9.jpg')
+if os.path.exists(AFF169):
+    a = Image.open(AFF169).convert('RGB'); aw, ah = a.size; y0a = int(ah * 0.115); hh = ah - y0a
+    w1 = int(hh * 144 / 80); x1 = (aw - w1) // 2
+    a.crop((x1, y0a, x1 + w1, ah)).resize((144, 80), Image.LANCZOS).save(os.path.join(R, 'src', 'ICON0.PNG'))
+    w2 = int(hh * 480 / 272); x2 = (aw - w2) // 2
+    a.crop((x2, y0a, x2 + w2, ah)).resize((480, 272), Image.LANCZOS).save(os.path.join(R, 'src', 'PIC1.PNG'))
+    raise SystemExit(0)
 ic = im.crop(ic_box).resize((144, 80), Image.LANCZOS); ic.save(os.path.join(R, 'src', 'ICON0.PNG'))
 # fond du XMB : l'image entière, rognée en 480:272
 h2 = int(W * 272 / 480); y0 = bg_y if bg_y is not None else max(0, (H - h2) // 2 - 20)
