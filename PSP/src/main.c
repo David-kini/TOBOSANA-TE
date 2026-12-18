@@ -743,16 +743,28 @@ static void dessiner_bras(float dt, int visee) {
 	/* v0.8 : le vrai AK (fusil_ak_detaille, modèle « double face ») a des faces dans les deux sens : pas d'élimination */
 	sceGuDisable(GU_FOG); sceGuDisable(GU_CULL_FACE);
 	lumieres(); perso_tex_oublier();
-	{	/* v0.8 : reflet du soleil sur le métal de l'AK (spéculaire sur la lumière 0 seulement, discret
-		   pour ne pas faire briller la peau des mains) */
-		ScePspFVector3 soleil = {0.45f, 0.8f, 0.4f};
-		sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE_AND_SPECULAR, &soleil);
+	/* v1.1 : l'arme est dessinée DANS LE REPÈRE DE LA CAMÉRA (vue = identité). Avant, elle était posée à la position du monde de l'œil
+	   (x, z de 100 à 400 m) puis ramenée par la matrice de vue : la PSP calcule en flottants réduits, les sommets de l'arme tombaient
+	   sur une grille d'environ 1 cm qui change à chaque pas : l'arme tremblait quand on marchait. */
+	{   /* les lumières sont données dans le monde : on les tourne dans le repère de l'arme (même éclairage qu'avant) */
+		float ca = cosf(p->a), sa = sinf(p->a), ct = cosf(-tangage), st = sinf(-tangage);
+		ScePspFVector3 *lv[3]; ScePspFVector3 soleil = {0.45f, 0.8f, 0.4f}, ciel = {-0.5f, 0.55f, -0.45f}, sol_r = {0.0f, -1.0f, 0.0f};
+		lv[0] = &soleil; lv[1] = &ciel; lv[2] = &sol_r;
+		for (int i = 0; i < 3; i++) {
+			float x = lv[i]->x, y = lv[i]->y, z = lv[i]->z;
+			float x1 = x * ca - z * sa, z1 = x * sa + z * ca;          /* Ry(a)^T */
+			float y2 = y * ct + z1 * st, z2 = -y * st + z1 * ct;       /* Rx(-t)^T */
+			lv[i]->x = -x1; lv[i]->y = y2; lv[i]->z = -z2;              /* Ry(pi) */
+		}
+		sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE_AND_SPECULAR, &soleil);   /* reflet du soleil sur le métal de l'AK (v0.8), discret pour la peau des mains */
+		sceGuLight(1, GU_DIRECTIONAL, GU_DIFFUSE, &ciel);
+		sceGuLight(2, GU_DIRECTIONAL, GU_DIFFUSE, &sol_r);
 		sceGuLightColor(0, GU_SPECULAR, 0xff90b0d0);
 		sceGuMaterial(GU_SPECULAR, 0xff505050); sceGuSpecular(14.0f);
 	}
+	sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-	ScePspFVector3 t = {oe[0], oe[1], oe[2]}; sceGumTranslate(&t);
-	sceGumRotateY(p->a); sceGumRotateX(-tangage);
+	sceGumRotateY(PI);   /* l'avant de l'arme (+z) devient l'avant de la caméra (-z) */
 	/* balancement de la marche (le clip de tir est fixe) */
 	static float pas; static int pas_n; pas += dt * p->vit * 1.9f;
 	{   /* v1.1 : un bruit de pas réel à chaque pas (même phase que le balancement) */
