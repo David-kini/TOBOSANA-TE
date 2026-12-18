@@ -989,7 +989,7 @@ int main(void) {
 			{ const float vx = TEST_MX, vz = TEST_MZ; float ex = vx + cosf(a * 6) * TEST_MR, ez = vz + sinf(a * 6) * TEST_MR;
 			  dessiner_3d(ex, monde_sol(ex, ez) + 2.0f, ez, vx, monde_sol(vx, vz) + 2.0f, vz); }
 #elif defined(TEST_VUES)   /* v1.1 : 8 vues fixes de référence (2 s chacune) pour les comparaisons avant / après, même caméra */
-			{ static const float V[8][6] = {
+			{ static const float V[9][6] = {
 				{2, 1.7f, 2, 24, 1.2f, 24},          /* marché */
 				{-13, 1.7f, -60, -13, 1.5f, -20},    /* rue depuis le départ */
 				{-10, 1.7f, 62, -10, 5, 88},         /* église */
@@ -997,7 +997,8 @@ int main(void) {
 				{-131, 1.7f, 35, -140, 2, 26},       /* maison en pisé */
 				{40, 7, -40, 0, 0, 0},               /* village vu d'un peu plus haut */
 				{12, 1.7f, -4, 30, 1.5f, 20},        /* marché depuis la rue (personnages) */
-				{-30, 1.7f, 10, -51, 3, 38}};        /* école */
+				{-30, 1.7f, 10, -51, 3, 38},         /* école */
+				{-3.5f, 45, -52, -6.5f, 0, -52}};    /* v1.1 : vue de dessus, le carré de sol de 8 m autour de la caméra ne doit pas effacer les ombres */
 			  #ifndef TEST_VUE_N
 #define TEST_VUE_N 0
 #endif

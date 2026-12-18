@@ -213,6 +213,7 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 		else { sceGuDrawArray(GU_TRIANGLES, VT | GU_INDEX_16BIT, m->nsi, m->si, m->sv); monde_stat_tris += m->nsi / 3; }
 		monde_stat_appels++;
 	}
+	sol_pres(px, pz);   /* v1.1 : AVANT les objets (avant, ce morceau opaque dessiné en dernier effaçait les ombres et traces au sol à moins de 4 m du joueur) */
 	/* objets, matériau par matériau ; ordre des passes : 0 opaques, 1 découpés, 2 mélangés */
 	for (int passe = 0; passe < 3; passe++)
 		for (int mat = 0; mat <= nb_tex; mat++) {
@@ -238,7 +239,6 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 				}
 			}
 		}
-	sol_pres(px, pz);
 	choisir_tex(0);
 	sceGuDisable(GU_TEXTURE_2D); tex_actuelle = -1;
 	return nb;
