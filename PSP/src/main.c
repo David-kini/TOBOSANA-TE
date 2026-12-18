@@ -597,7 +597,12 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 		}
 	}
 	{   /* santé basse (50 % ou moins) : Patrick lance une réplique au hasard parmi celles de dev, au plus toutes les 14 s */
-		static float cd_bas = 4; if (cd_bas > 0) cd_bas -= dt;
+		static float cd_bas = 4; static int palier; if (cd_bas > 0) cd_bas -= dt;
+		{   /* en franchissant 50 % puis 80 % de dégâts (santé 20 %) : réplique tout de suite */
+			int np = p->pv <= 0 ? palier : p->pv <= 20 ? 2 : p->pv <= 50 ? 1 : 0;
+			if (np > palier) cd_bas = 0;
+			if (p->pv >= 60) palier = 0; else if (np > palier) palier = np;
+		}
 		if (p->pv > 0 && p->pv <= 50 && cd_bas <= 0) {
 			int n = 0, ok[5]; for (int i = 0; i < 5; i++) if (son_existe(VOIX_PBAS0 + i)) ok[n++] = i;
 			if (n) { voix_attente = 0; dire(VOIX_PBAS0 + ok[rand() % n], p->x, p->z, 2.0f); cd_bas = 14; }
