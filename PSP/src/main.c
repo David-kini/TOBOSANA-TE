@@ -532,7 +532,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	if (recharge_t > 0) {
 		recharge_t -= dt;
 		if (recharge_t <= 0) { int n = 30 - munitions; if (n > reserve) n = reserve; munitions += n; reserve -= n; }
-	} else if (arme == 0 && chg_t <= 0 && (appuye & (vue_fps ? PSP_CTRL_DOWN : PSP_CTRL_SQUARE)) && munitions < 30 && reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); son_jouer(SON_RECHARGE, 0.8f, 0); if (alea() < 0.6f) { voix_attente = 0; dire(VOIX_RECHARGE, p->x, p->z, 2.0f); } }
+	} else if (arme == 0 && chg_t <= 0 && (appuye & (vue_fps ? PSP_CTRL_DOWN : PSP_CTRL_SQUARE)) && munitions < 30 && reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); son_jouer(SON_RECHARGE, 0.8f, 0); voix_attente = 0; dire(VOIX_RECHARGE, p->x, p->z, 2.0f); }
 	else if (arme == 0 && chg_t <= 0 && (pad->Buttons & PSP_CTRL_RTRIGGER) && p->tir_cd <= 0) {
 		if (munitions > 0) { munitions--; p->tir_cd = 0.11f; tir_patrick(visee); p->rafale = 6; raf_t = 0.16f; }
 		else if (reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); son_jouer(SON_VIDE, 0.6f, 0); son_jouer(SON_RECHARGE, 0.8f, 0); voix_attente = 0; dire(VOIX_RECHARGE, p->x, p->z, 2.0f); }

@@ -84,18 +84,6 @@ def voix(texte, langue='fr', hauteur=40, vitesse=165, amplitude=180, filtre='pro
         x = x + passe_bas(x, 0.97) * 0.6
     return norm(x, 0.85)
 
-voix_lignes = [
-    voix('Adui! Huko!', 'sw', 28, 190, filtre='cri', variante='m3'),          # M23 : « L'ennemi ! Là-bas ! »
-    voix('Piga! Piga yeye!', 'sw', 22, 200, filtre='cri', variante='m7'),      # M23 : « Tire ! Tire sur lui ! »
-    voix('Zunguka! Haraka!', 'sw', 35, 185, filtre='cri', variante='m1'),      # M23 : « Contourne ! Vite ! »
-    voix('Je recharge !', 'fr', 35, 175, filtre='proche', variante='m2'),       # Patrick
-    voix('Restez à l\'abri !', 'fr', 35, 170, filtre='proche', variante='m2'),  # Patrick aux habitants
-    voix('Je suis touché…', 'fr', 30, 150, filtre='proche', variante='m2'),     # Patrick, santé basse
-    voix('Bokima! Bokima!', 'fr', 60, 190, filtre='cri', variante='f2'),        # habitante (lingala : « fuyez ! »)
-    voix('Au secours !', 'fr', 55, 180, filtre='cri', variante='m4'),           # habitant
-    voix('Kivunda est libre.', 'fr', 35, 150, filtre='proche', variante='m2'),  # Patrick, victoire
-]
-
 def libre(nom, duree=0.5, gain=0.9, fondu=None):   # vrai son libre (CC0) : outils/sons_libres/*.wav, mono 44,1 kHz
     import wave
     w = wave.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sons_libres', nom + '.wav'))
@@ -103,6 +91,18 @@ def libre(nom, duree=0.5, gain=0.9, fondu=None):   # vrai son libre (CC0) : outi
     a = a[:int(duree * 44100)].copy()
     n = min(len(a), int(fondu * 44100) if fondu else 4000); a[-n:] *= np.linspace(1, 0, n)   # fondu de fin
     return a / max(1e-3, np.abs(a).max()) * gain
+
+voix_lignes = [
+    voix('Adui! Huko!', 'sw', 28, 190, filtre='cri', variante='m3'),          # M23 : « L'ennemi ! Là-bas ! »
+    voix('Piga! Piga yeye!', 'sw', 22, 200, filtre='cri', variante='m7'),      # M23 : « Tire ! Tire sur lui ! »
+    voix('Zunguka! Haraka!', 'sw', 35, 185, filtre='cri', variante='m1'),      # M23 : « Contourne ! Vite ! »
+    libre('voix_recharge_pilipi_kuku_mokili', duree=2.0, gain=0.9, fondu=0.05),   # Patrick : « nazo kotisa masasi » (lingala), enregistrement fourni par dev (remplace la voix de synthèse « Je recharge ! »)
+    voix('Restez à l\'abri !', 'fr', 35, 170, filtre='proche', variante='m2'),  # Patrick aux habitants
+    voix('Je suis touché…', 'fr', 30, 150, filtre='proche', variante='m2'),     # Patrick, santé basse
+    voix('Bokima! Bokima!', 'fr', 60, 190, filtre='cri', variante='f2'),        # habitante (lingala : « fuyez ! »)
+    voix('Au secours !', 'fr', 55, 180, filtre='cri', variante='m4'),           # habitant
+    voix('Kivunda est libre.', 'fr', 35, 150, filtre='proche', variante='m2'),  # Patrick, victoire
+]
 
 pas_reels = [libre('pas_herbe_%d' % i) for i in range(4)]   # Kenney Impact Sounds (CC0), voir CREDITS_SONS.md
 def tir_reel(loin=False):   # vrai tir de fusil (choisi et fourni par dev : « gunshot » de Universfield) ; de loin : sourd, plus faible, avec un peu d'écho

@@ -12,3 +12,5 @@ Les tirs, rechargements et impacts restent synthétisés (aucun enregistrement r
 **Tir actuel** : tir_universfield.wav = « Gunshot » de Universfield (fichier universfield-gunshot-352466.mp3, fourni par dev ; probablement Pixabay, licence Pixabay Content License : usage libre, y compris commercial, sans attribution obligatoire, mais pas de redistribution du son seul). Coupé à 0,6 s. Le tir de loin = même son filtré. Les enregistrements SKS/Mosin ci-dessus ne sont plus utilisés dans le jeu.
 
 **Tir continu (Patrick)** : mitrailleuse_dragonstudio.wav = « Machine Gun » de Dragon Studio (fichier dragon-studio-machine-gun-653000.mp3 fourni par dev, probablement Pixabay : licence Pixabay Content License, à confirmer sur la page d'origine). 0-0,75 s rejoué tant qu'on tire, 0,80-1,0 s joué à l'arrêt. Le tir isolé des ennemis reste le « Gunshot » de Universfield.
+
+**Voix de rechargement** : voix_recharge_pilipi_kuku_mokili.wav (« nazo kotisa masasi », lingala) = fichier « Pilipi Kuku Mokili - nazo kotisa, masasi » fourni par dev (probablement une voix générée ; source et licence à confirmer par dev). Remplace la voix de synthèse « Je recharge ! ».
