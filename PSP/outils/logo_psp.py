@@ -8,7 +8,7 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AFFICHE = os.path.join(R, 'monde', 'logo_makila_affiche.jpg')   # v1.1 : nouvelle affiche portrait de dev (1122 x 1402) ; l'ancien logo_makila.png est gardé
 if os.path.exists(AFFICHE):
     im = Image.open(AFFICHE).convert('RGB'); W, H = im.size
-    haut = int(H * 520 / 1402); ec = im.crop((0, haut, W, haut + W // 2))       # 2:1 : titre MAKILA, machette, bandeau et devise (logo « PSP » du haut exclu)
+    haut = int(H * 300 / 1402); ec = im.crop((0, haut, W, haut + int(W * 272 / 480)))   # 480:272 : visages, titre MAKILA, machette et bandeau (logo « PSP » exclu) ; affiché plein écran
     ic_box = (int(W * 0.08), int(H * 0.46), int(W * 0.94), int(H * 0.46) + int((W * 0.86) * 80 / 144)); bg_y = int(H * 0.28)
 else:
     im = Image.open(os.path.join(R, 'monde', 'logo_makila.png')).convert('RGB'); W, H = im.size
