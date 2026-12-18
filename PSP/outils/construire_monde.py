@@ -39,12 +39,17 @@ rnd_v = random.Random(31)    # variété de la végétation (espèces, branches)
 rnd_e = random.Random(77)    # étals de marché (v0.9) : tirage à part
 
 SOLEIL = np.array([0.45, 0.80, 0.40]); SOLEIL /= np.linalg.norm(SOLEIL)
-AMB, DIF = 0.58, 0.54   # v1.1 : ombres moins sombres (v1.0 : 0.50, 0.62)
+CIEL_COUVERT = True   # v1.1 (demande de dev) : ciel chargé, pluie qui menace, ambiance de guerre ; False = ciel clair d'avant
+AMB, DIF = (0.66, 0.30) if CIEL_COUVERT else (0.58, 0.54)   # v1.1 : ombres moins sombres (v1.0 : 0.50, 0.62) ; couvert : lumière diffuse, peu d'ombres dures
+OMBRE_K = 0.55 if CIEL_COUVERT else 1.0   # les ombres portées au sol sont plus faibles sous un ciel couvert
 
 ECLAIRAGE_V11 = True   # False = éclairage v1.0 (un seul facteur gris)
 # v1.1 : éclairage hémisphérique cuit dans les couleurs de sommets (coût nul sur la PSP) : lumière du soleil chaude,
 # ombre froide (ciel), rebond rougeâtre de la terre sur les faces tournées vers le sol. Moyenne ≈ v1.0 : la luminosité ne bouge pas.
-TEINTE_SOLEIL = np.array([1.14, 1.02, 0.78]); TEINTE_CIEL = np.array([0.82, 0.95, 1.22]); TEINTE_SOL = np.array([1.18, 0.96, 0.76])
+if CIEL_COUVERT:   # soleil voilé (presque blanc), ciel gris-bleu, rebond de terre atténué
+    TEINTE_SOLEIL = np.array([1.04, 0.99, 0.92]); TEINTE_CIEL = np.array([0.90, 0.97, 1.10]); TEINTE_SOL = np.array([1.08, 0.95, 0.82])
+else:
+    TEINTE_SOLEIL = np.array([1.14, 1.02, 0.78]); TEINTE_CIEL = np.array([0.82, 0.95, 1.22]); TEINTE_SOL = np.array([1.18, 0.96, 0.76])
 def eclaire(c, n):
     sun = max(0.0, float(np.dot(n, SOLEIL)))
     if not ECLAIRAGE_V11:
@@ -1054,6 +1059,7 @@ def boule(g, c, rx, ry, rz, col, var=0.18, mat='feuilles', rnd=None):
 
 def ombre_sol(g, cx, cz, rx, rz, yaw=0.0, force=0.55, pas_m=1.5, mat='ombre'):
     """ombre douce posée sur le sol (texture ronde mélangée) ; suit le relief par petits carreaux"""
+    force *= OMBRE_K
     nx = max(2, int(2 * rx / pas_m) + 1); nz = max(2, int(2 * rz / pas_m) + 1)
     cs, sn = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
     a = int(255 * force)
@@ -1095,6 +1101,7 @@ def ombre_portee(g, pied, h, force=0.55, pas_m=1.5):
     """ombre portée d'un bâtiment sur le sol, à l'opposé du soleil du matin, + liseré sombre au pied des murs
     (occlusion de contact). pied = coins (x, z) de l'emprise. Carreaux qui suivent le relief, bords adoucis
     par l'alpha des sommets ; les carreaux cachés sous le bâtiment sont sautés."""
+    force *= OMBRE_K
     ox, oz = -SOLEIL[0] / SOLEIL[1] * h, -SOLEIL[2] / SOLEIL[1] * h
     cx = sum(p[0] for p in pied) / len(pied); cz = sum(p[1] for p in pied) / len(pied)
     large = []
@@ -1782,7 +1789,34 @@ def texture_psp(nom, chemin, mode, taille):
 
 # horizon : collines et volcans du Nord-Kivu au loin (sans brouillard, couleur de brume déjà appliquée)
 horizon = []
-BRUME = np.array([150, 170, 185])
+BRUME = np.array([150, 158, 166]) if CIEL_COUVERT else np.array([150, 170, 185])   # doit rester égal à BRUME de src/main.c (brouillard)
+if CIEL_COUVERT:   # dôme de ciel : nuages de pluie (bruit de valeur, couleurs de sommets), fumées de combat sur l'horizon
+    RD = 430.0; ELEV = [0, 3, 6, 10, 14, 19, 24, 30, 36, 43, 50, 58, 66, 76, 90]; NAZ = 120
+    FUMEES = [(0.9, 0.10, 0.55), (2.35, 0.07, 0.45), (4.1, 0.12, 0.60), (5.3, 0.06, 0.40)]   # azimut, demi-largeur (rad), noirceur
+    def couleur_ciel(az, el):
+        t = el / 90.0
+        px, pz = math.cos(az) * (1 - t), math.sin(az) * (1 - t)
+        nuage = 0.6 * bruit(px * 7 + 40, pz * 7 + 40, 1.0, 21) + 0.4 * bruit(px * 15 + 7, pz * 15 + 7, 1.0, 22)   # 0 = trouée claire, 1 = gros nuage sombre
+        nuage = min(1.0, max(0.0, (nuage - 0.25) * 1.8))                                                      # plus de contraste : nuages bien séparés
+        haut = np.array([62.0, 70.0, 84.0]); clair = np.array([178.0, 182.0, 190.0]); sombre = np.array([58.0, 62.0, 72.0])
+        base = clair * (1 - nuage) + sombre * nuage                      # nuages
+        k = min(1.0, t / 0.6); base = base * (1 - 0.55 * k) + haut * 0.55 * k * (0.7 + 0.3 * nuage)   # plus sombre vers le zénith
+        h = max(0.0, 1.0 - el / 26.0)                                      # voile de brume près de l'horizon
+        base = base * (1 - h) + BRUME * h
+        for a0, lg, nr in FUMEES:                                          # colonnes de fumée noires qui montent de l'horizon
+            d = abs((az - a0 + math.pi) % (2 * math.pi) - math.pi)
+            if d < lg * (1 + el / 30.0) and el < 40:
+                base = base * (1 - nr * (1 - d / (lg * (1 + el / 30.0))) * (1 - el / 40.0) * 0.9)
+        return abgr(tuple(int(max(0, min(255, v))) for v in base))
+    dome = []
+    for r_ in range(len(ELEV) - 1):
+        for k in range(NAZ):
+            a0, a1 = 2 * math.pi * k / NAZ, 2 * math.pi * (k + 1) / NAZ
+            def P(az, el):
+                e = math.radians(el); return (couleur_ciel(az, el), math.cos(az) * RD * math.cos(e), RD * math.sin(e), math.sin(az) * RD * math.cos(e))
+            A0, B0, A1, B1 = P(a0, ELEV[r_]), P(a1, ELEV[r_]), P(a0, ELEV[r_ + 1]), P(a1, ELEV[r_ + 1])
+            dome += [A0, A1, B1, A0, B1, B0]
+    horizon += dome
 R = 420.0; nseg = 48
 crete = []
 for k in range(nseg + 1):

@@ -247,9 +247,9 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 void monde_dessiner_horizon(float px, float pz) {
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
 	ScePspFVector3 t = {px, 0, pz}; sceGumTranslate(&t); sceGumUpdateMatrix();
-	sceGuDisable(GU_FOG); sceGuDepthMask(GU_TRUE);
+	sceGuDisable(GU_FOG); sceGuDepthMask(GU_TRUE); sceGuDisable(GU_CULL_FACE);   /* v1.1 : le dôme de ciel est vu de l'intérieur */
 	sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, nb_hor, 0, horizon);
-	sceGuDepthMask(GU_FALSE); sceGuEnable(GU_FOG);
+	sceGuDepthMask(GU_FALSE); sceGuEnable(GU_FOG); sceGuEnable(GU_CULL_FACE);
 }
 
 void monde_pousser(float *x, float *z, float r) {

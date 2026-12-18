@@ -25,8 +25,8 @@ PSP_MODULE_INFO("MAKILA", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 PSP_HEAP_SIZE_KB(-1024);
 
-#define CIEL 0xffe2cdb0          /* ABGR : ciel brumeux du Kivu */
-#define BRUME 0xffd6c8b6
+#define CIEL 0xffa09890          /* ABGR : ciel couvert (v1.1 : pluie qui menace) */
+#define BRUME 0xffa69e96         /* ABGR (150,158,166) : égal à BRUME de construire_monde.py */
 #define VUE 115.0f
 #define LOD_PERSO 16.0f
 #define LOD_PROCHE 9.0f   /* en deçà : modèle détaillé (~10 000 triangles) */   /* distance (m) où les personnages passent à leur version allégée */
@@ -723,7 +723,7 @@ static void lumieres(void) {
 	   par la latérite (rouge-orangé, par en dessous) ; ambiance plus basse = plus de relief */
 	sceGuEnable(GU_LIGHTING); sceGuEnable(GU_LIGHT0); sceGuEnable(GU_LIGHT1); sceGuEnable(GU_LIGHT2);
 	ScePspFVector3 soleil = {0.45f, 0.8f, 0.4f}, ciel = {-0.5f, 0.55f, -0.45f}, sol_r = {0.0f, -1.0f, 0.0f};
-	sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE, &soleil); sceGuLightColor(0, GU_DIFFUSE, 0xff7088a0);   /* ABGR : R a0 G 88 B 70 */
+	sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE, &soleil); sceGuLightColor(0, GU_DIFFUSE, 0xff788480);   /* ABGR : R a0 G 88 B 70 */
 	sceGuLight(1, GU_DIRECTIONAL, GU_DIFFUSE, &ciel);   sceGuLightColor(1, GU_DIFFUSE, 0xff40342a);
 	sceGuLight(2, GU_DIRECTIONAL, GU_DIFFUSE, &sol_r);  sceGuLightColor(2, GU_DIFFUSE, 0xff203050);
 	sceGuAmbient(0xff9a9a9a);
@@ -758,16 +758,16 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		typedef struct { u32 c; s16 x, y, z, p; } V2;
 		/* 3 bandes : bleu profond en haut, bleu clair, voile chaud du matin vers l'horizon, brume */
 		V2 *v = sceGuGetMemory(8 * sizeof(V2));
-		v[0] = (V2){0xffc88850, 0, 0, 0, 0};    v[1] = (V2){0xffc88850, 480, 0, 0, 0};
-		v[2] = (V2){0xffe0b888, 0, 80, 0, 0};   v[3] = (V2){0xffe0b888, 480, 80, 0, 0};
-		v[4] = (V2){0xffc8d4e0, 0, 125, 0, 0};  v[5] = (V2){0xffc8d4e0, 480, 125, 0, 0};
+		v[0] = (V2){0xff544a40, 0, 0, 0, 0};    v[1] = (V2){0xff544a40, 480, 0, 0, 0};
+		v[2] = (V2){0xff807468, 0, 80, 0, 0};   v[3] = (V2){0xff807468, 480, 80, 0, 0};
+		v[4] = (V2){0xff9a9288, 0, 125, 0, 0};  v[5] = (V2){0xff9a9288, 480, 125, 0, 0};
 		v[6] = (V2){BRUME, 0, 160, 0, 0};       v[7] = (V2){BRUME, 480, 160, 0, 0};
 		sceGuDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 8, 0, v);
 	}
 	sceGuDepthMask(GU_FALSE);
 	sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_BLEND);
 	sceGuEnable(GU_CULL_FACE);
-	sceGuFog(45.0f, VUE, BRUME);
+	sceGuFog(30.0f, VUE, BRUME);
 	monde_dessiner_horizon(ex, ez);
 	float dx = cx - ex, dz = cz - ez, l = sqrtf(dx * dx + dz * dz) + 1e-4f; dx /= l; dz /= l;
 	sceGuEnable(GU_FOG);
@@ -1208,7 +1208,7 @@ int main(void) {
 			{ const float vx = TEST_MX, vz = TEST_MZ; float ex = vx + cosf(a * 6) * TEST_MR, ez = vz + sinf(a * 6) * TEST_MR;
 			  dessiner_3d(ex, monde_sol(ex, ez) + 2.0f, ez, vx, monde_sol(vx, vz) + 2.0f, vz); }
 #elif defined(TEST_VUES)   /* v1.1 : 8 vues fixes de référence (2 s chacune) pour les comparaisons avant / après, même caméra */
-			{ static const float V[9][6] = {
+			{ static const float V[11][6] = {
 				{2, 1.7f, 2, 24, 1.2f, 24},          /* marché */
 				{-13, 1.7f, -60, -13, 1.5f, -20},    /* rue depuis le départ */
 				{-10, 1.7f, 62, -10, 5, 88},         /* église */
@@ -1217,7 +1217,9 @@ int main(void) {
 				{40, 7, -40, 0, 0, 0},               /* village vu d'un peu plus haut */
 				{12, 1.7f, -4, 30, 1.5f, 20},        /* marché depuis la rue (personnages) */
 				{-30, 1.7f, 10, -51, 3, 38},         /* école */
-				{-3.5f, 45, -52, -6.5f, 0, -52}};    /* v1.1 : vue de dessus, le carré de sol de 8 m autour de la caméra ne doit pas effacer les ombres */
+				{-3.5f, 45, -52, -6.5f, 0, -52},     /* v1.1 : vue de dessus, le carré de sol de 8 m autour de la caméra ne doit pas effacer les ombres */
+				{2, 1.7f, 2, 60, 46, 10},             /* v1.1 : regard vers le ciel (nuages) */
+				{2, 1.7f, 2, 64, 20, 80}};           /* v1.1 : horizon vers une colonne de fumée */
 			  #ifndef TEST_VUE_N
 #define TEST_VUE_N 0
 #endif
