@@ -105,8 +105,8 @@ def libre(nom, duree=0.5, gain=0.9, fondu=None):   # vrai son libre (CC0) : outi
     return a / max(1e-3, np.abs(a).max()) * gain
 
 pas_reels = [libre('pas_herbe_%d' % i) for i in range(4)]   # Kenney Impact Sounds (CC0), voir CREDITS_SONS.md
-def tir_reel(loin=False):   # vrai tir de fusil (SKS) ; de loin : sourd, plus faible, avec un peu d'écho
-    a = libre('tir_sks_1' if loin else 'tir_sks_0', duree=0.26, gain=0.95, fondu=0.14)   # un seul claquement : la queue de l'enregistrement contient des échos qui sonnent comme plusieurs coups
+def tir_reel(loin=False):   # vrai tir de fusil (choisi et fourni par dev : « gunshot » de Universfield) ; de loin : sourd, plus faible, avec un peu d'écho
+    a = libre('tir_universfield', duree=0.6, gain=0.95, fondu=0.15)   # un seul claquement : la queue de l'enregistrement contient des échos qui sonnent comme plusieurs coups
     if loin:
         k = np.ones(18) / 18; a = np.convolve(a, k, 'same') * 0.8   # filtre passe-bas simple
         e = np.zeros(len(a) + 4000, dtype=np.float32); e[:len(a)] += a; e[1500:1500 + len(a)] += a * 0.12
