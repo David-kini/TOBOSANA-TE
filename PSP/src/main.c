@@ -907,10 +907,11 @@ static void ecran_titre(float t) {
 	hud_debut();
 	hud_logo(0, 0, 480, 272, t < 0.5f ? (int)(t * 510) : 255);   /* affiche de dev en plein écran (visages visibles), apparition en fondu */
 	monde_tex_oublier(); perso_tex_oublier();                     /* la texture du logo remplace celles du décor */
-	/* « Appuie sur START » posé SUR l'image (bande sombre translucide en bas, qui laisse les visages dégagés) */
-	hud_rect(0, 244, 480, 28, 0xd8000000);
-	hud_rect(0, 244, 480, 1, 0xff3a9ae6);
-	if (((int)(t * 2)) & 1) hud_texte(240, 246, "Appuie sur START", 2, 0xffffffff, 1);
+	/* « Appuie sur START » posé directement SUR l'image (pas de bande) : contour noir pour rester lisible */
+	if (((int)(t * 2)) & 1) {
+		for (int dx = -2; dx <= 2; dx += 2) for (int dy = -2; dy <= 2; dy += 2) if (dx || dy) hud_texte(240 + dx, 244 + dy, "Appuie sur START", 2, 0xff000000, 1);
+		hud_texte(240, 244, "Appuie sur START", 2, 0xffffffff, 1);
+	}
 	hud_texte(474, 261, "Version PSP", 1, 0x80ffffff, 2);
 }
 
