@@ -39,7 +39,7 @@ rnd_v = random.Random(31)    # variété de la végétation (espèces, branches)
 rnd_e = random.Random(77)    # étals de marché (v0.9) : tirage à part
 
 SOLEIL = np.array([0.45, 0.80, 0.40]); SOLEIL /= np.linalg.norm(SOLEIL)
-AMB, DIF = 0.50, 0.62
+AMB, DIF = 0.58, 0.54   # v1.1 : ombres moins sombres (v1.0 : 0.50, 0.62)
 
 ECLAIRAGE_V11 = True   # False = éclairage v1.0 (un seul facteur gris)
 # v1.1 : éclairage hémisphérique cuit dans les couleurs de sommets (coût nul sur la PSP) : lumière du soleil chaude,
@@ -134,7 +134,8 @@ class Geo:
         if mat and MAT_INFO[mat][2] == 'couleur':
             base = (232, 232, 232)            # la texture donne la couleur
         elif mat:
-            base = tuple(min(255, int(v * 1.22)) for v in col)   # compense le gris moyen de la texture de détail
+            kk = min(1.22, 255.0 / max(1, max(col))) if ECLAIRAGE_V11 else 1.22   # v1.1 : sans écrêtage des couleurs claires (le blanc cassé ne virait plus au gris)
+            base = tuple(min(255, int(v * kk)) for v in col)   # compense le gris moyen de la texture de détail
         mid = MAT_ID.get(mat, 0) + LOD_BASE * self.lod; m = MAT_INFO[mat][4] if mat else 1.0
         k = abgr(eclaire(base, n))
         self.t += [(a, k, mid, uv_de(a, n, m)), (b, k, mid, uv_de(b, n, m)), (c, k, mid, uv_de(c, n, m))]
@@ -364,6 +365,7 @@ class NullGeo(Geo):
     def quad(self, *a, **k): pass
 GEN_V10 = {'maison_04_crepie_veranda': 'crepi', 'maison_07_longue_adobe': 'adobe', 'maison_08_cuisine_exterieure': 'brique', 'maison_09_peinte_barreaux': 'peint'}
 rnd_k = {k: random.Random(90 + i) for i, k in enumerate(GEN_V10)}
+EGLISE_V11 = True   # v1.1 : église peinte à deux tons
 PROTO_MAISON_V10 = True   # False = maisons en briques de la v0.9
 rnd_m = random.Random(88)   # v1.0 : tirages de la maison prototype (ne décale ni la carte ni les autres détails)
 def maison_briques_v10(g, P, w, d, h, hb, toit_col, kind='brique', mur=None, r=None, barreaux=False):
@@ -719,6 +721,24 @@ def eglise_v10(g, P, w, d, hb, tz):
         for sx in (-1, 1): plaque_cote(g, P, tz - 0.7, tz + 0.7, y0_ + 0.5, y1_ - 0.2, sx * 2.2, SOMBRE, 0.03)
         plaque(g, P, -0.7, 0.7, y0_ + 0.5, y1_ - 0.2, tz - 2.2, SOMBRE, -0.03)
     boite(g, P, -2.3, 2.3, 14.6, 15.0, tz - 2.3, tz + 2.3, cim, haut=False, mat='enduit')                       # corniche du clocher
+    if EGLISE_V11:   # v1.1 : peinture à deux tons (ocre en bas, crème en haut), coulures sous corniches et appuis, fond de chaux sous le clocher
+        och = (176, 112, 72); och2 = tuple(int(v * 0.9) for v in och)
+        boite(g, P, -w / 2 - 0.06, w / 2 + 0.06, 0.9, 2.3, -d / 2 - 0.06, d / 2 + 0.06, och, haut=False, mat='enduit')
+        boite(g, P, -2.26, 2.26, 0.9, 2.3, tz - 2.26, tz + 2.26, och2, haut=False, mat='enduit')
+        boite(g, P, -w / 2 - 0.08, w / 2 + 0.08, 2.3, 2.42, -d / 2 - 0.08, d / 2 + 0.08, cim, haut=False, mat='enduit')   # filet de séparation
+        boite(g, P, -2.28, 2.28, 2.3, 2.42, tz - 2.28, tz + 2.28, cim, haut=False, mat='enduit')
+        for sx in (-1, 1):   # coulures de pluie sous chaque fenêtre (plaques sombres peu contrastées, écartées de 6 cm)
+            for k in range(4):
+                z = -d / 2 + d * (k + 1) / 5
+                plaque_cote(g, P, z - 0.22, z + 0.22, 2.42, 5.6 if False else 2.45, sx * w / 2, (200, 194, 178), 0.14)
+                plaque_cote(g, P, z - 0.16, z + 0.16, 0.9, 2.3, sx * w / 2, och2, 0.13)
+        for (yy0, yy1) in ((6.9, 7.7),):
+            for sx in (-1, 1):
+                for k in range(5):
+                    z = -d / 2 + d * (k + 0.5) / 5
+                    plaque_cote(g, P, z - 0.16, z + 0.16, yy0, yy1, sx * w / 2, (196, 190, 176), 0.09)   # coulure sous la corniche
+        zc = tz + 2.2   # croix sur le pignon du clocher
+        plaque(g, P, -0.08, 0.08, 12.9, 14.3, zc, (236, 232, 222), 0.07); plaque(g, P, -0.45, 0.45, 13.5, 13.66, zc, (236, 232, 222), 0.07)
 
 def ecole_v10(g, P, w, d, hb, etages, ht, bande):
     """v1.0 : cadres et appuis béton, pare-soleil, piliers, ceinture, porte à encadrement, auvent d'entrée"""
@@ -754,7 +774,7 @@ def batiment_ville(g, o, y0):
     P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
     hb = -1.5
     if m == 'eglise_interieur':
-        blanc = (226, 220, 204)
+        blanc = (236, 222, 190) if EGLISE_V11 else (226, 220, 204)   # v1.1 : crème chaud (en ombre, l'ancien blanc virait au gris)
         boite(g, P, -w / 2, w / 2, hb, 8.0, -d / 2, d / 2, blanc, haut=False)
         toit_2pans_z(g, P, w, d, 8.0, 5.0, (150, 60, 45), blanc)
         # fenêtres hautes en ogive (simplifiées), porte

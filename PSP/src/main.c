@@ -358,21 +358,28 @@ static void test_couvert(void) {
 }
 #endif
 
+static float zone_morte(float a) { float s = a < 0 ? -1.0f : 1.0f, v = fabsf(a); return v < 0.25f ? 0.0f : s * (v - 0.25f) / 0.75f; }
 static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	Perso *p = patrick;
 	if (p->etat == E_MORT) { p->t += dt; return; }
 	float ax = (pad->Lx - 128) / 128.0f, ay = (pad->Ly - 128) / 128.0f;
-	if (fabsf(ax) < 0.25f) ax = 0; if (fabsf(ay) < 0.25f) ay = 0;
+	/* v1.1 : zone morte rééchelonnée (avant : saut brutal de 0 à 25 % de la vitesse dès que le stick sort de la zone) */
+	ax = zone_morte(ax); ay = zone_morte(ay);
 	if (pad->Buttons & PSP_CTRL_LEFT) ax = -1; if (pad->Buttons & PSP_CTRL_RIGHT) ax = 1;
 	int visee = (pad->Buttons & PSP_CTRL_LTRIGGER) != 0;
 	int course;
 	if (vue_fps) {
 		/* comme les FPS de la PSP : stick = avancer / pas de côté ; Carré/Rond = tourner ; Triangle/X = regarder haut/bas */
-		ax = (pad->Lx - 128) / 128.0f; if (fabsf(ax) < 0.25f) ax = 0;
+		ax = zone_morte((pad->Lx - 128) / 128.0f);
 		float tour = 0, haut = 0;
 		if (pad->Buttons & (PSP_CTRL_SQUARE | PSP_CTRL_LEFT)) tour += 1; if (pad->Buttons & (PSP_CTRL_CIRCLE | PSP_CTRL_RIGHT)) tour -= 1;
 		if (pad->Buttons & PSP_CTRL_TRIANGLE) haut += 1; if (pad->Buttons & PSP_CTRL_CROSS) haut -= 1;
 		float vt = visee ? 1.1f : 2.4f;
+		{   /* v1.1 : la rotation démarre et s'arrête en douceur (0,1 s) au lieu de passer de 0 à pleine vitesse en une image */
+			static float tour_l, haut_l; float k = dt * 11 > 1 ? 1 : dt * 11;
+			tour_l += (tour - tour_l) * k; haut_l += (haut - haut_l) * k; if (!tour && fabsf(tour_l) < 0.01f) tour_l = 0; if (!haut && fabsf(haut_l) < 0.01f) haut_l = 0;
+			tour = tour_l; haut = haut_l;
+		}
 		p->a += tour * vt * dt; tangage += haut * vt * 0.6f * dt;
 		if (tangage > 0.7f) tangage = 0.7f; if (tangage < -0.6f) tangage = -0.6f;
 		if (!haut && !visee) tangage *= 1.0f - dt * 0.8f;       /* le regard revient doucement à l'horizon */
@@ -421,6 +428,11 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 		float v = course ? 6.0f : 3.2f;
 		if (ay > 0) v = 2.2f;
 		vx = fx * -ay * v; vz = fz * -ay * v;
+	}
+	if (vue_fps) {   /* v1.1 : accélération progressive (≈ 0,12 s) : plus de démarrage ni d'arrêt instantané de la vue */
+		static float wx, wz; float k = dt * 9 > 1 ? 1 : dt * 9;
+		wx += (vx - wx) * k; wz += (vz - wz) * k; if (!vx && !vz && wx * wx + wz * wz < 0.01f) wx = wz = 0;
+		vx = wx; vz = wz;
 	}
 	p->x += vx * dt; p->z += vz * dt;
 	monde_pousser(&p->x, &p->z, 0.5f);
@@ -734,7 +746,7 @@ static void dessiner_bras(float dt, int visee) {
 	sceGumRotateY(p->a); sceGumRotateX(-tangage);
 	/* balancement de la marche (le clip de tir est fixe) */
 	static float pas; pas += dt * p->vit * 1.9f;
-	float bal = visee ? 0.3f : p->vit > 4.5f ? 1.8f : 1.0f, bx = sinf(pas) * 0.012f * bal, by = -fabsf(cosf(pas)) * 0.014f * bal;
+	float bal = visee ? 0.3f : p->vit > 4.5f ? 1.8f : 1.0f, bx = sinf(pas) * 0.012f * bal, by = (cosf(2 * pas) - 1.0f) * 0.007f * bal;   /* v1.1 : courbe lisse (avant |cos| : pointe brusque à chaque pas) */
 	float recul = p->rafale > 3 ? -0.025f : 0;
 	ScePspFVector3 off = {(visee ? -0.10f : -0.02f) + bx, (visee ? -0.02f : -0.07f) + by, (visee ? -0.10f : -0.05f) + recul}; sceGumTranslate(&off);
 	sceGumUpdateMatrix();
@@ -950,6 +962,11 @@ int main(void) {
 		float dt = (t1 - t0) / 1000000.0f; t0 = t1;
 		if (dt > 0.05f) dt = 0.05f; if (dt <= 0) dt = 1 / 60.0f;
 		ips_lisse += (1.0f / dt - ips_lisse) * 0.05f;
+		{   /* v1.1 : pas de temps lissé (la durée d'image oscille entre 16 et 33 ms : sans lissage, la marche et la caméra saccadent) */
+			static float dt_l = 1.0f / 60.0f;
+			float e = dt - dt_l; if (e > 0.02f || e < -0.02f) dt_l = dt; else dt_l += e * 0.15f;   /* vrai saut (chargement, pause) : on suit */
+			dt = dt_l;
+		}
 		sceCtrlPeekBufferPositive(&pad, 1);
 		u32 appuye = pad.Buttons & ~avant; avant = pad.Buttons;
 		temps_scene += dt;
@@ -1062,7 +1079,15 @@ int main(void) {
 			if (vue_fps && patrick->etat != E_MORT) {
 				float cp = cosf(tangage);
 				float ex = patrick->x + pench_x, ey = patrick->y + oeil_h, ez = patrick->z + pench_z;
+				{   /* v1.1 : le sol est fait de facettes de 2 à 4 m : chaque changement de pente donnait un à-coup vertical. L'altitude du sol suit un filtre (≈ 0,1 s) */
+					static float sol_l; static int init; float k = dt * 10 > 1 ? 1 : dt * 10;
+					if (!init || fabsf(patrick->y - sol_l) > 1.5f) { sol_l = patrick->y; init = 1; } else sol_l += (patrick->y - sol_l) * k;
+					ey = sol_l + oeil_h;
+				}
 				cam_x = ex; cam_y = ey; cam_z = ez;
+#ifdef TEST_MARCHE
+				{ static FILE *fm; if (!fm) fm = fopen("marche.txt", "w"); if (scene == S_JEU && fm) { fprintf(fm, "MV %f %f %f %f\n", cam_x, cam_y, cam_z, dt); fflush(fm); } }
+#endif
 				dessiner_3d(ex, ey, ez, ex + sinf(patrick->a) * cp, ey + sinf(tangage), ez + cosf(patrick->a) * cp);
 				dessiner_bras(scene == S_JEU ? dt : 0, visee);
 			} else {
