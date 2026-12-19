@@ -142,7 +142,24 @@ static void annoncer(const char *m, float t) { strncpy(message, m, sizeof messag
 
 static void blesser(Perso *p, int degats, float depuis_x, float depuis_z);
 static int nb_m23_total;
+/* v1.3 : la mission 02 (village de Mabila) a sa propre carte. Une seule carte en mémoire à la fois (tas 38 Mo) : on libère l'ancienne avant de charger l'autre. */
+static Campagne camp;
+static int carte_chargee = 1, mission2_ok = 1;
+static void charger_carte(int mission) {
+	int voulue = (mission == 2 && mission2_ok) ? 2 : 1;
+	if (voulue == carte_chargee) return;
+	gu_fin_image();   /* on est au milieu d'une image : on la termine, on affiche l'écran de chargement, puis on rouvre une image vide */
+	gu_debut_image(0xff000000); hud_debut(); hud_texte(240, 130, voulue == 2 ? "Chargement de Mabila..." : "Chargement de Kivunda...", 1, 0xffffffff, 1); gu_fin_image();
+	monde_liberer(); monde_tex_oublier(); perso_tex_oublier();
+	if (monde_charger(voulue == 2 ? "data/mabila.mkw" : "data/kivunda.mkw") != 0) {   /* fichier absent : retour à Kivunda */
+		monde_liberer(); monde_charger("data/kivunda.mkw"); voulue = 1; mission2_ok = 0;
+	}
+	sceKernelDcacheWritebackAll();
+	carte_chargee = voulue;
+	gu_debut_image(0xff000000); hud_debut();
+}
 static void nouvelle_partie(void) {
+	charger_carte(camp.mission);
 	nb_persos = 0; m23_restants = 0; civils_touches = 0; cible = -1; couvert = 0; oeil_h = 1.62f; pench_x = pench_z = roulis = 0; cible_y = 1.4f;
 	memset(traces, 0, sizeof traces); memset(parts, 0, sizeof parts);
 	int ic = 0;
@@ -184,6 +201,7 @@ static const char *texte_voix(int v) {
 	case VOIX_BOKIMA: return "Fuyez ! Fuyez !";
 	case VOIX_SECOURS: return "Au secours !";
 	case VOIX_VICTOIRE: return "Patrick : Kivunda est libre.";
+	case VOIX_VICTOIRE2: return "Patrick : Mabila est libre.";
 	case VOIX_PTIR0: return "Patrick : Toi, prends cette balle !";
 	case VOIX_PBAS0: return "Patrick : Je vais mourir !";
 	case VOIX_PCHE0: return "Patrick : Sortez de là, je vous tue, sales visages !";
@@ -262,13 +280,15 @@ static void restaurer_checkpoint(void) {
 	cam_x = patrick->x; cam_z = patrick->z; cam_y = patrick->y + 1.6f;
 	camp.etat_mission = MISSION_EN_COURS;
 }
-static void commencer_mission(u8 terminees, int nouvelle_campagne) {   /* nouvelle partie / rejouer : état de départ = checkpoint 0, écrit tout de suite */
+static const char *texte_mission(int m) { return m == 2 ? "Mission 02 : Libère le village de Mabila." : "Mission 01 : Libère Kivunda."; }
+static void commencer_mission(u8 terminees, int nouvelle_campagne, int mission) {   /* nouvelle partie / rejouer : état de départ = checkpoint 0, écrit tout de suite */
 	u64 t; sceRtcGetCurrentTick(&t);
-	camp_nouvelle(&camp, nouvelle_campagne ? (u32)t : camp.id, terminees);
+	camp_nouvelle(&camp, nouvelle_campagne ? (u32)t : camp.id, terminees); camp.mission = mission;
 	nouvelle_partie();
 #ifdef TEST_PREELIMINE   /* test : n combattants déjà éliminés au départ (pour atteindre un checkpoint vite) */
 	{ int n = TEST_PREELIMINE; for (int i = 0; i < nb_persos && n > 0; i++) if (persos[i].type == T_M23) { blesser(&persos[i], 999, 0, 0); n--; } }
 #endif
+	if (carte_chargee == 1) camp.mission = 1;   /* carte de Mabila absente : on reste à Kivunda */
 	capturer_checkpoint(0, 1);
 	cp_notif = 0; voix_attente = 0;
 }
@@ -276,7 +296,7 @@ static void commencer_mission(u8 terminees, int nouvelle_campagne) {   /* nouvel
 static void maj_checkpoints(float dt) {
 	if (cp_notif > 0) cp_notif -= dt;
 	if (patrick->etat == E_MORT || m23_restants == 0 || recharge_t > 0) return;
-	int e = eliminations(), id = e >= 12 ? 3 : e >= 8 ? 2 : e >= 4 ? 1 : 0;
+	int e = eliminations(), seuil = nb_m23_total >= 13 ? 4 : 3, id = e / seuil > 3 ? 3 : e / seuil;   /* Kivunda (13) : 4, 8, 12 ; Mabila (10) : 3, 6, 9 */
 	if (id <= camp.cp) return;
 	for (int i = 0; i < nb_persos; i++) {
 		Perso *q = &persos[i]; if (q->type != T_M23 || q->etat == E_MORT || q->etat == E_CALME) continue;
@@ -286,7 +306,7 @@ static void maj_checkpoints(float dt) {
 }
 static void valider_mission(void) {   /* vraie condition de victoire : plus aucun M23 */
 	capturer_checkpoint(camp.cp, 0);
-	camp.etat = CAMP_MISSION_TERMINEE; camp.etat_mission = MISSION_TERMINEE; camp.terminees |= 1; camp.objectifs |= OBJ_LIBERER_KIVUNDA;
+	camp.etat = CAMP_MISSION_TERMINEE; camp.etat_mission = MISSION_TERMINEE; camp.terminees |= 1 << (camp.mission - 1); camp.objectifs |= camp.mission == 2 ? OBJ_LIBERER_MABILA : OBJ_LIBERER_KIVUNDA;
 	int r = camp_sauver(&camp); if (r == SAUV_OK) sauv_etat = SAUV_OK; else annoncer(camp_message(r), 4);
 }
 
@@ -1196,17 +1216,23 @@ static void dessiner_hud(int visee) {
 
 static void ecran_titre(float t) {
 	hud_debut();
-	hud_logo(0, 0, 480, 272, t < 0.5f ? (int)(t * 510) : 255);   /* affiche de dev en plein écran (visages visibles), apparition en fondu */
+	hud_image(1, 0, 0, 480, 272, t < 0.5f ? (int)(t * 510) : 255);   /* v1.3 : affiche « Guerre à l'est de la RDC » (data/menu_fond.bin) ; sinon l'ancienne affiche */   /* affiche de dev en plein écran (visages visibles), apparition en fondu */
 	monde_tex_oublier(); perso_tex_oublier();                     /* la texture du logo remplace celles du décor */
+	hud_texte(472, 10, "MAKILA", 3, 0xff2a60e0, 2);
 	hud_texte(474, 261, "Version PSP", 1, 0x80ffffff, 2);
 }
 
+static int intro_mission = 1;
 static void ecran_intro(float t) {
 	hud_debut();
 	hud_rect(0, 0, 480, 272, 0xc0000000);
-	const char *l[] = {"Juillet 2012. Territoire de Rutshuru, Nord-Kivu.", "Le M23 occupe le village de Kivunda.",
+	const char *l1[] = {"Juillet 2012. Territoire de Rutshuru, Nord-Kivu.", "Le M23 occupe le village de Kivunda.",
 		"Patrick, 20 ans, n'est pas soldat. Mais il ne fuira pas.", "Chasse les combattants du village.",
 		"Protège les habitants : ne tire jamais sur eux."};
+	const char *l2[] = {"Kivunda est libre. Mais plus loin, la fumée monte.", "Le village de Mabila brûle.",
+		"Les maisons, l'église et les camionnettes sont en feu.", "Chasse les combattants du M23.",
+		"Protège les habitants : ne tire jamais sur eux."};
+	const char **l = intro_mission == 2 ? l2 : l1;
 	for (int i = 0; i < 5; i++) if (t > i * 0.7f) hud_texte(240, 40 + i * 18, l[i], 1, i == 4 ? 0xff60e0ff : 0xffffffff, 1);
 	if (t > 3.0f) {
 		hud_texte(240, 150, "COMMANDES", 1, 0xff3a9ae6, 1);
@@ -1300,7 +1326,7 @@ static int menu_principal(float t, u32 ap) {
 	hud_rect(358, 138, 122, 112, (u32)(a * 6 / 10) << 24 | 0x101010);   /* panneau translucide étroit : le titre MAKILA reste lisible */
 	hud_rect(358, 138, 122, 2, ORANGE);
 	liste_menu(372, 146, 20, items, act, 5, menu_sel, 0);
-	if (valide) { char b[56]; sprintf(b, camp.etat_mission == MISSION_TERMINEE ? "Mission 01 terminée" : "Point de contrôle %d/3", camp.cp); hud_texte(423, 253, b, 1, 0xffffffff, 1); }
+	if (valide) { char b[56]; if (camp.etat_mission == MISSION_TERMINEE) sprintf(b, "Mission 0%d terminée", camp.mission); else sprintf(b, "Mission 0%d : point %d/3", camp.mission, camp.cp); hud_texte(423, 253, b, 1, 0xffffffff, 1); }
 	else if (sauv_etat != SAUV_ABSENTE) hud_texte(423, 253, "Sauvegarde invalide", 1, 0xff6060ff, 1);
 	int r = 0;
 	if (menu_sous == 1) { if (ecran_options(ap, &menu_sous_sel)) menu_sous = 0; }
@@ -1397,6 +1423,7 @@ int main(void) {
 	sceKernelDcacheWritebackAll();
 	son_init("data/sons.bin");   /* v1.1 : plus d'ambiance (vent), dev la trouvait insupportable */
 	srand(1992);
+	{ FILE *fm = fopen("data/mabila.mkw", "rb"); if (fm) fclose(fm); else mission2_ok = 0; }   /* mission 02 seulement si la carte est livrée */
 	nouvelle_partie();
 	{   /* v1.2 : sauvegarde éventuelle (jamais simulée : CONTINUER n'est actif que si le fichier est valide) */
 		Campagne c; sauv_etat = camp_charger(&c);
@@ -1497,18 +1524,21 @@ int main(void) {
 				ecran_titre(temps_scene);
 				{   /* v1.2 : menu principal sur l'affiche */
 					int r = menu_principal(temps_scene, appuye);
-					if (r == 1) { scene = S_INTRO; temps_scene = 0; }
+					if (r == 1) { intro_mission = 1; scene = S_INTRO; temps_scene = 0; }
 					else if (r == 2) {
-						if (camp.etat_mission == MISSION_TERMINEE) commencer_mission(camp.terminees, 0); else restaurer_checkpoint();
+						if (camp.etat_mission == MISSION_TERMINEE && camp.mission == 1 && mission2_ok) { intro_mission = 2; scene = S_INTRO; temps_scene = 0; }   /* la suite : mission 02 */
+						else {
+						if (camp.etat_mission == MISSION_TERMINEE) commencer_mission(camp.terminees, 0, camp.mission); else restaurer_checkpoint();
 						scene = S_JEU; temps_scene = 0;
 						{ char b[64]; sprintf(b, "Partie reprise : point de contrôle %d", camp.cp); annoncer(b, 4); }
+						}
 					}
 				}
 #else
 				 if (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS)) { scene = S_INTRO; temps_scene = 0; }
 #endif
 				 }
-			else { ecran_intro(temps_scene); if (temps_scene > 3.0f && (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS))) { scene = S_JEU; temps_scene = 0; commencer_mission(0, 1); annoncer("Libère Kivunda : élimine les combattants du M23.", 5);
+			else { ecran_intro(temps_scene); if (temps_scene > 3.0f && (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS))) { scene = S_JEU; temps_scene = 0; if (intro_mission == 2) commencer_mission(camp.terminees, 0, 2); else commencer_mission(0, 1, 1); annoncer(intro_mission == 2 && camp.mission == 2 ? "Libère Mabila : élimine les combattants du M23." : "Libère Kivunda : élimine les combattants du M23.", 5);
 #ifdef TEST_COUVERT
 				test_couvert();
 #endif
@@ -1546,7 +1576,7 @@ int main(void) {
 #endif
 					maj_checkpoints(dt);
 					if (patrick->etat == E_MORT) { scene = S_MORT; temps_scene = 0; camp.etat_mission = MISSION_ECHOUEE; }
-					else if (m23_restants == 0) { scene = S_VICTOIRE; temps_scene = 0; voix_attente = 0; valider_mission(); dire(VOIX_VICTOIRE, patrick->x, patrick->z, 3.0f); }
+					else if (m23_restants == 0) { scene = S_VICTOIRE; temps_scene = 0; voix_attente = 0; valider_mission(); dire(camp.mission == 2 ? VOIX_VICTOIRE2 : VOIX_VICTOIRE, patrick->x, patrick->z, 3.0f); }
 				}
 			} else if (scene == S_PAUSE) { /* suspendue : aucune mise à jour ; le menu pause est géré à l'affichage */ }
 			else {
@@ -1556,8 +1586,10 @@ int main(void) {
 					if (appuye & PSP_CTRL_CIRCLE) { scene = S_TITRE; temps_scene = 0; menu_sous = 0; menu_sel = sauv_etat == SAUV_OK ? 1 : 0; }
 					else if (appuye & (PSP_CTRL_CROSS | PSP_CTRL_START)) {
 						if (scene == S_MORT) { restaurer_checkpoint(); { char b[64]; sprintf(b, "Reprise au point de contrôle %d", camp.cp); annoncer(b, 4); } }   /* la progression est conservée */
-						else { commencer_mission(camp.terminees, 0); annoncer("Mission 01 : Libère Kivunda.", 4); }
+						else if (camp.mission == 1 && mission2_ok) { intro_mission = 2; scene = S_INTRO; temps_scene = 0; goto fin_choix; }   /* la suite : mission 02 */
+						else { commencer_mission(camp.terminees, 0, camp.mission); annoncer(texte_mission(camp.mission), 4); }
 						scene = S_JEU; temps_scene = 0;
+						fin_choix:;
 					}
 				}
 			}
@@ -1603,7 +1635,7 @@ int main(void) {
 				if (r) {
 					if (r == 1) { scene = S_JEU; camp.etat_mission = MISSION_EN_COURS; }
 					else if (r == 2) { restaurer_checkpoint(); scene = S_JEU; annoncer("Retour au dernier point de contrôle", 3); }
-					else if (r == 3) { commencer_mission(camp.terminees, 0); scene = S_JEU; annoncer("Mission 01 : Libère Kivunda.", 4); }
+					else if (r == 3) { commencer_mission(camp.terminees, 0, camp.mission); scene = S_JEU; annoncer(texte_mission(camp.mission), 4); }
 					else { scene = S_TITRE; temps_scene = 0; menu_sous = 0; menu_sel = sauv_etat == SAUV_OK ? 1 : 0; }
 				}
 			}
@@ -1613,10 +1645,10 @@ int main(void) {
 				hud_texte(240, 138, b, 1, 0xffffffff, 1); hud_texte(240, 156, "Rond : menu principal", 1, 0xffb0b0b0, 1);
 			}
 			if (scene == S_VICTOIRE && temps_scene > 1.0f) {
-				hud_rect(0, 70, 480, 120, 0xb0000000); hud_texte(240, 76, "MISSION 01 TERMINÉE", 2, ORANGE, 1);
-				hud_texte(240, 104, "Kivunda est libéré", 2, 0xff60e060, 1);
+				hud_rect(0, 70, 480, 120, 0xb0000000); hud_texte(240, 76, camp.mission == 2 ? "MISSION 02 TERMINÉE" : "MISSION 01 TERMINÉE", 2, ORANGE, 1);
+				hud_texte(240, 104, camp.mission == 2 ? "Mabila est libéré" : "Kivunda est libéré", 2, 0xff60e060, 1);
 				hud_texte(240, 134, civils_touches ? "Des habitants ont été touchés..." : "Aucun habitant touché. Bravo, Patrick.", 1, 0xffffffff, 1);
-				hud_texte(240, 158, "X : rejouer la mission   Rond : menu principal", 1, 0xffd0d0d0, 1);
+				hud_texte(240, 158, camp.mission == 1 && mission2_ok ? "X : mission 02 (Mabila)   Rond : menu principal" : "X : rejouer la mission   Rond : menu principal", 1, 0xffd0d0d0, 1);
 			}
 		}
 #ifdef DEBUG

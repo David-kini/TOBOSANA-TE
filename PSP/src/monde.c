@@ -173,6 +173,22 @@ int monde_charger(const char *chemin) {
 	return 0;
 }
 
+void monde_liberer(void) {
+	if (!morceaux) return;
+	for (int m = 0; m < nm; m++) {
+		Morceau *mo = &morceaux[m];
+		free(mo->sv); free(mo->si); free(mo->fin);
+		for (int k = 0; k < mo->ng; k++) free(mo->g[k].v);
+		free(mo->g);
+	}
+	free(morceaux); morceaux = 0;
+	for (int i = 0; i < nb_tex && i < 16; i++) { free(tex[i].clut); if (!tex[i].vram) free(tex[i].px[0]); }
+	nb_tex = 0; tex_actuelle = -1; monde_tex_vram = monde_tex_ram = 0;
+	gu_vram_reset();
+	free(haut); haut = 0; free(horizon); horizon = 0; free(boites); boites = 0; free(cercles); cercles = 0; free(monde_points); monde_points = 0;
+	free(index_fin); index_fin = 0; nb_hor = nb_boites = nb_cercles = monde_nb_points = 0; nm = 0;
+}
+
 float monde_sol(float x, float z) {
 	float fx = (x - x0) / pas, fz = (z - z0) / pas;
 	int i = (int)fx, j = (int)fz;

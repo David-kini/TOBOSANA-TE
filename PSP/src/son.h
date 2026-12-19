@@ -12,6 +12,7 @@ enum { SON_TIR, SON_TIR_LOIN, SON_RECHARGE, SON_IMPACT, SON_VIDE, SON_TOUCHE, SO
        /* répliques de Patrick (enregistrements de dev, jusqu'à 5 de chaque ; vides si absentes) : en tirant, et quand sa santé est basse */
        VOIX_PTIR0, VOIX_PTIR1, VOIX_PTIR2, VOIX_PTIR3, VOIX_PTIR4, VOIX_PBAS0, VOIX_PBAS1, VOIX_PBAS2, VOIX_PBAS3, VOIX_PBAS4,
        VOIX_PCHE0, VOIX_PCHE1, VOIX_PCHE2, VOIX_PCHE3, VOIX_PCHE4,   /* quand Patrick ne voit aucun ennemi */
+       VOIX_VICTOIRE2,   /* mission 02 : « Mabila est libre. » */
        NB_SONS };
 int son_init(const char *chemin);
 /* volume 0..1, panoramique -1 (gauche) .. 1 (droite) */

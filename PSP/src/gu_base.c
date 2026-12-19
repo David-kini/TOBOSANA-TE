@@ -16,6 +16,9 @@ void *gu_vram_texture(unsigned int taille) {
 	void *r = (void *)((unsigned int)sceGeEdramGetAddr() + vram_ptr); vram_ptr += taille; return r;
 }
 unsigned int gu_vram_libre(void) { return 0x200000 - vram_ptr; }
+static unsigned int vram_base = 0;
+/* libère toutes les textures en VRAM (changement de carte) : ne garde que les images */
+void gu_vram_reset(void) { vram_ptr = vram_base; }
 /* swizzle des textures 8 bits : blocs de 16 octets x 8 lignes, ce que la GU lit le plus vite */
 void gu_swizzle8(unsigned char *out, const unsigned char *in, unsigned int largeur, unsigned int hauteur) {
 	unsigned int bw = largeur / 16, bh = hauteur / 8, pas = (largeur - 16) / 4;
@@ -34,6 +37,7 @@ void gu_demarrer(void) {
 	void *fb0 = vram_alloc(BUF_WIDTH * SCR_HEIGHT * 4);
 	void *fb1 = vram_alloc(BUF_WIDTH * SCR_HEIGHT * 4);
 	void *zb = vram_alloc(BUF_WIDTH * SCR_HEIGHT * 2);
+	vram_base = vram_ptr;
 	sceGuInit();
 	sceGuStart(GU_DIRECT, gu_liste);
 	sceGuDrawBuffer(GU_PSM_8888, fb0, BUF_WIDTH);

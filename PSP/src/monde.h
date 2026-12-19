@@ -17,6 +17,7 @@ extern int monde_stat_tris, monde_stat_appels, monde_stat_tex, monde_tex_vram, m
 extern float monde_tan_h;   /* demi-taille de la zone jouable */
 
 int monde_charger(const char *chemin);
+void monde_liberer(void);   /* libère la carte (RAM + VRAM) avant d'en charger une autre */
 float monde_sol(float x, float z);
 /* dessine les morceaux visibles depuis la caméra (position, direction horizontale normalisée) */
 int monde_dessiner(float px, float pz, float dx, float dz, float vue);
