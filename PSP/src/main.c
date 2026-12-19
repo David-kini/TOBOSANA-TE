@@ -1254,7 +1254,7 @@ static int lod_v10(Modele *q, const char *moyen, const char *loin) {
 
 /* ------------------------------------------------------------------ v1.2 : menus (principal, pause, options, crédits, confirmations) */
 #define ORANGE 0xff6894b0
-static int vol_gen = 100, vol_voix = 100;
+static int vol_gen = 100, vol_voix = 100, vol_mus = 60, vol_eff = 100;
 static void liste_menu(int x, int y, int pas, const char **t, const int *actif, int n, int sel, int alea_t) {
 	for (int i = 0; i < n; i++) {
 		u32 c = !actif[i] ? 0xff707070 : i == sel ? 0xffffffff : 0xffc8c8c8;
@@ -1271,20 +1271,23 @@ static void fond_sombre(int a) {   /* v1.3 : photo d'ambiance (village en feu) s
 static int ecran_options(u32 ap, int *sel) {
 	fond_sombre(0xd0);
 	hud_texte(240, 40, "OPTIONS", 2, ORANGE, 1);
-	char b[3][48];
-	sprintf(b[0], "Volume général : %d %%", vol_gen); sprintf(b[1], "Volume des voix : %d %%", vol_voix); sprintf(b[2], "Vue : %s", vue_fps ? "1re personne" : "3e personne");
-	const char *t[4] = {b[0], b[1], b[2], "Retour"}; int act[4] = {1, 1, 1, 1};
-	if (ap & PSP_CTRL_UP) { *sel = (*sel + 3) % 4; son_jouer(SON_VIDE, 0.3f, 0); }
-	if (ap & PSP_CTRL_DOWN) { *sel = (*sel + 1) % 4; son_jouer(SON_VIDE, 0.3f, 0); }
+	char b[5][48];
+	sprintf(b[0], "Volume général : %d %%", vol_gen); sprintf(b[1], "Volume des voix : %d %%", vol_voix); sprintf(b[2], "Musique : %d %%", vol_mus);
+	sprintf(b[3], "Effets (tirs, pas, impacts) : %d %%", vol_eff); sprintf(b[4], "Vue : %s", vue_fps ? "1re personne" : "3e personne");
+	const char *t[6] = {b[0], b[1], b[2], b[3], b[4], "Retour"}; int act[6] = {1, 1, 1, 1, 1, 1};
+	if (ap & PSP_CTRL_UP) { *sel = (*sel + 5) % 6; son_jouer(SON_VIDE, 0.3f, 0); }
+	if (ap & PSP_CTRL_DOWN) { *sel = (*sel + 1) % 6; son_jouer(SON_VIDE, 0.3f, 0); }
 	int d = (ap & PSP_CTRL_RIGHT) ? 1 : (ap & PSP_CTRL_LEFT) ? -1 : 0;
 	if (d) {
 		if (*sel == 0) { vol_gen += d * 10; if (vol_gen < 0) vol_gen = 0; if (vol_gen > 100) vol_gen = 100; son_volume(0, vol_gen / 100.0f); son_jouer(SON_IMPACT, 0.5f, 0); }
 		else if (*sel == 1) { vol_voix += d * 10; if (vol_voix < 0) vol_voix = 0; if (vol_voix > 100) vol_voix = 100; son_volume(1, vol_voix / 100.0f); }
-		else if (*sel == 2) vue_fps ^= 1;
+		else if (*sel == 2) { vol_mus += d * 10; if (vol_mus < 0) vol_mus = 0; if (vol_mus > 100) vol_mus = 100; son_volume(2, vol_mus / 100.0f); }
+		else if (*sel == 3) { vol_eff += d * 10; if (vol_eff < 0) vol_eff = 0; if (vol_eff > 100) vol_eff = 100; son_volume(3, vol_eff / 100.0f); son_jouer(SON_TIR, 0.6f, 0); }
+		else if (*sel == 4) vue_fps ^= 1;
 	}
-	liste_menu(150, 90, 22, t, act, 4, *sel, 0);
-	hud_texte(240, 220, "Gauche / droite : régler   Rond : retour", 1, 0xffb0b0b0, 1);
-	return (ap & PSP_CTRL_CIRCLE) || ((ap & PSP_CTRL_CROSS) && *sel == 3);
+	liste_menu(110, 70, 22, t, act, 6, *sel, 0);
+	hud_texte(240, 226, "Gauche / droite : régler   Rond : retour", 1, 0xffb0b0b0, 1);
+	return (ap & PSP_CTRL_CIRCLE) || ((ap & PSP_CTRL_CROSS) && *sel == 5);
 }
 static int ecran_credits(u32 ap) {
 	fond_sombre(0xe0);
@@ -1421,7 +1424,7 @@ int main(void) {
 	bras_m_ok = modele_charger(&mod_bras_m, "data/bras_machette.mkm") == 0; bras_g_ok = modele_charger(&mod_bras_g, "data/bras_grenade.mkm") == 0;
 	if (bras_m_ok) clip_bras_m = modele_clip(&mod_bras_m, "debout_machette"); if (bras_g_ok) clip_bras_g = modele_clip(&mod_bras_g, "debout_machette");
 	sceKernelDcacheWritebackAll();
-	son_init("data/sons.bin");   /* v1.1 : plus d'ambiance (vent), dev la trouvait insupportable */
+	son_init("data/sons.bin"); son_volume(2, 0.6f);   /* v1.1 : plus d'ambiance (vent), dev la trouvait insupportable */
 	srand(1992);
 	{ FILE *fm = fopen("data/mabila.mkw", "rb"); if (fm) fclose(fm); else mission2_ok = 0; }   /* mission 02 seulement si la carte est livrée */
 	nouvelle_partie();
@@ -1435,6 +1438,11 @@ int main(void) {
 		float dt = (t1 - t0) / 1000000.0f; t0 = t1;
 		if (dt > 0.05f) dt = 0.05f; if (dt <= 0) dt = 1 / 60.0f;
 		ips_lisse += (1.0f / dt - ips_lisse) * 0.05f;
+		{   /* v1.3 : musique de dev : menu (0 à 50 s) pendant titre et intro, jeu (1 min 10 à 2 min 50) ensuite ; en boucle */
+			static int musique_cour = -1; int veut = (scene == S_TITRE || scene == S_INTRO) ? 0 : 1;
+			if (veut != musique_cour) { musique_cour = veut; son_musique(veut ? "data/musique_jeu.bin" : "data/musique_menu.bin"); }
+			son_musique_maj();
+		}
 		{   /* v1.1 : pas de temps lissé (la durée d'image oscille entre 16 et 33 ms : sans lissage, la marche et la caméra saccadent) */
 			static float dt_l = 1.0f / 60.0f;
 			float e = dt - dt_l; if (e > 0.02f || e < -0.02f) dt_l = dt; else dt_l += e * 0.15f;   /* vrai saut (chargement, pause) : on suit */

@@ -9,6 +9,10 @@ typedef struct { const Son *s; int pos; int gv, dv; int boucle; } Voix;
 static Son sons[NB_SONS];
 #define NB_VOIX 12
 static volatile Voix voix[NB_VOIX];
+/* v1.3 : musique en flux depuis le Memory Stick (brut s16 mono 22050 Hz), anneau de 32768 échantillons rempli par la boucle principale (son_musique_maj) */
+#define ANNEAU 32768
+static short anneau[ANNEAU]; static volatile unsigned m_ecrit, m_pos; static volatile int m_actif; static volatile int m_gain;   /* m_pos : échantillons de sortie lus (44,1 kHz) ; m_ecrit : échantillons source écrits */
+static FILE *m_fichier;
 
 static void melanger(void *tampon, unsigned int n, void *u) {
 	short *o = tampon;
@@ -21,6 +25,7 @@ static void melanger(void *tampon, unsigned int n, void *u) {
 			g += (e * v->gv) >> 8; d += (e * v->dv) >> 8;
 			if (++v->pos >= v->s->n) { if (v->boucle) v->pos = 0; else v->s = 0; }
 		}
+		if (m_actif && (m_pos >> 1) < m_ecrit) { int e = (anneau[(m_pos >> 1) & (ANNEAU - 1)] * m_gain) >> 8; g += e; d += e; m_pos++; }
 		if (g > 32767) g = 32767; if (g < -32768) g = -32768; if (d > 32767) d = 32767; if (d < -32768) d = -32768;
 		o[2 * i] = g; o[2 * i + 1] = d;
 	}
@@ -40,11 +45,38 @@ int son_init(const char *chemin) {
 	return 0;
 }
 
-static float vol_general = 1, vol_voix = 1;   /* v1.2 : réglages du menu Options */
-void son_volume(int voix_seulement, float v) { if (v < 0) v = 0; if (v > 1) v = 1; if (voix_seulement) vol_voix = v; else vol_general = v; }
+static float vol_general = 1, vol_voix = 1, vol_musique = 0.6f, vol_effets = 1;   /* v1.2 : réglages du menu Options */
+static void maj_gain_musique(void) { m_gain = (int)(256 * 0.7f * vol_general * vol_musique); }
+/* canal : 0 général, 1 voix, 2 musique, 3 effets (tirs, pas, impacts) */
+void son_volume(int canal, float v) {
+	if (v < 0) v = 0; if (v > 1) v = 1;
+	if (canal == 1) vol_voix = v; else if (canal == 2) vol_musique = v; else if (canal == 3) vol_effets = v; else vol_general = v;
+	maj_gain_musique();
+}
+void son_musique(const char *chemin) {
+	m_actif = 0;
+	if (m_fichier) { fclose(m_fichier); m_fichier = 0; }
+	m_ecrit = 0; m_pos = 0;
+	if (!chemin) return;
+	m_fichier = fopen(chemin, "rb"); if (!m_fichier) return;
+	maj_gain_musique(); son_musique_maj(); m_actif = 1;
+}
+void son_musique_maj(void) {   /* à appeler à chaque image : garde l'anneau plein, reboucle en fin de fichier */
+	if (!m_fichier) return;
+	unsigned lu_par_sortie = m_pos >> 1;
+	for (int essai = 0; essai < 4; essai++) {
+		unsigned libre = ANNEAU - (m_ecrit - lu_par_sortie);
+		if (libre < 2048) return;
+		unsigned n = libre > 4096 ? 4096 : libre;
+		unsigned i0 = m_ecrit & (ANNEAU - 1); if (i0 + n > ANNEAU) n = ANNEAU - i0;
+		size_t r = fread(&anneau[i0], 2, n, m_fichier);
+		m_ecrit += r;
+		if (r < n) fseek(m_fichier, 0, SEEK_SET);
+	}
+}
 static void lancer(int s, float vol, float pan, int boucle) {
 	if (s < 0 || s >= NB_SONS || !sons[s].n) return;
-	vol *= vol_general; if ((s >= VOIX_M23_ALERTE && s <= VOIX_VICTOIRE) || s >= VOIX_PTIR0) vol *= vol_voix;
+	vol *= vol_general; if ((s >= VOIX_M23_ALERTE && s <= VOIX_VICTOIRE) || s >= VOIX_PTIR0) vol *= vol_voix; else vol *= vol_effets;
 	if (vol <= 0.01f) return;
 	int k, libre = -1, plus_vieux = 0, pos_max = -1;
 	for (k = 0; k < NB_VOIX; k++) {
