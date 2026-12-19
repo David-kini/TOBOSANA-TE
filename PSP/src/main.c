@@ -1145,7 +1145,7 @@ static void dessiner_hud(int visee) {
 	hud_rect(8, 8, 136, 1, 0x50ffffff);
 	hud_rect(14, 17, 10, 4, 0xffe8e8e8); hud_rect(17, 14, 4, 10, 0xffe8e8e8);
 	hud_rect(30, 15, 108, 9, 0xa0000000);
-	u32 ch = pv > 50 ? 0xff48d060 : pv > 25 ? 0xff20b8f0 : 0xff3030f0, cb = pv > 50 ? 0xff20803a : pv > 25 ? 0xff10709a : 0xff1818a0;
+	u32 ch = pv > 50 ? 0xff6ea08a : pv > 25 ? 0xff4696c8 : 0xff3c3caa, cb = pv > 50 ? 0xff3c6a50 : pv > 25 ? 0xff2a5a80 : 0xff1818a0;
 	hud_degrade(31, 16, (106 * pv) / 100, 7, ch, cb);
 	hud_texte(30, 33, "PATRICK", 1, 0xe0ffffff, 0);
 	if (couvert && patrick->etat != E_MORT) {   /* à couvert : petite pastille terre rouge sous la santé */
@@ -1155,26 +1155,26 @@ static void dessiner_hud(int visee) {
 	}
 	/* combattants restants */
 	hud_degrade(352, 8, 120, 26, 0x90000000, 0x60000000); hud_rect(352, 8, 120, 1, 0x50ffffff);
-	hud_texte(360, 14, "M23", 1, 0xff9090ff, 0);
+	hud_texte(360, 14, "M23", 1, 0xff7d82be, 0);
 	sprintf(b, "%d", m23_restants); hud_texte(466, 6, b, 2, 0xffffffff, 2);
 	/* munitions : chargeur (grand), réserve, balles dessinées */
 	hud_degrade(352, 226, 120, 40, 0x60000000, 0x90000000); hud_rect(352, 226, 120, 1, 0x50ffffff);
 	if (arme == 1) {   /* machette : pas de munitions */
 		hud_texte(360, 228, "MACHETTE", 1, 0xa0ffffff, 0); hud_texte(360, 252, "R:frapper  SELECT:arme", 1, 0xb0c0c0c0, 0);
 	} else if (arme == 2) {
-		sprintf(b, "x%d", grenades); hud_texte(466, 228, b, 2, grenades ? 0xffffffff : 0xff4040ff, 2);
+		sprintf(b, "x%d", grenades); hud_texte(466, 228, b, 2, grenades ? 0xffffffff : 0xff4c54b0, 2);
 		hud_texte(360, 228, "GRENADE", 1, 0xa0ffffff, 0); hud_texte(360, 252, "R:lancer  SELECT:arme", 1, 0xb0c0c0c0, 0);
 	} else {
-	sprintf(b, "%d", munitions); hud_texte(420, 228, b, 2, munitions > 8 ? 0xffffffff : munitions ? 0xff40c0ff : 0xff4040ff, 2);
+	sprintf(b, "%d", munitions); hud_texte(420, 228, b, 2, munitions > 8 ? 0xffffffff : munitions ? 0xff5aa0c8 : 0xff4c54b0, 2);
 	sprintf(b, "/ %d", reserve); hud_texte(426, 240, b, 1, 0xffc0c0c0, 0);
 	for (int i = 0; i < 30; i++) {
 		int x = 358 + i * 3 + (i / 10) * 3;
-		hud_rect(x, 257, 2, 6, i < munitions ? 0xff70c8e8 : 0x50ffffff);
+		hud_rect(x, 257, 2, 6, i < munitions ? 0xff96c4d6 : 0x50ffffff);
 	}
 	hud_texte(360, 228, "AK-47", 1, 0xa0ffffff, 0);
 	}
-	if (arme == 0 && recharge_t > 0) { hud_texte(240, 160, "RECHARGE", 1, 0xff40e0ff, 1); hud_rect(200, 176, 80, 3, 0x80000000); hud_rect(200, 176, (int)(80 * (1 - recharge_t / 2.0f)), 3, 0xff40e0ff); }
-	else if (arme == 0 && munitions == 0) hud_texte(240, 160, reserve ? "Bas : recharger" : "Plus de munitions", 1, 0xff4040ff, 1);
+	if (arme == 0 && recharge_t > 0) { hud_texte(240, 160, "RECHARGE", 1, 0xff96c4d6, 1); hud_rect(200, 176, 80, 3, 0x80000000); hud_rect(200, 176, (int)(80 * (1 - recharge_t / 2.0f)), 3, 0xff96c4d6); }
+	else if (arme == 0 && munitions == 0) hud_texte(240, 160, reserve ? "Bas : recharger" : "Plus de munitions", 1, 0xff4c54b0, 1);
 	radar();
 	/* réticule : toujours visible en vue 1re personne ; en visant, il se cale sur la cible */
 	if (vue_fps || visee) {
@@ -1218,7 +1218,7 @@ static void ecran_titre(float t) {
 	hud_debut();
 	hud_image(1, 0, 0, 480, 272, t < 0.5f ? (int)(t * 510) : 255);   /* v1.3 : affiche « Guerre à l'est de la RDC » (data/menu_fond.bin) ; sinon l'ancienne affiche */   /* affiche de dev en plein écran (visages visibles), apparition en fondu */
 	monde_tex_oublier(); perso_tex_oublier();                     /* la texture du logo remplace celles du décor */
-	hud_texte(472, 10, "MAKILA", 3, 0xff2a60e0, 2);
+	hud_texte(472, 10, "MAKILA", 3, 0xff6894b0, 2);
 	hud_texte(474, 261, "Version PSP", 1, 0x80ffffff, 2);
 }
 
@@ -1233,9 +1233,9 @@ static void ecran_intro(float t) {
 		"Les maisons, l'église et les camionnettes sont en feu.", "Chasse les combattants du M23.",
 		"Protège les habitants : ne tire jamais sur eux."};
 	const char **l = intro_mission == 2 ? l2 : l1;
-	for (int i = 0; i < 5; i++) if (t > i * 0.7f) hud_texte(240, 40 + i * 18, l[i], 1, i == 4 ? 0xff60e0ff : 0xffffffff, 1);
+	for (int i = 0; i < 5; i++) if (t > i * 0.7f) hud_texte(240, 40 + i * 18, l[i], 1, i == 4 ? 0xff96c4d6 : 0xffffffff, 1);
 	if (t > 3.0f) {
-		hud_texte(240, 150, "COMMANDES", 1, 0xff3a9ae6, 1);
+		hud_texte(240, 150, "COMMANDES", 1, 0xff6894b0, 1);
 		const char *c[] = {"Stick : avancer, pas de côté   Carré / Rond : tourner", "Triangle / X : regarder haut / bas   Haut : courir",
 			"L : viser   R : tirer   Bas : recharger", "SELECT : vue 1re / 3e personne   START : pause"};
 		for (int i = 0; i < 4; i++) hud_texte(240, 166 + i * 14, c[i], 1, 0xffe0e0e0, 1);
@@ -1253,7 +1253,7 @@ static int lod_v10(Modele *q, const char *moyen, const char *loin) {
 
 
 /* ------------------------------------------------------------------ v1.2 : menus (principal, pause, options, crédits, confirmations) */
-#define ORANGE 0xff3a9ae6
+#define ORANGE 0xff6894b0
 static int vol_gen = 100, vol_voix = 100;
 static void liste_menu(int x, int y, int pas, const char **t, const int *actif, int n, int sel, int alea_t) {
 	for (int i = 0; i < n; i++) {
@@ -1308,7 +1308,7 @@ static int confirmer(u32 ap, int *sel, const char *a, const char *b, const char 
 	return 0;
 }
 static void message_boite(const char *a, const char *b) {
-	fond_sombre(0xd8); hud_rect(30, 80, 420, 100, 0xe0201810); hud_rect(30, 80, 420, 2, 0xff4040ff);
+	fond_sombre(0xd8); hud_rect(30, 80, 420, 100, 0xe0201810); hud_rect(30, 80, 420, 2, 0xff4c54b0);
 	hud_texte(240, 96, a, 1, 0xffffffff, 1); if (b) hud_texte(240, 114, b, 1, 0xffd0d0d0, 1); hud_texte(240, 150, "Croix ou Rond : retour", 1, 0xffb0b0b0, 1);
 }
 
@@ -1327,7 +1327,7 @@ static int menu_principal(float t, u32 ap) {
 	hud_rect(358, 138, 122, 2, ORANGE);
 	liste_menu(372, 146, 20, items, act, 5, menu_sel, 0);
 	if (valide) { char b[56]; if (camp.etat_mission == MISSION_TERMINEE) sprintf(b, "Mission 0%d terminée", camp.mission); else sprintf(b, "Mission 0%d : point %d/3", camp.mission, camp.cp); hud_texte(423, 253, b, 1, 0xffffffff, 1); }
-	else if (sauv_etat != SAUV_ABSENTE) hud_texte(423, 253, "Sauvegarde invalide", 1, 0xff6060ff, 1);
+	else if (sauv_etat != SAUV_ABSENTE) hud_texte(423, 253, "Sauvegarde invalide", 1, 0xff4c54b0, 1);
 	int r = 0;
 	if (menu_sous == 1) { if (ecran_options(ap, &menu_sous_sel)) menu_sous = 0; }
 	else if (menu_sous == 2) { if (ecran_credits(ap)) menu_sous = 0; }
@@ -1627,7 +1627,7 @@ int main(void) {
 #endif
 			if (cp_notif > 0 && scene == S_JEU) {   /* v1.2 : notification discrète de checkpoint */
 				u32 a = cp_notif > 0.5f ? 255 : (u32)(cp_notif * 510);
-				hud_rect(140, 78, 200, 20, (a * 150 / 255) << 24 | 0x101010); hud_rect(140, 78, 4, 20, a << 24 | 0x2a9ae6);
+				hud_rect(140, 78, 200, 20, (a * 150 / 255) << 24 | 0x101010); hud_rect(140, 78, 4, 20, a << 24 | 0x6894b0);
 				hud_texte(244, 81, "POINT DE CONTRÔLE ENREGISTRÉ", 1, a << 24 | 0xffffff, 1);
 			}
 			if (scene == S_PAUSE) {
@@ -1641,12 +1641,12 @@ int main(void) {
 			}
 			if (scene == S_MORT && temps_scene > 1.5f) {
 				char b[64]; sprintf(b, "X : reprendre au point de contrôle %d", camp.cp);
-				hud_rect(0, 100, 480, 80, 0xa0000000); hud_texte(240, 108, "Patrick est tombé", 2, 0xff4040ff, 1);
+				hud_rect(0, 100, 480, 80, 0xa0000000); hud_texte(240, 108, "Patrick est tombé", 2, 0xff4c54b0, 1);
 				hud_texte(240, 138, b, 1, 0xffffffff, 1); hud_texte(240, 156, "Rond : menu principal", 1, 0xffb0b0b0, 1);
 			}
 			if (scene == S_VICTOIRE && temps_scene > 1.0f) {
 				hud_rect(0, 70, 480, 120, 0xb0000000); hud_texte(240, 76, camp.mission == 2 ? "MISSION 02 TERMINÉE" : "MISSION 01 TERMINÉE", 2, ORANGE, 1);
-				hud_texte(240, 104, camp.mission == 2 ? "Mabila est libéré" : "Kivunda est libéré", 2, 0xff60e060, 1);
+				hud_texte(240, 104, camp.mission == 2 ? "Mabila est libéré" : "Kivunda est libéré", 2, 0xff6ea08a, 1);
 				hud_texte(240, 134, civils_touches ? "Des habitants ont été touchés..." : "Aucun habitant touché. Bravo, Patrick.", 1, 0xffffffff, 1);
 				hud_texte(240, 158, camp.mission == 1 && mission2_ok ? "X : mission 02 (Mabila)   Rond : menu principal" : "X : rejouer la mission   Rond : menu principal", 1, 0xffd0d0d0, 1);
 			}
