@@ -163,6 +163,24 @@ static void nouvelle_partie(void) {
 /* ------------------------------------------------------------------ tir */
 /* voix : une à la fois (attente entre deux répliques), volume et côté selon la position */
 static float voix_attente;
+/* sous-titres français des voix (dev, 19/12) : affichés en bas de l'écran tant que la réplique est dite */
+static char sous_titre[110]; static float sous_titre_t;
+static const char *texte_voix(int v) {
+	switch (v) {
+	case VOIX_M23_ALERTE: return "M23 : L'ennemi ! Là-bas !";
+	case VOIX_M23_TIRE: return "M23 : Tirez ! Tirez sur lui !";
+	case VOIX_M23_CONTOURNE: return "M23 : Contournez ! Vite !";
+	case VOIX_RECHARGE: return "Patrick : Je recharge les balles.";
+	case VOIX_ABRI: return "Patrick : Restez à l'abri !";
+	case VOIX_BOKIMA: return "Fuyez ! Fuyez !";
+	case VOIX_SECOURS: return "Au secours !";
+	case VOIX_VICTOIRE: return "Patrick : Kivunda est libre.";
+	case VOIX_PTIR0: return "Patrick : Toi, prends cette balle !";
+	case VOIX_PBAS0: return "Patrick : Je vais mourir !";
+	case VOIX_PCHE0: return "Patrick : Sortez de là, je vous tue, sales visages !";
+	default: return 0;
+	}
+}
 static void dire(int v, float x, float z, float pause) {
 	if (voix_attente > 0 || !patrick) return;
 	float dx = x - patrick->x, dz = z - patrick->z, d = sqrtf(dx * dx + dz * dz);
@@ -170,6 +188,7 @@ static void dire(int v, float x, float z, float pause) {
 	float rx = -cosf(patrick->a), rz = sinf(patrick->a);
 	son_jouer(v, d < 2 ? 1.0f : 1.0f - d / 85.0f, d < 2 ? 0 : -(dx * rx + dz * rz) / (d + 0.1f));
 	voix_attente = pause;
+	const char *t = texte_voix(v); if (t) { strncpy(sous_titre, t, sizeof sous_titre - 1); sous_titre_t = 2.6f; }
 }
 
 static void alerter(float x, float z, float rayon) {
@@ -1080,6 +1099,11 @@ static void dessiner_hud(int visee) {
 		v[4] = (V){c, 240 - o, 136 + o, 0}; v[5] = (V){c, 240 - l, 136 + l, 0}; v[6] = (V){c, 240 + o, 136 + o, 0}; v[7] = (V){c, 240 + l, 136 + l, 0};
 		sceGuDisable(GU_TEXTURE_2D); sceGuDrawArray(GU_LINES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 8, 0, v);
 	}
+	if (sous_titre_t > 0) {   /* sous-titre de la réplique en cours, en bas de l'écran, contour noir pour rester lisible */
+		int w = hud_largeur(sous_titre, 1) + 16; if (w > 470) w = 470;
+		hud_rect(240 - w / 2, 244, w, 18, 0x90000000);
+		hud_texte(240, 246, sous_titre, 1, 0xffffffff, 1);
+	}
 	if (message_t > 0) {
 		int w = hud_largeur(message, 1) + 20;
 		hud_rect(240 - w / 2, 52, w, 18, 0x80000000);
@@ -1292,7 +1316,7 @@ int main(void) {
 						Part *q = &parts[i]; q->vie -= dt; q->vy -= 6 * dt;
 						q->x += q->vx * dt; q->y += q->vy * dt; q->z += q->vz * dt;
 					}
-					if (flash_rouge > 0) flash_rouge -= dt; if (marque_touche > 0) marque_touche -= dt; if (voix_attente > 0) voix_attente -= dt; if (message_t > 0) message_t -= dt;
+					if (flash_rouge > 0) flash_rouge -= dt; if (marque_touche > 0) marque_touche -= dt; if (voix_attente > 0) voix_attente -= dt; if (message_t > 0) message_t -= dt; if (sous_titre_t > 0) sous_titre_t -= dt;
 					if (patrick->etat == E_MORT) { scene = S_MORT; temps_scene = 0; }
 					else if (m23_restants == 0) { scene = S_VICTOIRE; temps_scene = 0; voix_attente = 0; dire(VOIX_VICTOIRE, patrick->x, patrick->z, 3.0f); }
 				}
