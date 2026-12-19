@@ -1,0 +1,50 @@
+# MAKILA PSP — État actuel du jeu (version 1.1, 19/12/2026)
+
+Vrai jeu PSP (homebrew en C, pspdev/sceGu), joué sur téléphone avec PPSSPP. Dépôt privé `David-kini/TOBOSANA-TE`, branche `psp`, dossier `PSP/`.
+Téléchargement : https://github.com/David-kini/TOBOSANA-TE/raw/psp/PSP/telecharger/MAKILA_PSP.zip (contient `MAKILA/EBOOT.PBP` et `data/`).
+
+## Ce qui est jouable
+- **Une seule carte** : Kivunda (zone de 320 m, territoire de Rutshuru). Pas d'autres cartes.
+- **Héros** : Patrick, en 1re personne par défaut (style Call of Duty PSP), 3e personne possible.
+- **Ennemis** : 13 combattants M23 (certains à couvert), qui tirent à distance.
+- **Civils** : 13 habitants (4 modèles : homme, femme, garçon, vendeuse), animés (marche, panique, peur, chute).
+- **Décor** : villages de maisons en briques, crépi, adobe et pisé (156), cases rondes, boutiques, église, école, château d'eau, véhicules (4x4, pick-up, microbus, taxi, citadine, moto), forêt, poteaux et fils, clôtures, objets.
+- **Écrans** : titre (affiche plein écran), intro, jeu, pause, mort, victoire. Icône et fond du menu PSP = l'affiche de dev (logos Sony rognés).
+
+## Commandes
+- Stick : avancer et pas de côté. Carré / rond : tourner. Triangle / croix : regarder haut/bas.
+- Haut : courir. Bas : recharger. R : tirer (AK en rafale, coup de machette, lancer de grenade).
+- L : viser (se relever du couvert) ; L + SELECT : bascule 1re/3e personne.
+- SELECT : changer d'arme (AK → machette → grenade). START : pause. Compteurs de performance : START, SELECT, START.
+- Couvert automatique derrière un obstacle bas (accroupi) ; se pencher près d'un coin avec L.
+
+## Son
+- Pas (sons réels), tir et rafale (sons de dev), impacts, explosion, machette.
+- Voix lingala de dev pour Patrick : recharge, blessé (≤ 50 % puis ≤ 20 % de vie), tir, « aucun ennemi en vue ». Une seule réplique par catégorie pour l'instant (dev veut jusqu'à 5).
+- Voix des M23 et des habitants : synthèse vocale (espeak-ng), pas de vraies voix.
+- Pas de son d'ambiance (retiré à la demande de dev). Les sons n'ont jamais été écoutés côté développement (pas d'audio sur le serveur).
+
+## Graphismes
+- Textures 8 bits (palette) avec mipmaps, éclairage cuit hémisphérique, ombres portées et ombres de personnages, ciel couvert « de guerre » avec fumées, brume, végétation en plans croisés texturés, 3 niveaux de détail pour décor et personnages, personnages « v10 » remodélisés (Patrick, M23, civils).
+
+## Mesures (à lire avec prudence)
+| | v1.0 (téléphone de dev) | v1.1 (émulateur du serveur) |
+|---|---|---|
+| Images/s | 60 | 60 (non représentatif d'une vraie PSP) |
+| Décor | 42k triangles, 276 appels | 44k, 288 |
+| Personnages | 26k, 177 appels | 32k, 373 |
+| Mémoire principale | 31,7 Mo | 38,7 Mo |
+| VRAM textures | 404 Ko | 568 Ko (119 Ko libres) |
+Le FPS réel de la v1.1 sur téléphone n'est pas encore mesuré. Les données pèsent ~55 Mo : ne tient pas sur une PSP-1000 (mémoire large requise, PSP-2000 et suivantes, ou PPSSPP).
+
+## Limites connues
+- Une seule carte, pas de campagne ni de missions enchaînées : un objectif unique (« Libère Kivunda »).
+- Peu de marge mémoire (tas et VRAM).
+- Une réplique de voix par catégorie ; autres voix robotiques.
+- Licences des sons et voix fournis par dev à confirmer (voir `outils/sons_libres/CREDITS_SONS.md` et `/mnt/project-files/credits/CREDITS_ASSETS.md`). Licence du Toyota IST et de la Honda (venus du dépôt GTA-BOMA-MAP) inconnue : à vérifier avant toute publication.
+- Fluidité de la marche et tremblement de l'arme corrigés mais seulement vérifiés en émulateur serveur.
+- Non fait : pluie, poussière de véhicules, étincelles, GIF de dev, autres cartes.
+
+## Pour reconstruire
+`bash outils/installer_outils.sh` (conteneur neuf), puis `export PSPDEV=/opt/pspdev PATH=$PATH:/opt/pspdev/bin; make -C src; bash outils/livrer.sh`. Tests : `outils/tester.sh`, `outils/vues_test.sh`. Après toute reconstruction de la carte, vérifier : arbres 1301, M23 13, civils 13, boîtes 118, cercles 1097.
+Rapport détaillé v1.1 : `/mnt/project-files/psp/rapports/RAPPORT_V1_1.md`.
