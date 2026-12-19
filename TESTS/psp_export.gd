@@ -3,9 +3,9 @@ extends Node
 ## godot --headless --path . res://SCENES/monde.tscn -- --psp-export=/chemin/sortie.json --carte=kivunda --profil=WEB
 ## Écrit : hauteurs sur une grille de 4 m, poids des sols (latérite, brun, herbe, roche, rue),
 ## pieds des arbres de la forêt chargée, dans la zone X0..X0+TAILLE, Z0..Z0+TAILLE.
-const X0: float = 100.0
-const Z0: float = 400.0
-const TAILLE: float = 320.0
+var X0: float = 100.0   # zone 1 (Kivunda) ; autres zones : --x0=.. --z0=.. --taille=..
+var Z0: float = 400.0
+var TAILLE: float = 320.0
 const PAS: float = 4.0
 var monde: Node
 
@@ -19,6 +19,12 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--psp-export="):
 			sortie = a.substr(13)
+		elif a.begins_with("--x0="):
+			X0 = float(a.substr(5))
+		elif a.begins_with("--z0="):
+			Z0 = float(a.substr(5))
+		elif a.begins_with("--taille="):
+			TAILLE = float(a.substr(9))
 	var zone: Node = monde.get("zone")
 	var gen: TerrainGenerator = zone.get("streamer").generator
 	var n: int = int(TAILLE / PAS) + 1
