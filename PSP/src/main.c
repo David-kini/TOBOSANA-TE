@@ -1116,32 +1116,48 @@ static void dessiner_bras(float dt, int visee) {
 	}
 }
 
+/* v1.3 : HUD refait (refonte demandée par dev) : panneaux noirs translucides à fines bordures, blanc/gris pour l'information, vert pour la santé, rouge pour les alertes, jaune pour les objectifs */
+#define HUD_PANNEAU 0x78000000
+#define HUD_BORD 0x38ffffff
+#define HUD_JAUNE 0xff4cc8e8
+#define HUD_ROUGE 0xff3c3cd0
+static u32 hud_alpha(u32 c, float k) { u32 a = (u32)((c >> 24) * (k < 0 ? 0 : k > 1 ? 1 : k)); return (a << 24) | (c & 0x00ffffff); }
+static u32 hud_mix(int r1, int g1, int b1, int r2, int g2, int b2, float t) {   /* mélange de deux couleurs RGB -> ABGR opaque */
+	if (t < 0) t = 0; if (t > 1) t = 1;
+	return 0xff000000 | ((u32)(b1 + (b2 - b1) * t) << 16) | ((u32)(g1 + (g2 - g1) * t) << 8) | (u32)(r1 + (r2 - r1) * t);
+}
+static void hud_cadre(int x, int y, int w, int h, u32 bord) {   /* panneau translucide + contour d'1 pixel */
+	hud_rect(x, y, w, h, HUD_PANNEAU);
+	hud_rect(x, y, w, 1, bord); hud_rect(x, y + h - 1, w, 1, bord); hud_rect(x, y, 1, h, bord); hud_rect(x + w - 1, y, 1, h, bord);
+}
 static void radar(void) {
-	/* mini-carte ronde : fond sombre dégradé, anneaux, cône de vue, points (rouge = M23 en alerte) */
-	float cx = 44, cy = 272 - 44, R = 34;
-	hud_disque(cx, cy, R + 2, 0x70000000, 0x70000000);
-	hud_disque(cx, cy, R, 0x6030402c, 0x50182014);
-	hud_anneau(cx, cy, R * 0.5f - 0.5f, R * 0.5f + 0.5f, 0x30ffffff);
-	hud_anneau(cx, cy, R - 1, R + 1, 0xa0d8d8c8);
+	/* radar circulaire (haut = devant) : portée réelle 50 m ; seuls les M23 en ALERTE (détectés par le système de jeu) sont rouges ; les civils sont blancs */
+	float cx = 40, cy = 272 - 40, R = 30;
+	hud_disque(cx, cy, R + 1.5f, 0x80000000, 0x80000000);
+	hud_disque(cx, cy, R, 0x50283020, 0x50141a10);
+	hud_anneau(cx, cy, R * 0.5f - 0.4f, R * 0.5f + 0.4f, 0x28ffffff);
+	hud_anneau(cx, cy, R - 0.8f, R + 0.8f, 0x90d0d0c8);
+	hud_rect((int)cx - 1, (int)(cy - R) - 3, 2, 4, 0xc0ffffff); hud_rect((int)cx - 1, (int)(cy + R) - 1, 2, 4, 0x80ffffff);   /* repères avant / arrière */
+	hud_rect((int)(cx - R) - 3, (int)cy - 1, 4, 2, 0x80ffffff); hud_rect((int)(cx + R) - 1, (int)cy - 1, 4, 2, 0x80ffffff);
 	{   /* cône de vue */
 		typedef struct { u32 c; float x, y, z; } V; V *v = sceGuGetMemory(3 * sizeof(V));
-		v[0] = (V){0x40ffffff, cx, cy, 0}; v[1] = (V){0x00ffffff, cx - R * 0.55f, cy - R * 0.85f, 0}; v[2] = (V){0x00ffffff, cx + R * 0.55f, cy - R * 0.85f, 0};
+		v[0] = (V){0x48ffffff, cx, cy, 0}; v[1] = (V){0x00ffffff, cx - R * 0.5f, cy - R * 0.86f, 0}; v[2] = (V){0x00ffffff, cx + R * 0.5f, cy - R * 0.86f, 0};
 		sceGuDisable(GU_TEXTURE_2D); sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 3, 0, v);
 	}
 	float fx = sinf(patrick->a), fz = cosf(patrick->a);
 	for (int i = 0; i < nb_persos; i++) {
 		Perso *p = &persos[i];
 		if (p == patrick || p->etat == E_MORT) continue;
+		if (p->type == T_M23 && p->etat != E_ALERTE) continue;   /* pas d'ennemi non détecté */
 		float dx = p->x - patrick->x, dz = p->z - patrick->z;
-		float av = dx * fx + dz * fz, dr = -(dx * -fz + dz * fx);   /* devant = haut, droite = droite */
+		float av = dx * fx + dz * fz, dr = -(dx * -fz + dz * fx);
 		float sx = dr / 50.0f * R, sy = -av / 50.0f * R;
 		if (sx * sx + sy * sy > (R - 3) * (R - 3)) continue;
-		u32 c = p->type == T_M23 ? (p->etat == E_ALERTE ? 0xff3030ff : 0xff2050c8) : 0xffd8d8d8;
-		hud_disque(cx + sx, cy + sy, 2.6f, c, c);
+		if (p->type == T_M23) { hud_disque(cx + sx, cy + sy, 2.8f, 0xff3030ff, 0xff3030ff); }
+		else hud_disque(cx + sx, cy + sy, 2.0f, 0xc0e0e0e0, 0xc0e0e0e0);
 	}
-	/* Patrick : flèche */
-	typedef struct { u32 c; float x, y, z; } V; V *v = sceGuGetMemory(3 * sizeof(V));
-	v[0] = (V){0xff40d8ff, cx, cy - 5, 0}; v[1] = (V){0xff40d8ff, cx - 3.5f, cy + 3.5f, 0}; v[2] = (V){0xff40d8ff, cx + 3.5f, cy + 3.5f, 0};
+	typedef struct { u32 c; float x, y, z; } V; V *v = sceGuGetMemory(3 * sizeof(V));   /* Patrick : pointe jaune clair */
+	v[0] = (V){0xff80e8ff, cx, cy - 5, 0}; v[1] = (V){0xff80e8ff, cx - 3.2f, cy + 3.5f, 0}; v[2] = (V){0xff80e8ff, cx + 3.2f, cy + 3.5f, 0};
 	sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 3, 0, v);
 }
 
@@ -1171,46 +1187,106 @@ static void dessiner_hud(int visee) {
 		u32 a = (u32)(60 + 50 * sinf(temps_scene * 6)); u32 c = (a << 24) | 0x000090;
 		hud_degrade(0, 0, 480, 60, c, 0x00000090); hud_degrade(0, 212, 480, 60, 0x00000090, c);
 	}
-	/* santé : cadre, croix médicale, barre en dégradé */
-	hud_degrade(8, 8, 136, 24, 0x90000000, 0x60000000);
-	hud_rect(8, 8, 136, 1, 0x50ffffff);
-	hud_rect(14, 17, 10, 4, 0xffe8e8e8); hud_rect(17, 14, 4, 10, 0xffe8e8e8);
-	hud_rect(30, 15, 108, 9, 0xa0000000);
-	u32 ch = pv > 50 ? 0xff6ea08a : pv > 25 ? 0xff4696c8 : 0xff3c3caa, cb = pv > 50 ? 0xff3c6a50 : pv > 25 ? 0xff2a5a80 : 0xff1818a0;
-	hud_degrade(31, 16, (106 * pv) / 100, 7, ch, cb);
-	hud_texte(30, 33, "PATRICK", 1, 0xe0ffffff, 0);
-	if (couvert && patrick->etat != E_MORT) {   /* à couvert : petite pastille terre rouge sous la santé */
-		const char *t = couvert == 1 ? (oeil_h < 1.3f ? "À COUVERT" : "TIR À COUVERT") : (pench_x * pench_x + pench_z * pench_z > 0.1f ? "PENCHÉ" : "AU MUR");
-		hud_degrade(86, 34, 98, 13, 0x90000000, 0x30000000); hud_rect(86, 34, 2, 13, 0xff2f60e0);
-		hud_texte(92, 35, t, 1, 0xffffffff, 0);
+	/* ---- santé (haut gauche) : barre verte -> jaune -> rouge liée à patrick->pv ; la perte reste visible une seconde en blanc cassé puis se résorbe ; clignotement modéré sous 25 */
+	{
+		static float pv_trainee = 100, pv_prec = 100; static float t_prec;
+		float dts = temps_scene - t_prec; if (dts < 0 || dts > 0.2f) dts = 0.016f; t_prec = temps_scene;
+		if (pv > pv_trainee) pv_trainee = (float)pv;
+		if (pv < pv_prec - 0.5f) pv_trainee = pv_trainee > pv_prec ? pv_trainee : pv_prec;   /* nouvelle perte : la traînée part de l'ancienne valeur */
+		if (pv_trainee > pv) { pv_trainee -= 28.0f * dts * (pv_trainee - pv > 12 ? 1.6f : 1.0f); if (pv_trainee < pv) pv_trainee = (float)pv; }
+		pv_prec = (float)pv;
+		int vie = pv < 0 ? 0 : pv > 100 ? 100 : pv;
+		float crit = (vie < 25 && patrick->etat != E_MORT) ? 0.65f + 0.35f * sinf(temps_scene * 7.0f) : 1.0f;
+		hud_cadre(8, 8, 150, 20, vie < 25 ? hud_alpha(HUD_ROUGE, 0.5f + 0.5f * crit) : HUD_BORD);
+		hud_rect(14, 17, 9, 3, 0xffe8e8e8); hud_rect(17, 14, 3, 9, 0xffe8e8e8);   /* croix médicale */
+		hud_rect(29, 14, 100, 10, 0x90000000);
+		int wl = (int)(100 * pv_trainee / 100.0f), wv = vie;
+		if (wl > wv) hud_rect(29, 14, wl, 10, 0xb0d8e0e0);
+		u32 ch = vie > 60 ? hud_mix(110, 170, 100, 110, 170, 100, 0) : vie > 35 ? hud_mix(224, 196, 70, 110, 170, 100, (vie - 35) / 25.0f) : hud_mix(210, 60, 50, 224, 196, 70, (vie - 12) / 23.0f);
+		u32 cb = (ch & 0xff000000) | (((ch >> 16 & 0xff) * 6 / 10) << 16) | (((ch >> 8 & 0xff) * 6 / 10) << 8) | ((ch & 0xff) * 6 / 10);
+		if (wv > 0) hud_degrade(29, 14, wv, 10, hud_alpha(ch, crit), hud_alpha(cb, crit));
+		hud_rect(29, 14, 100, 1, 0x30ffffff);
+		sprintf(b, "%d", vie); hud_texte(153, 11, b, 1, vie < 25 ? hud_alpha(0xffa0a0ff, crit) : 0xe0ffffff, 2);
+		if (couvert && patrick->etat != E_MORT) {   /* à couvert : étiquette sous la santé */
+			const char *t = couvert == 1 ? (oeil_h < 1.3f ? "À COUVERT" : "TIR À COUVERT") : (pench_x * pench_x + pench_z * pench_z > 0.1f ? "PENCHÉ" : "AU MUR");
+			hud_cadre(8, 50, hud_largeur(t, 1) + 14, 14, HUD_BORD); hud_texte(15, 51, t, 1, 0xffffffff, 0);
+		}
 	}
-	/* combattants restants */
-	hud_degrade(352, 8, 120, 26, 0x90000000, 0x60000000); hud_rect(352, 8, 120, 1, 0x50ffffff);
-	hud_texte(360, 14, "M23", 1, 0xff7d82be, 0);
-	sprintf(b, "%d", m23_restants); hud_texte(466, 6, b, 2, 0xffffffff, 2);
-	/* munitions : chargeur (grand), réserve, balles dessinées */
-	hud_degrade(352, 226, 120, 40, 0x60000000, 0x90000000); hud_rect(352, 226, 120, 1, 0x50ffffff);
-	if (arme == 1) {   /* machette : pas de munitions */
-		hud_texte(360, 228, "MACHETTE", 1, 0xa0ffffff, 0); hud_texte(360, 252, "R:frapper  SELECT:arme", 1, 0xb0c0c0c0, 0);
-	} else if (arme == 2) {
-		sprintf(b, "x%d", grenades); hud_texte(466, 228, b, 2, grenades ? 0xffffffff : 0xff4c54b0, 2);
-		hud_texte(360, 228, "GRENADE", 1, 0xa0ffffff, 0); hud_texte(360, 252, "R:lancer  SELECT:arme", 1, 0xb0c0c0c0, 0);
-	} else {
-	sprintf(b, "%d", munitions); hud_texte(420, 228, b, 2, munitions > 8 ? 0xffffffff : munitions ? 0xff5aa0c8 : 0xff4c54b0, 2);
-	sprintf(b, "/ %d", reserve); hud_texte(426, 240, b, 1, 0xffc0c0c0, 0);
-	for (int i = 0; i < 30; i++) {
-		int x = 358 + i * 3 + (i / 10) * 3;
-		hud_rect(x, 257, 2, 6, i < munitions ? 0xff96c4d6 : 0x50ffffff);
+	/* ---- objectif (sous la santé) : ligne discrète ; notification qui s'efface quand il change ou est accompli */
+	{
+		static int obj_prec = -1; static float obj_t, ok_t;
+		int fini = m23_restants <= 0 && nb_m23_total > 0;
+		int obj = camp.mission * 10 + fini;
+		if (obj != obj_prec) { if (obj_prec >= 0 || fini) { if (fini) ok_t = 3.5f; else obj_t = 4.0f; } else obj_t = 4.0f; obj_prec = obj; }
+		static float t_o; float d_o = temps_scene - t_o; if (d_o < 0 || d_o > 0.2f) d_o = 0.016f; t_o = temps_scene;
+		if (obj_t > 0) obj_t -= d_o; if (ok_t > 0) ok_t -= d_o;
+		const char *nom = camp.mission == 2 ? "Libérer Mabila" : "Libérer Kivunda";
+		hud_rect(9, 34, 2, 11, fini ? hud_mix(110, 170, 100, 110, 170, 100, 0) : HUD_JAUNE);
+		hud_texte(15, 32, "OBJECTIF", 1, hud_alpha(HUD_JAUNE, 0.9f), 0);
+		hud_texte(15 + hud_largeur("OBJECTIF ", 1), 32, fini ? "Accompli" : nom, 1, fini ? 0xff90d0a0 : 0xd0d0d0d0, 0);
+		if (obj_t > 0 || ok_t > 0) {   /* notification centrale, haut de l'écran, hors du viseur */
+			float k = ok_t > 0 ? (ok_t > 3.0f ? (3.5f - ok_t) * 2.0f : ok_t > 0.6f ? 1 : ok_t / 0.6f) : (obj_t > 3.4f ? (4.0f - obj_t) / 0.6f : obj_t > 0.6f ? 1 : obj_t / 0.6f);
+			const char *t1 = ok_t > 0 ? "OBJECTIF ACCOMPLI" : "NOUVEL OBJECTIF"; u32 c1 = ok_t > 0 ? 0xff90d0a0 : HUD_JAUNE;
+			int w = 170; hud_rect(255 - w / 2, 8, w, 1, hud_alpha(c1, 0.7f * k)); hud_rect(255 - w / 2, 38, w, 1, hud_alpha(c1, 0.7f * k));
+			hud_texte(255, 11, t1, 1, hud_alpha(c1, k), 1);
+			if (ok_t <= 0) hud_texte(255, 24, nom, 1, hud_alpha(0xffe0e0e0, k), 1);
+		}
 	}
-	hud_texte(360, 228, "AK-47", 1, 0xa0ffffff, 0);
+	/* ---- ennemis restants (haut droite) : nombre réel de M23 encore en vie dans la mission */
+	hud_cadre(350, 8, 122, 34, m23_restants > 0 ? HUD_BORD : hud_alpha(0xff90d0a0, 0.6f));
+	hud_texte(358, 11, "ENNEMIS RESTANTS", 1, 0xc0b8b8b8, 0);
+	sprintf(b, "%d", m23_restants); hud_texte(466, 20, b, 2, m23_restants > 0 ? 0xffffffff : 0xff90d0a0, 2);
+	hud_rect(358, 30, 4, 4, 0xff3030ff);   /* pastille rouge : ce sont les ennemis */
+	/* ---- arme (bas droite) : silhouette, nom, chargeur / réserve ; rechargement et chargeur presque vide signalés */
+	{
+		int bas = arme == 0 && munitions <= 8 && recharge_t <= 0;
+		float pulse = 0.55f + 0.45f * sinf(temps_scene * 8.0f);
+		u32 bord = bas ? hud_alpha(HUD_ROUGE, 0.5f + 0.5f * pulse) : HUD_BORD;
+		hud_cadre(340, 226, 132, 40, bord);
+		/* silhouette (rectangles) : même hauteur pour les trois armes, 38 x 16 en (346, 238) */
+		u32 ic = 0xe0d8d8d8;
+		if (arme == 0) {
+			hud_rect(346, 242, 10, 6, ic); hud_rect(344, 242, 3, 9, ic);          /* crosse */
+			hud_rect(356, 241, 22, 5, ic); hud_rect(378, 242, 12, 2, ic);          /* boîtier et canon */
+			hud_rect(363, 246, 4, 10, ic); hud_rect(364, 254, 5, 3, ic);           /* chargeur courbe */
+			hud_rect(358, 245, 4, 6, 0xc0b0b0b0);                                  /* poignée */
+		} else if (arme == 1) {
+			hud_rect(346, 245, 10, 4, 0xe0786048); hud_rect(356, 243, 26, 6, ic); hud_rect(382, 244, 6, 4, ic); hud_rect(388, 245, 2, 2, ic);   /* manche, lame */
+		} else {
+			hud_disque(362, 248, 7, ic, 0xe0a8a8a8); hud_rect(358, 238, 8, 3, 0xe0909090); hud_rect(367, 238, 7, 2, 0xe0909090);
+		}
+		hud_texte(346, 228, arme == 0 ? "AK-47" : arme == 1 ? "MACHETTE" : "GRENADE", 1, 0xc0e0e0e0, 0);
+		if (arme == 0) {
+			u32 cm = munitions > 8 ? 0xffffffff : munitions ? hud_alpha(0xff6090ff, 0.55f + 0.45f * pulse) : HUD_ROUGE;
+			sprintf(b, "%d", munitions); hud_texte(432, 233, b, 2, cm, 2);
+			sprintf(b, "/ %d", reserve); hud_texte(437, 242, b, 1, 0xffb8b8b8, 0);
+			if (recharge_t > 0) {   /* rechargement : la rangée de balles devient une barre de progression */
+				float k = 1 - recharge_t / 2.0f; hud_rect(346, 259, 120, 3, 0x70000000); hud_rect(346, 259, (int)(120 * k), 3, HUD_JAUNE);
+			} else for (int i = 0; i < 30; i++) {
+				int x = 346 + i * 4;
+				hud_rect(x, 259, 2, 4, i < munitions ? (bas ? hud_alpha(HUD_ROUGE, 0.6f + 0.4f * pulse) : 0xffd8d8d8) : 0x40ffffff);
+			}
+		} else if (arme == 1) {
+			hud_texte(420, 238, "Mêlée", 1, 0xffb8b8b8, 0); hud_texte(346, 252, "R : frapper", 1, 0xffa0a0a0, 0);
+		} else {
+			sprintf(b, "%d", grenades); hud_texte(466, 233, b, 2, grenades ? 0xffffffff : HUD_ROUGE, 2);
+			hud_texte(346, 252, "R : lancer", 1, 0xffa0a0a0, 0);
+		}
+		/* équipement : grenades réellement disponibles, au-dessus du panneau (le chargeur n'est pas répété) */
+		if (grenades > 0 && arme != 2) {
+			hud_cadre(412, 210, 60, 14, HUD_BORD);
+			for (int g = 0; g < grenades && g < 6; g++) { hud_disque(422 + g * 7, 217, 2.6f, 0xe0b0b0b0, 0xe0808080); }
+			if (grenades > 6) hud_texte(466, 212, "+", 1, 0xffd0d0d0, 2);
+		}
 	}
-	if (arme == 0 && recharge_t > 0) { hud_texte(240, 160, "RECHARGE", 1, 0xff96c4d6, 1); hud_rect(200, 176, 80, 3, 0x80000000); hud_rect(200, 176, (int)(80 * (1 - recharge_t / 2.0f)), 3, 0xff96c4d6); }
-	else if (arme == 0 && munitions == 0) hud_texte(240, 160, reserve ? "Bas : recharger" : "Plus de munitions", 1, 0xff4c54b0, 1);
+	if (arme == 0 && recharge_t > 0) hud_texte(240, 168, "RECHARGEMENT", 1, hud_alpha(HUD_JAUNE, 0.6f + 0.4f * sinf(temps_scene * 10.0f)), 1);
+	else if (arme == 0 && munitions == 0) hud_texte(240, 168, reserve ? "Bas : recharger" : "Plus de munitions", 1, HUD_ROUGE, 1);
 	radar();
 	/* réticule : toujours visible en vue 1re personne ; en visant, il se cale sur la cible */
 	if (vue_fps || visee) {
 		int x = 240, y = 136; u32 c = 0xf0e8e8e8; int ecart = (visee ? 3 : 6) + (int)(patrick->vit > 0.5f ? (patrick->vit > 4.5f ? 7 : 3) : 0) * (visee ? 0 : 1) + (en_raf ? 4 : 0);
 		if (cible >= 0 && visee && projeter(persos[cible].x, persos[cible].y + 1.2f, persos[cible].z, &x, &y)) c = 0xff4c54b0;
+		{ static float ec_l = 6; ec_l += ((float)ecart - ec_l) * (ecart > ec_l ? 0.6f : 0.18f); ecart = (int)(ec_l + 0.5f); }   /* s'ouvre vite au tir, revient progressivement */
 		reticule(x, y, ecart, c, visee);
 		if (cible >= 0 && visee) { char d[16]; float dx = persos[cible].x - patrick->x, dz = persos[cible].z - patrick->z; sprintf(d, "%d m", (int)sqrtf(dx * dx + dz * dz)); hud_texte(x + 14, y + 6, d, 1, c, 0); }
 	}
@@ -1240,7 +1316,7 @@ static void dessiner_hud(int visee) {
 		hud_texte(240, 30, b, 1, 0xff00ffff, 1);
 		/* v0.9 : mémoire principale encore libre (le jeu charge tout au départ) */
 		struct mallinfo mi = mallinfo();   /* tas du jeu : réservé d'un bloc au départ, utilisé = données chargées */
-		sprintf(b, "tas utilisé %d Ko (données chargées)", mi.uordblks / 1024);
+		sprintf(b, "tas utilisé %d Ko, HUD %d primitives", mi.uordblks / 1024, hud_appels);
 		hud_texte(240, 42, b, 1, 0xff00ffff, 1);
 	}
 }
@@ -1642,6 +1718,12 @@ int main(void) {
 					for (int i = 0; i < nb_persos; i++) if (persos[i].etat == E_MORT) persos[i].sang_t += dt;
 					maj_grenades(dt);
 					feu_maj(dt, patrick->x, patrick->z);
+#ifdef TEST_HUD   /* test du HUD : 1 = blessé (60), 2 = critique (15), 3 = chargeur presque vide (5), 4 = tous les M23 à moins de 45 m en alerte */
+					{ static float th; th += dt;
+					  if (th > 1.0f) { if (TEST_HUD == 1) patrick->pv = 60; if (TEST_HUD == 2) patrick->pv = 15; if (TEST_HUD == 3) munitions = 5;
+					    if (TEST_HUD == 4) { static int plac; if (!plac) { plac = 1; Perso *m = 0; float dm = 1e9f; for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_M23 && persos[i].etat != E_MORT) { float ddx = persos[i].x - patrick->x, ddz = persos[i].z - patrick->z; if (ddx * ddx + ddz * ddz < dm) { dm = ddx * ddx + ddz * ddz; m = &persos[i]; } } if (m) { patrick->x = patrick->ox = m->x; patrick->z = patrick->oz = m->z - 14.0f; patrick->y = monde_sol(patrick->x, patrick->z); patrick->a = 0; } } }
+					    if (TEST_HUD == 4) for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_M23 && persos[i].etat != E_MORT) { float ddx = persos[i].x - patrick->x, ddz = persos[i].z - patrick->z; if (ddx * ddx + ddz * ddz < 45 * 45) persos[i].etat = E_ALERTE; } } }
+#endif
 #ifdef TEST_FEU   /* test : 3 feux devant Patrick (7 m, 11 m, 15 m) ; le feu du milieu est éteint progressivement à 8 s ; TEST_FEU=2 : 14 feux serrés */
 					{ static float tf; static int ini; tf += dt;
 					  if (TEST_FEU == 3) { if (carte_chargee != 2) tf = 0; if (!ini && tf > 1) { ini = 1; patrick->x = patrick->ox = -2; patrick->z = patrick->oz = 4; patrick->y = monde_sol(-2, 4); patrick->a = 0.26f; } }

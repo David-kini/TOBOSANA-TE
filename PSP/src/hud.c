@@ -20,13 +20,15 @@ void hud_init(void) {
 	sceKernelDcacheWritebackRange(tex, 256 * 256 * 4);
 }
 
+int hud_appels = 0;   /* v1.3 : nombre de primitives 2D dessinées depuis hud_debut (mesure du coût du HUD) */
 void hud_debut(void) {
+	hud_appels = 0;
 	sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_FOG); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_CULL_FACE);
 	sceGuDisable(GU_ALPHA_TEST);
 	sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
 }
 
-void hud_rect(int x, int y, int w, int h, u32 c) {
+void hud_rect(int x, int y, int w, int h, u32 c) { hud_appels++;
 	sceGuDisable(GU_TEXTURE_2D);
 	SommetR *v = sceGuGetMemory(2 * sizeof(SommetR));
 	v[0].c = c; v[0].x = x; v[0].y = y; v[0].z = 0;
@@ -34,7 +36,7 @@ void hud_rect(int x, int y, int w, int h, u32 c) {
 	sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, v);
 }
 
-void hud_degrade(int x, int y, int w, int h, u32 haut, u32 bas) {
+void hud_degrade(int x, int y, int w, int h, u32 haut, u32 bas) { hud_appels++;
 	sceGuDisable(GU_TEXTURE_2D);
 	SommetR *v = sceGuGetMemory(4 * sizeof(SommetR));
 	v[0] = (SommetR){haut, x, y, 0, 0}; v[1] = (SommetR){haut, x + w, y, 0, 0};
@@ -42,7 +44,7 @@ void hud_degrade(int x, int y, int w, int h, u32 haut, u32 bas) {
 	sceGuDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 4, 0, v);
 }
 
-void hud_disque(float x, float y, float r, u32 centre, u32 bord) {
+void hud_disque(float x, float y, float r, u32 centre, u32 bord) { hud_appels++;
 	sceGuDisable(GU_TEXTURE_2D);
 	const int N = 24;
 	SommetF *v = sceGuGetMemory((N + 2) * sizeof(SommetF));
@@ -51,7 +53,7 @@ void hud_disque(float x, float y, float r, u32 centre, u32 bord) {
 	sceGuDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, N + 2, 0, v);
 }
 
-void hud_anneau(float x, float y, float r0, float r1, u32 c) {
+void hud_anneau(float x, float y, float r0, float r1, u32 c) { hud_appels++;
 	sceGuDisable(GU_TEXTURE_2D);
 	const int N = 24;
 	SommetF *v = sceGuGetMemory(2 * (N + 1) * sizeof(SommetF));
@@ -105,7 +107,7 @@ static void texte_brut(float x, float y, const char *t, int e, u32 c) {
 	if (m) sceGuDrawArray(GU_SPRITES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 2 * m, 0, v);
 }
 
-void hud_texte(int x, int y, const char *t, int e, u32 c, int align) {
+void hud_texte(int x, int y, const char *t, int e, u32 c, int align) { hud_appels++;
 	if (align) { int w = hud_largeur(t, e); x -= align == 1 ? w / 2 : w; }
 	sceGuEnable(GU_TEXTURE_2D);
 	sceGuTexMode(GU_PSM_8888, 0, 0, 0);

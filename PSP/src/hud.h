@@ -2,6 +2,7 @@
 #define HUD_H
 #include <psptypes.h>
 /* Écran 2D : texte lissé (polices Barlow / Oswald, outils/police_hud.py), rectangles, dégradés, disques. */
+extern int hud_appels;   /* primitives 2D du HUD dans l'image courante */
 void hud_init(void);
 void hud_debut(void);            /* passe en 2D (à appeler après la 3D) */
 void hud_rect(int x, int y, int w, int h, u32 c);
