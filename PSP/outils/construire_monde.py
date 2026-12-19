@@ -1316,6 +1316,8 @@ for x_, z_, yaw_ in (IST_EN_PLUS if ZONE == 'kivunda' else []):
 # ---------------------------------------------------------------- v1.3 : incendies (zone 2) : flammes et fumée émissives, sans texture, sans alpha (le mélange variable n'est pas fiable sur PPSSPP)
 rnd_feu = random.Random(404)   # tirage à part : ne décale rien d'autre
 NB_FEU = [0, 0]
+FEUX = []   # flammes animées à l'exécution (src/feu.c) : x, y, z, rayon, hauteur
+FEU_STATIQUE = os.environ.get('MAKILA_FEU_STATIQUE') == '1'   # 1 = garder aussi les langues de flamme figées
 def langue(g, x, y, z, h, l, a, coeur=False):
     """une langue de flamme : triangle dont la base est jaune clair et la pointe rouge orangé (les deux côtés)"""
     ca, sa = math.cos(a), math.sin(a)
@@ -1325,7 +1327,9 @@ def langue(g, x, y, z, h, l, a, coeur=False):
     g.tri_brut([(x - ox, y, z - oz), (x + ox, y, z + oz), (x + pen * sa, y + h, z - pen * ca)], [base, base, pointe])
     NB_FEU[0] += 1
 def foyer(g, x, y, z, rayon, haut):
-    """un foyer : couronne de langues oranges et cœur plus clair, hauteurs variées"""
+    """un foyer : couronne de langues oranges et cœur plus clair, hauteurs variées (v1.3 : à l'exécution, flammes animées par feu.c ; les langues figées ne sont gardées qu'avec MAKILA_FEU_STATIQUE=1)"""
+    FEUX.append((x, y, z, rayon, haut))
+    if not FEU_STATIQUE: return
     n = 11
     for k in range(n):
         a = 2 * math.pi * k / n + rnd_feu.uniform(-0.3, 0.3); d = rnd_feu.uniform(0.15, 1.0) * rayon
@@ -2085,6 +2089,11 @@ def boost(c):
     r, g, b2 = c & 255, (c >> 8) & 255, (c >> 16) & 255
     return 0xff000000 | (min(255, int(b2 * 1.22)) << 16) | (min(255, int(g * 1.22)) << 8) | min(255, int(r * 1.22))
 
+if ZONE != 'kivunda' or FEUX:
+    with open(os.path.join(RACINE, 'data', '%s_feux.bin' % ZONE), 'wb') as ff:
+        ff.write(struct.pack('<4sI', b'FEU1', len(FEUX)))
+        for (fx, fy, fz, fr, fh) in FEUX: ff.write(struct.pack('<5f', fx, fy, fz, fr, fh))
+    print('feux animés :', len(FEUX))
 with open(SORTIE, 'wb') as f:
     f.write(b'MKW3' + struct.pack('<I3fI', nm * nm, X0, Z0, PAS, N))
     f.write(H.astype('<f4').tobytes())

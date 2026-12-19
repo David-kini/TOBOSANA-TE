@@ -21,6 +21,7 @@
 #include "hud.h"
 #include "son.h"
 #include "campagne.h"
+#include "feu.h"
 
 PSP_MODULE_INFO("MAKILA", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
@@ -160,6 +161,7 @@ static void charger_carte(int mission) {
 }
 static void nouvelle_partie(void) {
 	charger_carte(camp.mission);
+	feu_charger(carte_chargee == 2 ? "data/mabila_feux.bin" : "data/kivunda_feux.bin");   /* v1.3 : flammes animées, remises à neuf à chaque partie (fichier absent = aucun feu) */
 	nb_persos = 0; m23_restants = 0; civils_touches = 0; cible = -1; couvert = 0; oeil_h = 1.62f; pench_x = pench_z = roulis = 0; cible_y = 1.4f;
 	memset(traces, 0, sizeof traces); memset(parts, 0, sizeof parts);
 	int ic = 0;
@@ -1020,6 +1022,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 			sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 30, 0, v);
 		}
 	}
+	feu_dessiner(ex, ey, ez, dx, dz);
 	sceGuDepthMask(GU_FALSE); sceGuDisable(GU_BLEND);
 }
 
@@ -1636,6 +1639,15 @@ int main(void) {
 					for (int i = 0; i < MAX_TRACES; i++) traces[i].vie -= dt;
 					for (int i = 0; i < nb_persos; i++) if (persos[i].etat == E_MORT) persos[i].sang_t += dt;
 					maj_grenades(dt);
+					feu_maj(dt, patrick->x, patrick->z);
+#ifdef TEST_FEU   /* test : 3 feux devant Patrick (7 m, 11 m, 15 m) ; le feu du milieu est éteint progressivement à 8 s ; TEST_FEU=2 : 14 feux serrés */
+					{ static float tf; static int ini; tf += dt;
+					  if (TEST_FEU == 3) { if (carte_chargee != 2) tf = 0; if (!ini && tf > 1) { ini = 1; patrick->x = patrick->ox = -2; patrick->z = patrick->oz = 4; patrick->y = monde_sol(-2, 4); patrick->a = 0.26f; } }
+					  else
+					  if (!ini) { ini = 1; float fx = sinf(patrick->a), fz = cosf(patrick->a);
+					    for (int j = 0; j < (TEST_FEU == 2 ? 14 : 3); j++) { float d = 7 + 4 * (j % 3), l = (j % 3 - 1) * 3.0f + (j / 3) * 2.0f; feu_ajouter(patrick->x + fx * d - fz * l, patrick->y, patrick->z + fz * d + fx * l, 1.2f, 2.0f); } }
+					  if (tf > 8 && ini == 1) { ini = 2; feu_eteindre(feu_nb() - 2, 4.0f); } }
+#endif
 					for (int i = 0; i < MAX_PARTS; i++) if (parts[i].vie > 0) {
 						Part *q = &parts[i]; q->vie -= dt; q->vy -= 6 * dt;
 						q->x += q->vx * dt; q->y += q->vy * dt; q->z += q->vz * dt;
