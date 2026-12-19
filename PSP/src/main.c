@@ -105,6 +105,12 @@ static void impact(float x, float y, float z, int sang) {
 		p->vie = 0.35f + (rand() & 255) / 255.0f * 0.35f;
 		p->c = sang ? 0xff1818a0 - ((rand() & 31) << 8) : 0xff5a7aa8 - ((rand() & 31) * 0x010101);
 	}
+	if (!sang) for (int i = 0, k = 0; i < MAX_PARTS && k < 3; i++) if (parts[i].vie <= 0) {   /* v1.1 : 3 étincelles chaudes, rapides, qui retombent vite */
+		Part *p = &parts[i]; k++;
+		p->x = x; p->y = y; p->z = z;
+		p->vx = ((rand() & 255) / 128.0f - 1) * 2.2f; p->vz = ((rand() & 255) / 128.0f - 1) * 2.2f; p->vy = 1.0f + (rand() & 255) / 255.0f * 2.0f;
+		p->vie = 0.16f + (rand() & 255) / 255.0f * 0.12f; p->c = 0xff40d8ff;
+	}
 }
 
 /* ------------------------------------------------------------------ état du jeu */
@@ -863,9 +869,10 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 			SommetC *v = sceGuGetMemory(3 * n * sizeof(SommetC)); int k = 0;
 			for (int i = 0; i < MAX_PARTS; i++) {
 				Part *p = &parts[i]; if (p->vie <= 0) continue;
-				u32 a = (u32)(p->vie * 2.5f * 255); if (a > 220) a = 220;
+				int etin = p->c == 0xff40d8ff;
+				u32 a = etin ? 255 : (u32)(p->vie * 2.5f * 255); if (a > 220 && !etin) a = 220;
 				u32 c = (p->c & 0x00ffffff) | (a << 24);
-				float s = 1.0f + (0.7f - p->vie) * 2;
+				float s = etin ? 0.35f : 1.0f + (0.7f - p->vie) * 2;
 				v[k++] = (SommetC){c, p->x - rx * s, p->y, p->z - rz * s};
 				v[k++] = (SommetC){c, p->x + rx * s, p->y, p->z + rz * s};
 				v[k++] = (SommetC){c, p->x, p->y + 0.1f * s, p->z};
@@ -978,7 +985,8 @@ static void dessiner_bras(float dt, int visee) {
 		if (n != pas_n) { pas_n = n; if (p->vit > 0.5f) son_jouer(SON_PAS0 + (int)(alea() * 3.99f), p->vit > 4.5f ? 0.45f : 0.30f, (n & 1) ? 0.12f : -0.12f); }
 	}
 	float bal = visee ? 0.3f : p->vit > 4.5f ? 1.8f : 1.0f, bx = sinf(pas) * 0.012f * bal, by = (cosf(2 * pas) - 1.0f) * 0.007f * bal;   /* v1.1 : courbe lisse (avant |cos| : pointe brusque à chaque pas) */
-	float recul = p->rafale > 3 ? -0.025f : 0;
+	static float kick; if (p->rafale == 6) kick = 1; else if (kick > 0) { kick -= dt * 10; if (kick < 0) kick = 0; }   /* v1.1 : recul lissé : l'arme recule et se relève à chaque coup, puis revient */
+	float recul = (p->rafale > 3 ? -0.012f : 0) - 0.022f * kick;
 	ScePspFVector3 off = {(visee ? -0.10f : -0.02f) + bx, (visee ? -0.02f : -0.07f) + by, (visee ? -0.10f : -0.05f) + recul};
 	if (arme == 1) { off.x = -0.13f + bx; off.y = 0.13f + by; off.z = 0.32f; }   /* machette et grenade : la main du clip « debout_machette » pend à 32 cm sous l'œil, on la remonte dans le champ */
 	else if (arme == 2) { off.x = -0.13f + bx; off.y = 0.13f + by; off.z = 0.42f; } sceGumTranslate(&off);

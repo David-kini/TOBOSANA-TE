@@ -43,7 +43,7 @@ Le FPS réel de la v1.1 sur téléphone n'est pas encore mesuré. Les données p
 - Une réplique de voix par catégorie ; autres voix robotiques.
 - Licences des sons et voix fournis par dev à confirmer (voir `outils/sons_libres/CREDITS_SONS.md` et `/mnt/project-files/credits/CREDITS_ASSETS.md`). Licence du Toyota IST et de la Honda (venus du dépôt GTA-BOMA-MAP) inconnue : à vérifier avant toute publication.
 - Fluidité de la marche et tremblement de l'arme corrigés mais seulement vérifiés en émulateur serveur.
-- Non fait : pluie, poussière de véhicules, étincelles, GIF de dev, autres cartes.
+- Ajouté le 19/12 : étincelles aux impacts durs, recul lissé de l'arme, sous-titres français. Non fait : pluie, poussière de véhicules (ils sont tous garés), végétation animée, GIF de dev, autres cartes, refonte du HUD.
 
 ## Pour reconstruire
 `bash outils/installer_outils.sh` (conteneur neuf), puis `export PSPDEV=/opt/pspdev PATH=$PATH:/opt/pspdev/bin; make -C src; bash outils/livrer.sh`. Tests : `outils/tester.sh`, `outils/vues_test.sh`. Après toute reconstruction de la carte, vérifier : arbres 1301, M23 13, civils 13, boîtes 118, cercles 1097.
