@@ -121,6 +121,8 @@ enum { S_TITRE, S_INTRO, S_JEU, S_PAUSE, S_MORT, S_VICTOIRE, S_HYMNE };   /* S_H
 static int scene = S_TITRE; static float temps_scene;
 static int munitions, reserve; static float recharge_t, dernier_coup, flash_rouge, marque_touche;
 static int cible = -1; static int m23_restants, civils_touches;
+#define CIVILS_MAX_M2 3   /* v1.3 : mission 02 : à la 3e personne civile touchée, la mission est perdue (retour au checkpoint) */
+static int echec_civils;
 static char message[96]; static float message_t;
 static int voir_ips; static float ips_lisse = 60;
 static float cam_x, cam_y, cam_z;
@@ -285,7 +287,7 @@ static void restaurer_checkpoint(void) {
 	cam_x = patrick->x; cam_z = patrick->z; cam_y = patrick->y + 1.6f;
 	camp.etat_mission = MISSION_EN_COURS;
 }
-static const char *texte_mission(int m) { return m == 2 ? "Mission 02 : Libère le village de Mabila." : "Mission 01 : Libère Kivunda."; }
+static const char *texte_mission(int m) { return m == 2 ? "Mission 02 : Libère Mabila, sans toucher aux habitants." : "Mission 01 : Libère Kivunda."; }
 static void commencer_mission(u8 terminees, int nouvelle_campagne, int mission) {   /* nouvelle partie / rejouer : état de départ = checkpoint 0, écrit tout de suite */
 	u64 t; sceRtcGetCurrentTick(&t);
 	camp_nouvelle(&camp, nouvelle_campagne ? (u32)t : camp.id, terminees); camp.mission = mission;
@@ -1209,7 +1211,7 @@ static void dessiner_hud(int visee) {
 		sprintf(b, "%d", vie); hud_texte(153, 11, b, 1, vie < 25 ? hud_alpha(0xffa0a0ff, crit) : 0xe0ffffff, 2);
 		if (couvert && patrick->etat != E_MORT) {   /* à couvert : étiquette sous la santé */
 			const char *t = couvert == 1 ? (oeil_h < 1.3f ? "À COUVERT" : "TIR À COUVERT") : (pench_x * pench_x + pench_z * pench_z > 0.1f ? "PENCHÉ" : "AU MUR");
-			hud_cadre(8, 50, hud_largeur(t, 1) + 14, 14, HUD_BORD); hud_texte(15, 51, t, 1, 0xffffffff, 0);
+			hud_cadre(8, 58, hud_largeur(t, 1) + 14, 14, HUD_BORD); hud_texte(15, 59, t, 1, 0xffffffff, 0);
 		}
 	}
 	/* ---- objectif (sous la santé) : ligne discrète ; notification qui s'efface quand il change ou est accompli */
@@ -1220,7 +1222,8 @@ static void dessiner_hud(int visee) {
 		if (obj != obj_prec) { if (obj_prec >= 0 || fini) { if (fini) ok_t = 3.5f; else obj_t = 4.0f; } else obj_t = 4.0f; obj_prec = obj; }
 		static float t_o; float d_o = temps_scene - t_o; if (d_o < 0 || d_o > 0.2f) d_o = 0.016f; t_o = temps_scene;
 		if (obj_t > 0) obj_t -= d_o; if (ok_t > 0) ok_t -= d_o;
-		const char *nom = camp.mission == 2 ? "Libérer Mabila" : "Libérer Kivunda";
+		const char *nom = camp.mission == 2 ? "Libérer Mabila, épargner les habitants" : "Libérer Kivunda";
+		if (camp.mission == 2) { sprintf(b, "HABITANTS TOUCHÉS  %d / %d", civils_touches, CIVILS_MAX_M2); hud_texte(15, 44, b, 1, civils_touches ? HUD_ROUGE : 0xffa0a0a0, 0); }
 		hud_rect(9, 34, 2, 11, fini ? hud_mix(110, 170, 100, 110, 170, 100, 0) : HUD_JAUNE);
 		hud_texte(15, 32, "OBJECTIF", 1, hud_alpha(HUD_JAUNE, 0.9f), 0);
 		hud_texte(15 + hud_largeur("OBJECTIF ", 1), 32, fini ? "Accompli" : nom, 1, fini ? 0xff90d0a0 : 0xd0d0d0d0, 0);
@@ -1379,6 +1382,21 @@ static int lod_v10(Modele *q, const char *moyen, const char *loin) {
 /* ------------------------------------------------------------------ v1.2 : menus (principal, pause, options, crédits, confirmations) */
 #define ORANGE 0xff6894b0
 static int vol_gen = 100, vol_voix = 100, vol_mus = 60, vol_eff = 100;
+/* v1.3 : les options (volumes, vue) sont conservées dans ms0:/PSP/SAVEDATA/MAKILA00000/OPTIONS.BIN : 'MKOP', 5 octets */
+#define F_OPT "ms0:/PSP/SAVEDATA/MAKILA00000/OPTIONS.BIN"
+static void options_sauver(void) {
+	unsigned char o[9] = {'M', 'K', 'O', 'P', (unsigned char)vol_gen, (unsigned char)vol_voix, (unsigned char)vol_mus, (unsigned char)vol_eff, (unsigned char)vue_fps};
+	sceIoMkdir("ms0:/PSP", 0777); sceIoMkdir("ms0:/PSP/SAVEDATA", 0777); sceIoMkdir("ms0:/PSP/SAVEDATA/MAKILA00000", 0777);
+	FILE *f = fopen(F_OPT, "wb"); if (f) { fwrite(o, 1, 9, f); fclose(f); }
+}
+static void options_charger(void) {
+	unsigned char o[9]; FILE *f = fopen(F_OPT, "rb"); if (!f) return;
+	if (fread(o, 1, 9, f) == 9 && o[0] == 'M' && o[1] == 'K' && o[2] == 'O' && o[3] == 'P' && o[4] <= 100 && o[5] <= 100 && o[6] <= 100 && o[7] <= 100 && o[8] <= 1) {
+		vol_gen = o[4]; vol_voix = o[5]; vol_mus = o[6]; vol_eff = o[7]; vue_fps = o[8];
+		son_volume(0, vol_gen / 100.0f); son_volume(1, vol_voix / 100.0f); son_volume(2, vol_mus / 100.0f); son_volume(3, vol_eff / 100.0f);
+	}
+	fclose(f);
+}
 static void liste_menu(int x, int y, int pas, const char **t, const int *actif, int n, int sel, int alea_t) {
 	for (int i = 0; i < n; i++) {
 		u32 c = !actif[i] ? 0xff707070 : i == sel ? 0xffffffff : 0xffc8c8c8;
@@ -1408,6 +1426,7 @@ static int ecran_options(u32 ap, int *sel) {
 		else if (*sel == 2) { vol_mus += d * 10; if (vol_mus < 0) vol_mus = 0; if (vol_mus > 100) vol_mus = 100; son_volume(2, vol_mus / 100.0f); }
 		else if (*sel == 3) { vol_eff += d * 10; if (vol_eff < 0) vol_eff = 0; if (vol_eff > 100) vol_eff = 100; son_volume(3, vol_eff / 100.0f); son_jouer(SON_TIR, 0.6f, 0); }
 		else if (*sel == 4) vue_fps ^= 1;
+		options_sauver();
 	}
 	liste_menu(110, 70, 22, t, act, 6, *sel, 0);
 	hud_texte(240, 226, "Gauche / droite : régler   Rond : retour", 1, 0xffb0b0b0, 1);
@@ -1548,7 +1567,7 @@ int main(void) {
 	bras_m_ok = modele_charger(&mod_bras_m, "data/bras_machette.mkm") == 0; bras_g_ok = modele_charger(&mod_bras_g, "data/bras_grenade.mkm") == 0;
 	if (bras_m_ok) clip_bras_m = modele_clip(&mod_bras_m, "debout_machette"); if (bras_g_ok) clip_bras_g = modele_clip(&mod_bras_g, "debout_machette");
 	sceKernelDcacheWritebackAll();
-	son_init("data/sons.bin"); son_volume(2, 0.6f);   /* v1.1 : plus d'ambiance (vent), dev la trouvait insupportable */
+	son_init("data/sons.bin"); son_volume(2, 0.6f); options_charger();   /* v1.1 : plus d'ambiance (vent), dev la trouvait insupportable */
 	srand(1992);
 	{ FILE *fm = fopen("data/mabila.mkw", "rb"); if (fm) fclose(fm); else mission2_ok = 0; }   /* mission 02 seulement si la carte est livrée */
 	nouvelle_partie();
@@ -1720,7 +1739,7 @@ int main(void) {
 					feu_maj(dt, patrick->x, patrick->z);
 #ifdef TEST_HUD   /* test du HUD : 1 = blessé (60), 2 = critique (15), 3 = chargeur presque vide (5), 4 = tous les M23 à moins de 45 m en alerte */
 					{ static float th; th += dt;
-					  if (th > 1.0f) { if (TEST_HUD == 1) patrick->pv = 60; if (TEST_HUD == 2) patrick->pv = 15; if (TEST_HUD == 3) munitions = 5;
+					  if (th > 1.0f) { if (TEST_HUD == 5 && camp.mission == 2) { static float tc; tc += dt; if (tc > 4) civils_touches = 2; if (tc > 8) civils_touches = 3; } if (TEST_HUD == 1) patrick->pv = 60; if (TEST_HUD == 2) patrick->pv = 15; if (TEST_HUD == 3) munitions = 5;
 					    if (TEST_HUD == 4) { static int plac; if (!plac) { plac = 1; Perso *m = 0; float dm = 1e9f; for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_M23 && persos[i].etat != E_MORT) { float ddx = persos[i].x - patrick->x, ddz = persos[i].z - patrick->z; if (ddx * ddx + ddz * ddz < dm) { dm = ddx * ddx + ddz * ddz; m = &persos[i]; } } if (m) { patrick->x = patrick->ox = m->x; patrick->z = patrick->oz = m->z - 14.0f; patrick->y = monde_sol(patrick->x, patrick->z); patrick->a = 0; } } }
 					    if (TEST_HUD == 4) for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_M23 && persos[i].etat != E_MORT) { float ddx = persos[i].x - patrick->x, ddz = persos[i].z - patrick->z; if (ddx * ddx + ddz * ddz < 45 * 45) persos[i].etat = E_ALERTE; } } }
 #endif
@@ -1759,7 +1778,8 @@ int main(void) {
 					  if ((etape == 3 && te > 14) || (etape == 4 && te > 20)) { etape++; blesser(patrick, 999, patrick->x, patrick->z); } }
 #endif
 					maj_checkpoints(dt);
-					if (patrick->etat == E_MORT) { scene = S_MORT; temps_scene = 0; camp.etat_mission = MISSION_ECHOUEE; }
+					if (patrick->etat == E_MORT) { echec_civils = 0; scene = S_MORT; temps_scene = 0; camp.etat_mission = MISSION_ECHOUEE; }
+					else if (camp.mission == 2 && civils_touches >= CIVILS_MAX_M2) { echec_civils = 1; scene = S_MORT; temps_scene = 0; camp.etat_mission = MISSION_ECHOUEE; }
 					else if (m23_restants == 0) { scene = S_VICTOIRE; temps_scene = 0; voix_attente = 0; valider_mission(); dire(camp.mission == 2 ? VOIX_VICTOIRE2 : VOIX_VICTOIRE, patrick->x, patrick->z, 3.0f); }
 				}
 			} else if (scene == S_PAUSE) { /* suspendue : aucune mise à jour ; le menu pause est géré à l'affichage */ }
@@ -1825,7 +1845,7 @@ int main(void) {
 			}
 			if (scene == S_MORT && temps_scene > 1.5f) {
 				char b[64]; sprintf(b, "X : reprendre au point de contrôle %d", camp.cp);
-				hud_rect(0, 100, 480, 80, 0xa0000000); hud_texte(240, 108, "Patrick est tombé", 2, 0xff4c54b0, 1);
+				hud_rect(0, 100, 480, 80, 0xa0000000); hud_texte(240, 108, echec_civils ? "Trop d'habitants touchés" : "Patrick est tombé", 2, 0xff4c54b0, 1);
 				hud_texte(240, 138, b, 1, 0xffffffff, 1); hud_texte(240, 156, "Rond : menu principal", 1, 0xffb0b0b0, 1);
 			}
 			if (scene == S_VICTOIRE && temps_scene > 1.0f) {
