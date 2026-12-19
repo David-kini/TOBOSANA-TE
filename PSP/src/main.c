@@ -28,7 +28,8 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 PSP_HEAP_SIZE_KB(-1024);
 
 #define CIEL 0xffa09890          /* ABGR : ciel couvert (v1.1 : pluie qui menace) */
-#define BRUME 0xffa69e96         /* ABGR (150,158,166) : égal à BRUME de construire_monde.py */
+static unsigned int brume_v = 0xffa69e96;   /* ABGR (150,158,166) : égal à BRUME de construire_monde.py ; Mabila : fumée brune (104,96,92) */
+#define BRUME brume_v
 #define VUE 115.0f
 #define LOD_PERSO 16.0f
 #define LOD_PROCHE 9.0f   /* en deçà : modèle détaillé (~10 000 triangles) */   /* distance (m) où les personnages passent à leur version allégée */
@@ -157,6 +158,7 @@ static void charger_carte(int mission) {
 	}
 	sceKernelDcacheWritebackAll();
 	carte_chargee = voulue;
+	brume_v = voulue == 2 ? 0xff5c6068 : 0xffa69e96;
 	gu_debut_image(0xff000000); hud_debut();
 }
 static void nouvelle_partie(void) {

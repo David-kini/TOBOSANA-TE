@@ -59,6 +59,7 @@ def eclaire(c, n):
     h = 0.5 + 0.5 * float(n[1])                                   # 1 = face vers le ciel, 0 = vers le sol
     amb = AMB * (TEINTE_CIEL * h + TEINTE_SOL * (1 - h)) * (0.86 + 0.28 * h)   # ciel plus lumineux que le sol
     k = amb + DIF * sun * TEINTE_SOLEIL
+    if ZONE == 'mabila': k = k * np.array([0.80, 0.68, 0.62])   # village en feu : lumière voilée de fumée, verts ternes, terre brûlée
     return tuple(min(255, int(v * kk)) for v, kk in zip(c, k))
 
 def abgr(c):
@@ -2041,7 +2042,7 @@ def texture_psp(nom, chemin, mode, taille):
 
 # horizon : collines et volcans du Nord-Kivu au loin (sans brouillard, couleur de brume déjà appliquée)
 horizon = []
-BRUME = np.array([150, 158, 166]) if CIEL_COUVERT else np.array([150, 170, 185])   # doit rester égal à BRUME de src/main.c (brouillard)
+BRUME = np.array([104, 96, 92]) if ZONE == 'mabila' else np.array([150, 158, 166]) if CIEL_COUVERT else np.array([150, 170, 185])   # Mabila : brume de fumée brune (égale à brume_v de main.c)   # doit rester égal à BRUME de src/main.c (brouillard)
 if CIEL_COUVERT:   # dôme de ciel : nuages de pluie (bruit de valeur, couleurs de sommets), fumées de combat sur l'horizon
     RD = 430.0; ELEV = [0, 3, 6, 10, 14, 19, 24, 30, 36, 43, 50, 58, 66, 76, 90]; NAZ = 120
     FUMEES = [tuple(f_) for f_ in plan['fumees_ciel']] if plan.get('fumees_ciel') else [(0.9, 0.10, 0.55), (2.35, 0.07, 0.45), (4.1, 0.12, 0.60), (5.3, 0.06, 0.40)]   # azimut, demi-largeur (rad), noirceur
@@ -2051,6 +2052,7 @@ if CIEL_COUVERT:   # dôme de ciel : nuages de pluie (bruit de valeur, couleurs 
         nuage = 0.6 * bruit(px * 7 + 40, pz * 7 + 40, 1.0, 21) + 0.4 * bruit(px * 15 + 7, pz * 15 + 7, 1.0, 22)   # 0 = trouée claire, 1 = gros nuage sombre
         nuage = min(1.0, max(0.0, (nuage - 0.25) * 1.8))                                                      # plus de contraste : nuages bien séparés
         haut = np.array([62.0, 70.0, 84.0]); clair = np.array([178.0, 182.0, 190.0]); sombre = np.array([58.0, 62.0, 72.0])
+        if ZONE == 'mabila': haut = np.array([38.0, 38.0, 44.0]); clair = np.array([122.0, 108.0, 98.0]); sombre = np.array([40.0, 38.0, 40.0])   # ciel de village en feu : sombre, fumée brune
         base = clair * (1 - nuage) + sombre * nuage                      # nuages
         k = min(1.0, t / 0.6); base = base * (1 - 0.55 * k) + haut * 0.55 * k * (0.7 + 0.3 * nuage)   # plus sombre vers le zénith
         h = max(0.0, 1.0 - el / 26.0)                                      # voile de brume près de l'horizon
