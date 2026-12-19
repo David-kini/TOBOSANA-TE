@@ -268,7 +268,13 @@ void monde_dessiner_horizon(float px, float pz) {
 	sceGuDepthMask(GU_FALSE); sceGuEnable(GU_FOG); sceGuEnable(GU_CULL_FACE);
 }
 
+static void pousser_une_passe(float *x, float *z, float r, int *bouge);
+/* v1.3 : jusqu'à 3 passes : sortir d'un mur peut pousser dans un autre (bords de la carte, haies de cercles qui se chevauchent), sinon on traversait les haies */
 void monde_pousser(float *x, float *z, float r) {
+	for (int passe = 0; passe < 3; passe++) { int bouge = 0; pousser_une_passe(x, z, r, &bouge); if (!bouge) break; }
+}
+static void pousser_une_passe(float *x, float *z, float r, int *bouge) {
+	float x_av = *x, z_av = *z;
 	for (int k = 0; k < nb_boites; k++) {
 		Boite *b = &boites[k];
 		float ex = *x - b->cx, ez = *z - b->cz;
@@ -297,6 +303,7 @@ void monde_pousser(float *x, float *z, float r) {
 	}
 	if (*x < -monde_demi) *x = -monde_demi; if (*x > monde_demi) *x = monde_demi;
 	if (*z < -monde_demi) *z = -monde_demi; if (*z > monde_demi) *z = monde_demi;
+	if (fabsf(*x - x_av) + fabsf(*z - z_av) > 1e-4f) *bouge = 1;
 }
 
 int monde_vue_libre(float ax, float ay, float az, float bx, float by, float bz) {

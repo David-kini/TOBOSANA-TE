@@ -1475,6 +1475,25 @@ int main(void) {
 		Campagne c; sauv_etat = camp_charger(&c);
 		if (sauv_etat == SAUV_OK) camp = c; else camp_nouvelle(&camp, 0, 0);
 	}
+#ifdef TEST_BALAYAGE   /* v1.3 : test de sortie de carte : 14 départs x 48 directions, marche de 0,4 m avec la vraie collision (monde_pousser) ; résultat dans ms0:/balayage.txt */
+	{ FILE *f = fopen("ms0:/balayage.txt", "w"); float pire = 0; int fuite[14] = {0}; int ok_dep = 0, atteint_bord = 0; srand(7);
+	  for (int d = 0; d < 6; d++) {
+		float sx = (rand() % 2000 / 1000.0f - 1) * (monde_demi - 14), sz = (rand() % 2000 / 1000.0f - 1) * (monde_demi - 14), ox = sx, oz = sz;
+		monde_pousser(&sx, &sz, 0.5f); if (fabsf(sx - ox) + fabsf(sz - oz) > 0.01f) continue;   /* départ dans un mur : ignoré */
+		ok_dep++; float pire_d = 0;
+		for (int k = 0; k < 48; k++) {
+			float a = k * 6.2831853f / 48, x = sx, z = sz;
+			for (int i = 0; i < 700; i++) {
+				float nx = x + sinf(a) * 0.4f, nz = z + cosf(a) * 0.4f; monde_pousser(&nx, &nz, 0.5f); x = nx; z = nz;
+				float m = fabsf(x) > fabsf(z) ? fabsf(x) : fabsf(z); if (m > pire_d) pire_d = m;
+				if (m > monde_demi - 7.0f && f && !fuite[d]) { fuite[d] = 1; fprintf(f, "  fuite depart %d dir %d : franchit la lisière en (%.1f, %.1f) pas %d\n", d, k, x, z, i); }
+			}
+		}
+		if (pire_d > pire) pire = pire_d; if (pire_d > monde_demi - 4.0f) atteint_bord++;
+		if (f) fprintf(f, "depart %d (%.0f, %.0f) : distance max au centre atteinte %.1f m\n", d, ox, oz, pire_d);
+	  }
+	  if (f) { fprintf(f, "demi-carte %.1f m ; departs valides %d ; departs qui atteignent le bord (< 4 m) : %d ; pire = %.1f m\n", monde_demi, ok_dep, atteint_bord, pire); fclose(f); } }
+#endif
 	u32 avant = 0; SceCtrlData pad; u64 t0; sceRtcGetCurrentTick(&t0);
 	while (running() && !quitter) {
 		u64 t1; sceRtcGetCurrentTick(&t1);
@@ -1512,6 +1531,11 @@ int main(void) {
 #endif
 			{ const float vx = TEST_MX, vz = TEST_MZ; float ex = vx + cosf(a * 6) * TEST_MR, ez = vz + sinf(a * 6) * TEST_MR;
 			  dessiner_3d(ex, monde_sol(ex, ez) + 2.0f, ez, vx, monde_sol(vx, vz) + 2.0f, vz); }
+#elif defined(TEST_LISTE)   /* v1.3 : liste de vues (src/test_vues_carte.h, générée par outils/vues_carte.py), 1,6 s chacune : audit des limites de la carte */
+			{
+#include "test_vues_carte.h"
+			  int k = (int)(temps_scene / 1.6f) % NVL; const float *v = VL[k];
+			  dessiner_3d(v[0], monde_sol(v[0], v[2]) + v[1], v[2], v[3], monde_sol(v[3], v[5]) + v[4], v[5]); }
 #elif defined(TEST_VUES)   /* v1.1 : 8 vues fixes de référence (2 s chacune) pour les comparaisons avant / après, même caméra */
 			{ static const float V[11][6] = {
 #ifdef TEST_Z2   /* v1.3 : zone 2 (Mabila), repère centré sur (600, 750) : place en (14, 21), église en (60, 18) */
@@ -1574,7 +1598,7 @@ int main(void) {
 			dessiner_3d(ex, monde_sol(ex, ez) + 7, ez, 24, monde_sol(24, 24) + 1, 24);
 #endif
 			if (scene == S_TITRE) {
-#if !defined(TEST_PORTRAIT) && !defined(TEST_VEHICULES) && !defined(TEST_MAISON) && !defined(TEST_VUES)
+#if !defined(TEST_PORTRAIT) && !defined(TEST_VEHICULES) && !defined(TEST_MAISON) && !defined(TEST_VUES) && !defined(TEST_LISTE)
 				ecran_titre(temps_scene);
 				{   /* v1.2 : menu principal sur l'affiche */
 					int r = menu_principal(temps_scene, appuye);

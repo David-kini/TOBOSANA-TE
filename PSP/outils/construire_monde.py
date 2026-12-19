@@ -1353,10 +1353,11 @@ def panache(g, x, y, z, haut=24.0, r0=1.4, vent=(0.55, 0.25)):
 
 nb_bat = 0
 facades = []   # (x, z, largeur, profondeur, angle, y) des bâtiments, pour les petits objets devant
-for o in plan['objets']:
+def poser_objet(o):
+    global nb_bat
     x, z = o['x'] - CX, o['z'] - CZ
     if not dans_zone(x, z, 3):
-        continue
+        return
     t = o['type']; yaw = o.get('yaw', 0.0)
     th = math.radians(yaw)
     if t == 'batiment':
@@ -1436,6 +1437,8 @@ for o in plan['objets']:
         r = arbre(objets, x, z, y0, 1.7, 'feuillu')
         cercles.append((x, z, r))
         emprises.append((x, z, 6))
+
+for o in plan['objets']: poser_objet(o)
 
 # clôture (piquets) le long des segments du plan
 DEFAUT[0] = None
@@ -1682,6 +1685,175 @@ for cx, cz, r in proches[:5]:
     civils.append((2, cx + math.sin(a) * (r - 0.5), cz + math.cos(a) * (r - 0.5), rnd_civ.uniform(0, 360)))
 points += m23 + civils
 print('batiments', nb_bat, 'arbres', len(arbres), 'M23', len(m23), 'civils', len(civils), 'boites', len(boites), 'cercles', len(cercles))
+
+# ---------------------------------------------------------------- v1.3 : limites naturelles et village plus continu (Kivunda)
+# Poste-passe placé APRÈS la forêt, les petits objets, les habitants et les combattants, avec ses propres tirages : rien de ce qui existe ne bouge
+# (arbres, M23, civils, collisions d'origine identiques ; seuls s'ajoutent des objets). Désactivable : MAKILA_SANS_EXTRAS=1.
+NB_EXTRA = {'maisons': 0, 'barrages': 0, 'clotures': 0, 'arbres': 0, 'vehicules': 0, 'ruines': 0}
+if ZONE == 'kivunda' and not os.environ.get('MAKILA_SANS_EXTRAS'):
+    rnd_x = random.Random(2024); _T0 = len(objets.t) // 3
+    _rnd_sauve, _rnd_d_sauve = rnd, rnd_d
+    rnd = rnd_x; rnd_d = random.Random(2025); _RND_GLOBAL[0] = rnd_x          # tirages à part pendant tout le poste-passe
+    routes_g = [([(q[0] - CX, q[1] - CZ) for q in r['points']], r['largeur_m']) for r in plan['rues'] + [plan['route']]]
+    def _echant(pts, pas=0.5):
+        out = []
+        for (ax, az), (bx, bz) in zip(pts, pts[1:]):
+            L = math.hypot(bx - ax, bz - az); n = max(1, int(L / pas))
+            for k in range(n): out.append((ax + (bx - ax) * k / n, az + (bz - az) * k / n))
+        out.append(pts[-1]); return out
+    def _libre_x(x, z, rayon, marge=1.0, marge_arbre=1.0):
+        if not dans_zone(x, z, 4): return False
+        for b in boites:
+            if math.hypot(b[0] - x, b[1] - z) < max(b[2], b[3]) * 1.05 + rayon + marge: return False
+        for c in cercles:
+            if math.hypot(c[0] - x, c[1] - z) < c[2] + rayon * 0.6 + marge_arbre: return False
+        for pt in points:
+            if math.hypot(pt[1] - x, pt[2] - z) < rayon + 5: return False
+        return True
+    def _cloture_col(ax, az, bx, bz, haut=1.3):
+        L = math.hypot(bx - ax, bz - az)
+        if L < 0.5: return
+        cloture(objets, ax, az, bx, bz)
+        ang = math.atan2(bx - ax, bz - az)
+        boites.append(((ax + bx) / 2, (az + bz) / 2, 0.12, L / 2, math.cos(ang), math.sin(ang), haut)); NB_EXTRA['clotures'] += 1
+    TRIS_POSER = {}
+    def _poser(modele, x, z, yaw, **kw):
+        o = {'type': 'batiment' if modele.startswith('maison') else 'vehicule', 'x': x + CX, 'z': z + CZ, 'yaw': yaw, 'model': modele}
+        if o['type'] == 'batiment': o['emprise'] = kw.get('emprise', [8.0, 7.0])
+        _t = len(objets.t) // 3; poser_objet(o); TRIS_POSER[modele] = TRIS_POSER.get(modele, 0) + len(objets.t) // 3 - _t
+    # 0. petites rues secondaires dans les grands vides (peintes dans la carte des sols : la couleur de rue est calculée plus bas)
+    def _proche(x, z):
+        best = None
+        for pts, larg in routes_g:
+            for q in _echant(pts, 1.0):
+                if max(abs(q[0]), abs(q[1])) > DEMI - 4: continue
+                d_ = math.hypot(q[0] - x, q[1] - z)
+                if best is None or d_ < best[0]: best = (d_, q)
+        return best[1]
+    RUES_X = [('Rue du nord-est', (0, -80), [(40, -92), (80, -102), (108, -120), (116, -138)], 5.0),
+              ("Sentier du nord-ouest", (-65, -72), [(-68, -98), (-80, -122), (-86, -142)], 4.0),
+              ('Sentier du marché nord', (55, -15), [(58, -45), (66, -70), (70, -97)], 3.8),
+              ('Chemin du sud-est', (71, 80), [(76, 100), (66, 122), (50, 140)], 4.5),
+              ('Ruelle de la lisière ouest', (-100, 15), [(-104, 40), (-112, 62), (-120, 80)], 3.6)]
+    rues_x = []
+    for nom_, dep_, wp_, larg_ in RUES_X:
+        pts_ = [_proche(*dep_)] + wp_
+        rues_x.append((pts_, larg_))
+        for q in _echant(pts_, 1.0):
+            for dj in range(-2, 3):
+                for di in range(-2, 3):
+                    i_ = int(round((q[0] - X0) / PAS)) + di; j_ = int(round((q[1] - Z0) / PAS)) + dj
+                    if 0 <= i_ < N and 0 <= j_ < N:
+                        d_ = math.hypot(X0 + i_ * PAS - q[0], Z0 + j_ * PAS - q[1])
+                        SOLS[j_, i_, 4] = max(SOLS[j_, i_, 4], min(1.0, max(0.0, (larg_ / 2 + 1.7 - d_) / 1.6)))
+    routes_g += rues_x
+    def _barricade(ax, az, bx, bz):   # barrière de planches et de piquets (peu de triangles), avec collision
+        L = math.hypot(bx - ax, bz - az); a_ = math.degrees(math.atan2(bx - ax, bz - az)); mx, mz = (ax + bx) / 2, (az + bz) / 2
+        Pm = repere(mx, mz, a_, sol(mx, mz))
+        for hy in (0.35, 0.8, 1.25): boite(objets, Pm, -0.05, 0.05, hy, hy + 0.14, -L / 2, L / 2, (96, 74, 52))
+        for t_ in (0.0, 0.5, 1.0):
+            px_, pz_ = ax + (bx - ax) * t_, az + (bz - az) * t_
+            boite(objets, repere(px_, pz_, a_, sol(px_, pz_)), -0.1, 0.1, -0.1, 1.55, -0.1, 0.1, (84, 64, 44))
+        boites.append((mx, mz, 0.15, L / 2, math.cos(math.radians(a_)), math.sin(math.radians(a_)), 1.5)); NB_EXTRA['clotures'] += 1
+    # 1. barrages : là où une route sort de la carte, deux véhicules en travers, une clôture entre deux maisons abandonnées et des arbres derrière
+    sorties = []
+    for pts, larg in routes_g:
+        E = _echant(pts)
+        dedans = [max(abs(x), abs(z)) < DEMI - 3 for x, z in E]
+        for k in range(1, len(E)):
+            if dedans[k] == dedans[k - 1]: continue
+            ki = k - 1 if dedans[k - 1] else k; pas_i = -1 if dedans[k - 1] else 1   # ki : dernier point dedans ; pas_i : sens vers l'intérieur de la carte
+            j = ki
+            while 0 < j < len(E) - 1 and dedans[j] and math.hypot(E[j][0] - E[ki][0], E[j][1] - E[ki][1]) < 22.0: j += pas_i
+            bx_, bz_ = E[j]; dx, dz = E[ki][0] - bx_, E[ki][1] - bz_; L = math.hypot(dx, dz) or 1.0   # direction : vers le bord
+            if all(math.hypot(bx_ - s_[0], bz_ - s_[1]) > 25 for s_ in sorties): sorties.append((bx_, bz_, dx / L, dz / L, larg, E[ki][0], E[ki][1]))
+    for bx_, bz_, dx, dz, larg, ex, ez in sorties:
+        h = larg / 2; yr = math.degrees(math.atan2(dx, dz)); nx, nz = -dz, dx   # n : travers de la route
+        def P(u, v): return bx_ + dx * u + nx * v, bz_ + dz * u + nz * v
+        # deux barricades de planches en quinconce (peu de triangles) : plus aucun passage, on peut les contourner seulement par la forêt
+        ax_, az_ = P(0.0, -h - 0.3); bx2_, bz2_ = P(0.0, 0.6); _barricade(ax_, az_, bx2_, bz2_)
+        ax_, az_ = P(1.9, -0.6); bx2_, bz2_ = P(1.9, h + 0.3); _barricade(ax_, az_, bx2_, bz2_)
+        for k in range(5):   # sacs et planches au pied des barricades
+            x_, z_ = P(rnd_x.uniform(-0.3, 2.2), rnd_x.uniform(-h, h)); P_ = repere(x_, z_, rnd_x.uniform(0, 360), sol(x_, z_))
+            boite(objets, P_, -0.35, 0.35, 0, 0.3, -0.2, 0.2, (150, 140, 118))
+        # de chaque côté : une clôture jusqu'au bord de la route ; une maison abandonnée d'un côté, un massif de buissons de l'autre
+        for sg in (-1, 1):
+            ax_, az_ = P(0.3, sg * (h + 0.2)); cx_, cz_ = P(-0.5, sg * (h + 5.0))
+            _cloture_col(ax_, az_, cx_, cz_)
+            if sg == (-1 if rnd_x.random() < 0.5 else 1) or NB_EXTRA['barrages'] % 2 == (0 if sg < 0 else 1):
+                hx_, hz_ = P(1.0, sg * (h + 9.0)); yaw_m = math.degrees(math.atan2(-nx * sg, -nz * sg))   # la façade regarde la route
+                _poser('maison_10_endommagee', hx_, hz_, yaw_m, emprise=[9.0, 8.0]); NB_EXTRA['ruines'] += 1
+            else:
+                for k in range(3):
+                    x_, z_ = P(0.5 + k * 2.2, sg * (h + 6.5 + rnd_x.uniform(-0.5, 1.0)))
+                    arbre(objets, x_, z_, sol(x_, z_), rnd_x.uniform(1.8, 2.2), 'buisson'); cercles.append((x_, z_, 2.0))
+        # arbres derrière le barrage : la route disparaît dans la végétation
+        for k in range(7):
+            u = 6 + k * 3.0 + rnd_x.uniform(-1, 1); v = rnd_x.uniform(-h - 3, h + 3); x_, z_ = P(u, v)
+            if not dans_zone(x_, z_, 3): continue
+            arbre(objets, x_, z_, sol(x_, z_), rnd_x.uniform(1.6, 2.2), 'buisson')   # buissons épais (peu de triangles) : la route disparaît dans la végétation
+            cercles.append((x_, z_, 1.6)); NB_EXTRA['arbres'] += 1
+        NB_EXTRA['barrages'] += 1
+    NB_EXTRA['par_modele'] = dict(TRIS_POSER); NB_EXTRA['tris_barrages'] = len(objets.t) // 3 - _T0; _T1 = len(objets.t) // 3
+    # 2. maisons en plus, le long des routes, là où il n'y a rien : orientées vers la route, jamais sur un arbre, un mur ou un point de départ
+    modeles = ['maison_03_briques_tole', 'maison_07_longue_adobe', 'maison_05_planches_appentis', 'maison_04_crepie_veranda', 'maison_09_peinte_barreaux', 'maison_06_boutique', 'maison_08_cuisine_exterieure']
+    cands = []
+    for pts, larg in routes_g:
+        E = _echant(pts, 1.0)
+        for k in range(0, len(E) - 1, 9):
+            x, z = E[k]; x2, z2 = E[min(k + 1, len(E) - 1)]; L = math.hypot(x2 - x, z2 - z) or 1.0; dx, dz = (x2 - x) / L, (z2 - z) / L
+            if max(abs(x), abs(z)) > DEMI - 20: continue
+            for sg in (-1, 1):
+                off = larg / 2 + 6.0 + rnd_x.uniform(0, 3.0)
+                cands.append((x - dz * sg * off, z + dx * sg * off, -sg * (-dz), -sg * dx))   # position, vers la route (nx, nz)
+    rnd_x.shuffle(cands)
+    nmax = int(os.environ.get('MAKILA_NMAX', '12'))
+    for x, z, vx, vz in cands:
+        if NB_EXTRA['maisons'] >= nmax: break
+        if not dans_zone(x, z, 22) or rue(x, z) > 0.04: continue
+        if not _libre_x(x, z, 5.0, 1.5, 1.0): continue   # on ne comble que les trous (12-14 m de vide autour du centre)
+        yaw = math.degrees(math.atan2(vx, vz))
+        mod = modeles[rnd_x.randrange(len(modeles))]
+        _poser(mod, x, z, yaw, emprise=[7.0, 7.0] if mod == 'maison_07_longue_adobe' else [8.0, 7.0]); NB_EXTRA['maisons'] += 1
+        if rnd_x.random() < 0.5:   # clôture derrière la maison (bloque, comme dans un vrai village)
+            bxx, bzz = x - vx * 7.5, z - vz * 7.5; px_, pz_ = -vz, vx
+            a_, b_ = (bxx - px_ * 5, bzz - pz_ * 5), (bxx + px_ * 5, bzz + pz_ * 5)
+            if all(_libre_x(q[0], q[1], 0.5, 0.2) for q in (a_, b_, (bxx, bzz))): _cloture_col(a_[0], a_[1], b_[0], b_[1])
+    NB_EXTRA['tris_maisons'] = len(objets.t) // 3 - _T1; _T2 = len(objets.t) // 3
+    # 3. lisière infranchissable : végétation dense (collisions des arbres du bord agrandies, buissons épais dans les trous) sur un anneau à 9 m du bord.
+    #    Le joueur peut toujours aller partout dans le village et sa forêt proche ; il ne peut plus atteindre le bord de la carte (ni la plaine qui le prolonge).
+    BAND = DEMI - 9.0; R_ARBRE_BORD = 1.1; R_BUISSON = 2.4
+    for k_, (cx_, cz_, r_) in enumerate(cercles):
+        if max(abs(cx_), abs(cz_)) > BAND - 2.0 and r_ < R_ARBRE_BORD: cercles[k_] = (cx_, cz_, R_ARBRE_BORD)
+    def _bloque_pt(x, z, R=0.5):
+        for b in boites:
+            if math.hypot(b[0] - x, b[1] - z) > b[2] + b[3] + R: continue
+            xx, zz = x - b[0], z - b[1]; lx, lz = xx * b[4] - zz * b[5], xx * b[5] + zz * b[4]
+            qx, qz = min(max(lx, -b[2]), b[2]), min(max(lz, -b[3]), b[3])
+            if (lx - qx) ** 2 + (lz - qz) ** 2 < R * R: return True
+        for c in cercles:
+            if abs(c[0] - x) < c[2] + R and abs(c[1] - z) < c[2] + R and math.hypot(c[0] - x, c[1] - z) < c[2] + R: return True
+        return False
+    nb_bord = 0
+    def _haie(x_, z_):
+        sc = rnd_x.uniform(0.9, 1.15); ry = 1.9 * sc
+        teinte = rnd_x.choice([(58, 96, 34), (70, 104, 40), (50, 84, 36), (64, 92, 38)])
+        boule(objets, (x_, sol(x_, z_) + ry * 0.62, z_), 2.8 * sc, ry, 2.8 * sc, teinte, 0.22, 'feuilles_sombre', rnd=rnd_x)   # un houppier épais en plans croisés (~16 triangles), sans ombre dessinée
+        cercles.append((x_, z_, R_BUISSON))
+    for pas_, passes in ((0.9, 1), (0.25, 4)):   # première passe grossière, puis passes fines tant qu'il reste un passage de plus de 1 m
+        for _ in range(passes):
+            ajout = 0
+            for t_ in np.arange(-BAND, BAND, pas_):
+                for (x_, z_) in ((t_, -BAND), (BAND, t_), (-t_, BAND), (-BAND, -t_)):
+                    if _bloque_pt(x_, z_): continue
+                    _haie(x_, z_); nb_bord += 1; ajout += 1
+            if pas_ < 0.5 and ajout == 0: break
+    # mur de collision invisible, épais, DERRIÈRE la haie (la poussée séquentielle laisse passer les interstices de 0,7 m entre buissons)
+    for (_cx, _cz, _hx, _hz) in ((0, DEMI - 4.0, DEMI, 3.0), (0, -(DEMI - 4.0), DEMI, 3.0), (DEMI - 4.0, 0, 3.0, DEMI), (-(DEMI - 4.0), 0, 3.0, DEMI)):
+        boites.append((_cx, _cz, _hx, _hz, 1.0, 0.0, 3.0))
+    NB_EXTRA['buissons_bord'] = nb_bord; NB_EXTRA['tris_lisiere'] = len(objets.t) // 3 - _T2
+    rnd, rnd_d = _rnd_sauve, _rnd_d_sauve; _RND_GLOBAL[0] = _rnd_sauve
+print('extras Kivunda :', NB_EXTRA, '-> boites', len(boites), 'cercles', len(cercles), 'sorties de route', len(sorties) if ZONE == 'kivunda' else 0)
 
 # ---------------------------------------------------------------- sol : couleurs, lumière cuite, morceaux de 32 m
 LAT = np.array([172, 84, 48]); BRUN = np.array([118, 84, 56]); HERBE = np.array([72, 118, 40]); ROCHE = np.array([112, 106, 96])
@@ -1948,4 +2120,6 @@ with open(SORTIE, 'wb') as f:
     for c in cercles: f.write(struct.pack('<3f', *c))
     f.write(struct.pack('<I', len(points)))
     for p in points: f.write(struct.pack('<I3f', int(p[0]), p[1], p[2], math.radians(p[3])))
+if os.environ.get('MAKILA_AUDIT'):   # audit de carte : collisions et points en JSON (outils/audit_carte.py)
+    json.dump({'boites': [list(map(float, b)) for b in boites], 'cercles': [list(map(float, c)) for c in cercles], 'points': [list(map(float, p)) for p in points], 'demi': DEMI, 'rues_x': [[list(map(float, q)) for q in r[0]] + [r[1]] for r in rues_x] if 'rues_x' in globals() else []}, open(os.environ['MAKILA_AUDIT'], 'w'))
 print('triangles', tot_tri, 'dont objets', len(objets.t) // 3, 'textures', len(MATERIAUX), 'taille', os.path.getsize(SORTIE) // 1024, 'Ko')
