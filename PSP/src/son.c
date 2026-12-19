@@ -12,7 +12,7 @@ static volatile Voix voix[NB_VOIX];
 /* v1.3 : musique en flux depuis le Memory Stick (brut s16 mono 22050 Hz), anneau de 32768 échantillons rempli par la boucle principale (son_musique_maj) */
 #define ANNEAU 32768
 static short anneau[ANNEAU]; static volatile unsigned m_ecrit, m_pos; static volatile int m_actif; static volatile int m_gain;   /* m_pos : échantillons de sortie lus (44,1 kHz) ; m_ecrit : échantillons source écrits */
-static FILE *m_fichier;
+static FILE *m_fichier; static char m_chem[2][64]; static int m_idx;   /* playlist : piste 0 puis piste 1 (facultative), en boucle */
 
 static void melanger(void *tampon, unsigned int n, void *u) {
 	short *o = tampon;
@@ -53,14 +53,16 @@ void son_volume(int canal, float v) {
 	if (canal == 1) vol_voix = v; else if (canal == 2) vol_musique = v; else if (canal == 3) vol_effets = v; else vol_general = v;
 	maj_gain_musique();
 }
-void son_musique(const char *chemin) {
+void son_musique2(const char *a, const char *b) {   /* a, puis b, puis a... (b peut être 0) */
 	m_actif = 0;
 	if (m_fichier) { fclose(m_fichier); m_fichier = 0; }
-	m_ecrit = 0; m_pos = 0;
-	if (!chemin) return;
-	m_fichier = fopen(chemin, "rb"); if (!m_fichier) return;
+	m_ecrit = 0; m_pos = 0; m_chem[0][0] = m_chem[1][0] = 0; m_idx = 0;
+	if (!a) return;
+	strncpy(m_chem[0], a, 63); if (b) strncpy(m_chem[1], b, 63);
+	m_fichier = fopen(m_chem[0], "rb"); if (!m_fichier) return;
 	maj_gain_musique(); son_musique_maj(); m_actif = 1;
 }
+void son_musique(const char *chemin) { son_musique2(chemin, 0); }
 void son_musique_maj(void) {   /* à appeler à chaque image : garde l'anneau plein, reboucle en fin de fichier */
 	if (!m_fichier) return;
 	unsigned lu_par_sortie = m_pos >> 1;
@@ -71,7 +73,10 @@ void son_musique_maj(void) {   /* à appeler à chaque image : garde l'anneau pl
 		unsigned i0 = m_ecrit & (ANNEAU - 1); if (i0 + n > ANNEAU) n = ANNEAU - i0;
 		size_t r = fread(&anneau[i0], 2, n, m_fichier);
 		m_ecrit += r;
-		if (r < n) fseek(m_fichier, 0, SEEK_SET);
+		if (r < n) {
+			if (m_chem[1][0]) { fclose(m_fichier); m_idx ^= 1; m_fichier = fopen(m_chem[m_idx], "rb"); if (!m_fichier) { m_idx ^= 1; m_fichier = fopen(m_chem[m_idx], "rb"); if (!m_fichier) return; } }
+			else fseek(m_fichier, 0, SEEK_SET);
+		}
 	}
 }
 static void lancer(int s, float vol, float pan, int boucle) {

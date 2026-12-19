@@ -122,7 +122,7 @@ void hud_texte(int x, int y, const char *t, int e, u32 c, int align) {
 }
 
 /* ---- image du jeu (écran titre) */
-static u8 *logo_px_[2]; static u32 *logo_clut_[2];   /* v1.3 : 2 images : 0 = affiche du titre, 1 = photo d'ambiance des menus */
+static u8 *logo_px_[3]; static u32 *logo_clut_[3];   /* v1.3 : 2 images : 0 = affiche du titre, 1 = photo d'ambiance des menus */
 int hud_image_charger(int slot, const char *chemin) {
 	FILE *f = fopen(chemin, "rb"); if (!f) return -1;
 	char tag[4]; u16 d[2];

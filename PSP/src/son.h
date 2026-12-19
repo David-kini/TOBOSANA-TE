@@ -20,6 +20,7 @@ void son_jouer(int son, float volume, float pan);
 void son_boucle(int son, float volume);
 void son_volume(int canal, float v);   /* 0 général, 1 voix, 2 musique, 3 effets ; 0..1 */
 void son_musique(const char *chemin);  /* v1.3 : musique en flux (0 = silence) ; boucle */
+void son_musique2(const char *a, const char *b);  /* a, puis b, puis a... */
 void son_musique_maj(void);
 int son_existe(int son);     /* 1 si ce son contient quelque chose */
 void son_arreter(int son);   /* coupe net toutes les voix de ce son */
