@@ -1337,6 +1337,7 @@ def foyer(g, x, y, z, rayon, haut):
     for k in range(3):
         langue(g, x + rnd_feu.uniform(-0.3, 0.3) * rayon, y, z + rnd_feu.uniform(-0.3, 0.3) * rayon, haut * rnd_feu.uniform(0.45, 0.7), rayon * 0.6, rnd_feu.uniform(0, math.pi), coeur=True)
 def panache(g, x, y, z, haut=24.0, r0=1.4, vent=(0.55, 0.25)):
+    if os.environ.get('MAKILA_PANACHE_STATIQUE') != '1': return   # v1.3 : la fumée est faite à l'exécution (feu.c) ; les tubes opaques cuits dominaient le ciel
     """colonne de fumée : tube à 9 côtés dont le rayon grossit et qui dérive avec le vent ; noir roussi à la base, gris de la brume au sommet (elle se fond dans le ciel)"""
     n = max(5, int(haut / 2.4)); ns = 9
     anneaux = []
