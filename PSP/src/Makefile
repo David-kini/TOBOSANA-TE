@@ -1,5 +1,5 @@
 TARGET = makila
-OBJS = main.o perso.o monde.o hud.o son.o gu_base.o callbacks.o
+OBJS = main.o campagne.o perso.o monde.o hud.o son.o gu_base.o callbacks.o
 CFLAGS = -O2 -G0 -Wall -Wno-misleading-indentation $(DEFS)
 LIBS = -lpspgum -lpspgu -lpsprtc -lpspaudiolib -lpspaudio -lm
 EXTRA_TARGETS = EBOOT.PBP
@@ -12,4 +12,4 @@ PSPSDK=$(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak
 
 # tout recompiler quand une structure change
-$(OBJS): perso.h monde.h hud.h son.h gu_base.h
+$(OBJS): campagne.h perso.h monde.h hud.h son.h gu_base.h

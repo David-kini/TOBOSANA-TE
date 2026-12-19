@@ -40,8 +40,12 @@ int son_init(const char *chemin) {
 	return 0;
 }
 
+static float vol_general = 1, vol_voix = 1;   /* v1.2 : réglages du menu Options */
+void son_volume(int voix_seulement, float v) { if (v < 0) v = 0; if (v > 1) v = 1; if (voix_seulement) vol_voix = v; else vol_general = v; }
 static void lancer(int s, float vol, float pan, int boucle) {
-	if (s < 0 || s >= NB_SONS || !sons[s].n || vol <= 0.01f) return;
+	if (s < 0 || s >= NB_SONS || !sons[s].n) return;
+	vol *= vol_general; if ((s >= VOIX_M23_ALERTE && s <= VOIX_VICTOIRE) || s >= VOIX_PTIR0) vol *= vol_voix;
+	if (vol <= 0.01f) return;
 	int k, libre = -1, plus_vieux = 0, pos_max = -1;
 	for (k = 0; k < NB_VOIX; k++) {
 		if (!voix[k].s) { libre = k; break; }

@@ -17,6 +17,7 @@ int son_init(const char *chemin);
 /* volume 0..1, panoramique -1 (gauche) .. 1 (droite) */
 void son_jouer(int son, float volume, float pan);
 void son_boucle(int son, float volume);
+void son_volume(int voix_seulement, float v);   /* v1.2 : volume général (0) ou des voix (1), 0..1 */
 int son_existe(int son);     /* 1 si ce son contient quelque chose */
 void son_arreter(int son);   /* coupe net toutes les voix de ce son */
 #endif

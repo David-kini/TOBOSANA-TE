@@ -1,4 +1,4 @@
-# MAKILA PSP — État actuel du jeu (version 1.1, 19/12/2026)
+# MAKILA PSP — État actuel du jeu (version 1.2, 19/12/2026)
 
 Vrai jeu PSP (homebrew en C, pspdev/sceGu), joué sur téléphone avec PPSSPP. Dépôt privé `David-kini/TOBOSANA-TE`, branche `psp`, dossier `PSP/`.
 Téléchargement : https://github.com/David-kini/TOBOSANA-TE/raw/psp/PSP/telecharger/MAKILA_PSP.zip (contient `MAKILA/EBOOT.PBP` et `data/`).
@@ -9,13 +9,14 @@ Téléchargement : https://github.com/David-kini/TOBOSANA-TE/raw/psp/PSP/telecha
 - **Ennemis** : 13 combattants M23 (certains à couvert), qui tirent à distance.
 - **Civils** : 13 habitants (4 modèles : homme, femme, garçon, vendeuse), animés (marche, panique, peur, chute).
 - **Décor** : villages de maisons en briques, crépi, adobe et pisé (156), cases rondes, boutiques, église, école, château d'eau, véhicules (4x4, pick-up, microbus, taxi, citadine, moto), forêt, poteaux et fils, clôtures, objets.
+- **Campagne (v1.2)** : menu principal (Nouvelle partie, Continuer, Options, Crédits, Quitter), 4 points de contrôle (départ, 4, 8 et 12 M23 éliminés), sauvegarde automatique sur le Memory Stick (`ms0:/PSP/SAVEDATA/MAKILA00000/DATA.BIN`), reprise au dernier point de contrôle après la mort, menu pause complet, écran « MISSION 01 TERMINÉE ». Détail : `RAPPORT_V1_2.md`.
 - **Écrans** : titre (affiche plein écran), intro, jeu, pause, mort, victoire. Icône et fond du menu PSP = l'affiche de dev (logos Sony rognés).
 
 ## Commandes
 - Stick : avancer et pas de côté. Carré / rond : tourner. Triangle / croix : regarder haut/bas.
 - Haut : courir. Bas : recharger. R : tirer (AK en rafale, coup de machette, lancer de grenade).
 - L : viser (se relever du couvert) ; L + SELECT : bascule 1re/3e personne.
-- SELECT : changer d'arme (AK → machette → grenade). START : pause. Compteurs de performance : START, SELECT, START.
+- SELECT : changer d'arme (AK → machette → grenade). START : menu pause. Menus : haut/bas, Croix, Rond. Compteurs de performance : START, SELECT, START.
 - Couvert automatique derrière un obstacle bas (accroupi) ; se pencher près d'un coin avec L.
 
 ## Son
@@ -38,7 +39,8 @@ Téléchargement : https://github.com/David-kini/TOBOSANA-TE/raw/psp/PSP/telecha
 Le FPS réel de la v1.1 sur téléphone n'est pas encore mesuré. Les données pèsent ~55 Mo : ne tient pas sur une PSP-1000 (mémoire large requise, PSP-2000 et suivantes, ou PPSSPP).
 
 ## Limites connues
-- Une seule carte, pas de campagne ni de missions enchaînées : un objectif unique (« Libère Kivunda »).
+- Une seule carte et une seule mission (« Libère Kivunda ») ; le système de campagne est prêt pour d'autres missions mais aucune n'existe.
+- Sauvegarde : fichier simple sans PARAM.SFO (non visible dans le menu natif de la PSP) ; non testée sur vraie PSP. Les M23 vivants repartent de leur position de départ à la reprise.
 - Peu de marge mémoire (tas et VRAM).
 - Une réplique de voix par catégorie ; autres voix robotiques.
 - Licences des sons et voix fournis par dev à confirmer (voir `outils/sons_libres/CREDITS_SONS.md` et `/mnt/project-files/credits/CREDITS_ASSETS.md`). Licence du Toyota IST et de la Honda (venus du dépôt GTA-BOMA-MAP) inconnue : à vérifier avant toute publication.
