@@ -1237,7 +1237,10 @@ static void liste_menu(int x, int y, int pas, const char **t, const int *actif, 
 	}
 	(void)alea_t;
 }
-static void fond_sombre(int a) { hud_rect(0, 0, 480, 272, (u32)a << 24); }
+static void fond_sombre(int a) {   /* v1.3 : photo d'ambiance (village en feu) sous les menus intérieurs, assombrie pour garder le texte lisible */
+	hud_image(1, 0, 0, 480, 272, 255); monde_tex_oublier(); perso_tex_oublier();
+	hud_rect(0, 0, 480, 272, (u32)(a < 0x70 ? 0x70 : a > 0xb0 ? 0xb0 : a) << 24);
+}
 /* options : volumes et vue ; renvoie 1 quand on la quitte */
 static int ecran_options(u32 ap, int *sel) {
 	fond_sombre(0xd0);
@@ -1328,7 +1331,7 @@ static int menu_pause(u32 ap) {
 		if (ap & PSP_CTRL_UP) { pause_sel = (pause_sel + 4) % 5; son_jouer(SON_VIDE, 0.3f, 0); }
 		if (ap & PSP_CTRL_DOWN) { pause_sel = (pause_sel + 1) % 5; son_jouer(SON_VIDE, 0.3f, 0); }
 	}
-	fond_sombre(0x90); hud_rect(110, 52, 260, 160, 0xe0201810); hud_rect(110, 52, 260, 2, ORANGE);
+	hud_rect(0, 0, 480, 272, 0x90000000); hud_rect(110, 52, 260, 160, 0xe0201810); hud_rect(110, 52, 260, 2, ORANGE);
 	hud_texte(240, 60, "PAUSE", 2, 0xffffffff, 1);
 	liste_menu(132, 96, 21, items, act, 5, pause_sel, 0);
 	char b[48]; sprintf(b, "Point de contrôle : %d/3   Éliminés : %d/%d", camp.cp, eliminations(), nb_m23_total); hud_texte(240, 196, b, 1, 0xffb0b0b0, 1);
@@ -1354,7 +1357,10 @@ int main(void) {
 	hud_init();
 	/* écran de chargement */
 	gu_debut_image(0xff000000); hud_debut(); hud_texte(240, 130, "Chargement de Kivunda...", 1, 0xffffffff, 1); gu_fin_image();
-	int ok = monde_charger("data/kivunda.mkw") == 0;
+	#ifndef FICHIER_CARTE
+#define FICHIER_CARTE "data/kivunda.mkw"
+#endif
+	int ok = monde_charger(FICHIER_CARTE) == 0;
 	ok &= modele_charger(&mod_patrick, "data/patrick.mkm") == 0;
 	ok &= modele_charger(&mod_m23, "data/m23.mkm") == 0;
 	const char *civ[4] = {"data/homme.mkm", "data/femme.mkm", "data/garcon.mkm", "data/vendeuse.mkm"};
@@ -1378,7 +1384,7 @@ int main(void) {
 	if (ok && (modele_charger(&mod_patrick_v10, "data/patrick_v10.mkm") == 0 || modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0)) {
 		Modele *q = mod_patrick_v10.nb_parties ? &mod_patrick_v10 : &mod_patrick_hd; if (q->nb_clips == mod_patrick.nb_clips) mod_patrick.proche = q; }
 	if (ok && mod_patrick.proche == &mod_patrick_v10) lod_v10(&mod_patrick_v10, "data/patrick_v10_moyen.mkm", "data/patrick_v10_loin.mkm");
-	hud_logo_charger("data/logo.bin");   /* écran titre : image du jeu (facultative) */
+	hud_logo_charger("data/logo.bin"); hud_image_charger(1, "data/menu_fond.bin");   /* v1.3 : photo des menus intérieurs (facultative) */   /* écran titre : image du jeu (facultative) */
 	if (!ok || !nb_mod_civ) {
 		while (running()) { gu_debut_image(0xff000040); hud_debut(); hud_texte(240, 120, "Fichiers du jeu manquants :", 1, 0xffffffff, 1); hud_texte(240, 136, "copie le dossier data/ à côté de EBOOT.PBP", 1, 0xffffffff, 1); gu_fin_image(); }
 		sceKernelExitGame(); return 0;
@@ -1427,6 +1433,11 @@ int main(void) {
 			  dessiner_3d(ex, monde_sol(ex, ez) + 2.0f, ez, vx, monde_sol(vx, vz) + 2.0f, vz); }
 #elif defined(TEST_VUES)   /* v1.1 : 8 vues fixes de référence (2 s chacune) pour les comparaisons avant / après, même caméra */
 			{ static const float V[11][6] = {
+#ifdef TEST_Z2   /* v1.3 : zone 2 (Mabila), repère centré sur (600, 750) : place en (14, 21), église en (60, 18) */
+				{-30, 1.7f, -20, 14, 3, 21}, {5, 1.7f, 8, 14, 3, 21}, {30, 2.0f, 12, 60, 6, 18}, {-40, 1.7f, 35, 14, 3, 21},
+				{14, 1.7f, -4, 14, 12, 21}, {-20, 1.7f, 40, 14, 2, 21}, {0, 1.7f, 45, 40, 3, 40}, {50, 1.7f, 40, 14, 3, 21},
+				{-60, 1.7f, -45, 14, 3, 21}, {-60, 1.7f, -45, 14, 3, 21}, {-60, 1.7f, -45, 14, 3, 21}};
+#else
 				{2, 1.7f, 2, 24, 1.2f, 24},          /* marché */
 				{-13, 1.7f, -60, -13, 1.5f, -20},    /* rue depuis le départ */
 				{-10, 1.7f, 62, -10, 5, 88},         /* église */
@@ -1438,6 +1449,7 @@ int main(void) {
 				{-3.5f, 45, -52, -6.5f, 0, -52},     /* v1.1 : vue de dessus, le carré de sol de 8 m autour de la caméra ne doit pas effacer les ombres */
 				{2, 1.7f, 2, 60, 46, 10},             /* v1.1 : regard vers le ciel (nuages) */
 				{2, 1.7f, 2, 64, 20, 80}};           /* v1.1 : horizon vers une colonne de fumée */
+#endif
 			  #ifndef TEST_VUE_N
 #define TEST_VUE_N 0
 #endif

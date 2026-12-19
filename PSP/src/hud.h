@@ -18,4 +18,7 @@ int hud_largeur(const char *t, int echelle);
 int hud_logo_charger(const char *chemin);
 /* l'affiche en (x, y, w, h) avec l'opacité a (0-255) ; les caches de texture du décor et des personnages doivent ensuite être oubliés */
 void hud_logo(int x, int y, int w, int h, int a);
+/* v1.3 : deux images (0 = affiche du titre, 1 = photo d'ambiance des menus, data/menu_fond.bin) */
+int hud_image_charger(int slot, const char *chemin);
+void hud_image(int slot, int x, int y, int w, int h, int a);
 #endif

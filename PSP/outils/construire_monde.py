@@ -20,9 +20,10 @@ import json, math, struct, random, sys, os
 import numpy as np
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PLAN = sys.argv[1] if len(sys.argv) > 1 else '/home/user/tobosana-te/PLANS/zone_kivunda_plan.json'
-TERR = os.path.join(RACINE, 'monde', 'kivunda_terrain.json')
-SORTIE = os.path.join(RACINE, 'data', 'kivunda.mkw')
+ZONE = os.environ.get('MAKILA_ZONE', 'kivunda')   # v1.3 : zone 2 = 'mabila' (MAKILA_ZONE=mabila ; plan : monde/plan_mabila.json, voir outils/plan_zone2.py)
+PLAN = sys.argv[1] if len(sys.argv) > 1 else ('/home/user/tobosana-te/PLANS/zone_kivunda_plan.json' if ZONE == 'kivunda' else os.path.join(RACINE, 'monde', 'plan_%s.json' % ZONE))
+TERR = os.path.join(RACINE, 'monde', '%s_terrain.json' % ZONE)
+SORTIE = os.path.join(RACINE, 'data', '%s.mkw' % ZONE)
 
 plan = json.load(open(PLAN))
 T = json.load(open(TERR))
@@ -128,6 +129,7 @@ LOD_BASE = 32   # identifiant de groupe = matériau + 32 x lod (0 toujours, 1 < 
 class Geo:
     def __init__(self):
         self.lod = 0
+        self.sombre = 1.0   # v1.3 : suie (bâtiments incendiés) : multiplie les couleurs de base
         self.t = []   # (position, couleur ABGR, matériau, (u, v)) par sommet, triangles
     def tri(self, a, b, c, col, recto_verso=False, mat='?'):
         a, b, c = np.array(a, float), np.array(b, float), np.array(c, float)
@@ -141,12 +143,18 @@ class Geo:
         elif mat:
             kk = min(1.22, 255.0 / max(1, max(col))) if ECLAIRAGE_V11 else 1.22   # v1.1 : sans écrêtage des couleurs claires (le blanc cassé ne virait plus au gris)
             base = tuple(min(255, int(v * kk)) for v in col)   # compense le gris moyen de la texture de détail
+        if self.sombre != 1.0: base = tuple(int(v * self.sombre) for v in base)
         mid = MAT_ID.get(mat, 0) + LOD_BASE * self.lod; m = MAT_INFO[mat][4] if mat else 1.0
         k = abgr(eclaire(base, n))
         self.t += [(a, k, mid, uv_de(a, n, m)), (b, k, mid, uv_de(b, n, m)), (c, k, mid, uv_de(c, n, m))]
         if recto_verso:
             k2 = abgr(eclaire(base, -n))
             self.t += [(a, k2, mid, uv_de(a, -n, m)), (c, k2, mid, uv_de(c, -n, m)), (b, k2, mid, uv_de(b, -n, m))]
+    def tri_brut(self, pts, cols):
+        """v1.3 : triangle émissif sans texture (flammes, fumée) : couleurs ABGR données telles quelles, visible des deux côtés"""
+        mid = LOD_BASE * self.lod
+        for p, c in zip(pts, cols): self.t.append((np.array(p, float), c, mid, (0.0, 0.0)))
+        for p, c in zip(pts[::-1], cols[::-1]): self.t.append((np.array(p, float), c, mid, (0.0, 0.0)))
     def tri_uv(self, pts, uvs, cols, mat):
         """triangle aux UV et couleurs (ABGR déjà éclairées) donnés : plans de feuillage, ombres"""
         mid = MAT_ID[mat] + LOD_BASE * self.lod
@@ -979,6 +987,8 @@ def vehicule(g, o, y0):
     elif m in BLANCS_VARIES:   # v0.8 : les véhicules blancs n'ont plus tous le même blanc (crème, beige, gris clair, sale)
         k = NB_VEH.get(m, 0)
         reglages['teinte'] = BLANCS_VARIES[m][k % len(BLANCS_VARIES[m])]
+    if o.get('carrosserie'):   # v1.3 : épave calcinée : peinture donnée par le plan
+        reglages.pop('teinte', None); reglages['repeindre'] = {'Carrosserie': tuple(o['carrosserie'])}
     NB_VEH[m] = NB_VEH.get(m, 0) + 1
     collision = reglages.pop('collision', None)
     tris, taille = vehicules_psp.charger(os.path.join(VEH, fichier), **reglages)
@@ -1297,10 +1307,49 @@ def _gene(x, z):
             if math.hypot(b['x'] - x, b['z'] - z) < 0.5 * math.hypot(w, d) + 2.6: return True
         elif b['type'] in ('vehicule', 'etal', 'arbre_isole') and math.hypot(b['x'] - x, b['z'] - z) < 5.0: return True
     return False
-for x_, z_, yaw_ in IST_EN_PLUS:
+for x_, z_, yaw_ in (IST_EN_PLUS if ZONE == 'kivunda' else []):
     if _gene(x_, z_):
         print('IST écartée', x_, z_); continue
     plan['objets'].append({'type': 'vehicule', 'x': x_, 'z': z_, 'yaw': yaw_, 'model': 'taxi_break'})
+
+
+# ---------------------------------------------------------------- v1.3 : incendies (zone 2) : flammes et fumée émissives, sans texture, sans alpha (le mélange variable n'est pas fiable sur PPSSPP)
+rnd_feu = random.Random(404)   # tirage à part : ne décale rien d'autre
+NB_FEU = [0, 0]
+def langue(g, x, y, z, h, l, a, coeur=False):
+    """une langue de flamme : triangle dont la base est jaune clair et la pointe rouge orangé (les deux côtés)"""
+    ca, sa = math.cos(a), math.sin(a)
+    base = abgr((255, 235, 120) if coeur else (255, 170, 40)); pointe = abgr((255, 245, 170) if coeur else (225, 55, 18))
+    ox, oz = ca * l * 0.5, sa * l * 0.5
+    pen = rnd_feu.uniform(-0.25, 0.25) * h
+    g.tri_brut([(x - ox, y, z - oz), (x + ox, y, z + oz), (x + pen * sa, y + h, z - pen * ca)], [base, base, pointe])
+    NB_FEU[0] += 1
+def foyer(g, x, y, z, rayon, haut):
+    """un foyer : couronne de langues oranges et cœur plus clair, hauteurs variées"""
+    n = 11
+    for k in range(n):
+        a = 2 * math.pi * k / n + rnd_feu.uniform(-0.3, 0.3); d = rnd_feu.uniform(0.15, 1.0) * rayon
+        langue(g, x + math.cos(a) * d, y, z + math.sin(a) * d, haut * rnd_feu.uniform(0.55, 1.15), rayon * rnd_feu.uniform(0.7, 1.1), rnd_feu.uniform(0, math.pi))
+    for k in range(3):
+        langue(g, x + rnd_feu.uniform(-0.3, 0.3) * rayon, y, z + rnd_feu.uniform(-0.3, 0.3) * rayon, haut * rnd_feu.uniform(0.45, 0.7), rayon * 0.6, rnd_feu.uniform(0, math.pi), coeur=True)
+def panache(g, x, y, z, haut=24.0, r0=1.4, vent=(0.55, 0.25)):
+    """colonne de fumée : tube à 9 côtés dont le rayon grossit et qui dérive avec le vent ; noir roussi à la base, gris de la brume au sommet (elle se fond dans le ciel)"""
+    n = max(5, int(haut / 2.4)); ns = 9
+    anneaux = []
+    for k in range(n + 1):
+        u = k / n
+        r = r0 * (0.7 + 2.6 * u ** 0.85); cy = y + u * haut; cx = x + vent[0] * u * haut * 0.8 + 0.6 * math.sin(u * 5 + x); cz = z + vent[1] * u * haut * 0.8
+        t = min(1.0, u ** 0.7)
+        col = (int(34 + (150 - 34) * t), int(30 + (158 - 30) * t), int(28 + (166 - 28) * t))
+        anneaux.append(([(cx + math.cos(2 * math.pi * q / ns) * r * (1 + 0.16 * math.sin(q * 2.3 + k)), cy + rnd_feu.uniform(-0.3, 0.3), cz + math.sin(2 * math.pi * q / ns) * r * (1 + 0.16 * math.cos(q * 1.7 + k))) for q in range(ns)], abgr(col)))
+    for k in range(n):
+        (A, ca), (B, cb) = anneaux[k], anneaux[k + 1]
+        for q in range(ns):
+            q2 = (q + 1) % ns
+            g.tri_brut([A[q], A[q2], B[q2]], [ca, ca, cb]); g.tri_brut([A[q], B[q2], B[q]], [ca, cb, cb])
+            NB_FEU[1] += 4
+    (A, ca) = anneaux[-1]   # bouchon : le sommet se ferme
+    for q in range(ns): g.tri_brut([A[q], A[(q + 1) % ns], (sum(p_[0] for p_ in A) / ns, A[0][1] + 1.0, sum(p_[2] for p_ in A) / ns)], [ca, ca, ca])
 
 nb_bat = 0
 facades = []   # (x, z, largeur, profondeur, angle, y) des bâtiments, pour les petits objets devant
@@ -1314,14 +1363,28 @@ for o in plan['objets']:
         w, d = o.get('emprise', [8.0, 7.0])
         y0 = y_pose(x, z, w * 0.45, d * 0.45, yaw)
         if o['model'].startswith('ville/'):
+            if o.get('feu'): objets.sombre = 0.7
             hauteur, extra = batiment_ville(objets, o, y0)
+            objets.sombre = 1.0
             ww, dd = w * 0.92, d * 0.92
+            if o.get('feu'):
+                foyer(objets, x, y0 + hauteur * 0.55, z, 2.4, 3.2)
+                foyer(objets, x, y0 + hauteur * 0.75, z + d * 0.28, 1.4, 2.4)
+                panache(objets, x, y0 + hauteur, z, haut=30.0, r0=2.0)
             for ex, ez, hx, hz in extra:
                 cs, sn = math.cos(th), math.sin(th)
                 boites.append((x + ex * cs + ez * sn, z - ex * sn + ez * cs, hx, hz, cs, sn, hauteur))
         else:
+            if o.get('feu'): objets.sombre = 0.62   # v1.3 : murs et toit noircis par la suie
             hauteur = maison(objets, o, y0)
+            objets.sombre = 1.0
             ww, dd = w * 0.9, d * 0.9
+            if o.get('feu'):   # flammes sur le toit et aux fenêtres, fumée au-dessus
+                ang = math.radians(yaw); fz_ = (math.sin(ang), math.cos(ang))
+                foyer(objets, x, y0 + hauteur * 0.62, z, min(ww, dd) * 0.28, 1.9)
+                for sgn in (-1, 1):
+                    foyer(objets, x + sgn * ww * 0.25, y0 + 1.5, z + dd * 0.51, 0.55, 1.5)
+                panache(objets, x, y0 + hauteur, z, haut=float(o['feu']) if o['feu'] is not True else 22.0)
         # ombre douce au pied des murs (occlusion), un peu décalée à l'opposé du soleil
         if o['model'] == 'maison_02_case_ronde':
             rr = min(ww, dd) / 2; pied = [(x + rr * math.cos(2 * math.pi * k / 8), z + rr * math.sin(2 * math.pi * k / 8)) for k in range(8)]
@@ -1346,8 +1409,13 @@ for o in plan['objets']:
     elif t == 'vehicule':
         y0 = y_pose(x, z, 1.0, 2.2, yaw)
         hw, hl, hh = vehicule(objets, o, y0)
+        if o.get('feu'):
+            foyer(objets, x, y0 + hh * 1.5, z, 0.8, 1.4); panache(objets, x, y0 + hh * 1.6, z, haut=15.0, r0=0.9)
         boites.append((x, z, hw, hl, math.cos(th), math.sin(th), hh))
         emprises.append((x, z, 3.5))
+    elif t == 'feu':
+        y0 = sol(x, z); foyer(objets, x, y0, z, float(o.get('rayon', 1.0)), float(o.get('haut', 1.8)))
+        if o.get('fumee'): panache(objets, x, y0 + float(o.get('haut', 1.8)), z, haut=float(o['fumee']))
     elif t == 'depart':
         points.append((0, x, z, yaw))
     elif t == 'place':
@@ -1572,6 +1640,7 @@ for k in range(2500):
         objets.tri(b_[q], b_[(q + 1) % 3], t_, col, mat=None) if False else objets.tri(b_[(q + 1) % 3], b_[q], t_, col, mat=None)
     nb_grav += 1
 objets.lod = 0
+print('feu : langues', NB_FEU[0], 'fumée', NB_FEU[1]) if ZONE != 'kivunda' else None
 print('petits objets', nb_obj, 'poteaux', len(poteaux), 'fils', fils, 'traces', nb_traces, 'gravillons', nb_grav)
 
 # points de départ des combattants M23 et des habitants
@@ -1581,7 +1650,7 @@ def lieu(nom_contient):
         if nom_contient in o.get('nom', ''): return o['x'] - CX, o['z'] - CZ
     return None
 m23 = []
-for nom, n in (('carrefour', 2), ('marché', 4), ('Parvis', 3), ('École', 3), ('football', 2), ('Château', 2)):
+for nom, n in (() if plan.get('spawns') else (('carrefour', 2), ('marché', 4), ('Parvis', 3), ('École', 3), ('football', 2), ('Château', 2))):
     c = lieu(nom)
     if c is None: continue
     for k in range(n):
@@ -1590,6 +1659,9 @@ for nom, n in (('carrefour', 2), ('marché', 4), ('Parvis', 3), ('École', 3), (
             x, z = c[0] + math.cos(a) * d, c[1] + math.sin(a) * d
             if dans_zone(x, z, 6) and all((x - b[0]) ** 2 + (z - b[1]) ** 2 > (max(b[2], b[3]) + 1.5) ** 2 for b in boites):
                 m23.append((1, x, z, rnd.uniform(0, 360))); break
+for sx_, sz_, sa_ in plan.get('spawns', {}).get('m23', []):   # v1.3 : zone 2 : positions données par le plan (absolues)
+    x, z = sx_ - CX, sz_ - CZ
+    if dans_zone(x, z, 6): m23.append((1, x, z, sa_))
 rnd_civ = random.Random(7)   # tirage à part : ajouter un objet ailleurs ne change pas les habitants
 civils = []
 for o in plan['objets']:
@@ -1598,9 +1670,12 @@ for o in plan['objets']:
         if dans_zone(x, z, 6) and rnd_civ.random() < 0.6:
             civils.append((2, x + rnd_civ.uniform(-2, 2), z + 2.2, rnd_civ.uniform(0, 360)))
 civils = civils[:8]
+for sx_, sz_, sa_ in plan.get('spawns', {}).get('civils', []):
+    x, z = sx_ - CX, sz_ - CZ
+    if dans_zone(x, z, 6): civils.append((2, x, z, sa_))
 # quelques habitants devant les maisons de la rue du sud, près du départ de Patrick
 dep = [p for p in points if p[0] == 0][0]
-proches = [e for e in emprises[:nb_bat] if math.hypot(e[0] - dep[1], e[1] - dep[2]) < 60]
+proches = [e for e in emprises[:nb_bat] if math.hypot(e[0] - dep[1], e[1] - dep[2]) < 60] if not plan.get('spawns') else []
 rnd_civ.shuffle(proches)
 for cx, cz, r in proches[:5]:
     a = math.atan2(dep[1] - cx, dep[2] - cz)
@@ -1792,7 +1867,7 @@ horizon = []
 BRUME = np.array([150, 158, 166]) if CIEL_COUVERT else np.array([150, 170, 185])   # doit rester égal à BRUME de src/main.c (brouillard)
 if CIEL_COUVERT:   # dôme de ciel : nuages de pluie (bruit de valeur, couleurs de sommets), fumées de combat sur l'horizon
     RD = 430.0; ELEV = [0, 3, 6, 10, 14, 19, 24, 30, 36, 43, 50, 58, 66, 76, 90]; NAZ = 120
-    FUMEES = [(0.9, 0.10, 0.55), (2.35, 0.07, 0.45), (4.1, 0.12, 0.60), (5.3, 0.06, 0.40)]   # azimut, demi-largeur (rad), noirceur
+    FUMEES = [tuple(f_) for f_ in plan['fumees_ciel']] if plan.get('fumees_ciel') else [(0.9, 0.10, 0.55), (2.35, 0.07, 0.45), (4.1, 0.12, 0.60), (5.3, 0.06, 0.40)]   # azimut, demi-largeur (rad), noirceur
     def couleur_ciel(az, el):
         t = el / 90.0
         px, pz = math.cos(az) * (1 - t), math.sin(az) * (1 - t)
@@ -1823,7 +1898,7 @@ for k in range(nseg + 1):
     a = 2 * math.pi * k / nseg
     hh = 25 + 30 * bruit(k * 7.0, 3.0, 0.11, 11) + 18 * bruit(k * 13.0, 9.0, 0.21, 5)
     # deux volcans (Nyiragongo / Mikeno, au sud-ouest et à l'ouest de Rutshuru)
-    for va, vh in ((3.6, 95), (3.1, 70)):
+    for va, vh in (((3.6, 95), (3.1, 70)) if plan.get('volcans', True) else ()):
         da = abs((a - va + math.pi) % (2 * math.pi) - math.pi)
         hh += max(0.0, vh * (1 - da / 0.16))
     crete.append((math.cos(a) * R, hh, math.sin(a) * R))
