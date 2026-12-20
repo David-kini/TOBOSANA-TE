@@ -609,6 +609,12 @@ def maison(g, o, y0):
     P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
     hb = -1.2   # fondation enterrée (pentes)
     h = 2.8; hauteur = h + 1.5
+    if m == 'tente_makila':   # v1.3 : abri de déplacés (camps) : bâche tendue sur une ossature basse, couleurs ternes
+        BACHES = [(92, 112, 126), (186, 180, 160), (104, 110, 84), (150, 144, 128), (120, 96, 80)]
+        col = BACHES[int(abs(o['x'] * 7 + o['z'] * 13)) % len(BACHES)]
+        boite(g, P, -w / 2, w / 2, hb, 0.9, -d / 2, d / 2, col, haut=False)
+        toit_2pans(g, P, w, d, 0.9, 0.95 if w < 8 else 1.6, col, 0.12, dessous=tuple(int(v * 0.7) for v in col), pignons=tuple(int(v * 0.85) for v in col))
+        return 2.0
     if m == 'maison_02_case_ronde' and PROTO_MAISON_V10:
         return case_ronde_v10(g, P, min(w, d) / 2)
     if m == 'maison_02_case_ronde':

@@ -6,7 +6,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 A = json.load(open(sys.argv[1])); sortie = sys.argv[2]
 plan = json.load(open(sys.argv[3] if len(sys.argv) > 3 else '/home/user/tobosana-te/PLANS/zone_kivunda_plan.json'))
-T = json.load(open('/home/user/tobosana-te/PSP/monde/kivunda_terrain.json'))
+import os
+T = json.load(open('/home/user/tobosana-te/PSP/monde/%s_terrain.json' % os.environ.get('MAKILA_ZONE', 'kivunda')))
 CX = T['x0'] + T['taille'] / 2; CZ = T['z0'] + T['taille'] / 2; D = A['demi']; S = 4   # 4 px par mètre
 W = int(2 * (D + 2) * S)
 im = Image.new('RGB', (W, W), (40, 60, 40)); d = ImageDraw.Draw(im)

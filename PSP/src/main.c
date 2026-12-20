@@ -148,24 +148,37 @@ static void blesser(Perso *p, int degats, float depuis_x, float depuis_z);
 static int nb_m23_total;
 /* v1.3 : la mission 02 (village de Mabila) a sa propre carte. Une seule carte en mémoire à la fois (tas 38 Mo) : on libère l'ancienne avant de charger l'autre. */
 static Campagne camp;
-static int carte_chargee = 1, mission2_ok = 1;
+static int carte_chargee = 1;
+/* v1.3 : six missions, une carte par mission (data/<carte>.mkw) ; une mission n'est proposée que si sa carte est livrée */
+#define NB_MISSIONS 6
+typedef struct { const char *mkw, *feux, *chargement, *texte, *objectif, *libere, *intro[2]; unsigned int brume; int civils_max; } InfoMission;
+static const InfoMission info[NB_MISSIONS + 1] = {
+	{0},
+	{"data/kivunda.mkw", "data/kivunda_feux.bin", "Chargement de Kivunda...", "Mission 01 : Libère Kivunda.", "Libérer Kivunda", "Kivunda est libéré", {0, 0}, 0xffa69e96, 0},
+	{"data/mabila.mkw", "data/mabila_feux.bin", "Chargement de Mabila...", "Mission 02 : Libère Mabila, sans toucher aux habitants.", "Libérer Mabila, épargner les habitants", "Mabila est libéré", {0, 0}, 0xff5c6068, 3},
+	{"data/camps.mkw", "data/camps_feux.bin", "Chargement des camps...", "Mission 03 : Défends les camps de déplacés.", "Défendre les camps de déplacés", "Les camps sont sécurisés", {"Des milliers de déplacés se sont réfugiés à l'ouest de Goma.", "Les combattants du M23 approchent des camps."}, 0xffa8a49a, 3},
+	{"data/goma.mkw", "data/goma_feux.bin", "Chargement de Goma...", "Mission 04 : Goma sous tension.", "Dégager les quartiers de Goma", "Les quartiers de Goma sont dégagés", {"La ville de Goma est sous tension.", "Les combattants tiennent les rues du centre."}, 0xffa0a29c, 3},
+	{"data/pinga.mkw", "data/pinga_feux.bin", "Chargement de Pinga...", "Mission 05 : Tiens les hauteurs de Pinga.", "Tenir les hauteurs de Pinga", "Les hauteurs de Pinga sont tenues", {"Dans les collines de Pinga, les villages se vident.", "Il faut tenir les hauteurs."}, 0xffa4a89a, 3},
+	{"data/sud_kivu.mkw", "data/sud_kivu_feux.bin", "Chargement de la rive du lac...", "Mission 06 : Sécurise la rive du lac.", "Sécuriser la rive du lac", "La rive du lac est sécurisée", {"Sur la rive du lac, vers Minova, les familles attendent.", "Les combattants bloquent le port."}, 0xffb0a89a, 3},
+};
+static int mission_ok[NB_MISSIONS + 1] = {0, 1, 1, 1, 1, 1, 1};
 static void charger_carte(int mission) {
-	int voulue = (mission == 2 && mission2_ok) ? 2 : 1;
+	int voulue = (mission >= 1 && mission <= NB_MISSIONS && mission_ok[mission]) ? mission : 1;
 	if (voulue == carte_chargee) return;
 	gu_fin_image();   /* on est au milieu d'une image : on la termine, on affiche l'écran de chargement, puis on rouvre une image vide */
-	gu_debut_image(0xff000000); hud_debut(); hud_texte(240, 130, voulue == 2 ? "Chargement de Mabila..." : "Chargement de Kivunda...", 1, 0xffffffff, 1); gu_fin_image();
+	gu_debut_image(0xff000000); hud_debut(); hud_texte(240, 130, info[voulue].chargement, 1, 0xffffffff, 1); gu_fin_image();
 	monde_liberer(); monde_tex_oublier(); perso_tex_oublier();
-	if (monde_charger(voulue == 2 ? "data/mabila.mkw" : "data/kivunda.mkw") != 0) {   /* fichier absent : retour à Kivunda */
-		monde_liberer(); monde_charger("data/kivunda.mkw"); voulue = 1; mission2_ok = 0;
+	if (monde_charger(info[voulue].mkw) != 0) {   /* fichier absent : retour à Kivunda */
+		monde_liberer(); monde_charger("data/kivunda.mkw"); mission_ok[voulue] = 0; voulue = 1;
 	}
 	sceKernelDcacheWritebackAll();
 	carte_chargee = voulue;
-	brume_v = voulue == 2 ? 0xff5c6068 : 0xffa69e96;
+	brume_v = info[voulue].brume;
 	gu_debut_image(0xff000000); hud_debut();
 }
 static void nouvelle_partie(void) {
 	charger_carte(camp.mission);
-	feu_charger(carte_chargee == 2 ? "data/mabila_feux.bin" : "data/kivunda_feux.bin");   /* v1.3 : flammes animées, remises à neuf à chaque partie (fichier absent = aucun feu) */
+	feu_charger(info[carte_chargee].feux);   /* v1.3 : flammes animées, remises à neuf à chaque partie (fichier absent = aucun feu) */
 	nb_persos = 0; m23_restants = 0; civils_touches = 0; cible = -1; couvert = 0; oeil_h = 1.62f; pench_x = pench_z = roulis = 0; cible_y = 1.4f;
 	memset(traces, 0, sizeof traces); memset(parts, 0, sizeof parts);
 	int ic = 0;
@@ -287,7 +300,7 @@ static void restaurer_checkpoint(void) {
 	cam_x = patrick->x; cam_z = patrick->z; cam_y = patrick->y + 1.6f;
 	camp.etat_mission = MISSION_EN_COURS;
 }
-static const char *texte_mission(int m) { return m == 2 ? "Mission 02 : Libère Mabila, sans toucher aux habitants." : "Mission 01 : Libère Kivunda."; }
+static const char *texte_mission(int m) { return info[m < 1 || m > NB_MISSIONS ? 1 : m].texte; }
 static void commencer_mission(u8 terminees, int nouvelle_campagne, int mission) {   /* nouvelle partie / rejouer : état de départ = checkpoint 0, écrit tout de suite */
 	u64 t; sceRtcGetCurrentTick(&t);
 	camp_nouvelle(&camp, nouvelle_campagne ? (u32)t : camp.id, terminees); camp.mission = mission;
@@ -313,7 +326,7 @@ static void maj_checkpoints(float dt) {
 }
 static void valider_mission(void) {   /* vraie condition de victoire : plus aucun M23 */
 	capturer_checkpoint(camp.cp, 0);
-	camp.etat = CAMP_MISSION_TERMINEE; camp.etat_mission = MISSION_TERMINEE; camp.terminees |= 1 << (camp.mission - 1); camp.objectifs |= camp.mission == 2 ? OBJ_LIBERER_MABILA : OBJ_LIBERER_KIVUNDA;
+	camp.etat = CAMP_MISSION_TERMINEE; camp.etat_mission = MISSION_TERMINEE; camp.terminees |= 1 << (camp.mission - 1); camp.objectifs |= 1 << (camp.mission - 1);
 	int r = camp_sauver(&camp); if (r == SAUV_OK) sauv_etat = SAUV_OK; else annoncer(camp_message(r), 4);
 }
 
@@ -1222,8 +1235,8 @@ static void dessiner_hud(int visee) {
 		if (obj != obj_prec) { if (obj_prec >= 0 || fini) { if (fini) ok_t = 3.5f; else obj_t = 4.0f; } else obj_t = 4.0f; obj_prec = obj; }
 		static float t_o; float d_o = temps_scene - t_o; if (d_o < 0 || d_o > 0.2f) d_o = 0.016f; t_o = temps_scene;
 		if (obj_t > 0) obj_t -= d_o; if (ok_t > 0) ok_t -= d_o;
-		const char *nom = camp.mission == 2 ? "Libérer Mabila, épargner les habitants" : "Libérer Kivunda";
-		if (camp.mission == 2) { sprintf(b, "HABITANTS TOUCHÉS  %d / %d", civils_touches, CIVILS_MAX_M2); hud_texte(15, 44, b, 1, civils_touches ? HUD_ROUGE : 0xffa0a0a0, 0); }
+		const char *nom = info[camp.mission < 1 || camp.mission > NB_MISSIONS ? 1 : camp.mission].objectif;
+		if (info[camp.mission].civils_max) { sprintf(b, "HABITANTS TOUCHÉS  %d / %d", civils_touches, info[camp.mission].civils_max); hud_texte(15, 44, b, 1, civils_touches ? HUD_ROUGE : 0xffa0a0a0, 0); }
 		hud_rect(9, 34, 2, 11, fini ? hud_mix(110, 170, 100, 110, 170, 100, 0) : HUD_JAUNE);
 		hud_texte(15, 32, "OBJECTIF", 1, hud_alpha(HUD_JAUNE, 0.9f), 0);
 		hud_texte(15 + hud_largeur("OBJECTIF ", 1), 32, fini ? "Accompli" : nom, 1, fini ? 0xff90d0a0 : 0xd0d0d0d0, 0);
@@ -1359,8 +1372,11 @@ static void ecran_intro(float t) {
 	const char *l2[] = {"Kivunda est libre. Mais plus loin, la fumée monte.", "Le village de Mabila brûle.",
 		"Les maisons, l'église et les camionnettes sont en feu.", "Chasse les combattants du M23.",
 		"Protège les habitants : ne tire jamais sur eux."};
-	const char **l = intro_mission == 2 ? l2 : l1;
+	const char *l3[5] = {"", "", "Chasse les combattants du M23.", "", "Protège les habitants : ne tire jamais sur eux."};
+	const char **l = intro_mission == 1 ? l1 : intro_mission == 2 ? l2 : l3;
+	if (intro_mission >= 3) { l3[0] = info[intro_mission].intro[0]; l3[1] = info[intro_mission].intro[1]; l3[3] = info[intro_mission].objectif; }
 	for (int i = 0; i < 5; i++) if (t > i * 0.7f) hud_texte(240, 40 + i * 18, l[i], 1, i == 4 ? 0xff96c4d6 : 0xffffffff, 1);
+	if (intro_mission >= 3) { char tt[24]; sprintf(tt, "MISSION 0%d", intro_mission); hud_texte(240, 22, tt, 1, 0xff6894b0, 1); }
 	if (t > 3.0f) {
 		hud_texte(240, 150, "COMMANDES", 1, 0xff6894b0, 1);
 		const char *c[] = {"Stick : avancer, pas de côté   Carré / Rond : tourner", "Triangle / X : regarder haut / bas   Haut : courir",
@@ -1569,7 +1585,7 @@ int main(void) {
 	sceKernelDcacheWritebackAll();
 	son_init("data/sons.bin"); son_volume(2, 0.6f); options_charger();   /* v1.1 : plus d'ambiance (vent), dev la trouvait insupportable */
 	srand(1992);
-	{ FILE *fm = fopen("data/mabila.mkw", "rb"); if (fm) fclose(fm); else mission2_ok = 0; }   /* mission 02 seulement si la carte est livrée */
+	for (int mi = 2; mi <= NB_MISSIONS; mi++) { FILE *fm = fopen(info[mi].mkw, "rb"); if (fm) fclose(fm); else mission_ok[mi] = 0; }   /* une mission n'est proposée que si sa carte est livrée */
 	nouvelle_partie();
 	{   /* v1.2 : sauvegarde éventuelle (jamais simulée : CONTINUER n'est actif que si le fichier est valide) */
 		Campagne c; sauv_etat = camp_charger(&c);
@@ -1704,7 +1720,7 @@ int main(void) {
 					int r = menu_principal(temps_scene, appuye);
 					if (r == 1) { intro_mission = 1; scene = S_HYMNE; temps_scene = 0; }
 					else if (r == 2) {
-						if (camp.etat_mission == MISSION_TERMINEE && camp.mission == 1 && mission2_ok) { intro_mission = 2; scene = S_INTRO; temps_scene = 0; }   /* la suite : mission 02 */
+						if (camp.etat_mission == MISSION_TERMINEE && camp.mission < NB_MISSIONS && mission_ok[camp.mission + 1]) { intro_mission = camp.mission + 1; scene = S_INTRO; temps_scene = 0; }   /* la suite : mission suivante */
 						else {
 						if (camp.etat_mission == MISSION_TERMINEE) commencer_mission(camp.terminees, 0, camp.mission); else restaurer_checkpoint();
 						scene = S_JEU; temps_scene = 0;
@@ -1716,7 +1732,13 @@ int main(void) {
 				 if (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS)) { scene = S_INTRO; temps_scene = 0; }
 #endif
 				 }
-			else { ecran_intro(temps_scene); if (temps_scene > 3.0f && (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS))) { scene = S_JEU; temps_scene = 0; if (intro_mission == 2) commencer_mission(camp.terminees, 0, 2); else commencer_mission(0, 1, 1); annoncer(intro_mission == 2 && camp.mission == 2 ? "Libère Mabila : élimine les combattants du M23." : "Libère Kivunda : élimine les combattants du M23.", 5);
+			else { ecran_intro(temps_scene); if (temps_scene > 3.0f && (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS))) { scene = S_JEU; temps_scene = 0; if (intro_mission >= 2) commencer_mission(camp.terminees, 0, intro_mission); else {
+#ifdef TEST_MISSION   /* test : « nouvelle partie » démarre directement la mission TEST_MISSION */
+				commencer_mission(0, 1, TEST_MISSION); intro_mission = TEST_MISSION;
+#else
+				commencer_mission(0, 1, 1);
+#endif
+				} annoncer(info[intro_mission].objectif, 5);
 #ifdef TEST_COUVERT
 				test_couvert();
 #endif
@@ -1737,6 +1759,9 @@ int main(void) {
 					for (int i = 0; i < nb_persos; i++) if (persos[i].etat == E_MORT) persos[i].sang_t += dt;
 					maj_grenades(dt);
 					feu_maj(dt, patrick->x, patrick->z);
+#ifdef TEST_PX   /* test : après 1 s, Patrick est placé en (TEST_PX, TEST_PZ) regardant TEST_PA (radians) */
+					{ static float tp; static int fait; tp += dt; if (!fait && tp > 1.0f) { fait = 1; patrick->x = patrick->ox = TEST_PX; patrick->z = patrick->oz = TEST_PZ; patrick->y = monde_sol(TEST_PX, TEST_PZ); patrick->a = TEST_PA; } }
+#endif
 #ifdef TEST_HUD   /* test du HUD : 1 = blessé (60), 2 = critique (15), 3 = chargeur presque vide (5), 4 = tous les M23 à moins de 45 m en alerte */
 					{ static float th; th += dt;
 					  if (th > 1.0f) { if (TEST_HUD == 5 && camp.mission == 2) { static float tc; tc += dt; if (tc > 4) civils_touches = 2; if (tc > 8) civils_touches = 3; } if (TEST_HUD == 1) patrick->pv = 60; if (TEST_HUD == 2) patrick->pv = 15; if (TEST_HUD == 3) munitions = 5;
@@ -1779,8 +1804,8 @@ int main(void) {
 #endif
 					maj_checkpoints(dt);
 					if (patrick->etat == E_MORT) { echec_civils = 0; scene = S_MORT; temps_scene = 0; camp.etat_mission = MISSION_ECHOUEE; }
-					else if (camp.mission == 2 && civils_touches >= CIVILS_MAX_M2) { echec_civils = 1; scene = S_MORT; temps_scene = 0; camp.etat_mission = MISSION_ECHOUEE; }
-					else if (m23_restants == 0) { scene = S_VICTOIRE; temps_scene = 0; voix_attente = 0; valider_mission(); dire(camp.mission == 2 ? VOIX_VICTOIRE2 : VOIX_VICTOIRE, patrick->x, patrick->z, 3.0f); }
+					else if (info[camp.mission].civils_max && civils_touches >= info[camp.mission].civils_max) { echec_civils = 1; scene = S_MORT; temps_scene = 0; camp.etat_mission = MISSION_ECHOUEE; }
+					else if (m23_restants == 0) { scene = S_VICTOIRE; temps_scene = 0; voix_attente = 0; valider_mission(); if (camp.mission <= 2) dire(camp.mission == 2 ? VOIX_VICTOIRE2 : VOIX_VICTOIRE, patrick->x, patrick->z, 3.0f);   /* pas de réplique enregistrée pour les missions 3 à 6 */ }
 				}
 			} else if (scene == S_PAUSE) { /* suspendue : aucune mise à jour ; le menu pause est géré à l'affichage */ }
 			else {
@@ -1790,7 +1815,7 @@ int main(void) {
 					if (appuye & PSP_CTRL_CIRCLE) { scene = S_TITRE; temps_scene = 0; menu_sous = 0; menu_sel = sauv_etat == SAUV_OK ? 1 : 0; }
 					else if (appuye & (PSP_CTRL_CROSS | PSP_CTRL_START)) {
 						if (scene == S_MORT) { restaurer_checkpoint(); { char b[64]; sprintf(b, "Reprise au point de contrôle %d", camp.cp); annoncer(b, 4); } }   /* la progression est conservée */
-						else if (camp.mission == 1 && mission2_ok) { intro_mission = 2; scene = S_INTRO; temps_scene = 0; goto fin_choix; }   /* la suite : mission 02 */
+						else if (camp.mission < NB_MISSIONS && mission_ok[camp.mission + 1]) { intro_mission = camp.mission + 1; scene = S_INTRO; temps_scene = 0; goto fin_choix; }   /* la suite : mission suivante */
 						else { commencer_mission(camp.terminees, 0, camp.mission); annoncer(texte_mission(camp.mission), 4); }
 						scene = S_JEU; temps_scene = 0;
 						fin_choix:;
@@ -1849,10 +1874,10 @@ int main(void) {
 				hud_texte(240, 138, b, 1, 0xffffffff, 1); hud_texte(240, 156, "Rond : menu principal", 1, 0xffb0b0b0, 1);
 			}
 			if (scene == S_VICTOIRE && temps_scene > 1.0f) {
-				hud_rect(0, 70, 480, 120, 0xb0000000); hud_texte(240, 76, camp.mission == 2 ? "MISSION 02 TERMINÉE" : "MISSION 01 TERMINÉE", 2, ORANGE, 1);
-				hud_texte(240, 104, camp.mission == 2 ? "Mabila est libéré" : "Kivunda est libéré", 2, 0xff6ea08a, 1);
+				hud_rect(0, 70, 480, 120, 0xb0000000); hud_texte(240, 76, camp.mission == 1 ? "MISSION 01 TERMINÉE" : camp.mission == 2 ? "MISSION 02 TERMINÉE" : camp.mission == 3 ? "MISSION 03 TERMINÉE" : camp.mission == 4 ? "MISSION 04 TERMINÉE" : camp.mission == 5 ? "MISSION 05 TERMINÉE" : "MISSION 06 TERMINÉE", 2, ORANGE, 1);
+				hud_texte(240, 104, info[camp.mission].libere, 2, 0xff6ea08a, 1);
 				hud_texte(240, 134, civils_touches ? "Des habitants ont été touchés..." : "Aucun habitant touché. Bravo, Patrick.", 1, 0xffffffff, 1);
-				hud_texte(240, 158, camp.mission == 1 && mission2_ok ? "X : mission 02 (Mabila)   Rond : menu principal" : "X : rejouer la mission   Rond : menu principal", 1, 0xffd0d0d0, 1);
+				hud_texte(240, 158, camp.mission < NB_MISSIONS && mission_ok[camp.mission + 1] ? "X : mission suivante   Rond : menu principal" : "X : rejouer la mission   Rond : menu principal", 1, 0xffd0d0d0, 1);
 			}
 		}
 #ifdef DEBUG

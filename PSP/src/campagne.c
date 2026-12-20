@@ -45,7 +45,7 @@ static int depuis_octets(Campagne *c, const u8 *b, int n) {
 	t.x = (s32)g32(b, &o) / 100.0f; t.z = (s32)g32(b, &o) / 100.0f; t.a = (s32)g32(b, &o) / 1000.0f;
 	t.pv = (s16)g16(b, &o); t.munitions = (s16)g16(b, &o); t.reserve = (s16)g16(b, &o); t.morts = g16(b, &o); t.civils = g16(b, &o); t.objectifs = g16(b, &o);
 	/* valeurs plausibles : un fichier dont la somme est juste mais le contenu absurde est refusé aussi */
-	if (t.etat > CAMP_MISSION_TERMINEE || t.mission < 1 || t.mission > 2 || t.etat_mission > MISSION_TERMINEE || t.cp >= NB_CHECKPOINTS || t.arme > 2 || t.grenades > 9 ||
+	if (t.etat > CAMP_MISSION_TERMINEE || t.mission < 1 || t.mission > 6 || t.etat_mission > MISSION_TERMINEE || t.cp >= NB_CHECKPOINTS || t.arme > 2 || t.grenades > 9 ||
 	    t.pv < 1 || t.pv > 100 || t.munitions < 0 || t.munitions > 30 || t.reserve < 0 || t.reserve > 999 || !(fabsf(t.x) < 5000) || !(fabsf(t.z) < 5000)) return SAUV_SOMME;
 	*c = t; return SAUV_OK;
 }
