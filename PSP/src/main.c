@@ -1691,7 +1691,9 @@ int main(void) {
 	/* v1.4 : modèles de Kivunda 2012 (tous facultatifs) */
 	fardc_ok = modele_charger(&mod_fardc, "data/fardc.mkm") == 0;
 	if (fardc_ok) { modele_charger_loin(&mod_fardc, "data/fardc_loin.mkm"); clips_soldat(&mod_fardc, &cs_fardc); } else cs_fardc = cs_m23;
-	char_ok = modele_charger(&mod_char, "data/char.mkm") == 0; tourelle_ok = modele_charger(&mod_tourelle, "data/char_tourelle.mkm") == 0;
+	/* 21/12 : le char de la mission 3 est camouflé de branches et de filet (référence de dev) ; le char nu (char.mkm) reste la solution de repli */
+	char_ok = modele_charger(&mod_char, "data/char_camoufle.mkm") == 0 || modele_charger(&mod_char, "data/char.mkm") == 0;
+	tourelle_ok = modele_charger(&mod_tourelle, "data/char_tourelle_camoufle.mkm") == 0 || modele_charger(&mod_tourelle, "data/char_tourelle.mkm") == 0;
 	camion_ok = modele_charger(&mod_camion, "data/camion_fardc.mkm") == 0;
 	moto_ok = modele_charger(&mod_moto, "data/moto_m23.mkm") == 0; if (moto_ok) { clip_moto_r = modele_clip(&mod_moto, "Rouler"); int c = modele_clip(&mod_moto, "Chute"); clip_moto_c = (c != clip_moto_r) ? c : -1; }
 	/* v0.8 : AK en textures 256 px si présent, sinon l'ancien bras.mkm (128 px) */

@@ -34,6 +34,10 @@ python3 glb_vers_psp.py $M12/fille_loin.glb $D/fille_loin.mkm --clips $CLIPS_CIV
 $BPY blender/char_psp.py -- $M12 | grep -E 'triangles|écrit'
 python3 glb_vers_psp.py $M12/char.glb $D/char.mkm --clips Repos --tex-psp 128
 python3 glb_vers_psp.py $M12/char_tourelle.glb $D/char_tourelle.mkm --clips Repos --tex-psp 128
+# 3b. variante camouflée (branches + filet, référence de dev) : s'ajoute à côté, le jeu la préfère au char nu
+$BPY blender/char_camoufle.py -- $M12 | grep -E 'triangles|écrit'
+python3 glb_vers_psp.py $M12/char_camoufle.glb $D/char_camoufle.mkm --clips Repos --tex-psp 128
+python3 glb_vers_psp.py $M12/char_tourelle_camoufle.glb $D/char_tourelle_camoufle.mkm --clips Repos --tex-psp 128
 # 4. camion militaire FARDC
 $BPY blender/camion_fardc.py -- $M12/camion_fardc.glb | grep -E 'triangles|écrit'
 python3 glb_vers_psp.py $M12/camion_fardc.glb $D/camion_fardc.mkm --clips Repos --tex-psp 128
