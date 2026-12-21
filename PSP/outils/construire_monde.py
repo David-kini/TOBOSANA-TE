@@ -59,7 +59,9 @@ def eclaire(c, n):
     h = 0.5 + 0.5 * float(n[1])                                   # 1 = face vers le ciel, 0 = vers le sol
     amb = AMB * (TEINTE_CIEL * h + TEINTE_SOL * (1 - h)) * (0.86 + 0.28 * h)   # ciel plus lumineux que le sol
     k = amb + DIF * sun * TEINTE_SOLEIL
-    if ZONE == 'mabila': k = k * np.array([0.80, 0.68, 0.62])   # village en feu : lumière voilée de fumée, verts ternes, terre brûlée
+    TEINTE_ZONE = {'mabila': (0.80, 0.68, 0.62), 'goma': (0.88, 0.90, 0.96), 'camps': (1.02, 0.96, 0.86), 'pinga': (0.90, 1.0, 0.90), 'sud_kivu': (0.94, 0.99, 1.04)}
+    if ZONE in TEINTE_ZONE: k = k * np.array(TEINTE_ZONE[ZONE])
+    if False: pass   # village en feu : lumière voilée de fumée, verts ternes, terre brûlée
     return tuple(min(255, int(v * kk)) for v, kk in zip(c, k))
 
 def abgr(c):
@@ -243,6 +245,17 @@ BRIQUE = (150, 72, 50); PISE = (158, 98, 62); ADOBE = (165, 108, 70); CREPI = (2
 TOLE = (128, 128, 132); TOLE_ROUILLE = (128, 74, 48); CHAUME = (152, 124, 76); BOIS = (112, 80, 52)
 SOMBRE = (34, 30, 28); VITRE = (40, 52, 60); PORTE = (82, 52, 34); BETON = (150, 148, 140)
 PEINTURES = [(222, 214, 170), (150, 190, 205), (160, 196, 140), (226, 170, 160), (230, 210, 120), (200, 200, 205)]
+# v1.3 : chaque zone a sa propre architecture (couleurs des murs et des toits) et sa propre ambiance (sol, lumière, brume)
+if ZONE == 'goma':      # ville de béton et de crépi gris, toits de tôle sombre, peintures passées
+    CREPI = (186, 184, 176); BRIQUE = (118, 84, 70); TOLE = (92, 94, 100); TOLE_ROUILLE = (96, 80, 70)
+    PEINTURES = [(196, 194, 186), (132, 150, 160), (168, 176, 150), (190, 150, 140), (200, 190, 140), (150, 152, 158)]
+elif ZONE == 'pinga':   # hauts plateaux : terre et chaume neufs, tôle brune
+    PISE = (140, 92, 60); ADOBE = (150, 100, 66); CHAUME = (178, 148, 86); TOLE_ROUILLE = (104, 72, 52); CREPI = (200, 186, 156)
+elif ZONE == 'sud_kivu':   # rive du lac : murs blanchis, peintures claires et turquoise, tôle claire
+    CREPI = (234, 228, 210); TOLE = (156, 164, 168); TOLE_ROUILLE = (132, 96, 78)
+    PEINTURES = [(236, 236, 226), (128, 188, 198), (70, 150, 168), (222, 202, 152), (210, 170, 150), (186, 206, 190)]
+elif ZONE == 'camps':   # poussière claire
+    CREPI = (206, 192, 164); TOLE = (140, 138, 134)
 ENSEIGNES = [(196, 40, 36), (230, 190, 30), (36, 90, 170), (220, 110, 30), (40, 140, 70)]
 
 DETAILS = {'rnd': random.Random(5)}   # tirage à part pour les détails v0.8 (ne décale pas le reste de la carte)
@@ -609,6 +622,12 @@ def maison(g, o, y0):
     P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
     hb = -1.2   # fondation enterrée (pentes)
     h = 2.8; hauteur = h + 1.5
+    if m == 'case_chaume':   # v1.3 : case de village (hauts plateaux, rive) : murs de pisé bas, grand toit de chaume à deux pans
+        w = min(w, 6.5); d = min(d, 5.0)
+        boite(g, P, -w / 2, w / 2, hb, 2.0, -d / 2, d / 2, PISE, haut=False)
+        plaque(g, P, -0.45, 0.45, 0, 1.7, d / 2 + 0.02, PORTE)
+        toit_2pans(g, P, w, d, 2.0, 2.3, CHAUME, 0.7, dessous=(90, 72, 44), pignons=PISE)
+        return 4.4
     if m == 'tente_makila':   # v1.3 : abri de déplacés (camps) : bâche tendue sur une ossature basse, couleurs ternes
         BACHES = [(92, 112, 126), (186, 180, 160), (104, 110, 84), (150, 144, 128), (120, 96, 80)]
         col = BACHES[int(abs(o['x'] * 7 + o['z'] * 13)) % len(BACHES)]
@@ -1870,6 +1889,14 @@ print('extras Kivunda :', NB_EXTRA, '-> boites', len(boites), 'cercles', len(cer
 # ---------------------------------------------------------------- sol : couleurs, lumière cuite, morceaux de 32 m
 LAT = np.array([172, 84, 48]); BRUN = np.array([118, 84, 56]); HERBE = np.array([72, 118, 40]); ROCHE = np.array([112, 106, 96])
 RUE = np.array([186, 98, 58])
+if ZONE == 'goma':      # sol volcanique sombre (Nyiragongo), rues de cendre
+    LAT = np.array([98, 90, 86]); BRUN = np.array([82, 76, 70]); HERBE = np.array([64, 98, 50]); ROCHE = np.array([70, 68, 66]); RUE = np.array([96, 92, 90])
+elif ZONE == 'pinga':   # hauteurs : herbe vive, terre ocre
+    LAT = np.array([150, 104, 66]); BRUN = np.array([110, 90, 58]); HERBE = np.array([60, 134, 52]); ROCHE = np.array([116, 112, 100]); RUE = np.array([172, 124, 84])
+elif ZONE == 'sud_kivu':   # rive : sable clair
+    LAT = np.array([200, 174, 124]); BRUN = np.array([160, 138, 98]); HERBE = np.array([92, 130, 68]); ROCHE = np.array([128, 122, 110]); RUE = np.array([210, 188, 144])
+elif ZONE == 'camps':   # plaine de poussière claire
+    LAT = np.array([196, 150, 108]); BRUN = np.array([152, 122, 88]); HERBE = np.array([132, 134, 72]); ROCHE = np.array([140, 128, 112]); RUE = np.array([204, 168, 122])
 def normale(i, j):
     i0, i1 = max(i - 1, 0), min(i + 1, N - 1); j0, j1 = max(j - 1, 0), min(j + 1, N - 1)
     dx = (H[j, i1] - H[j, i0]) / ((i1 - i0) * PAS); dz = (H[j1, i] - H[j0, i]) / ((j1 - j0) * PAS)
@@ -2048,7 +2075,7 @@ def texture_psp(nom, chemin, mode, taille):
 
 # horizon : collines et volcans du Nord-Kivu au loin (sans brouillard, couleur de brume déjà appliquée)
 horizon = []
-BRUME = np.array([104, 96, 92]) if ZONE == 'mabila' else np.array([150, 158, 166]) if CIEL_COUVERT else np.array([150, 170, 185])   # Mabila : brume de fumée brune (égale à brume_v de main.c)   # doit rester égal à BRUME de src/main.c (brouillard)
+BRUME = np.array({'mabila': [104, 96, 92], 'camps': [176, 164, 142], 'goma': [140, 142, 150], 'pinga': [150, 170, 160], 'sud_kivu': [170, 186, 196]}[ZONE]) if ZONE in ('mabila', 'camps', 'goma', 'pinga', 'sud_kivu') else np.array([150, 158, 166]) if CIEL_COUVERT else np.array([150, 170, 185])   # Mabila : brume de fumée brune (égale à brume_v de main.c)   # doit rester égal à BRUME de src/main.c (brouillard)
 if CIEL_COUVERT:   # dôme de ciel : nuages de pluie (bruit de valeur, couleurs de sommets), fumées de combat sur l'horizon
     RD = 430.0; ELEV = [0, 3, 6, 10, 14, 19, 24, 30, 36, 43, 50, 58, 66, 76, 90]; NAZ = 120
     FUMEES = [tuple(f_) for f_ in plan['fumees_ciel']] if plan.get('fumees_ciel') else [(0.9, 0.10, 0.55), (2.35, 0.07, 0.45), (4.1, 0.12, 0.60), (5.3, 0.06, 0.40)]   # azimut, demi-largeur (rad), noirceur
@@ -2058,6 +2085,7 @@ if CIEL_COUVERT:   # dôme de ciel : nuages de pluie (bruit de valeur, couleurs 
         nuage = 0.6 * bruit(px * 7 + 40, pz * 7 + 40, 1.0, 21) + 0.4 * bruit(px * 15 + 7, pz * 15 + 7, 1.0, 22)   # 0 = trouée claire, 1 = gros nuage sombre
         nuage = min(1.0, max(0.0, (nuage - 0.25) * 1.8))                                                      # plus de contraste : nuages bien séparés
         haut = np.array([62.0, 70.0, 84.0]); clair = np.array([178.0, 182.0, 190.0]); sombre = np.array([58.0, 62.0, 72.0])
+        if ZONE in ('camps', 'goma', 'pinga', 'sud_kivu'): clair = np.minimum(BRUME + 34.0, 255.0); sombre = BRUME * 0.5; haut = BRUME * 0.42   # ciel teinté de la brume de la zone
         if ZONE == 'mabila': haut = np.array([38.0, 38.0, 44.0]); clair = np.array([122.0, 108.0, 98.0]); sombre = np.array([40.0, 38.0, 40.0])   # ciel de village en feu : sombre, fumée brune
         base = clair * (1 - nuage) + sombre * nuage                      # nuages
         k = min(1.0, t / 0.6); base = base * (1 - 0.55 * k) + haut * 0.55 * k * (0.7 + 0.3 * nuage)   # plus sombre vers le zénith

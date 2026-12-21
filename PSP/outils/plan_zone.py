@@ -25,7 +25,7 @@ def modele(o):
     if m.startswith('village/'):
         if 'ronde' in m: return 'maison_02_case_ronde', [w, d]
         if 'grenier' in m: return 'maison_05_planches_appentis', [min(w, 5.0), min(d, 4.0)]
-        return 'maison_01_pise_chaume', [w, d]
+        return 'case_chaume', [w, d]
     return m, [w, d]
 bat = [o for o in src['objets'] if o['type'] == 'batiment' and dedans(o['x'], o['z'], 8)]
 # éclaircissement : les bâtiments nommés d'abord, puis les autres à espacement croissant jusqu'au plafond

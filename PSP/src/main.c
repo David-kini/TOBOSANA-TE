@@ -156,10 +156,10 @@ static const InfoMission info[NB_MISSIONS + 1] = {
 	{0},
 	{"data/kivunda.mkw", "data/kivunda_feux.bin", "Chargement de Kivunda...", "Mission 01 : Libère Kivunda.", "Libérer Kivunda", "Kivunda est libéré", {0, 0}, 0xffa69e96, 0},
 	{"data/mabila.mkw", "data/mabila_feux.bin", "Chargement de Mabila...", "Mission 02 : Libère Mabila, sans toucher aux habitants.", "Libérer Mabila, épargner les habitants", "Mabila est libéré", {0, 0}, 0xff5c6068, 3},
-	{"data/camps.mkw", "data/camps_feux.bin", "Chargement des camps...", "Mission 03 : Défends les camps de déplacés.", "Défendre les camps de déplacés", "Les camps sont sécurisés", {"Des milliers de déplacés se sont réfugiés à l'ouest de Goma.", "Les combattants du M23 approchent des camps."}, 0xffa8a49a, 3},
-	{"data/goma.mkw", "data/goma_feux.bin", "Chargement de Goma...", "Mission 04 : Goma sous tension.", "Dégager les quartiers de Goma", "Les quartiers de Goma sont dégagés", {"La ville de Goma est sous tension.", "Les combattants tiennent les rues du centre."}, 0xffa0a29c, 3},
-	{"data/pinga.mkw", "data/pinga_feux.bin", "Chargement de Pinga...", "Mission 05 : Tiens les hauteurs de Pinga.", "Tenir les hauteurs de Pinga", "Les hauteurs de Pinga sont tenues", {"Dans les collines de Pinga, les villages se vident.", "Il faut tenir les hauteurs."}, 0xffa4a89a, 3},
-	{"data/sud_kivu.mkw", "data/sud_kivu_feux.bin", "Chargement de la rive du lac...", "Mission 06 : Sécurise la rive du lac.", "Sécuriser la rive du lac", "La rive du lac est sécurisée", {"Sur la rive du lac, vers Minova, les familles attendent.", "Les combattants bloquent le port."}, 0xffb0a89a, 3},
+	{"data/camps.mkw", "data/camps_feux.bin", "Chargement des camps...", "Mission 03 : Défends les camps de déplacés.", "Défendre les camps de déplacés", "Les camps sont sécurisés", {"Des milliers de déplacés se sont réfugiés à l'ouest de Goma.", "Les combattants du M23 approchent des camps."}, 0xff8ea4b0, 3},
+	{"data/goma.mkw", "data/goma_feux.bin", "Chargement de Goma...", "Mission 04 : Goma sous tension.", "Dégager les quartiers de Goma", "Les quartiers de Goma sont dégagés", {"La ville de Goma est sous tension.", "Les combattants tiennent les rues du centre."}, 0xff968e8c, 3},
+	{"data/pinga.mkw", "data/pinga_feux.bin", "Chargement de Pinga...", "Mission 05 : Tiens les hauteurs de Pinga.", "Tenir les hauteurs de Pinga", "Les hauteurs de Pinga sont tenues", {"Dans les collines de Pinga, les villages se vident.", "Il faut tenir les hauteurs."}, 0xffa0aa96, 3},
+	{"data/sud_kivu.mkw", "data/sud_kivu_feux.bin", "Chargement de la rive du lac...", "Mission 06 : Sécurise la rive du lac.", "Sécuriser la rive du lac", "La rive du lac est sécurisée", {"Sur la rive du lac, vers Minova, les familles attendent.", "Les combattants bloquent le port."}, 0xffc4baaa, 3},
 };
 static int mission_ok[NB_MISSIONS + 1] = {0, 1, 1, 1, 1, 1, 1};
 static void charger_carte(int mission) {
