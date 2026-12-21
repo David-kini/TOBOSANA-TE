@@ -24,4 +24,9 @@ void son_musique2(const char *a, const char *b);  /* a, puis b, puis a... */
 void son_musique_maj(void);
 int son_existe(int son);     /* 1 si ce son contient quelque chose */
 void son_arreter(int son);   /* coupe net toutes les voix de ce son */
+/* v1.4 : voix enregistrées des cinématiques, en flux (s16 mono 22050 Hz) */
+float son_voix_fichier(const char *chemin);   /* durée en s, 0 si absent */
+void son_voix_maj(void);
+void son_voix_stop(void);
+int son_voix_en_cours(void);
 #endif

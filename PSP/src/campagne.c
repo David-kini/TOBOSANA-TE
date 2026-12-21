@@ -1,5 +1,5 @@
 /* v1.2 : sauvegarde de campagne.
-   Format DATA.BIN (octets, petit-boutiste, 48 octets) : 'MKSV', version u16, taille u16, id u32, etat, mission, etat_mission, terminees, cp, arme, grenades, 0 (u8 chacun),
+   Format DATA.BIN (octets, petit-boutiste, 48 octets) : 'MKSV', version u16, taille u16, id u32, etat, mission, etat_mission, terminees (poids faible), cp, arme, grenades, terminees (poids fort ; 0 en version 1) (u8 chacun),
    x, z, cap en s32 (centimètres, centimètres, millièmes de radian), pv, munitions, reserve s16, morts, civils, objectifs u16, somme CRC-32 de tout ce qui précède.
    Écriture sûre : DATA.NEW est écrit puis relu et vérifié ; ensuite DATA.BIN devient DATA.OLD, DATA.NEW devient DATA.BIN, DATA.OLD est supprimé.
    Au chargement, DATA.BIN est essayé d'abord, puis DATA.OLD (coupure entre les deux renommages). Une sauvegarde n'est donc jamais détruite avant qu'une nouvelle soit valide.
@@ -12,7 +12,7 @@
 #define F_BIN DOSSIER "/DATA.BIN"
 #define F_NEW DOSSIER "/DATA.NEW"
 #define F_OLD DOSSIER "/DATA.OLD"
-#define VERSION_SAUV 1
+#define VERSION_SAUV 2   /* v1.4 : 13 missions ; octet 19 (ancien octet de bourrage) = poids fort de « terminees » (était 0) ; la version 1 est encore lue et convertie */
 #define TAILLE 48
 
 static u32 crc32(const u8 *b, int n) {
@@ -28,7 +28,7 @@ static u32 g32(const u8 *b, int *o) { u32 v = g16(b, o); return v | (g16(b, o) <
 static int vers_octets(const Campagne *c, u8 *b) {
 	int o = 0;
 	memcpy(b, "MKSV", 4); o = 4; p16(b, &o, VERSION_SAUV); p16(b, &o, TAILLE); p32(b, &o, c->id);
-	b[o++] = c->etat; b[o++] = c->mission; b[o++] = c->etat_mission; b[o++] = c->terminees; b[o++] = c->cp; b[o++] = c->arme; b[o++] = c->grenades; b[o++] = 0;
+	b[o++] = c->etat; b[o++] = c->mission; b[o++] = c->etat_mission; b[o++] = c->terminees & 0xff; b[o++] = c->cp; b[o++] = c->arme; b[o++] = c->grenades; b[o++] = c->terminees >> 8;
 	p32(b, &o, (u32)(s32)lroundf(c->x * 100)); p32(b, &o, (u32)(s32)lroundf(c->z * 100)); p32(b, &o, (u32)(s32)lroundf(c->a * 1000));
 	p16(b, &o, (u16)c->pv); p16(b, &o, (u16)c->munitions); p16(b, &o, (u16)c->reserve); p16(b, &o, c->morts); p16(b, &o, c->civils); p16(b, &o, c->objectifs);
 	p32(b, &o, crc32(b, o));
@@ -37,15 +37,21 @@ static int vers_octets(const Campagne *c, u8 *b) {
 static int depuis_octets(Campagne *c, const u8 *b, int n) {
 	if (n < 8 || memcmp(b, "MKSV", 4)) return n < TAILLE ? SAUV_INCOMPLETE : SAUV_VERSION;
 	int o = 4; int ver = g16(b, &o), taille = g16(b, &o);
-	if (ver != VERSION_SAUV) return SAUV_VERSION;
+	if (ver != VERSION_SAUV && ver != 1) return SAUV_VERSION;
 	if (n < TAILLE || taille != TAILLE || n != TAILLE) return SAUV_INCOMPLETE;
 	int fin = TAILLE - 4; o = fin; if (g32(b, &o) != crc32(b, fin)) return SAUV_SOMME;
 	Campagne t; memset(&t, 0, sizeof t); o = 8;
-	t.id = g32(b, &o); t.etat = b[o++]; t.mission = b[o++]; t.etat_mission = b[o++]; t.terminees = b[o++]; t.cp = b[o++]; t.arme = b[o++]; t.grenades = b[o++]; o++;
+	t.id = g32(b, &o); t.etat = b[o++]; t.mission = b[o++]; t.etat_mission = b[o++]; t.terminees = b[o++]; t.cp = b[o++]; t.arme = b[o++]; t.grenades = b[o++]; t.terminees |= b[o++] << 8;
 	t.x = (s32)g32(b, &o) / 100.0f; t.z = (s32)g32(b, &o) / 100.0f; t.a = (s32)g32(b, &o) / 1000.0f;
 	t.pv = (s16)g16(b, &o); t.munitions = (s16)g16(b, &o); t.reserve = (s16)g16(b, &o); t.morts = g16(b, &o); t.civils = g16(b, &o); t.objectifs = g16(b, &o);
+	if (ver == 1) {   /* v1.2-v1.3 : 6 missions ; les anciennes missions 2 à 6 sont devenues 9 à 13 (Kivunda 2012 = 1 à 8) */
+		u16 m = t.terminees & 1; for (int i = 1; i < 6; i++) if (t.terminees & (1 << i)) m |= 1 << (i + 7);
+		t.terminees = m; if (t.mission >= 2 && t.mission <= 6) t.mission += 7;
+		t.objectifs = t.terminees;
+		if (t.mission == 1) { t.cp = 0; t.morts = 0; }   /* l'ancienne mission 1 n'existe plus sous cette forme : reprise au début */
+	}
 	/* valeurs plausibles : un fichier dont la somme est juste mais le contenu absurde est refusé aussi */
-	if (t.etat > CAMP_MISSION_TERMINEE || t.mission < 1 || t.mission > 6 || t.etat_mission > MISSION_TERMINEE || t.cp >= NB_CHECKPOINTS || t.arme > 2 || t.grenades > 9 ||
+	if (t.etat > CAMP_MISSION_TERMINEE || t.mission < 1 || t.mission > 13 || t.etat_mission > MISSION_TERMINEE || t.cp >= NB_CHECKPOINTS || t.arme > 2 || t.grenades > 9 ||
 	    t.pv < 1 || t.pv > 100 || t.munitions < 0 || t.munitions > 30 || t.reserve < 0 || t.reserve > 999 || !(fabsf(t.x) < 5000) || !(fabsf(t.z) < 5000)) return SAUV_SOMME;
 	*c = t; return SAUV_OK;
 }
@@ -61,7 +67,7 @@ static int essayer(const char *nom, Campagne *c) {
 	return r != SAUV_OK ? r : depuis_octets(c, b, n);
 }
 
-void camp_nouvelle(Campagne *c, u32 id, u8 terminees) {
+void camp_nouvelle(Campagne *c, u32 id, u16 terminees) {
 	memset(c, 0, sizeof *c); c->id = id; c->etat = CAMP_NOUVELLE; c->mission = 1; c->etat_mission = MISSION_NON_COMMENCEE; c->terminees = terminees;
 	c->pv = 100; c->munitions = 30; c->reserve = 150; c->grenades = 4;
 }

@@ -13,6 +13,9 @@ static volatile Voix voix[NB_VOIX];
 #define ANNEAU 32768
 static short anneau[ANNEAU]; static volatile unsigned m_ecrit, m_pos; static volatile int m_actif; static volatile int m_gain;   /* m_pos : échantillons de sortie lus (44,1 kHz) ; m_ecrit : échantillons source écrits */
 static FILE *m_fichier; static char m_chem[2][64]; static int m_idx;   /* playlist : piste 0 puis piste 1 (facultative), en boucle */
+/* v1.4 : 2e flux pour les voix enregistrées des cinématiques (data/voix/<langue>/NNN.raw, même format), joué une fois */
+#define ANNEAU_V 16384
+static short anneau_v[ANNEAU_V]; static volatile unsigned v_ecrit, v_pos; static volatile int v_actif, v_gain; static FILE *v_fichier;
 
 static void melanger(void *tampon, unsigned int n, void *u) {
 	short *o = tampon;
@@ -25,6 +28,7 @@ static void melanger(void *tampon, unsigned int n, void *u) {
 			g += (e * v->gv) >> 8; d += (e * v->dv) >> 8;
 			if (++v->pos >= v->s->n) { if (v->boucle) v->pos = 0; else v->s = 0; }
 		}
+		if (v_actif && (v_pos >> 1) < v_ecrit) { int e = (anneau_v[(v_pos >> 1) & (ANNEAU_V - 1)] * v_gain) >> 8; g += e; d += e; v_pos++; }
 		if (m_actif && (m_pos >> 1) < m_ecrit) { int e = (anneau[(m_pos >> 1) & (ANNEAU - 1)] * m_gain) >> 8; g += e; d += e; m_pos++; }
 		if (g > 32767) g = 32767; if (g < -32768) g = -32768; if (d > 32767) d = 32767; if (d < -32768) d = -32768;
 		o[2 * i] = g; o[2 * i + 1] = d;
@@ -46,7 +50,7 @@ int son_init(const char *chemin) {
 }
 
 static float vol_general = 1, vol_voix = 1, vol_musique = 0.6f, vol_effets = 1;   /* v1.2 : réglages du menu Options */
-static void maj_gain_musique(void) { m_gain = (int)(256 * 0.7f * vol_general * vol_musique); }
+static void maj_gain_musique(void) { m_gain = (int)(256 * 0.7f * vol_general * vol_musique); v_gain = (int)(256 * 1.0f * vol_general * vol_voix); }
 /* canal : 0 général, 1 voix, 2 musique, 3 effets (tirs, pas, impacts) */
 void son_volume(int canal, float v) {
 	if (v < 0) v = 0; if (v > 1) v = 1;
@@ -103,3 +107,28 @@ void son_arreter(int s) {
 	for (int k = 0; k < NB_VOIX; k++) if (voix[k].s == &sons[s]) voix[k].s = 0;
 }
 int son_existe(int s) { return s >= 0 && s < NB_SONS && sons[s].n > 0; }
+
+/* v1.4 : voix des cinématiques en flux ; renvoie sa durée (s), 0 si le fichier n'existe pas */
+void son_voix_stop(void) { v_actif = 0; if (v_fichier) { fclose(v_fichier); v_fichier = 0; } v_ecrit = 0; v_pos = 0; }
+float son_voix_fichier(const char *chemin) {
+	son_voix_stop();
+	FILE *f = fopen(chemin, "rb"); if (!f) return 0;
+	fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
+	if (n < 2205) { fclose(f); return 0; }
+	v_fichier = f; maj_gain_musique(); son_voix_maj(); v_actif = 1;
+	return n / 2 / 22050.0f;
+}
+void son_voix_maj(void) {
+	if (!v_fichier) return;
+	unsigned lu = v_pos >> 1;
+	for (int essai = 0; essai < 4; essai++) {
+		unsigned libre = ANNEAU_V - (v_ecrit - lu);
+		if (libre < 2048) return;
+		unsigned n = libre > 4096 ? 4096 : libre;
+		unsigned i0 = v_ecrit & (ANNEAU_V - 1); if (i0 + n > ANNEAU_V) n = ANNEAU_V - i0;
+		size_t r = fread(&anneau_v[i0], 2, n, v_fichier);
+		v_ecrit += r;
+		if (r < n) { fclose(v_fichier); v_fichier = 0; return; }   /* fin : l'anneau se vide puis le flux se tait */
+	}
+}
+int son_voix_en_cours(void) { return v_actif && ((v_pos >> 1) < v_ecrit || v_fichier); }

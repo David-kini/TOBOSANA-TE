@@ -13,3 +13,4 @@ include $(PSPSDK)/lib/build.mak
 
 # tout recompiler quand une structure change
 $(OBJS): feu.h campagne.h perso.h monde.h hud.h son.h gu_base.h
+main.o: kivunda2012.c scenario_textes.h scenario_textes_ln.h
