@@ -15,7 +15,7 @@
 enum { P_FLAMME, P_BRAISE, P_FUMEE };
 typedef struct { float x, y, z, r, h, phase, force, ext, ext0; } Feu;
 typedef struct { float x, y, z, vx, vy, vz, vie, vie0, taille, ph; unsigned char type, feu; } Pf;
-static Feu feux[MAX_FEUX]; static int nb_feux;
+static Feu feux[MAX_FEUX]; static int nb_feux, nb_feux_carte;   /* v1.5 : au-delà de nb_feux_carte, feux allumés par une mission */
 static Pf pf[MAX_FP]; static int nb_pf;
 static float temps, reste_f[MAX_FEUX], reste_b[MAX_FEUX], reste_s[MAX_FEUX];
 static unsigned int graine = 12345;
@@ -55,7 +55,8 @@ static void faire_atlas(void) {
 
 int feu_nb(void) { return nb_feux; }
 int feu_nb_particules(void) { int n = 0; for (int i = 0; i < MAX_FP; i++) if (pf[i].vie > 0) n++; return n; }
-void feu_liberer(void) { nb_feux = 0; memset(pf, 0, sizeof pf); }
+void feu_vider_extra(void) { if (nb_feux > nb_feux_carte) nb_feux = nb_feux_carte; }   /* mission rejouée ou scène suivante */
+void feu_liberer(void) { nb_feux = nb_feux_carte = 0; memset(pf, 0, sizeof pf); }
 int feu_ajouter(float x, float y, float z, float rayon, float haut) {
 	if (nb_feux >= MAX_FEUX) return -1;
 	Feu *f = &feux[nb_feux]; f->x = x; f->y = y; f->z = z; f->r = rayon; f->h = haut; f->phase = alea() * 6.28f; f->force = 1; f->ext = f->ext0 = 0;
@@ -67,7 +68,7 @@ int feu_charger(const char *chemin) {
 	unsigned int tag = 0, n = 0; fread(&tag, 4, 1, f); fread(&n, 4, 1, f);
 	if (tag != 0x31554546u) { fclose(f); return -2; }   /* "FEU1" */
 	for (unsigned int i = 0; i < n && i < MAX_FEUX; i++) { float v[5]; if (fread(v, 4, 5, f) != 5) break; feu_ajouter(v[0], v[1], v[2], v[3], v[4]); }
-	fclose(f); return 0;
+	fclose(f); nb_feux_carte = nb_feux; return 0;
 }
 void feu_eteindre(int i, float secondes) { if (i >= 0 && i < nb_feux && secondes > 0) { feux[i].ext = feux[i].ext0 = secondes; } }
 

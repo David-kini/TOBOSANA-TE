@@ -51,6 +51,9 @@ enum {
 	R_M8_ECRAN, R_M8_OBJ1,
 	R_M8_K1, R_M8_K2, R_M8_K3, R_M8_K4, R_M8_K5, R_M8_K6, R_M8_K7, R_M8_K8,
 	R_FIN_1, R_FIN_2, R_FIN_3, R_FIN_4, R_FIN_5,
+	/* v1.5, ajoutées à la fin pour ne pas décaler les numéros des voix : mission 8 étendue */
+	R_M8_A1, R_M8_A2, R_M8_A3, R_M8_A4, R_M8_A5, R_M8_OBJ_A, R_M8_V1, R_M8_V2, R_M8_B1, R_M8_B2, R_M8_B3, R_M8_OBJ_B, R_M8_V3, R_M8_V4,
+	R_M8_C1, R_M8_C2, R_M8_C3, R_M8_C4, R_M8_OBJ_C, R_M8_OBJ_D, R_M8_V5, R_M8_OBJ_E, R_M8_V6, R_M8_V7, R_M8_OBJ_F, R_M8_D1, R_M8_D2, R_M8_D3, R_M8_D4, R_M8_OBJ_G,
 	NB_REPLIQUES
 };
 
@@ -189,5 +192,36 @@ static const Replique REPLIQUES_FR[NB_REPLIQUES] = {
 	{0, "Leur âge n'est pas celui de la guerre."},
 	{0, "C'est l'âge de vivre, de rire, d'apprendre et de rêver."},
 	{0, "FIN DE LA PREMIÈRE PARTIE - KIVUNDA, 2012"},
+	/* Mission 8 (v1.5) : la fuite vers les camps (récit proposé, à valider par dev) */
+	{0, "Ils ont marché toute la nuit. Ils ne sont plus seuls."},
+	{0, "Des familles entières fuient vers les camps."},
+	{"Grâce", "Grand frère, on rentre quand à la maison ?"},
+	{"Patrick", "Quand on pourra y dormir sans avoir peur."},
+	{"Sergent Makwala", "Les camps sont derrière cette plaine. Restez groupés."},
+	{0, "Marche avec les familles"},
+	{"Merveille", "J'ai mal aux pieds, Patrick."},
+	{"Patrick", "Encore un peu. Tu vois les tentes, là-bas ?"},
+	{"Joel", "Des moteurs... derrière nous, dans la forêt !"},
+	{"Sergent Makwala", "Ils ont une mitrailleuse ! Tous derrière l'épave !"},
+	{"Patrick", "Prenez les enfants ! Baissez la tête !"},
+	{0, "Protège les familles"},
+	{"Sergent Makwala", "Vise le tireur, ou fais sauter le pick-up !"},
+	{"Joel", "Il en vient encore, entre les arbres !"},
+	{"Soldat FARDC", "FARDC ! Ne tirez pas ! On vient du camp !"},
+	{"Sergent Makwala", "Vous tombez bien. On a des enfants avec nous."},
+	{"Soldat FARDC", "Le camp déborde, mais vous y serez à l'abri. Montez !"},
+	{0, "Derrière les tentes, d'autres familles. D'autres villages."},
+	{0, "Grâce a soif : trouve de l'eau"},
+	{0, "Rapporte l'eau à Grâce"},
+	{"Grâce", "Merci, grand frère. J'en garde pour les autres."},
+	{0, "Va voir l'enfant qui pleure"},
+	{"Espoir", "J'ai lâché la main de maman quand ils ont tiré..."},
+	{"Patrick", "Viens. On va la retrouver."},
+	{0, "Retrouve la mère d'Espoir"},
+	{"La mère", "Espoir ! Mon fils... tu es vivant !"},
+	{"Espoir", "Maman !"},
+	{"Junior", "Patrick... et nous, qui nous cherche ?"},
+	{"Patrick", "Moi. Tant que je serai debout, moi."},
+	{0, "Va à l'entrée du camp"},
 };
 #endif

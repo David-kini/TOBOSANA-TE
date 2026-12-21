@@ -16,6 +16,8 @@ import rigide_psp as R
 
 a = sys.argv[sys.argv.index('--') + 1:]
 MOTO, SOLDAT, OUT = a[0], a[1], a[2]
+HONDA = 'pilote_honda' in a      # 21/12 : pilote SEUL, assis sur la Honda CB750 du dépôt de dev (moto dessinée à part : honda.mkm)
+a = [x for x in a if x != 'pilote_honda']
 COUL = tuple(int(x) for x in a[3].split(',')) if len(a) > 3 else (120, 26, 22)   # moto-taxi rouge sombre
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -33,6 +35,10 @@ SELLE = mpt(-0.20, 0, 0.91)
 GRIP = {s: mpt(0.44, s * 0.31, 1.08) for s in (-1, 1)}
 PEG = {s: mpt(0.05, s * 0.20, 0.36) for s in (-1, 1)}
 
+if HONDA:   # points relevés sur la Honda à l'échelle du jeu (2,10 m), avant = -Y
+    SELLE = Vector((0, 0.27, 0.80))
+    GRIP = {s: Vector((s * 0.35, -0.27, 1.07)) for s in (-1, 1)}
+    PEG = {s: Vector((s * 0.25, 0.06, 0.31)) for s in (-1, 1)}
 # ---------------------------------------------------------------- soldat
 avant = set(sc.objects)
 bpy.ops.import_scene.gltf(filepath=SOLDAT)
@@ -154,7 +160,7 @@ def ajouter(o, groupe):
     bpy.data.meshes.remove(me)
 for n, o in O.items():
     ajouter(o, 'Pilote')
-ajouter(moto, 'Moto')
+if not HONDA: ajouter(moto, 'Moto')
 # le soldat : faces recto-verso d'origine conservées telles quelles (comme m23.mkm)
 bm.verts.index_update(); _ip = set(idx_pilote)
 print('triangles', sum(len(f.verts) - 2 for f in bm.faces), 'dont pilote', sum(len(f.verts) - 2 for f in bm.faces if f.verts[0].index in _ip))

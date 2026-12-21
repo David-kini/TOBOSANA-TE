@@ -23,9 +23,11 @@ ap.add_argument('--clips', required=True)
 ap.add_argument('--tex', type=int, default=64)
 ap.add_argument('--ips', type=int, default=10)
 ap.add_argument('--variante', default='')
+ap.add_argument('--col', action='store_true', help='tient le col et le haut du vêtement au buste (sinon les épaules levées le déchirent autour du cou)')
 ap.add_argument('--vue-fps', action='store_true', help='mains + fusil seulement, animations centrées sur la tête (vue 1re personne)')
 ap.add_argument('--tex-psp', type=int, default=0, help='taille des petites textures PSP (0 = couleurs de sommets seulement, format MKM2)')
 ap.add_argument('--eclaircir', type=float, default=1.0, help='multiplie les couleurs (lisibilité sur le petit écran)')
+ap.add_argument('--ombrage', action='store_true', help='multiplie par les couleurs de sommets du glb (COLOR_0 : ombrage cuit des véhicules)')
 ap.add_argument('--textures-dir', default='')
 ap.add_argument('--hauteur', type=float, default=0.0, help='mise à l\'échelle pour que le personnage fasse cette hauteur (m)')
 a = ap.parse_args()
@@ -172,6 +174,14 @@ for ni, n in enumerate(nodes):
             j0 = np.take_along_axis(JJ, ordre[:, :1], 1)[:, 0]; j1 = np.take_along_axis(JJ, ordre[:, 1:2], 1)[:, 0]
             w0 = np.take_along_axis(WW, ordre[:, :1], 1)[:, 0]; w1 = np.take_along_axis(WW, ordre[:, 1:2], 1)[:, 0]
             tot = np.maximum(w0 + w1, 1e-6); w0 = w0 / tot
+            if a.col and n['name'] in ('Veste', 'VesteTorse', 'Humain', 'Gilet', 'GiletSimple'):
+                jc = next(k for k, q in enumerate(joints) if nodes[q]['name'] == 'UpperChest'); liss = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+                tete = {k for k, q in enumerate(joints) if nodes[q]['name'] in ('Neck', 'Head')}
+                u = (1 - liss((np.abs(P[:, 0]) - 0.09) / 0.12)) * liss((P[:, 1] - 1.30) / 0.10) * 0.9
+                u = np.where(np.isin(j0, list(tete)), 0, u)   # la peau du cou suit le cou
+                autre = np.where(j0 == jc, j1, j0); wa = np.where(j0 == jc, 1 - w0, w0); part = np.where((j0 == jc) | (j1 == jc), 1 - wa, 0)
+                nu = np.maximum(u, part * (1 - u) + u); touche = u > 0.02
+                j0 = np.where(touche, jc, j0); j1 = np.where(touche, autre, j1); w0 = np.where(touche, nu, w0)
         else:
             # objet rigide (fusil, casque) : rattaché à l'os parent le plus proche ; sommets ramenés dans l'espace de liaison
             k = ni
@@ -205,6 +215,7 @@ for ni, n in enumerate(nodes):
         else:
             C = np.tile(colf, (len(P), 1))
         C = C.copy(); C[:, :3] *= a.eclaircir
+        if a.ombrage and 'COLOR_0' in at: C[:, :3] *= acc(at['COLOR_0'])[:, :3]
         C = np.clip(C, 0, 1)
         for k in range(len(P)):
             c = (C[k] * 255).astype(int)
@@ -215,6 +226,29 @@ for ni, n in enumerate(nodes):
         parties.append((debut, len(I), -1, 0xffffffff))
 
 
+if a.col:   # col rabattu : bande autour du cou (ouverte devant), même tissu que la veste, tenue par le buste et le cou
+    noms_j = [nodes[q]['name'] for q in joints]; jc, jn = noms_j.index('UpperChest'), noms_j.index('Neck'); iv = [k for k, n in enumerate(nodes) if n.get('name') == 'Veste' and 'mesh' in n][0]
+    pv = J['meshes'][nodes[iv]['mesh']]['primitives'][0]
+    zc = 0.0
+    tv = TEXP_CLE.get(TEX_NOEUD.get('Veste')) if TEX_NOEUD.get('Veste') else TEXP_CLE.get(('img', J['materials'][pv['material']]['pbrMetallicRoughness']['baseColorTexture']['index']))
+    rangs = [(1.425, 0.172, 0.178, 1.0), (1.492, 0.138, 0.152, 0.85), (1.552, 0.098, 0.122, 0.45), (1.540, 0.080, 0.100, 0.45)]   # hauteur, demi-largeur, demi-profondeur derrière (devant : 70 %), part du buste
+    NS = 18; base = len(verts)
+    for y, rx, rz, w in rangs:
+        for k in range(NS + 1):
+            t = math.radians(38 + 284 * k / NS)   # 0 = devant ; ouverture de 76 degrés
+            nx, nz = math.sin(t), math.cos(t); verts.append((rx * nx, y - 0.018 * max(0, nz), zc + rz * nz * (0.7 if nz > 0 else 1), nx * 0.8, 0.6, nz * 0.8, 0xffffffff, jc, jn, int(w * 65535), k * 0.045, y * 2.2, tv if tv is not None else -1))
+    for r in range(len(rangs) - 1):
+        for k in range(NS):
+            q = base + r * (NS + 1) + k; w_ = q + NS + 1
+            for tri in ((q, q + 1, w_ + 1), (q, w_ + 1, w_)):
+                A_, B_, C_ = (np.array(verts[i][:3]) for i in tri); index.extend(tri if np.cross(B_ - A_, C_ - A_) @ np.array(verts[tri[0]][3:6]) > 0 else tri[::-1])
+if a.ombrage:   # véhicules : sommets identiques (position, normale, couleur, uv, os) fusionnés
+    vu = {}; rem = []; nv = []
+    for v in verts:
+        k = (round(v[0], 3), round(v[1], 3), round(v[2], 3), round(v[3], 1), round(v[4], 1), round(v[5], 1), v[6] & 0xf0f0f0, v[7], round(v[10], 3), round(v[11], 3), v[12])
+        if k not in vu: vu[k] = len(nv); nv.append(v)
+        rem.append(vu[k])
+    verts = nv; index = [rem[i] for i in index]
 # --- découpage en parties de 8 os au plus : la PSP anime le personnage elle-même (GU_WEIGHTS, 8 matrices d'os)
 NB_OS_PARTIE = 8
 tris = [tuple(index[i:i + 3]) for i in range(0, len(index), 3)]

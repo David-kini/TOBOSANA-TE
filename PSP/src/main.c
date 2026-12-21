@@ -162,7 +162,7 @@ static Campagne camp;
 static int carte_chargee = 1;
 /* v1.4 : déclarations anticipées du module Kivunda 2012 (src/kivunda2012.c, inclus plus bas) */
 static int k12_etape, k12_etape_depart, k12_sans_ak, k12_rail;
-static void k12_peupler(void); static void maj_rail(void); static void fil_reset(void); static void fil_maj(void);
+static void k12_souffle(float x, float z); static void k12_peupler(void); static void maj_rail(void); static void fil_reset(void); static void fil_maj(void);
 /* v1.3 : six missions, une carte par mission (data/<carte>.mkw) ; une mission n'est proposée que si sa carte est livrée */
 /* v1.4 : treize missions. 01 à 08 = première partie « Kivunda, juillet 2012 » (missions scriptées, src/kivunda2012.c) ;
    09 à 13 = les anciennes missions 02 à 06 (Mabila, camps, Goma, Pinga, Sud-Kivu), inchangées. L'ancienne mission 01 « Libère Kivunda »
@@ -303,7 +303,7 @@ static void blesser(Perso *p, int degats, float depuis_x, float depuis_z) {
 		p->melange = 0.3f;
 		return;
 	}
-	if (p->type == T_M23) { p->touche = 0.45f; p->etat = E_ALERTE; p->a = angle_vers(depuis_x - p->x, depuis_z - p->z); }
+	if (p->type == T_M23) { p->touche = 0.45f; if (p->k_mont) return; p->etat = E_ALERTE; p->a = angle_vers(depuis_x - p->x, depuis_z - p->z); }
 }
 
 
@@ -525,7 +525,7 @@ static void maj_couvert(Perso *p, int visee, int tire, float dt) {
 	oeil_h += (but_oeil - oeil_h) * k; pench_x += (but_px - pench_x) * k; pench_z += (but_pz - pench_z) * k; roulis += (but_roulis - roulis) * k;
 	couvert = c;
 	cible_y = oeil_h - 0.25f;   /* hauteur de Patrick vue par les M23 (accroupi : caché derrière une voiture) */
-	if (c && !couvert_vu) {
+	if (c && !couvert_vu && !k12_calme()) {
 		couvert_vu = 1;
 		annoncer(c == 1 ? "À couvert : L pour te relever et tirer." : "Contre le mur : L près d'un coin pour te pencher et tirer.", 4);
 	}
@@ -586,6 +586,7 @@ static void lancer_grenade(Perso *p) {
 	}
 }
 static void exploser(float x, float y, float z) {
+	if (!ennemi_explose) k12_souffle(x, z);   /* v1.5 : grenade contre motos et pick-up */
 	for (int i = 0; i < 3; i++) if (boums[i].t <= 0 || i == 2) { boums[i] = (Boum){x, y, z, 0.001f}; break; }
 	float dp = sqrtf((x - patrick->x) * (x - patrick->x) + (z - patrick->z) * (z - patrick->z));
 	son_jouer(SON_BOUM, dp < 70 ? 1.0f - dp / 90.0f : 0.2f, 0);
@@ -782,7 +783,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 		}
 		if (voit || p->pv <= 50) sans = 0; else sans += dt;
 		if (sans > prochaine) {
-			int n = 0, ok[5]; for (int i = 0; i < 5; i++) if (son_existe(VOIX_PCHE0 + i)) ok[n++] = i;
+			int n = 0, ok[5]; for (int i = 0; i < 5 && !k12_calme() && k12_ligne < 0; i++) if (son_existe(VOIX_PCHE0 + i)) ok[n++] = i;
 			if (n) { voix_attente = 0; dire(VOIX_PCHE0 + ok[rand() % n], p->x, p->z, 2.0f); }
 			sans = 0; prochaine = 20 + alea() * 15;
 		}
@@ -993,6 +994,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		if (p->etat == E_MORT) monde_ombre_corps(p->x + sinf(p->a) * 0.6f, p->z + cosf(p->a) * 0.6f, sinf(p->a), cosf(p->a));
 		else monde_ombre_perso(p->x, p->z, p->type == T_CIVIL ? 1.6f : 1.8f);
 	}
+	k12_ombres_engins(ex, ez);
 	monde_ombres_fin();
 	/* personnages */
 	lumieres(); perso_tex_oublier(); perso_stat_tris = perso_stat_appels = 0;
@@ -1019,12 +1021,14 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		}
 		/* v1.1 : au-delà de 18 m, les personnages sont plus lumineux (ils se détachaient mal du décor, surtout sous le ciel couvert) */
 		sceGuAmbient(d2 > 18 * 18 ? (d2 > 30 * 30 ? 0xffd0d0d0 : 0xffc0c0c0) : 0xff9a9a9a);
+		if (d2 < 12 * 12) sceGuDisable(GU_CULL_FACE); else sceGuEnable(GU_CULL_FACE);   /* v1.5 : de près, recto-verso (cols, manches et bottes laissaient voir des trous) */
 		if (p->melange > 0 && d2 < 30 * 30) {   /* v0.9 : transition adoucie (courbe en S, 0,28 s) au lieu d'un fondu linéaire de 0,2 s */
 			float k = p->melange > 1 ? 1 : p->melange; k = k * k * (3 - 2 * k);
 			modele_dessiner_melange(mo, p->clip, p->t, p->clip_ant, p->t_ant, k);
 		}
 		else modele_dessiner(mo, p->clip, p->t);
 	}
+	sceGuEnable(GU_CULL_FACE);
 	k12_dessiner_engins(ex, ez, dx, dz);   /* v1.4 : char, camion, motos, fusil au sol */
 	sceGuAmbient(0xff9a9a9a);
 	sceGuDisable(GU_LIGHTING);
@@ -1310,9 +1314,9 @@ static void dessiner_hud(int visee) {
 		if (wv > 0) hud_degrade(29, 14, wv, 10, hud_alpha(ch, crit), hud_alpha(cb, crit));
 		hud_rect(29, 14, 100, 1, 0x30ffffff);
 		sprintf(b, "%d", vie); hud_texte(153, 11, b, 1, vie < 25 ? hud_alpha(0xffa0a0ff, crit) : 0xe0ffffff, 2);
-		if (couvert && patrick->etat != E_MORT) {   /* à couvert : étiquette sous la santé */
+		if (couvert && patrick->etat != E_MORT && !k12_calme()) {   /* à couvert : étiquette sous la santé */
 			const char *t = couvert == 1 ? (oeil_h < 1.3f ? "À COUVERT" : "TIR À COUVERT") : (pench_x * pench_x + pench_z * pench_z > 0.1f ? "PENCHÉ" : "AU MUR");
-			hud_cadre(8, 58, hud_largeur(t, 1) + 14, 14, HUD_BORD); hud_texte(15, 59, t, 1, 0xffffffff, 0);
+			hud_cadre(8, 63, hud_largeur(t, 1) + 14, 14, HUD_BORD); hud_texte(15, 64, t, 1, 0xffffffff, 0);
 		}
 	}
 	/* ---- objectif (sous la santé) : ligne discrète ; notification qui s'efface quand il change ou est accompli */
@@ -1326,8 +1330,8 @@ static void dessiner_hud(int visee) {
 		if (obj_t > 0) obj_t -= d_o; if (ok_t > 0) ok_t -= d_o;
 		const char *nom = k12m ? k12_objectif_txt(bo) : info[camp.mission < 1 || camp.mission > NB_MISSIONS ? 1 : camp.mission].objectif;
 		if (k12m) { int np = 0; for (int i = 0; i < nb_persos; i++) if (persos[i].k_prot) np++;
-			if (np) { sprintf(b, "HABITANTS PERDUS  %d / %d", k12_prot_morts, k12_prot_max); hud_texte(15, 44, b, 1, k12_prot_morts ? HUD_ROUGE : 0xffa0a0a0, 0); } }
-		else if (info[camp.mission].civils_max) { sprintf(b, "HABITANTS TOUCHÉS  %d / %d", civils_touches, info[camp.mission].civils_max); hud_texte(15, 44, b, 1, civils_touches ? HUD_ROUGE : 0xffa0a0a0, 0); }
+			if (np) { sprintf(b, "HABITANTS PERDUS  %d / %d", k12_prot_morts, k12_prot_max); hud_texte(15, 47, b, 1, k12_prot_morts ? HUD_ROUGE : 0xffa0a0a0, 0); } }
+		else if (info[camp.mission].civils_max) { sprintf(b, "HABITANTS TOUCHÉS  %d / %d", civils_touches, info[camp.mission].civils_max); hud_texte(15, 47, b, 1, civils_touches ? HUD_ROUGE : 0xffa0a0a0, 0); }
 		if (obj_t <= 0 && ok_t <= 0) {   /* v1.4 : la ligne d'objectif attend la fin de la notification centrale (sinon les deux textes se chevauchent) */
 		hud_rect(9, 34, 2, 11, fini ? hud_mix(110, 170, 100, 110, 170, 100, 0) : HUD_JAUNE);
 		hud_texte(15, 32, "OBJECTIF", 1, hud_alpha(HUD_JAUNE, 0.9f), 0);
@@ -1336,16 +1340,18 @@ static void dessiner_hud(int visee) {
 		if (obj_t > 0 || ok_t > 0) {   /* notification centrale, haut de l'écran, hors du viseur */
 			float k = ok_t > 0 ? (ok_t > 3.0f ? (3.5f - ok_t) * 2.0f : ok_t > 0.6f ? 1 : ok_t / 0.6f) : (obj_t > 3.4f ? (4.0f - obj_t) / 0.6f : obj_t > 0.6f ? 1 : obj_t / 0.6f);
 			const char *t1 = ok_t > 0 ? "OBJECTIF ACCOMPLI" : "NOUVEL OBJECTIF"; u32 c1 = ok_t > 0 ? 0xff90d0a0 : HUD_JAUNE;
-			int w = 170; hud_rect(255 - w / 2, 8, w, 1, hud_alpha(c1, 0.7f * k)); hud_rect(255 - w / 2, 38, w, 1, hud_alpha(c1, 0.7f * k));
+			int w = 170, deux = ok_t <= 0 && hud_largeur(nom, 1) > 180; hud_rect(255 - w / 2, 8, w, 1, hud_alpha(c1, 0.7f * k)); hud_rect(255 - w / 2, deux ? 52 : 38, w, 1, hud_alpha(c1, 0.7f * k));
 			hud_texte(255, 11, t1, 1, hud_alpha(c1, k), 1);
-			if (ok_t <= 0) hud_texte(255, 24, nom, 1, hud_alpha(0xffe0e0e0, k), 1);
+			if (ok_t <= 0) { if (deux) hud_coupe_e2(nom, 255, 24, hud_alpha(0xffe0e0e0, k), 13); else hud_texte(255, 24, nom, 1, hud_alpha(0xffe0e0e0, k), 1); }
 		}
 	}
 	/* ---- ennemis restants (haut droite) : nombre réel de M23 encore en vie dans la mission */
+	if (m23_restants > 0 || !K12(camp.mission)) {   /* v1.5 : caché dans les scènes calmes des missions 2012 */
 	hud_cadre(350, 8, 122, 34, m23_restants > 0 ? HUD_BORD : hud_alpha(0xff90d0a0, 0.6f));
 	hud_texte(358, 11, "ENNEMIS RESTANTS", 1, 0xc0b8b8b8, 0);
 	sprintf(b, "%d", m23_restants); hud_texte(466, 20, b, 2, m23_restants > 0 ? 0xffffffff : 0xff90d0a0, 2);
 	hud_rect(358, 30, 4, 4, 0xff3030ff);   /* pastille rouge : ce sont les ennemis */
+	}
 	/* ---- arme (bas droite) : silhouette, nom, chargeur / réserve ; rechargement et chargeur presque vide signalés */
 	{
 		int bas = arme == 0 && munitions <= 8 && recharge_t <= 0;
@@ -1552,9 +1558,9 @@ static int ecran_credits(u32 ap) {
 	fond_sombre(0xe0);
 	hud_texte(240, 22, "CRÉDITS", 2, ORANGE, 1);
 	const char *l[] = {"MAKILA - L'Est n'oublie pas (version PSP)", "Moteur et jeu : C, pspdev / sceGu", "Modèles : Blender ; textures : Poly Haven (CC0)",
-		"Véhicules et pas : Kenney (CC0)", "AK-47 : Quantek Studio (CC BY 4.0)", "Polices : Barlow et Oswald (SIL OFL) ; font8x8 (domaine public)",
+		"Véhicules et pas : Kenney (CC0) ; 4x4 militaire : artie31 (CC0)", "Pick-up : ANDREO12 / farcodev (CC BY 4.0)", "AK-47 : Quantek Studio (CC BY 4.0)", "Polices : Barlow et Oswald (SIL OFL) ; font8x8 (domaine public)",
 		"Voix de Patrick et sons de tir : enregistrements fournis par l'auteur", "Autres voix : synthèse espeak-ng", "Détail des licences : fichiers CREDITS du projet", "", "Rond : retour"};
-	for (int i = 0; i < 11; i++) hud_texte(240, 56 + i * 16, l[i], 1, i == 10 ? 0xffb0b0b0 : 0xffffffff, 1);
+	for (int i = 0; i < 12; i++) hud_texte(240, 52 + i * 16, l[i], 1, i == 11 ? 0xffb0b0b0 : 0xffffffff, 1);
 	return (ap & (PSP_CTRL_CIRCLE | PSP_CTRL_CROSS | PSP_CTRL_START)) != 0;
 }
 /* confirmation : 0 en attente, 1 oui, 2 non */
@@ -1666,6 +1672,7 @@ static int menu_pause(u32 ap) {
 
 /* v1.4 : mise à jour d'un personnage selon son type et son état */
 static void maj_perso(Perso *p, float dt) {
+	if (p->etat == E_MORT && p->k_mont) k12_mort_monte(p);
 	if (p->etat == E_SCRIPT) maj_script(p, dt);
 	else if (p->type == T_M23) maj_m23(p, dt);
 	else if (p->type == T_FARDC) maj_fardc(p, dt);
@@ -1719,9 +1726,11 @@ int main(void) {
 		Modele *q = mod_m23_v10.nb_parties ? &mod_m23_v10 : &mod_m23_hd; if (q->nb_clips == mod_m23.nb_clips) mod_m23.proche = q; }
 	if (ok && !(mod_m23.proche == &mod_m23_v10 && lod_v10(&mod_m23_v10, "data/m23_v10_moyen.mkm", "data/m23_v10_loin.mkm")))
 		modele_charger_loin(&mod_m23, "data/m23_loin.mkm");   /* LOD : facultatif (anciens dossiers data/) */
-	if (ok && (modele_charger(&mod_patrick_v10, "data/patrick_v10.mkm") == 0 || modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0)) {
+	/* v1.5 : patrick_v11 / fardc_v11 = col refait (outils/personnages_v11.sh) ; les versions précédentes restent la solution de repli */
+	int p11 = ok && modele_charger(&mod_patrick_v10, "data/patrick_v11.mkm") == 0;
+	if (ok && (p11 || modele_charger(&mod_patrick_v10, "data/patrick_v10.mkm") == 0 || modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0)) {
 		Modele *q = mod_patrick_v10.nb_parties ? &mod_patrick_v10 : &mod_patrick_hd; if (q->nb_clips == mod_patrick.nb_clips) mod_patrick.proche = q; }
-	if (ok && mod_patrick.proche == &mod_patrick_v10) lod_v10(&mod_patrick_v10, "data/patrick_v10_moyen.mkm", "data/patrick_v10_loin.mkm");
+	if (ok && mod_patrick.proche == &mod_patrick_v10) lod_v10(&mod_patrick_v10, p11 ? "data/patrick_v11_moyen.mkm" : "data/patrick_v10_moyen.mkm", p11 ? "data/patrick_v11_loin.mkm" : "data/patrick_v10_loin.mkm");
 	chargement_boot(0.88f, "Images et sons");
 	hud_logo_charger("data/logo.bin"); hud_image_charger(2, "data/photo_feu.bin");   /* v1.3 : photo des menus intérieurs (facultative) */   /* écran titre : image du jeu (facultative) */
 	if (!ok || !nb_mod_civ) {
@@ -1730,13 +1739,18 @@ int main(void) {
 	}
 	clips_soldat(&mod_patrick, &cs_patrick); clips_soldat(&mod_m23, &cs_m23);
 	/* v1.4 : modèles de Kivunda 2012 (tous facultatifs) */
-	fardc_ok = modele_charger(&mod_fardc, "data/fardc.mkm") == 0;
-	if (fardc_ok) { modele_charger_loin(&mod_fardc, "data/fardc_loin.mkm"); clips_soldat(&mod_fardc, &cs_fardc); } else cs_fardc = cs_m23;
+	int f11 = modele_charger(&mod_fardc, "data/fardc_v11.mkm") == 0; fardc_ok = f11 || modele_charger(&mod_fardc, "data/fardc.mkm") == 0;
+	if (fardc_ok) { modele_charger_loin(&mod_fardc, f11 ? "data/fardc_v11_loin.mkm" : "data/fardc_loin.mkm"); clips_soldat(&mod_fardc, &cs_fardc); } else cs_fardc = cs_m23;
 	/* 21/12 : le char de la mission 3 est camouflé de branches et de filet (référence de dev) ; le char nu (char.mkm) reste la solution de repli */
 	char_ok = modele_charger(&mod_char, "data/char_camoufle.mkm") == 0 || modele_charger(&mod_char, "data/char.mkm") == 0;
 	tourelle_ok = modele_charger(&mod_tourelle, "data/char_tourelle_camoufle.mkm") == 0 || modele_charger(&mod_tourelle, "data/char_tourelle.mkm") == 0;
-	camion_ok = modele_charger(&mod_camion, "data/camion_fardc.mkm") == 0;
-	moto_ok = modele_charger(&mod_moto, "data/moto_m23.mkm") == 0; if (moto_ok) { clip_moto_r = modele_clip(&mod_moto, "Rouler"); int c = modele_clip(&mod_moto, "Chute"); clip_moto_c = (c != clip_moto_r) ? c : -1; }
+	camion_ok = modele_charger(&mod_camion, "data/camion_fardc2.mkm") == 0 || modele_charger(&mod_camion, "data/camion_fardc.mkm") == 0; if (camion_ok) clip_cam_r = modele_clip(&mod_camion, "Rouler");
+	/* v1.5 : Honda de l'APK et véhicules militaires libres (outils/vehicules_libres.sh) */
+	honda_ok = modele_charger(&mod_honda, "data/honda.mkm") == 0 && modele_charger(&mod_pilote, "data/pilote_m23.mkm") == 0;
+	if (honda_ok) { modele_charger_loin(&mod_honda, "data/honda_loin.mkm"); clip_h_r = modele_clip(&mod_honda, "Rouler"); clip_h_c = modele_clip(&mod_honda, "Chute"); clip_p_r = modele_clip(&mod_pilote, "Rouler"); clip_p_c = modele_clip(&mod_pilote, "Chute"); }
+	jeep_ok = modele_charger(&mod_jeep, "data/jeep_fardc.mkm") == 0; if (jeep_ok) clip_j_r = modele_clip(&mod_jeep, "Rouler");
+	pickup_ok = modele_charger(&mod_pickup, "data/pickup_m23.mkm") == 0 && modele_charger(&mod_mitr, "data/mitrailleuse.mkm") == 0; if (pickup_ok) clip_pk_r = modele_clip(&mod_pickup, "Rouler");
+	moto_ok = !honda_ok && modele_charger(&mod_moto, "data/moto_m23.mkm") == 0; if (moto_ok) { clip_moto_r = modele_clip(&mod_moto, "Rouler"); int c = modele_clip(&mod_moto, "Chute"); clip_moto_c = (c != clip_moto_r) ? c : -1; }
 	/* v0.8 : AK en textures 256 px si présent, sinon l'ancien bras.mkm (128 px) */
 	if (modele_charger(&mod_bras, "data/bras_hd.mkm") == 0 || modele_charger(&mod_bras, "data/bras.mkm") == 0) { bras_ok = 1; clips_soldat(&mod_bras, &cs_bras); }
 	bras_m_ok = modele_charger(&mod_bras_m, "data/bras_machette.mkm") == 0; bras_g_ok = modele_charger(&mod_bras_g, "data/bras_grenade.mkm") == 0;

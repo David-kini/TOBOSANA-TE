@@ -1,4 +1,6 @@
-# MAKILA PSP — État actuel du jeu (version 1.2, 19/12/2026)
+# MAKILA PSP : état du jeu
+
+> **Version actuelle : 1.5 (22/12/2026)**, 13 missions sur 6 cartes. À jour : `RAPPORT_V1_5.md` (véhicules, fuite vers les camps, liste de ce qui reste à modifier) et `RAPPORT_MISSIONS_2012.md`. Le texte ci-dessous décrit la version 1.2 et reste pour mémoire.
 
 Vrai jeu PSP (homebrew en C, pspdev/sceGu), joué sur téléphone avec PPSSPP. Dépôt privé `David-kini/TOBOSANA-TE`, branche `psp`, dossier `PSP/`.
 Téléchargement : https://github.com/David-kini/TOBOSANA-TE/raw/psp/PSP/telecharger/MAKILA_PSP.zip (contient `MAKILA/EBOOT.PBP` et `data/`).

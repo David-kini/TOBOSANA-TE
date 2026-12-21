@@ -93,6 +93,8 @@ static u16 *index_fin;   /* grille 17 x 17 : 512 triangles */
 #define FIN 17
 static int nb_hor; static SommetC *horizon;
 static int nb_boites; static Boite *boites;
+#define BOITES_EXTRA 16
+static int nb_boites_carte;   /* v1.5 : au-delà, obstacles posés par une mission (épaves, véhicules garés) */
 static int nb_cercles; static Cercle *cercles;
 int monde_nb_points; PointCarte *monde_points;
 float monde_demi;
@@ -143,7 +145,7 @@ int monde_charger(const char *chemin) {
 		}
 	}
 	fread(&u, 4, 1, f); nb_hor = u; horizon = memalign(16, sizeof(SommetC) * nb_hor); fread(horizon, sizeof(SommetC), nb_hor, f);
-	fread(&u, 4, 1, f); nb_boites = u; boites = malloc(sizeof(Boite) * nb_boites); fread(boites, sizeof(Boite), nb_boites, f);
+	fread(&u, 4, 1, f); nb_boites = u; nb_boites_carte = nb_boites; boites = malloc(sizeof(Boite) * (nb_boites + BOITES_EXTRA)); fread(boites, sizeof(Boite), nb_boites, f);
 	fread(&u, 4, 1, f); nb_cercles = u; cercles = malloc(sizeof(Cercle) * nb_cercles); fread(cercles, sizeof(Cercle), nb_cercles, f);
 	fread(&u, 4, 1, f); monde_nb_points = u; monde_points = malloc(sizeof(PointCarte) * u); fread(monde_points, sizeof(PointCarte), u, f);
 	fclose(f);
@@ -186,7 +188,7 @@ void monde_liberer(void) {
 	nb_tex = 0; tex_actuelle = -1; monde_tex_vram = monde_tex_ram = 0;
 	gu_vram_reset();
 	free(haut); haut = 0; free(horizon); horizon = 0; free(boites); boites = 0; free(cercles); cercles = 0; free(monde_points); monde_points = 0;
-	free(index_fin); index_fin = 0; nb_hor = nb_boites = nb_cercles = monde_nb_points = 0; nm = 0;
+	free(index_fin); index_fin = 0; nb_boites_carte = 0; nb_hor = nb_boites = nb_cercles = monde_nb_points = 0; nm = 0;
 }
 
 float monde_sol(float x, float z) {
@@ -424,5 +426,12 @@ float monde_couvert(float x, float z, float r, float *nx, float *nz, float *tx, 
 	}
 	return h;
 }
+
+/* v1.5 : obstacle temporaire (épave, véhicule garé) ; cap a comme les engins ; effacé par monde_boites_reset() */
+void monde_boite_ajouter(float cx, float cz, float hx, float hz, float a, float h) {
+	if (!boites || nb_boites >= nb_boites_carte + BOITES_EXTRA) return;
+	boites[nb_boites++] = (Boite){cx, cz, hx, hz, cosf(a), sinf(a), h};
+}
+void monde_boites_reset(void) { nb_boites = nb_boites_carte; }
 
 int monde_boite(int k, Boite *b) { if (k < 0 || k >= nb_boites) return nb_boites; *b = boites[k]; return nb_boites; }

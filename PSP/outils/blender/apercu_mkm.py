@@ -121,7 +121,9 @@ def materiau(ti):
         nt.links.new(col.outputs['Color'], mul.inputs[6]); nt.links.new(it.outputs['Color'], mul.inputs[7]); sortie = mul.outputs[2]
     geo = N.new('ShaderNodeNewGeometry')
     mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'
-    nt.links.new(geo.outputs['Backfacing'], mix.inputs['Factor']); nt.links.new(sortie, mix.inputs[6]); mix.inputs[7].default_value = (1, 0, 1, 1)
+    if not __import__('os').environ.get('DEUX_FACES'): nt.links.new(geo.outputs['Backfacing'], mix.inputs['Factor'])
+    else: mix.inputs['Factor'].default_value = 0   # véhicules : dessinés recto-verso par le jeu
+    nt.links.new(sortie, mix.inputs[6]); mix.inputs[7].default_value = (1, 0, 1, 1)
     nt.links.new(mix.outputs[2], bsdf.inputs['Base Color'])
     return m
 idx = {}
