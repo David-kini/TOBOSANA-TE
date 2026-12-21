@@ -1924,7 +1924,7 @@ int main(void) {
 #else
 				commencer_mission(0, 1, 1);
 #endif
-				} if (!K12(intro_mission)) annoncer(info[intro_mission].objectif, 5);
+				} /* objectif : déjà affiché en haut de l'écran (NOUVEL OBJECTIF) */
 #ifdef TEST_COUVERT
 				test_couvert();
 #endif
