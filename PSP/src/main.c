@@ -1576,22 +1576,47 @@ static void message_boite(const char *a, const char *b) {
 
 /* menu principal (par-dessus l'affiche) : le bouton CONTINUER dépend d'une vraie sauvegarde valide. Renvoie 0, ou 1 = nouvelle partie confirmée (intro), 2 = continuer. */
 static int menu_sel, menu_sous, menu_sous_sel, menu_init;
+static int niveau_libre, niveau_choisi, niveau_dispo_direct;   /* 21/12 : choix d'un niveau déjà joué (sans repartir de zéro) */
 static int menu_principal(float t, u32 ap) {
+#ifdef TEST_NIVEAUX
+	if (!menu_init) { camp_nouvelle(&camp, 1, 0x7); camp.mission = 3; camp.etat_mission = MISSION_TERMINEE; sauv_etat = SAUV_OK; }
+#endif
 	int valide = sauv_etat == SAUV_OK;
 	if (!menu_init) { menu_init = 1; menu_sel = valide ? 1 : 0; }
-	const char *items[5] = {"NOUVELLE PARTIE", valide ? "CONTINUER" : "CONTINUER", "OPTIONS", "CRÉDITS", "QUITTER"}; int act[5] = {1, valide, 1, 1, 1};
+	const char *items[6] = {"NOUVELLE PARTIE", "CONTINUER", "CHOISIR UN NIVEAU", "OPTIONS", "CRÉDITS", "QUITTER"}; int act[6] = {1, valide, valide, 1, 1, 1};
 	int a = t * 400 > 200 ? 200 : (int)(t * 400);
 	if (menu_sous == 0) {
-		if (ap & PSP_CTRL_UP) { menu_sel = (menu_sel + 4) % 5; son_jouer(SON_VIDE, 0.3f, 0); }
-		if (ap & PSP_CTRL_DOWN) { menu_sel = (menu_sel + 1) % 5; son_jouer(SON_VIDE, 0.3f, 0); }
+		if (ap & PSP_CTRL_UP) { menu_sel = (menu_sel + 5) % 6; son_jouer(SON_VIDE, 0.3f, 0); }
+		if (ap & PSP_CTRL_DOWN) { menu_sel = (menu_sel + 1) % 6; son_jouer(SON_VIDE, 0.3f, 0); }
 	}
-	hud_rect(358, 138, 122, 112, (u32)(a * 6 / 10) << 24 | 0x101010);   /* panneau translucide étroit : le titre MAKILA reste lisible */
-	hud_rect(358, 138, 122, 2, ORANGE);
-	liste_menu(372, 146, 20, items, act, 5, menu_sel, 0);
+	hud_rect(346, 124, 134, 126, (u32)(a * 6 / 10) << 24 | 0x101010);   /* panneau translucide étroit : le titre MAKILA reste lisible */
+	hud_rect(346, 124, 134, 2, ORANGE);
+	liste_menu(360, 131, 19, items, act, 6, menu_sel, 0);
 	if (valide) { char b[56]; if (camp.etat_mission == MISSION_TERMINEE) sprintf(b, "Mission %02d terminée", camp.mission); else sprintf(b, "Mission %02d : point %d/3", camp.mission, camp.cp); hud_texte(423, 253, b, 1, 0xffffffff, 1); }
 	else if (sauv_etat != SAUV_ABSENTE) hud_texte(423, 253, "Sauvegarde invalide", 1, 0xff4c54b0, 1);
 	int r = 0;
-	if (menu_sous == 1) { if (ecran_options(ap, &menu_sous_sel)) menu_sous = 0; }
+	if (menu_sous == 5) {   /* liste des niveaux jouables : déjà terminés, en cours, ou le suivant */
+		fond_sombre(0xd8);
+		hud_texte(240, 14, "CHOISIR UN NIVEAU", 2, ORANGE, 1);
+		int dispo[NB_MISSIONS + 1], nd = 0, cur = 0;
+		for (int m = 1; m <= NB_MISSIONS; m++) if (mission_ok[m] && (m == 1 || m == camp.mission || ((camp.terminees >> (m - 1)) & 1) || ((camp.terminees >> (m - 2)) & 1))) { if (m == menu_sous_sel) cur = nd; dispo[nd++] = m; }
+		if (!nd) { menu_sous = 0; return 0; }
+		if (!niveau_libre) { niveau_libre = 1; cur = 0; for (int i = 0; i < nd; i++) if (dispo[i] == camp.mission) cur = i; menu_sous_sel = dispo[cur]; }
+		if (ap & PSP_CTRL_UP) { cur = (cur + nd - 1) % nd; son_jouer(SON_VIDE, 0.3f, 0); }
+		if (ap & PSP_CTRL_DOWN) { cur = (cur + 1) % nd; son_jouer(SON_VIDE, 0.3f, 0); }
+		menu_sous_sel = dispo[cur];
+		int first = cur > 5 ? cur - 5 : 0;
+		for (int i = first; i < nd && i < first + 8; i++) {
+			int m = dispo[i]; char b[80]; sprintf(b, "%02d  %s%s", m, info[m].objectif, ((camp.terminees >> (m - 1)) & 1) ? "   (terminée)" : "");
+			int y = 40 + (i - first) * 22;
+			if (i == cur) hud_rect(40, y - 3, 400, 18, 0x80000000 | 0x4c54b0);
+			hud_texte(52, y, b, 1, i == cur ? 0xffffffff : 0xffc0c0c0, 0);
+		}
+		hud_texte(240, 236, "Croix : jouer ce niveau   Rond : retour", 1, 0xffb0b0b0, 1);
+		if (ap & PSP_CTRL_CIRCLE) { menu_sous = 0; niveau_libre = 0; }
+		else if (ap & (PSP_CTRL_CROSS | PSP_CTRL_START)) { niveau_choisi = dispo[cur]; menu_sous = 0; niveau_libre = 0; r = 3; }
+	}
+	else if (menu_sous == 1) { if (ecran_options(ap, &menu_sous_sel)) menu_sous = 0; }
 	else if (menu_sous == 2) { if (ecran_credits(ap)) menu_sous = 0; }
 	else if (menu_sous == 3) {
 		const char *c1 = valide ? "Une progression existe déjà. Commencer une nouvelle partie" : "Un fichier de sauvegarde existe mais n'est pas valide.";
@@ -1603,9 +1628,10 @@ static int menu_principal(float t, u32 ap) {
 		switch (menu_sel) {
 		case 0: if (sauv_etat == SAUV_ABSENTE) r = 1; else { menu_sous = 3; menu_sous_sel = 1; } break;
 		case 1: if (valide) r = 2; else { menu_sous = 4; } break;
-		case 2: menu_sous = 1; menu_sous_sel = 0; break;
-		case 3: menu_sous = 2; break;
-		case 4: quitter = 1; break;
+		case 2: if (valide) { menu_sous = 5; niveau_libre = 0; menu_sous_sel = 0; } else menu_sous = 4; break;
+		case 3: menu_sous = 1; menu_sous_sel = 0; break;
+		case 4: menu_sous = 2; break;
+		case 5: quitter = 1; break;
 		}
 	}
 	return r;
@@ -1864,6 +1890,7 @@ int main(void) {
 						scene = S_INTRO;
 #endif
 					}
+					else if (r == 3) { intro_mission = niveau_choisi; niveau_dispo_direct = 1; scene = S_INTRO; temps_scene = 0; }   /* niveau déjà joué : la progression est gardée */
 					else if (r == 2) {
 						if (camp.etat_mission == MISSION_TERMINEE && camp.mission < NB_MISSIONS && mission_ok[camp.mission + 1]) { intro_mission = camp.mission + 1; scene = S_INTRO; temps_scene = 0; }   /* la suite : mission suivante */
 						else {
@@ -1877,7 +1904,7 @@ int main(void) {
 				 if (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS)) { scene = S_INTRO; temps_scene = 0; }
 #endif
 				 }
-			else { ecran_intro(temps_scene); if (temps_scene > 3.0f && (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS))) { scene = S_JEU; temps_scene = 0; if (intro_mission >= 2) commencer_mission(camp.terminees, 0, intro_mission); else {
+			else { ecran_intro(temps_scene); if (temps_scene > 3.0f && (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS))) { scene = S_JEU; temps_scene = 0; if (intro_mission >= 2 || niveau_dispo_direct) { niveau_dispo_direct = 0; commencer_mission(camp.terminees, 0, intro_mission); } else {
 #ifdef TEST_MISSION   /* test : « nouvelle partie » démarre directement la mission TEST_MISSION */
 				commencer_mission(0, 1, TEST_MISSION); intro_mission = TEST_MISSION;
 #else
