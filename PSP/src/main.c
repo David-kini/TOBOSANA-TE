@@ -1646,17 +1646,31 @@ static void maj_perso(Perso *p, float dt) {
 	else if (p->type == T_CIVIL) { if (p->etat == E_SUIT || p->etat == E_ABRI) maj_civil_k12(p, dt); else maj_civil(p, dt); }
 }
 
+static void chargement_boot(float p, const char *etape) {
+	gu_debut_image(0xff000000); hud_debut();
+	hud_image(1, 0, 0, 480, 272, 255);
+	hud_rect(0, 0, 480, 272, 0xa8000000);
+	hud_rect(0, 86, 480, 84, 0xc0000000); hud_rect(0, 86, 480, 2, 0xff4c54b0); hud_rect(0, 204, 480, 68, 0xc8000000);
+	hud_texte(240, 98, "MAKILA", 3, 0xffd6c4a0, 1);
+	hud_texte(240, 146, "L'Est n'oublie pas", 1, 0xffb0b0b0, 1);
+	hud_rect(90, 222, 300, 6, 0xff302820); hud_rect(90, 222, (int)(300 * p), 6, 0xff6894b0);
+	hud_texte(240, 236, etape, 1, 0xffd0d0d0, 1);
+	gu_fin_image();
+}
 int main(void) {
 	setupCallbacks();
 	sceCtrlSetSamplingCycle(0); sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
 	gu_demarrer();
 	hud_init();
-	/* écran de chargement */
-	gu_debut_image(0xff000000); hud_debut(); hud_texte(240, 130, "Chargement de Kivunda...", 1, 0xffffffff, 1); gu_fin_image();
+	/* écran de chargement (21/12) : affiche du jeu assombrie, titre, barre de progression qui avance à chaque étape */
+	hud_image_charger(1, "data/menu_fond.bin");
+	chargement_boot(0.02f, "Préparation");
 	#ifndef FICHIER_CARTE
 #define FICHIER_CARTE "data/kivunda.mkw"
 #endif
+	chargement_boot(0.10f, "Chargement du village");
 	int ok = monde_charger(FICHIER_CARTE) == 0;
+	chargement_boot(0.50f, "Chargement des personnages");
 	ok &= modele_charger(&mod_patrick, "data/patrick.mkm") == 0;
 	ok &= modele_charger(&mod_m23, "data/m23.mkm") == 0;
 	const char *civ[4] = {"data/homme.mkm", "data/femme.mkm", "data/garcon.mkm", "data/vendeuse.mkm"};
@@ -1682,7 +1696,8 @@ int main(void) {
 	if (ok && (modele_charger(&mod_patrick_v10, "data/patrick_v10.mkm") == 0 || modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0)) {
 		Modele *q = mod_patrick_v10.nb_parties ? &mod_patrick_v10 : &mod_patrick_hd; if (q->nb_clips == mod_patrick.nb_clips) mod_patrick.proche = q; }
 	if (ok && mod_patrick.proche == &mod_patrick_v10) lod_v10(&mod_patrick_v10, "data/patrick_v10_moyen.mkm", "data/patrick_v10_loin.mkm");
-	hud_logo_charger("data/logo.bin"); hud_image_charger(1, "data/menu_fond.bin"); hud_image_charger(2, "data/photo_feu.bin");   /* v1.3 : photo des menus intérieurs (facultative) */   /* écran titre : image du jeu (facultative) */
+	chargement_boot(0.88f, "Images et sons");
+	hud_logo_charger("data/logo.bin"); hud_image_charger(2, "data/photo_feu.bin");   /* v1.3 : photo des menus intérieurs (facultative) */   /* écran titre : image du jeu (facultative) */
 	if (!ok || !nb_mod_civ) {
 		while (running()) { gu_debut_image(0xff000040); hud_debut(); hud_texte(240, 120, "Fichiers du jeu manquants :", 1, 0xffffffff, 1); hud_texte(240, 136, "copie le dossier data/ à côté de EBOOT.PBP", 1, 0xffffffff, 1); gu_fin_image(); }
 		sceKernelExitGame(); return 0;
