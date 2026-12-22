@@ -62,7 +62,7 @@ Aucun nouveau système. Les trois états demandés existent déjà par mission e
 | Visibilité des personnages, luminosité des véhicules, couleur des routes | scène de référence : pick-up, 4x4, moto, char et soldats |
 | Collines, transition près / loin | comparées dans chaque zone |
 | Ciel normal, couvert, après la pluie | mêmes vues, trois climats |
-| Combats, cinématiques, fumée et feu | images prises pendant les missions 1, 3, 8, 9, 11, 12 et 13 |
+| Combats, cinématiques, fumée et feu | images prises pendant les missions 3, 8, 9, 11, 12 et 13 |
 | Fluidité en déplacement et avec plusieurs personnages | relevée pendant les 13 missions, sur l'émulateur seulement |
 
 - Les 13 missions vont jusqu'au bout avec le pilote automatique (joueur invulnérable).
