@@ -7,6 +7,7 @@
 #include <string.h>
 #include "monde.h"
 #include "feu.h"
+#include "climat.h"
 
 #define MAX_FEUX 64
 #define MAX_FP 200          /* particules simultanées au total (budget fixe, aucune allocation en jeu) */
@@ -136,12 +137,13 @@ void feu_dessiner(float ex, float ey, float ez, float dx, float dz) {
 	float rx = -dz, rz = dx, l = sqrtf(rx * rx + rz * rz) + 1e-4f; rx /= l; rz /= l;   /* droite horizontale (la vue ne roule pas assez pour compter) */
 	int n_lueur = 0;
 	/* lueurs : une par feu proche, vacillement (somme de sinus), pas de calcul par pixel */
+	const float k_lu = climat ? 0.32f : 1.0f, k_ra = climat ? 0.55f : 1.0f;   /* pack 04 : en plein jour le halo reste près des flammes, il ne teinte plus tout l'écran */
 	VT *lu = sceGuGetMemory((nb_feux + 1) * 12 * sizeof(VT)); VT *wl = lu;
 	for (int i = 0; i < nb_feux; i++) {
 		Feu *f = &feux[i]; float qx = f->x - ex, qz = f->z - ez, d2 = qx * qx + qz * qz; if (d2 > 90 * 90 || f->force < 0.02f) continue;
 		float fl = 0.78f + 0.12f * sinf(temps * 9.0f + f->phase) + 0.10f * sinf(temps * 23.0f + f->phase * 2.3f);
-		float a = fl * f->force * (d2 > 50 * 50 ? 0.4f : 0.7f) * 90.0f; unsigned int c = ((unsigned int)a << 24) | 0x2080ff;   /* orange doux */
-		float R = f->r * 3.2f + f->h * 0.8f, gy = f->y + f->h * 0.35f;
+		float a = fl * f->force * (d2 > 50 * 50 ? 0.4f : 0.7f) * 90.0f * k_lu; unsigned int c = ((unsigned int)a << 24) | 0x2080ff;   /* orange doux */
+		float R = (f->r * 3.2f + f->h * 0.8f) * k_ra, gy = f->y + f->h * 0.35f;
 		wl = quad(wl, f->x, gy, f->z, rx * R, rz * R, R * 0.8f, R * 0.8f, 4, c); n_lueur++;
 		/* disque posé à plat sous le feu : reflet orangé sur le sol */
 		float Rg = f->r * 1.9f, sy = monde_sol(f->x, f->z) + 0.06f; unsigned int cg = ((unsigned int)(a * 0.45f) << 24) | 0x1070ff;
