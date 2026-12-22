@@ -1792,10 +1792,13 @@ int main(void) {
 	if (ok && !(mod_m23.proche == &mod_m23_v10 && lod_v10(&mod_m23_v10, "data/m23_v10_moyen.mkm", "data/m23_v10_loin.mkm")))
 		modele_charger_loin(&mod_m23, "data/m23_loin.mkm");   /* LOD : facultatif (anciens dossiers data/) */
 	/* v1.6 : patrick_v12 / fardc_v12 = col refait (outils/personnages_v12.sh) ; les versions précédentes restent la solution de repli */
-	int p11 = ok && modele_charger(&mod_patrick_v10, "data/patrick_v12.mkm") == 0;
+	/* v1.7 : patrick_v13 = nouveau personnage (outils/personnages_v13.sh) */
+	int p13 = ok && modele_charger(&mod_patrick_v10, "data/patrick_v13.mkm") == 0;
+	int p11 = p13 || (ok && modele_charger(&mod_patrick_v10, "data/patrick_v12.mkm") == 0);
 	if (ok && (p11 || modele_charger(&mod_patrick_v10, "data/patrick_v10.mkm") == 0 || modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0)) {
 		Modele *q = mod_patrick_v10.nb_parties ? &mod_patrick_v10 : &mod_patrick_hd; if (q->nb_clips == mod_patrick.nb_clips) mod_patrick.proche = q; }
-	if (ok && mod_patrick.proche == &mod_patrick_v10) lod_v10(&mod_patrick_v10, p11 ? "data/patrick_v12_moyen.mkm" : "data/patrick_v10_moyen.mkm", p11 ? "data/patrick_v12_loin.mkm" : "data/patrick_v10_loin.mkm");
+	if (ok && mod_patrick.proche == &mod_patrick_v10) lod_v10(&mod_patrick_v10, p13 ? "data/patrick_v13_moyen.mkm" : p11 ? "data/patrick_v12_moyen.mkm" : "data/patrick_v10_moyen.mkm",
+		p13 ? "data/patrick_v13_loin.mkm" : p11 ? "data/patrick_v12_loin.mkm" : "data/patrick_v10_loin.mkm");
 	chargement_boot(0.88f, "Images et sons");
 	hud_logo_charger("data/logo.bin"); hud_image_charger(2, "data/photo_feu.bin");   /* v1.3 : photo des menus intérieurs (facultative) */   /* écran titre : image du jeu (facultative) */
 	if (!ok || !nb_mod_civ) {
@@ -1818,8 +1821,10 @@ int main(void) {
 	barque_ok = modele_charger(&mod_barque, "data/barque.mkm") == 0;   /* v1.6 : mission 13 */
 	moto_ok = !honda_ok && modele_charger(&mod_moto, "data/moto_m23.mkm") == 0; if (moto_ok) { clip_moto_r = modele_clip(&mod_moto, "Rouler"); int c = modele_clip(&mod_moto, "Chute"); clip_moto_c = (c != clip_moto_r) ? c : -1; }
 	/* v0.8 : AK en textures 256 px si présent, sinon l'ancien bras.mkm (128 px) */
-	if (modele_charger(&mod_bras, "data/bras_hd.mkm") == 0 || modele_charger(&mod_bras, "data/bras.mkm") == 0) { bras_ok = 1; clips_soldat(&mod_bras, &cs_bras); }
-	bras_m_ok = modele_charger(&mod_bras_m, "data/bras_machette.mkm") == 0; bras_g_ok = modele_charger(&mod_bras_g, "data/bras_grenade.mkm") == 0;
+	/* v1.7 : bras_v13 / bras_machette_v13 / bras_grenade_v13 = manches et mains du nouveau Patrick */
+	if (modele_charger(&mod_bras, "data/bras_v13.mkm") == 0 || modele_charger(&mod_bras, "data/bras_hd.mkm") == 0 || modele_charger(&mod_bras, "data/bras.mkm") == 0) { bras_ok = 1; clips_soldat(&mod_bras, &cs_bras); }
+	bras_m_ok = modele_charger(&mod_bras_m, "data/bras_machette_v13.mkm") == 0 || modele_charger(&mod_bras_m, "data/bras_machette.mkm") == 0;
+	bras_g_ok = modele_charger(&mod_bras_g, "data/bras_grenade_v13.mkm") == 0 || modele_charger(&mod_bras_g, "data/bras_grenade.mkm") == 0;
 	if (bras_m_ok) clip_bras_m = modele_clip(&mod_bras_m, "debout_machette"); if (bras_g_ok) clip_bras_g = modele_clip(&mod_bras_g, "debout_machette");
 	sceKernelDcacheWritebackAll();
 	son_init("data/sons.bin"); son_volume(2, 0.6f); options_charger();   /* v1.1 : plus d'ambiance (vent), dev la trouvait insupportable */

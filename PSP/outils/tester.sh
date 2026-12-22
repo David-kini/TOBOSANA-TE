@@ -3,7 +3,8 @@
 # tester.sh DOSSIER_CAPTURES "appuis" "captures" duree
 set -e
 PSP=$(cd "$(dirname "$0")/.." && pwd)
-MS=/tmp/ms; JEU=$MS/PSP/GAME/MAKILA
+MS=${MS:-/tmp/ms};   # MS=dossier : plusieurs essais en parallèle
+JEU=$MS/PSP/GAME/MAKILA
 mkdir -p $JEU/data "$1"
 [ -n "$KEEP_SAVE" ] || rm -rf $MS/PSP/SAVEDATA/MAKILA00000   # v1.2 : chaque test repart sans sauvegarde (KEEP_SAVE=1 pour la garder)
 rm -rf $JEU/data; mkdir -p $JEU/data; cp ${EBOOT:-$PSP/src/EBOOT.PBP} $JEU/; cp ${DATA:-$PSP/data}/* $JEU/data/   # DATA=dossier : autre jeu de données (comparaisons avant/après)

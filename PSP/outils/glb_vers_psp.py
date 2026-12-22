@@ -27,6 +27,7 @@ ap.add_argument('--col', action='store_true', help='tient le col et le haut du v
 ap.add_argument('--carrure', action='store_true', help='v1.6 : ramène le haut de la veste à 2 cm de la peau (elle flottait 7 cm au-dessus : épaules de carton vues de dos)')
 ap.add_argument('--col-large', type=float, default=0.09, help='v1.6 : demi-largeur (m) de la zone de veste tenue au buste')
 ap.add_argument('--epaules', type=float, default=0.0, help='v1.6 : part (0..1) dont les clavicules levées redescendent vers le repos ; les bras sont recalculés pour que les mains gardent leur place sur l\'arme')
+ap.add_argument('--influences', type=int, default=2, help='os par sommet (2 par défaut ; 4 = épaules, coudes et bassin plus souples, même format et même coût dans le jeu)')
 ap.add_argument('--vue-fps', action='store_true', help='mains + fusil seulement, animations centrées sur la tête (vue 1re personne)')
 ap.add_argument('--tex-psp', type=int, default=0, help='taille des petites textures PSP (0 = couleurs de sommets seulement, format MKM2)')
 ap.add_argument('--tex-natif', action='store_true', help='--tex-psp est un maximum : les petites images ne sont pas agrandies')
@@ -164,7 +165,7 @@ def tex_de(cle, pil):
     return tex_cache[cle]
 
 G0 = globals_for(REST)
-verts = []; index = []; parties = []
+verts = []; index = []; parties = []; INFL = {}   # --influences > 2 : sommet -> [(os, poids), ...]
 for ni, n in enumerate(nodes):
     if 'mesh' not in n or n['name'] in CACHER:
         continue
@@ -199,6 +200,10 @@ for ni, n in enumerate(nodes):
             M = G0[ni] if k < 0 else np.linalg.inv(ibm[jj]) @ (np.linalg.inv(G0[joints[jj]]) @ G0[ni])
             P = (M[:3, :3] @ P.T).T + M[:3, 3]; N = (M[:3, :3] @ N.T).T
             j0 = np.full(len(P), jj); j1 = j0; w0 = np.ones(len(P), np.float32)
+        if a.influences > 2 and 'JOINTS_0' in at and 'skin' in n:
+            Wn = WW / np.maximum(WW.sum(1, keepdims=True), 1e-6)
+            for k in range(len(P)):
+                l = sorted(((int(q), float(v)) for q, v in zip(JJ[k], Wn[k]) if v > 0.02), key=lambda t: -t[1])[:a.influences]; st = sum(v for _, v in l); INFL[len(verts) + k] = [(q, v / st) for q, v in l]
         I = acc(p['indices']).astype(int)[:, 0]
         base = len(verts)
         mat = J['materials'][p['material']] if 'material' in p else {}
@@ -268,6 +273,7 @@ def os_du_tri(t):
     s = set()
     for k in t:
         v = verts[k]
+        if k in INFL: s.update(q for q, _ in INFL[k]); continue
         s.add(v[7])
         if v[9] < 65535: s.add(v[8])
     return s
@@ -296,8 +302,10 @@ for os_p, ptris, tex_p in parts:
                 v = verts[k]
                 w = [0] * 8
                 w0 = v[9] / 65535.0
-                w[loc[v[7]]] += w0
-                if v[9] < 65535: w[loc[v[8]]] += 1.0 - w0
+                if k in INFL:
+                    for q, x in INFL[k]: w[loc[q]] += x
+                else: w[loc[v[7]]] += w0
+                if k not in INFL and v[9] < 65535: w[loc[v[8]]] += 1.0 - w0
                 wb = [int(round(x * 128)) for x in w]   # 8 bits : 128 = 1.0 sur la PSP
                 d = 128 - sum(wb); wb[int(np.argmax(w))] += d
                 remap[k] = len(pv)
