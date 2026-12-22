@@ -395,7 +395,7 @@ static void m12_maj(float dt) {
 static Engin *m13_barque[3]; static int m13_depart, m13_rue; static Perso *m13_passeur;
 static const float M13_QUAI[3][2] = {{134, 81.5f}, {141, 83.0f}, {127.5f, 80.5f}};
 static const Plan M13_A[] = {{R_M13_A1, 4.6f, p2_plan}, {R_M13_A2, 4.0f, p2_plan}, {R_M13_A3, 4.0f, p2_plan}, {-1, 2.8f, p2_plan}};
-static const P2Cam M13_A_CAM[] = {P2_TRAV(1, {137, 6, 57, 133, 0, 90}, {132, 3.5f, 63, 134, 0, 100}), P2_DUO(N_EBEMBE, 0), P2_DUO(N_MAKWALA, 0), P2_TRAV(0, {-112, 3, -56, -60, 1.5f, -53}, {-104, 2.4f, -55, -40, 1.5f, -52})};
+static const P2Cam M13_A_CAM[] = {P2_TRAV(1, {123, 6, 62, 136, 0, 90}, {128, 3.4f, 67, 138, 0, 94}), P2_DUO(N_EBEMBE, 0), P2_DUO(N_MAKWALA, 0), P2_TRAV(0, {-112, 3, -56, -60, 1.5f, -53}, {-104, 2.4f, -55, -40, 1.5f, -52})};
 static void m13_a_fin(void) { p2_suivre_tous(); p2_obj(R_M13_OBJ1, -92, -55, 10); }
 static const Plan M13_B[] = {{-1, 3.0f, p2_plan}, {R_M13_B1, 3.4f, p2_plan}, {R_M13_B2, 2.2f, p2_plan}, {-1, 2.6f, p2_plan}};
 static const P2Cam M13_B_CAM[] = {P2_TRAV(0, {126, 3.0f, 64, 137, 0, 86}, {130, 2.2f, 68, 138, 0, 90}), P2_DUO(99, 0), P2_DUO(0, 99), P2_TRAV(0, {148, 3, 76, 128, 0, 62}, {146, 2.4f, 78, 118, 0, 52})};
