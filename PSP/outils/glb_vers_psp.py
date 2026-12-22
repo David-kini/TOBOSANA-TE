@@ -29,6 +29,7 @@ ap.add_argument('--col-large', type=float, default=0.09, help='v1.6 : demi-large
 ap.add_argument('--epaules', type=float, default=0.0, help='v1.6 : part (0..1) dont les clavicules levées redescendent vers le repos ; les bras sont recalculés pour que les mains gardent leur place sur l\'arme')
 ap.add_argument('--vue-fps', action='store_true', help='mains + fusil seulement, animations centrées sur la tête (vue 1re personne)')
 ap.add_argument('--tex-psp', type=int, default=0, help='taille des petites textures PSP (0 = couleurs de sommets seulement, format MKM2)')
+ap.add_argument('--tex-natif', action='store_true', help='--tex-psp est un maximum : les petites images ne sont pas agrandies')
 ap.add_argument('--eclaircir', type=float, default=1.0, help='multiplie les couleurs (lisibilité sur le petit écran)')
 ap.add_argument('--ombrage', action='store_true', help='multiplie par les couleurs de sommets du glb (COLOR_0 : ombrage cuit des véhicules)')
 ap.add_argument('--textures-dir', default='')
@@ -139,7 +140,7 @@ TEXP_CLE = {}
 def tex_psp(cle, img):
     if cle in TEXP_CLE: return TEXP_CLE[cle]
     from PIL import ImageEnhance
-    t = a.tex_psp
+    t = min(a.tex_psp, img.width) if a.tex_natif else a.tex_psp   # --tex-natif : --tex-psp devient un maximum (une image plus petite garde sa taille)
     im = ImageEnhance.Color(img.convert('RGB')).enhance(1.1).resize((t, t), Image.LANCZOS)
     pal = im.quantize(256, method=Image.Quantize.MEDIANCUT)
     niveaux = []; tt = t

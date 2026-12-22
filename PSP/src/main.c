@@ -1751,9 +1751,9 @@ int main(void) {
 	/* v1.4 : modèles de Kivunda 2012 (tous facultatifs) */
 	int f11 = modele_charger(&mod_fardc, "data/fardc_v12.mkm") == 0; fardc_ok = f11 || modele_charger(&mod_fardc, "data/fardc.mkm") == 0;
 	if (fardc_ok) { modele_charger_loin(&mod_fardc, f11 ? "data/fardc_v12_loin.mkm" : "data/fardc_loin.mkm"); clips_soldat(&mod_fardc, &cs_fardc); } else cs_fardc = cs_m23;
-	/* 21/12 : le char de la mission 3 est camouflé de branches et de filet (référence de dev) ; le char nu (char.mkm) reste la solution de repli */
-	char_ok = modele_charger(&mod_char, "data/char_camoufle.mkm") == 0 || modele_charger(&mod_char, "data/char.mkm") == 0;
-	tourelle_ok = modele_charger(&mod_tourelle, "data/char_tourelle_camoufle.mkm") == 0 || modele_charger(&mod_tourelle, "data/char_tourelle.mkm") == 0;
+	/* 22/12 : char T-55 détaillé sans branches (dev : « les branches ne sont pas obligées ») ; repli : char camouflé puis char simple */
+	char_ok = modele_charger(&mod_char, "data/char_v3.mkm") == 0 || modele_charger(&mod_char, "data/char_camoufle.mkm") == 0 || modele_charger(&mod_char, "data/char.mkm") == 0;
+	tourelle_ok = modele_charger(&mod_tourelle, "data/char_tourelle_v3.mkm") == 0 || modele_charger(&mod_tourelle, "data/char_tourelle_camoufle.mkm") == 0 || modele_charger(&mod_tourelle, "data/char_tourelle.mkm") == 0;
 	camion_ok = modele_charger(&mod_camion, "data/camion_fardc2.mkm") == 0 || modele_charger(&mod_camion, "data/camion_fardc.mkm") == 0; if (camion_ok) clip_cam_r = modele_clip(&mod_camion, "Rouler");
 	/* v1.5 : Honda de l'APK et véhicules militaires libres (outils/vehicules_libres.sh) */
 	honda_ok = modele_charger(&mod_honda, "data/honda.mkm") == 0 && modele_charger(&mod_pilote, "data/pilote_m23.mkm") == 0;

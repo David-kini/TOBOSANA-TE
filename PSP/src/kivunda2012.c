@@ -846,7 +846,15 @@ static Perso *m3_fam[5];
 static void m3_c_p1(float t, float T, int d) {   /* Patrick découvre le char */
 	static const float a[6] = {-41, 1.7f, 27.5f, -12, 1.6f, 22}, b[6] = {-39, 1.7f, 26.5f, -12, 2.0f, 22};
 	if (d) { scr_tenir(patrick, cs_patrick.arme); scr_regarder(patrick, m3_char->x, m3_char->z); }
-	cine_cam_de(t / T, a, b);
+	if (t < T * 0.4f) { cine_cam_de(t / T, a, b); return; }
+	/* 22/12 : plan rapproché sur le char (dev : « améliore le char » ; de loin on ne le voyait pas), du côté dégagé */
+	static const float cotes[4] = {0.65f, -0.65f, 1.1f, -1.1f};
+	float ex = 0, ez = 0, k = lisse((t / T - 0.4f) / 0.6f), dist = 8.6f - 1.4f * k;
+	for (int i = 0; i < 4; i++) {
+		ex = m3_char->x + sinf(m3_char->a + cotes[i]) * dist; ez = m3_char->z + cosf(m3_char->a + cotes[i]) * dist;
+		if (monde_vue_libre(ex, monde_sol(ex, ez) + 1.5f, ez, m3_char->x, m3_char->y + 1.8f, m3_char->z)) break;
+	}
+	cine_cam(ex, monde_sol(ex, ez) + 1.5f, ez, m3_char->x, m3_char->y + 1.35f, m3_char->z);
 }
 static void m3_c_p2(float t, float T, int d) {   /* la tourelle se tourne vers la maison et tire */
 	static const float a[6] = {-36, 2.0f, 20, MAISON_X, 3, MAISON_Z};

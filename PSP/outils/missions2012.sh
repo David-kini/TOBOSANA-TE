@@ -38,6 +38,10 @@ python3 glb_vers_psp.py $M12/char_tourelle.glb $D/char_tourelle.mkm --clips Repo
 $BPY blender/char_camoufle.py -- $M12 | grep -E 'triangles|écrit'
 python3 glb_vers_psp.py $M12/char_camoufle.glb $D/char_camoufle.mkm --clips Repos --tex-psp 128
 python3 glb_vers_psp.py $M12/char_tourelle_camoufle.glb $D/char_tourelle_camoufle.mkm --clips Repos --tex-psp 128
+# 3c. char détaillé v3 (textures peintes, sans branches) : celui que le jeu charge en premier
+$BPY blender/char_v3.py -- $M12 | grep -E 'triangles|écrit'
+python3 glb_vers_psp.py $M12/char_v3.glb $D/char_v3.mkm --clips Repos --tex-psp 512 --tex-natif
+python3 glb_vers_psp.py $M12/char_tourelle_v3.glb $D/char_tourelle_v3.mkm --clips Repos --tex-psp 512 --tex-natif
 # 4. camion militaire FARDC
 $BPY blender/camion_fardc.py -- $M12/camion_fardc.glb | grep -E 'triangles|écrit'
 python3 glb_vers_psp.py $M12/camion_fardc.glb $D/camion_fardc.mkm --clips Repos --tex-psp 128
