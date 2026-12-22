@@ -4,9 +4,10 @@
 import sys as _sys; _sys.path.insert(0, os.path.join(RACINE, 'outils'))
 from textures_sols import BANDES, CASES_SOL, LONG_ROUTE, LARG_ROUTE, LONG_CHEMIN
 _ds = os.path.join(RACINE, 'decors', 'sols')
-MATERIAUX[:] = [m for m in MATERIAUX if m[0] not in ('enduit', 'bois')] + [(n, os.path.join(_ds, 'textures', n + '.png'), 'sol', (256, 256), 1.0) for n in ('route', 'chemins', 'taches')]   # enduit et bois : inutilisés dans cette scène
-MAT_ID.clear(); MAT_INFO.clear(); MAT_ID.update({m[0]: i + 1 for i, m in enumerate(MATERIAUX)}); MAT_INFO.update({m[0]: m for m in MATERIAUX}); assert len(MATERIAUX) <= 16
-_T4 = json.load(open(os.path.join(RACINE, 'monde', 'pack02_terrain.json'))); _N4, _P4 = _T4['n'], _T4['pas']; SOLS4 = np.array(_T4['sols'], np.float32).reshape(_N4, _N4, 5)
+MATERIAUX[:] = [m for m in MATERIAUX if PACKS or m[0] not in ('enduit', 'bois')] + [(n, os.path.join(_ds, 'textures', n + '.png'), 'sol', (256, 256), 1.0) for n in ('route', 'chemins', 'taches')]   # enduit et bois : inutilisés dans cette scène
+MAT_ID.clear(); MAT_INFO.clear(); MAT_ID.update({m[0]: i + 1 for i, m in enumerate(MATERIAUX)}); MAT_INFO.update({m[0]: m for m in MATERIAUX}); assert len(MATERIAUX) <= NB_TEX_MAX
+if PACKS: _N4, _P4, SOLS4 = N_S, PAS_S, SOLS      # vraie carte : la grille de 4 m d'origine
+else: _T4 = json.load(open(os.path.join(RACINE, 'monde', 'pack02_terrain.json'))); _N4, _P4 = _T4['n'], _T4['pas']; SOLS4 = np.array(_T4['sols'], np.float32).reshape(_N4, _N4, 5)
 def rue03(x, z): i, j = int(round((x - X0) / _P4)), int(round((z - Z0) / _P4)); return SOLS4[j, i, 4] if 0 <= i < _N4 and 0 <= j < _N4 else 0.0
 
 def texture_sol(chemin):
@@ -38,7 +39,7 @@ def _couper_uv(poly, k, borne, sens):
     return out
 def hauteur_maille(i, j): return float(H[j, i])
 NB_SOL = {}
-def poser_sol(mat, bbox, uv, atlas, lum, lods, bornes_v=None, finesse=1):
+def poser_sol(mat, bbox, uv, atlas, lum, lods, bornes_v=None, finesse=1, garde=None):
     """uv(x, z) -> (u 0-1 en travers, v en long, opacité) ; atlas(u, v) -> coordonnées de texture ; lum(x, z) -> teinte.
     lods : 3 = sur le sol de près (2 m), 4 et 2 = sur le sol de loin (4 m)"""
     anc = objets.lod
@@ -47,6 +48,7 @@ def poser_sol(mat, bbox, uv, atlas, lum, lods, bornes_v=None, finesse=1):
         P = pas * PAS; i0, i1 = max(0, int((bbox[0] - X0) / P)), min((N - 1) // pas - 1, int((bbox[1] - X0) / P)); j0, j1 = max(0, int((bbox[2] - Z0) / P)), min((N - 1) // pas - 1, int((bbox[3] - Z0) / P)); f = finesse if pas == 1 else 1
         for j in range(j0, j1 + 1):
             for i in range(i0, i1 + 1):
+                if garde and not any(garde(X0 + (i + a) * P, Z0 + (j + b) * P) for a in (.25, .75) for b in (.25, .75)): continue
                 q = [(X0 + (i + a) * P, Z0 + (j + b) * P, hauteur_maille((i + a) * pas, (j + b) * pas)) for a, b in ((0, 0), (1, 0), (0, 1), (1, 1))]
                 for tri in ((q[0], q[2], q[1]), (q[3], q[1], q[2])):
                     pts = lambda a, b: tuple(tri[0][k] + (tri[1][k] - tri[0][k]) * a / f + (tri[2][k] - tri[0][k]) * b / f for k in range(3))
@@ -71,6 +73,7 @@ def reperer(l, x, z):
     """distance signée à la ligne et longueur parcourue ; au-delà des bouts, la longueur continue"""
     P, D, L, S0 = l; e = np.array([x, z]) - P; t0 = (e * D).sum(1) / L ** 2; t = np.clip(t0, 0, 1); d = np.hypot(*(e - D * t[:, None]).T); k = int(d.argmin()); lib = t0[k] if (k == 0 and t0[k] < 0) or (k == len(L) - 1 and t0[k] > 1) else t[k]
     cote = (D[k, 0] * e[k, 1] - D[k, 1] * e[k, 0]) / L[k]; return (cote if lib != t[k] or 0 < t0[k] < 1 else math.copysign(d[k], cote)), S0[k] + lib * L[k]
+plan.setdefault('sols', {'routes': [], 'chemins': [], 'taches': []})
 ROUTES03 = [_ligne(r) for r in plan['sols']['routes']]; CHEMINS03 = [(c['type'], _ligne(c['points'])) for c in plan['sols']['chemins']]; BOUES03 = [t for t in plan['sols']['taches'] if t['type'] in ('boue', 'flaque', 'flaque2')]
 MAISONS03 = [(o['model'], o['x'] - CX, o['z'] - CZ, math.radians(o['yaw']), json.load(open(os.path.join(RACINE, 'decors', o['model'], o['model'] + '.json')))['pied'] if os.path.exists(os.path.join(RACINE, 'decors', o['model'], o['model'] + '.json')) else [-3.6, 3.6, -3.15, 4.25]) for o in plan['objets'] if o['type'] == 'maison_glb']
 def dist_maison(x, z):

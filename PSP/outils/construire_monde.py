@@ -35,6 +35,14 @@ X0 = -T['taille'] / 2; Z0 = -T['taille'] / 2
 H = np.array(T['hauteurs'], np.float32).reshape(N, N)
 H -= float(H.min())          # le point le plus bas du sol est à y = 0
 SOLS = np.array(T['sols'], np.float32).reshape(N, N, 5)
+N_S, PAS_S = N, PAS          # grille de la carte des sols (4 m)
+NB_TEX_MAX = 24              # comme MAX_TEX dans src/monde.c
+# packs 01 à 03 (maisons, végétation, sols modélisés) dans les vraies cartes, voir decor_integration.py ; MAKILA_ANCIEN=1 : la carte d'avant
+PACKS = ZONE in ('kivunda', 'camps') and os.environ.get('MAKILA_ANCIEN') != '1'
+SOLS03 = PACKS or ZONE.startswith('pack03')
+if PACKS:                    # sol à 2 m, exactement sur les triangles de la grille de 4 m
+    _h = np.zeros((2 * N - 1, 2 * N - 1), np.float32); _h[::2, ::2] = H; _h[1::2, ::2] = (H[:-1] + H[1:]) / 2; _h[::2, 1::2] = (H[:, :-1] + H[:, 1:]) / 2; _h[1::2, 1::2] = (H[1:, :-1] + H[:-1, 1:]) / 2
+    H = _h; N, PAS = 2 * N - 1, PAS / 2
 DEMI = T['taille'] / 2 - 2.0
 rnd = random.Random(1992)    # année de naissance de Patrick : graine fixe, carte reproductible
 _RND_GLOBAL = [rnd]
@@ -84,7 +92,7 @@ def sol(x, z):
     return h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v)
 
 def rue(x, z):
-    if ZONE.startswith('pack03'): return rue03(x, z)   # sol à 2 m : la forêt et les objets gardent les places de la grille à 4 m
+    if SOLS03: return rue03(x, z)   # sol à 2 m : la forêt et les objets gardent les places de la grille à 4 m
     fx = int(round((x - X0) / PAS)); fz = int(round((z - Z0) / PAS))
     if 0 <= fx < N and 0 <= fz < N:
         return SOLS[fz, fx, 4]
@@ -1182,7 +1190,7 @@ def ombre_portee(g, pied, h, force=0.55, pas_m=1.5):
             g.tri_uv((pts[0], pts[2], pts[1]), (uvs[0], uvs[2], uvs[1]), (cols[0], cols[2], cols[1]), 'ombre')
 
 def pierre(g, x, z, s, col):
-    if ZONE.startswith('pack03'): g = Geo()   # remplacées par les pierres modélisées (tirages conservés)
+    if SOLS03: g = Geo()   # remplacées par les pierres modélisées (tirages conservés)
     y = sol(x, z); P = repere(x, z, rnd_d.uniform(0, 360), y - 0.12 * s)
     k = [rnd_d.uniform(0.7, 1.3) for _ in IV]
     for a, b, c in IF:
@@ -1462,13 +1470,39 @@ def arbre_mort(g, x, z, y, s):
 OBJETS_SPECIAUX = {}
 if ZONE == 'couchant':
     exec(open(os.path.join(RACINE, 'outils', 'decor_couchant.py')).read())
-if ZONE.startswith(('essai_maison', 'pack01', 'pack02', 'pack03')):   # scènes d'essai des maisons modélisées dans Blender
+ARBRE_ANCIEN = arbre
+if PACKS or ZONE.startswith(('essai_maison', 'pack01', 'pack02', 'pack03')):   # scènes d'essai des maisons modélisées dans Blender
     exec(open(os.path.join(RACINE, 'outils', 'decor_essai_maison.py')).read())
 
-if ZONE.startswith(('pack02', 'pack03')):   # végétation modélisée dans Blender (remplace les arbres calculés, dans cette scène seulement)
+if PACKS or ZONE.startswith(('pack02', 'pack03')):   # végétation modélisée dans Blender (remplace les arbres calculés, dans cette scène seulement)
     exec(open(os.path.join(RACINE, 'outils', 'decor_vegetation.py')).read())
-if ZONE.startswith('pack03'):   # sols, chemins, flaques, pierres (carte MKW4 : sol à 2 m)
+if SOLS03:   # sols, chemins, flaques, pierres (carte MKW4 : sol à 2 m)
     exec(open(os.path.join(RACINE, 'outils', 'decor_sols.py')).read())
+# petites rues secondaires de Kivunda (v1.3), dans les grands vides ; chacune part du point le plus proche d'une route
+RUES_X = [('Rue du nord-est', (0, -80), [(40, -92), (80, -102), (108, -120), (116, -138)], 5.0),
+          ("Sentier du nord-ouest", (-65, -72), [(-68, -98), (-80, -122), (-86, -142)], 4.0),
+          ('Sentier du marché nord', (55, -15), [(58, -45), (66, -70), (70, -97)], 3.8),
+          ('Chemin du sud-est', (71, 80), [(76, 100), (66, 122), (50, 140)], 4.5),
+          ('Ruelle de la lisière ouest', (-100, 15), [(-104, 40), (-112, 62), (-120, 80)], 3.6)]
+def _echant(pts, pas=0.5):
+    out = []
+    for (ax, az), (bx, bz) in zip(pts, pts[1:]):
+        L = math.hypot(bx - ax, bz - az); n = max(1, int(L / pas))
+        for k in range(n): out.append((ax + (bx - ax) * k / n, az + (bz - az) * k / n))
+    out.append(pts[-1]); return out
+def tracer_rues_x():
+    routes = [[(q[0] - CX, q[1] - CZ) for q in r['points']] for r in plan['rues'] + [plan['route']]]
+    def proche(x, z):
+        best = None
+        for pts in routes:
+            for q in _echant(pts, 1.0):
+                if max(abs(q[0]), abs(q[1])) > DEMI - 4: continue
+                d_ = math.hypot(q[0] - x, q[1] - z)
+                if best is None or d_ < best[0]: best = (d_, q)
+        return best[1]
+    return [(nom, [proche(*dep)] + wp, larg) for nom, dep, wp, larg in RUES_X]
+if PACKS:
+    exec(open(os.path.join(RACINE, 'outils', 'decor_integration.py')).read())
 
 nb_bat = 0
 facades = []   # (x, z, largeur, profondeur, angle, y) des bâtiments, pour les petits objets devant
@@ -1737,7 +1771,7 @@ for i, (x, z) in enumerate(poteaux):   # fil vers le poteau le plus proche (26-4
 # traces de pneus sur les rues (v0.8) : deux bandes sombres à bords doux, de près seulement
 objets.lod = 1; nb_traces = 0
 def bande(a, b, w, alpha):
-    if ZONE.startswith('pack03'): return   # traces peintes dans la texture de route
+    if SOLS03: return   # traces peintes dans la texture de route
     ax, az = a; bx, bz = b; dx, dz = bx - ax, bz - az; l = math.hypot(dx, dz) or 1; px, pz = -dz / l * w, dx / l * w
     rang = [(-1, 0.02), (0, 0.3), (1, 0.02)]   # bord, milieu (plateau de ombre.png), bord
     col = int(alpha * 255) << 24
@@ -1767,7 +1801,7 @@ for rue_ in plan['rues'] + [plan['route']]:
                 bande((x0 + px * o, z0 + pz * o), (x1 + px * o, z1 + pz * o), 0.3, 0.11); nb_traces += 1
 # gravillons (tétraèdres plats) sur les rues et la poussière, de près seulement
 nb_grav = 0
-for k in range(2500 if not ZONE.startswith('pack03') else 0):
+for k in range(2500 if not SOLS03 else 0):
     x, z = rnd_t.uniform(-DEMI, DEMI), rnd_t.uniform(-DEMI, DEMI)
     if rue(x, z) < 0.3 and rnd_t.random() < 0.9: continue   # surtout sur les rues (sur l'herbe : rares)
     y = sol(x, z); r_ = rnd_t.uniform(0.04, 0.10); a0 = rnd_t.uniform(0, 6.28)
@@ -1831,12 +1865,6 @@ if ZONE == 'kivunda' and not os.environ.get('MAKILA_SANS_EXTRAS'):
     _rnd_sauve, _rnd_d_sauve = rnd, rnd_d
     rnd = rnd_x; rnd_d = random.Random(2025); _RND_GLOBAL[0] = rnd_x          # tirages à part pendant tout le poste-passe
     routes_g = [([(q[0] - CX, q[1] - CZ) for q in r['points']], r['largeur_m']) for r in plan['rues'] + [plan['route']]]
-    def _echant(pts, pas=0.5):
-        out = []
-        for (ax, az), (bx, bz) in zip(pts, pts[1:]):
-            L = math.hypot(bx - ax, bz - az); n = max(1, int(L / pas))
-            for k in range(n): out.append((ax + (bx - ax) * k / n, az + (bz - az) * k / n))
-        out.append(pts[-1]); return out
     def _libre_x(x, z, rayon, marge=1.0, marge_arbre=1.0):
         if not dans_zone(x, z, 4): return False
         for b in boites:
@@ -1858,29 +1886,15 @@ if ZONE == 'kivunda' and not os.environ.get('MAKILA_SANS_EXTRAS'):
         if o['type'] == 'batiment': o['emprise'] = kw.get('emprise', [8.0, 7.0])
         _t = len(objets.t) // 3; poser_objet(o); TRIS_POSER[modele] = TRIS_POSER.get(modele, 0) + len(objets.t) // 3 - _t
     # 0. petites rues secondaires dans les grands vides (peintes dans la carte des sols : la couleur de rue est calculée plus bas)
-    def _proche(x, z):
-        best = None
-        for pts, larg in routes_g:
-            for q in _echant(pts, 1.0):
-                if max(abs(q[0]), abs(q[1])) > DEMI - 4: continue
-                d_ = math.hypot(q[0] - x, q[1] - z)
-                if best is None or d_ < best[0]: best = (d_, q)
-        return best[1]
-    RUES_X = [('Rue du nord-est', (0, -80), [(40, -92), (80, -102), (108, -120), (116, -138)], 5.0),
-              ("Sentier du nord-ouest", (-65, -72), [(-68, -98), (-80, -122), (-86, -142)], 4.0),
-              ('Sentier du marché nord', (55, -15), [(58, -45), (66, -70), (70, -97)], 3.8),
-              ('Chemin du sud-est', (71, 80), [(76, 100), (66, 122), (50, 140)], 4.5),
-              ('Ruelle de la lisière ouest', (-100, 15), [(-104, 40), (-112, 62), (-120, 80)], 3.6)]
     rues_x = []
-    for nom_, dep_, wp_, larg_ in RUES_X:
-        pts_ = [_proche(*dep_)] + wp_
+    for nom_, pts_, larg_ in tracer_rues_x():
         rues_x.append((pts_, larg_))
         for q in _echant(pts_, 1.0):
             for dj in range(-2, 3):
                 for di in range(-2, 3):
-                    i_ = int(round((q[0] - X0) / PAS)) + di; j_ = int(round((q[1] - Z0) / PAS)) + dj
-                    if 0 <= i_ < N and 0 <= j_ < N:
-                        d_ = math.hypot(X0 + i_ * PAS - q[0], Z0 + j_ * PAS - q[1])
+                    i_ = int(round((q[0] - X0) / PAS_S)) + di; j_ = int(round((q[1] - Z0) / PAS_S)) + dj
+                    if 0 <= i_ < N_S and 0 <= j_ < N_S:
+                        d_ = math.hypot(X0 + i_ * PAS_S - q[0], Z0 + j_ * PAS_S - q[1])
                         SOLS[j_, i_, 4] = max(SOLS[j_, i_, 4], min(1.0, max(0.0, (larg_ / 2 + 1.7 - d_) / 1.6)))
     routes_g += rues_x
     def _barricade(ax, az, bx, bz):   # barrière de planches et de piquets (peu de triangles), avec collision
@@ -1974,7 +1988,8 @@ if ZONE == 'kivunda' and not os.environ.get('MAKILA_SANS_EXTRAS'):
     def _haie(x_, z_):
         sc = rnd_x.uniform(0.9, 1.15); ry = 1.9 * sc
         teinte = rnd_x.choice([(58, 96, 34), (70, 104, 40), (50, 84, 36), (64, 92, 38)])
-        boule(Geo() if dans_le_lac(x_, z_) else objets, (x_, sol(x_, z_) + ry * 0.62, z_), 2.8 * sc, ry, 2.8 * sc, teinte, 0.22, 'feuilles_sombre', rnd=rnd_x)   # un houppier épais en plans croisés (~16 triangles), sans ombre dessinée
+        boule(Geo() if dans_le_lac(x_, z_) or PACKS else objets, (x_, sol(x_, z_) + ry * 0.62, z_), 2.8 * sc, ry, 2.8 * sc, teinte, 0.22, 'feuilles_sombre', rnd=rnd_x)   # un houppier épais en plans croisés (~16 triangles), sans ombre dessinée
+        if PACKS: haie(x_, z_, ry)
         cercles.append((x_, z_, R_BUISSON))
     for pas_, passes in ((0.9, 1), (0.25, 4)):   # première passe grossière, puis passes fines tant qu'il reste un passage de plus de 1 m
         for _ in range(passes):
@@ -2012,9 +2027,11 @@ def normale(i, j):
     i0, i1 = max(i - 1, 0), min(i + 1, N - 1); j0, j1 = max(j - 1, 0), min(j + 1, N - 1)
     dx = (H[j, i1] - H[j, i0]) / ((i1 - i0) * PAS); dz = (H[j1, i] - H[j0, i]) / ((j1 - j0) * PAS)
     n = np.array([-dx, 1.0, -dz]); return n / np.linalg.norm(n)
+if PACKS: boites_finales(); preparer_sols(); vegetaliser()
 COUL = np.zeros((N, N), np.uint32)
 HERBE_P = np.zeros((N, N), np.float32)   # part d'herbe (touffes)
-for j in range(N):
+if PACKS: couleurs_integrees()
+for j in range(N if not PACKS else 0):
     for i in range(N):
         s = SOLS[j, i]
         x, z = X0 + i * PAS, Z0 + j * PAS
@@ -2048,7 +2065,8 @@ for j in range(N):
         c = c * (0.94 + 0.12 * rnd.random())
         COUL[j, i] = abgr(eclaire(tuple(int(v) for v in np.clip(c, 0, 255)), normale(i, j)))
 
-if ZONE.startswith('pack03'): poser_les_sols()   # route, chemins, flaques (decor_sols.py)
+if PACKS: poser_les_sols_i()
+elif SOLS03: poser_les_sols()   # route, chemins, flaques (decor_sols.py)
 
 # touffes d'herbe (plans croisés découpés) dans les zones herbeuses, hors rues et emprises
 rnd_h = random.Random(77); nb_touffes = 0
@@ -2056,7 +2074,7 @@ objets.lod = 1   # touffes : de près seulement
 for j in range(N - 1):
     for i in range(N - 1):
         if HERBE_P[j, i] < 0.55 or rnd_h.random() > 0.75: continue
-        if ZONE.startswith(('pack02', 'pack03')): continue   # herbes posées par decor_vegetation.py
+        if PACKS or ZONE.startswith(('pack02', 'pack03')): continue   # herbes posées par decor_vegetation.py
         x, z = X0 + (i + rnd_h.random()) * PAS, Z0 + (j + rnd_h.random()) * PAS
         if not libre(x, z, 0.3): continue
         y = sol(x, z); w = rnd_h.uniform(0.35, 0.55); h = rnd_h.uniform(0.35, 0.6); a0 = rnd_h.uniform(0, math.pi)
@@ -2070,7 +2088,7 @@ for j in range(N - 1):
 objets.lod = 0
 print('touffes', nb_touffes)
 
-TAILLE_M = 8 if not ZONE.startswith('pack03') else 16   # cellules par morceau (8 x 4 m = 32 m ; pack 03 : 16 x 2 m)
+TAILLE_M = 8 if not SOLS03 else 16   # cellules par morceau (8 x 4 m = 32 m ; pack 03 : 16 x 2 m)
 nm = (N - 1) // TAILLE_M
 morceaux = [[{'sv': [], 'si': [], 'ov': []} for _ in range(nm)] for _ in range(nm)]
 for mj in range(nm):
@@ -2086,7 +2104,7 @@ for mj in range(nm):
                 a = j * L + i; b = a + 1; c = a + L; d = c + 1
                 # même diagonale que sol() : (00,10,01) et (11,01,10)
                 M['si'] += [a, c, b, d, b, c]
-        if ZONE.startswith('pack03'): M['si'], M['parts'] = index_sol03(mi, mj)   # sol de près et de loin, chacun trié terre puis herbe
+        if SOLS03: M['si'], M['parts'] = index_sol03(mi, mj)   # sol de près et de loin, chacun trié terre puis herbe
 # grands triangles découpés : la PSP écarte un triangle entier quand un de ses sommets sort trop de l'écran
 # (garde-bande), ce qui arrive aux murs et carrosseries quand la caméra est tout près -> « maison transparente »
 DECOUPE_M = float(os.environ.get('DECOUPE_M', '2.5'))
@@ -2262,7 +2280,7 @@ if ZONE != 'kivunda' or FEUX:
         for (fx, fy, fz, fr, fh) in FEUX: ff.write(struct.pack('<5f', fx, fy, fz, fr, fh))
     print('feux animés :', len(FEUX))
 with open(SORTIE, 'wb') as f:
-    v4 = ZONE.startswith('pack03')
+    v4 = SOLS03
     f.write((b'MKW4' if v4 else b'MKW3') + struct.pack('<I3fI', nm * nm, X0, Z0, PAS, N))
     if v4: f.write(struct.pack('<2I', TAILLE_M, MAT_ID['feuillage']))   # MKW4 : cellules par morceau, matériau du grain d'herbe
     f.write(H.astype('<f4').tobytes())
@@ -2280,11 +2298,13 @@ with open(SORTIE, 'wb') as f:
             grp = M.get('groupes', {})
             allp = np.array([v[1:] for v in M['sv']] + [v[3:] for g in grp.values() for v in g], np.float32)
             c = (allp.min(0) + allp.max(0)) / 2; r = float(np.linalg.norm(allp - c, axis=1).max())
-            f.write(struct.pack('<4f2HI', c[0], c[1], c[2], r, len(M['sv']), len(M['si']), len(grp)))
+            if PACKS: r *= 1.0001
+            f.write(struct.pack('<4f2HI', c[0], c[1], c[2], r, len(M['sv']), len(M['si']), len(grp) if not PACKS else nb_groupes(grp)))
             if v4: f.write(struct.pack('<4H', *M['parts']))
             for v in M['sv']: f.write(struct.pack('<2fI3f', v[1] / 2.5, v[3] / 2.5, boost(v[0]), v[1], v[2], v[3]))
             f.write(np.array(M['si'], '<u2').tobytes())
             if len(M['si']) % 2: f.write(b'\0\0')
+            if PACKS: grp = groupes_compacts(f, grp, c, r) if len(grp) else grp
             for mid in sorted(grp):
                 f.write(struct.pack('<2I', (mid % LOD_BASE) | ((mid // LOD_BASE) << 16), len(grp[mid])))
                 for v in grp[mid]:

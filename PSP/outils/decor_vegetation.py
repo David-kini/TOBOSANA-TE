@@ -3,7 +3,7 @@
    Objets du plan : {"type": "plante", "modele": "bananier_adulte", "x", "z", "yaw", "s": échelle, "t": luminosité}."""
 _dv = os.path.join(RACINE, 'decors', 'vegetation')
 MATERIAUX[:] = [m for m in MATERIAUX if m[0] not in ('feuilles', 'feuilles_sombre')] + [(n, os.path.join(_dv, 'textures', n + '.png'), 'vent', (256, 256), 1.0) for n in ('feuillages', 'plantes')]
-MAT_ID.clear(); MAT_INFO.clear(); MAT_ID.update({m[0]: i + 1 for i, m in enumerate(MATERIAUX)}); MAT_INFO.update({m[0]: m for m in MATERIAUX}); assert len(MATERIAUX) <= 16
+MAT_ID.clear(); MAT_INFO.clear(); MAT_ID.update({m[0]: i + 1 for i, m in enumerate(MATERIAUX)}); MAT_INFO.update({m[0]: m for m in MATERIAUX}); assert len(MATERIAUX) <= NB_TEX_MAX
 def texture_vent(chemin):
     """256 couleurs (0 = transparent) ; les niveaux réduits gardent la même surface de feuillage que l'original (sinon les arbres maigrissent de loin)"""
     from PIL import Image
@@ -28,7 +28,7 @@ for _f in sorted(os.listdir(_dv)):
     for _p, _uv, _m, _nom, _te in lire_glb(os.path.join(_dv, _f, _f + '.glb'), True): _l.setdefault((_nom.split('.')[0], _m), []).append((_p, _uv, _te))
     for (_nom, _m), _t in _l.items(): _n, _lod = _nom.rsplit('__', 1); PLANTES.setdefault(_n, []).append((int(_lod), _m, *(np.array([q[k] for q in _t]) for k in range(3))))
 NB_PLANTES = {}; rnd_p2 = random.Random(2012)
-def plante(g, modele, x, z, yaw=0.0, s=1.0, t=1.0, teinte=(1, 1, 1), ombre=True, y=None, fond=False):
+def plante(g, modele, x, z, yaw=0.0, s=1.0, t=1.0, teinte=(1, 1, 1), ombre=True, y=None, fond=False, loin=(4, 2)):
     """pose un modèle : tourné, agrandi, éclairé comme le reste de la carte ; renvoie le rayon du tronc.
     fond = forêt : modèle complet à moins de 20 m du morceau, modèle simple au-delà (moitié moins de triangles à l'écran)"""
     y = sol(x, z) if y is None else y; th = math.radians(yaw); cs, sn = math.cos(th), math.sin(th); info = INFO_PLANTES[modele]; NB_PLANTES[modele] = NB_PLANTES.get(modele, 0) + 1; anc = g.lod
@@ -42,7 +42,7 @@ def plante(g, modele, x, z, yaw=0.0, s=1.0, t=1.0, teinte=(1, 1, 1), ombre=True,
             if petite and s * 1.2 > .5: p = p.copy(); p[:, 1] += [sol(q[0], q[2]) for q in p]      # les touffes suivent la pente
             else: p = p + (0, y, 0)
             cc = [abgr(tuple(int(v) for v in q)) for q in c]
-            for g.lod in ((lod,) if not fond else (3,) if lod != 2 else (4, 2)): g.tri_uv(p, [tuple(q) for q in u], cc, m)
+            for g.lod in ((lod,) if not fond else (3,) if lod != 2 else loin): g.tri_uv(p, [tuple(q) for q in u], cc, m)
     g.lod = anc
     if ombre and info['ombre']: r = info['ombre'] * s; h = min(3.0, r); g.lod = 0 if r > 1.6 else 1; ombre_sol(g, x - .3 * h, z - .27 * h, r, r, force=.55, pas_m=6.0 if fond else 3.0, mat='ombre_douce'); g.lod = anc
     return info['rayon'] * s

@@ -4,12 +4,13 @@
 TEX_DECOR = [('mur_brique', 256, 256, 'maison_a'), ('toit_tole', 256, 128, 'maison_a'), ('menuiserie', 256, 256, 'maison_a'), ('mur_terre', 256, 256, 'commun')]
 _modeles = {o['model'] for o in plan['objets'] if o['type'] == 'maison_glb'}
 # le moteur accepte 16 textures par carte et 14 sont prises : celles qui ne servent pas dans la scène laissent leur place
-if ZONE == 'essai_maison': TEX_DECOR.pop(); _libres = ['chaume']              # le mur de terre ne sert qu'au pack 01
+if PACKS: _libres = []                                                        # vraie carte : les anciennes textures servent encore (église, école, boutiques)
+elif ZONE == 'essai_maison': TEX_DECOR.pop(); _libres = ['chaume']              # le mur de terre ne sert qu'au pack 01
 elif _modeles: _libres = ['chaume', 'tole', 'tole_rouille', 'brique']
 else: TEX_DECOR, _libres = [], []                                             # carte « avant » : anciennes maisons seulement
 MATERIAUX[:] = [m for m in MATERIAUX if m[0] not in _libres] + [(n, os.path.join(RACINE, 'decors', d, n + '.png'), 'planche', (w, h), 1.0) for n, w, h, d in TEX_DECOR]
 MAT_ID.clear(); MAT_INFO.clear(); MAT_ID.update({m[0]: i + 1 for i, m in enumerate(MATERIAUX)}); MAT_INFO.update({m[0]: m for m in MATERIAUX})
-assert len(MATERIAUX) <= 16
+assert len(MATERIAUX) <= NB_TEX_MAX
 
 def texture_planche(chemin):
     """texture déjà peinte à la taille de la PSP : 256 couleurs au plus, niveaux réduits ; renvoie comme texture_psp()"""

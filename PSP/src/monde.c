@@ -15,7 +15,8 @@ int monde_stat_tris, monde_stat_appels, monde_stat_tex, monde_tex_vram, monde_te
 typedef struct { int w, h, niv, drapeau, vram; u32 *clut; u8 *px[4]; } Tex;   /* px : swizzlé, en VRAM si vram */   /* drapeau 1 = découpée, 2 = ombre mélangée, 3 = découpée qui bouge au vent (pack 02), 4 = posée sur le sol (pack 03) */
 /* carte MKW4 (pack 03) : sol à 2 m ; cm = cellules par morceau, herbe[] = 1 si la cellule prend le grain d'herbe (matériau mat_herbe) */
 static int v4, cm = 8, mat_herbe; static u8 *herbe;
-static Tex tex[16]; static int nb_tex, tex_actuelle = -1;
+#define MAX_TEX 24   /* Kivunda avec les packs 01 à 03 : 21 textures */
+static Tex tex[MAX_TEX]; static int nb_tex, tex_actuelle = -1;
 /* matériau 0 = sans texture ; sinon texture 8 bits à palette (CLUT), avec mipmaps */
 static void choisir_tex(int mat) {
 	if (mat == tex_actuelle) return;
@@ -130,7 +131,7 @@ int monde_charger(const char *chemin) {
 	haut = malloc(4 * n * n); fread(haut, 4, n * n, f);
 	if (v4) { herbe = malloc((n - 1) * (n - 1)); fread(herbe, 1, (n - 1) * (n - 1), f); }
 	fread(&u, 4, 1, f); nb_tex = u;
-	for (int i = 0; i < nb_tex && i < 16; i++) {
+	for (int i = 0; i < nb_tex && i < MAX_TEX; i++) {
 		Tex *t = &tex[i];
 		u16 h4[4]; fread(h4, 2, 4, f); t->w = h4[0]; t->h = h4[1]; t->niv = h4[2]; t->drapeau = h4[3];
 		t->clut = memalign(16, 1024); fread(t->clut, 4, 256, f);
@@ -162,6 +163,10 @@ int monde_charger(const char *chemin) {
 		m->g = calloc(m->ng ? m->ng : 1, sizeof(Groupe));
 		for (int k = 0; k < m->ng; k++) {
 			u32 h2[2]; fread(h2, 4, 2, f); m->g[k].mat = h2[0] & 0xffff; m->g[k].lod = v3 ? h2[0] >> 16 : 0; m->g[k].n = h2[1];
+			if (v3 && h2[0] & 0x80000000) {   /* groupe compact */
+				m->g[k].lod = (h2[0] >> 16) & 0x7fff; fread(&m->g[k].uv, 4, 1, f);
+				m->g[k].c = memalign(16, sizeof(SommetC16) * h2[1]); fread(m->g[k].c, sizeof(SommetC16), h2[1], f); continue;
+			}
 			m->g[k].v = memalign(16, sizeof(SommetT) * h2[1]); fread(m->g[k].v, sizeof(SommetT), h2[1], f);
 		}
 	}
@@ -209,7 +214,7 @@ int monde_ruine_preparer(float cx, float cz) {
 	for (int passe = 0; passe < 2; passe++) {
 		int n = 0;
 		for (int m = 0; m < nm; m++) { Morceau *mo = &morceaux[m]; float dx = mo->cx - b->cx, dz = mo->cz - b->cz; if (dx * dx + dz * dz > (mo->r + 12) * (mo->r + 12)) continue;
-			for (int g = 0; g < mo->ng; g++) for (int t = 0; t + 2 < mo->g[g].n; t += 3) { SommetT *v = &mo->g[g].v[t];
+			for (int g = 0; g < mo->ng; g++) for (int t = 0; mo->g[g].v && t + 2 < mo->g[g].n; t += 3) { SommetT *v = &mo->g[g].v[t];
 				float x = (v[0].x + v[1].x + v[2].x) / 3 - b->cx, z = (v[0].z + v[1].z + v[2].z) / 3 - b->cz, y = (v[0].y + v[1].y + v[2].y) / 3 - ru_sol;
 				float lx = x * b->c - z * b->s, lz = x * b->s + z * b->c; if (fabsf(lx) > b->hx + 0.9f || fabsf(lz) > b->hz + 0.9f || y < 0.12f) continue;
 				if (passe) for (int j = 0; j < 3; j++) ruine[n + j] = (Ruine){&v[j], v[j].x, v[j].y, v[j].z, v[j].c};
@@ -238,11 +243,11 @@ void monde_liberer(void) {
 	for (int m = 0; m < nm; m++) {
 		Morceau *mo = &morceaux[m];
 		free(mo->sv); free(mo->si); free(mo->fin);
-		for (int k = 0; k < mo->ng; k++) free(mo->g[k].v);
+		for (int k = 0; k < mo->ng; k++) { free(mo->g[k].v); free(mo->g[k].c); }
 		free(mo->g);
 	}
 	free(morceaux); morceaux = 0;
-	for (int i = 0; i < nb_tex && i < 16; i++) { free(tex[i].clut); if (!tex[i].vram) free(tex[i].px[0]); }
+	for (int i = 0; i < nb_tex && i < MAX_TEX; i++) { free(tex[i].clut); if (!tex[i].vram) free(tex[i].px[0]); }
 	nb_tex = 0; tex_actuelle = -1; monde_tex_vram = monde_tex_ram = 0;
 	gu_vram_reset();
 	free(herbe); herbe = 0; v4 = 0; cm = 8;
@@ -262,11 +267,16 @@ float monde_sol(float x, float z) {
 }
 
 /* vent (pack 02) : un seul cisaillement par morceau et par matériau de plantes, sans toucher aux sommets ; pied fixe, cime qui bouge de 1 à 2 % de sa hauteur */
-static void vent_matrice(float sol, float force) {
+static void vent_matrice(float sol, float force, const Morceau *m) {   /* m : sommets compacts, replacés autour du centre du morceau */
 	ScePspFMatrix4 v; sceGumMatrixMode(GU_MODEL); gumLoadIdentity(&v);
 	if (force > 0) {
 		float t = (sceKernelGetSystemTimeLow() & 0x3fffffff) * 1e-6f, r = 0.6f + 0.4f * sinf(t * 0.37f);   /* rafales lentes */
 		v.y.x = force * r * (0.6f + sinf(t * 1.7f)); v.y.z = force * r * 0.6f * sinf(t * 1.25f + 1.0f); v.w.x = -v.y.x * sol; v.w.z = -v.y.z * sol;
+	}
+	if (m) {
+		float s = m->r;
+		v.w.x += m->cx * v.x.x + m->cy * v.y.x + m->cz * v.z.x; v.w.y += m->cx * v.x.y + m->cy * v.y.y + m->cz * v.z.y; v.w.z += m->cx * v.x.z + m->cy * v.y.z + m->cz * v.z.z;
+		v.x.x *= s; v.x.y *= s; v.x.z *= s; v.y.x *= s; v.y.y *= s; v.y.z *= s; v.z.x *= s; v.z.y *= s; v.z.z *= s;
 	}
 	sceGumLoadMatrix(&v); sceGumUpdateMatrix();
 }
@@ -274,10 +284,10 @@ static void vent_matrice(float sol, float force) {
    (une seule texture chargée par matériau et par image) : opaques, découpées (feuillage), ombres mélangées */
 #define MAX_VUS 128
 static short vus[MAX_VUS]; static float vus_d2[MAX_VUS];
-/* un matériau d'objets dans un morceau visible : filtre des distances ; 1 : < 48 m ; 2 : >= 48 m ; 3 : < 20 m ; 4 : 20 à 48 m (distance au morceau) */
+/* un matériau d'objets dans un morceau visible : filtre des distances ; 1 : < 48 m ; 2 : >= 48 m ; 3 : < 20 m ; 4 : 20 à 48 m ; 5 : >= 20 m (distance au morceau) */
 static int lod_visible(int lod, float d2, float r) {
 	int pres = d2 < (LOD_PRES + r) * (LOD_PRES + r), tres = d2 < (20 + r) * (20 + r);
-	return lod == 0 || (lod == 1 && pres) || (lod == 2 && !pres) || (lod == 3 && tres) || (lod == 4 && pres && !tres);
+	return lod == 0 || (lod == 1 && pres) || (lod == 2 && !pres) || (lod == 3 && tres) || (lod == 4 && pres && !tres) || (lod == 5 && !tres);
 }
 /* sol des cartes MKW4 : terre, herbe, sol fin sous la caméra, puis route, chemins et flaques. Ces derniers sont découpés sur les triangles du sol
    (même limite de distance : 20 m), donc exactement parallèles ; le décalage de profondeur suffit à éviter le scintillement. */
@@ -348,19 +358,22 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 				for (int g = 0; g < m->ng; g++) {
 					Groupe *gr = &m->g[g];
 					if (gr->mat != mat) continue;
-					if (gr->lod) {   /* 1 : < 48 m ; 2 : >= 48 m ; 3 : < 20 m ; 4 : 20 à 48 m (distance au morceau) */
+					if (gr->lod) {   /* 1 : < 48 m ; 2 : >= 48 m ; 3 : < 20 m ; 4 : 20 à 48 m ; 5 : >= 20 m (distance au morceau) */
 						int tres = vus_d2[j] < (20 + m->r) * (20 + m->r);
 						if (gr->lod == 1 && !pres) continue;
 						if (gr->lod == 2 && pres) continue;
 						if (gr->lod == 3 && !tres) continue;
 						if (gr->lod == 4 && (tres || !pres)) continue;
+						if (gr->lod == 5 && tres) continue;
 					}
 					if (!pris) { choisir_tex(mat); pris = 1; }
-					if (vent && pres && !pose) { vent_matrice(monde_sol(m->cx, m->cz), 0.012f); pose = 1; }
-					sceGuDrawArray(GU_TRIANGLES, VT, gr->n, 0, gr->v);
+					int veut = (vent && pres ? 1 : 0) + (gr->c ? 2 : 0);   /* matrice voulue : vent, sommets compacts */
+					if (veut != pose) { vent_matrice(veut & 1 ? monde_sol(m->cx, m->cz) : 0, veut & 1 ? 0.012f : 0, gr->c ? m : 0); pose = veut; }
+					if (gr->c) { sceGuTexScale(gr->uv, gr->uv); sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_16BIT | GU_COLOR_5650 | GU_VERTEX_16BIT | GU_TRANSFORM_3D, gr->n, 0, gr->c); sceGuTexScale(1, 1); }
+					else sceGuDrawArray(GU_TRIANGLES, VT, gr->n, 0, gr->v);
 					monde_stat_tris += gr->n / 3; monde_stat_appels++;
 				}
-				if (pose) vent_matrice(0, 0);
+				if (pose) vent_matrice(0, 0, 0);
 			}
 		}
 	choisir_tex(0);
