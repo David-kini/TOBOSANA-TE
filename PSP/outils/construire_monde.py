@@ -54,6 +54,9 @@ CIEL_COUVERT = True   # v1.1 (demande de dev) : ciel chargé, pluie qui menace, 
 AMB, DIF = (0.66, 0.30) if CIEL_COUVERT else (0.58, 0.54)   # v1.1 : ombres moins sombres (v1.0 : 0.50, 0.62) ; couvert : lumière diffuse, peu d'ombres dures
 OMBRE_K = 0.55 if CIEL_COUVERT else 1.0   # les ombres portées au sol sont plus faibles sous un ciel couvert
 
+CLIMAT04 = ZONE in ('kivunda', 'camps', 'mabila', 'goma', 'pinga', 'sud_kivu') and os.environ.get('MAKILA_ANCIEN') != '1' and os.environ.get('MAKILA_CLIMAT') != 'ancien'
+if CLIMAT04:   # pack 04 : lumière naturelle de journée, ombres douces ; le ciel, les nuages et la visibilité sont faits par src/climat.c, mission par mission
+    AMB, DIF, OMBRE_K = 0.64, 0.42, 0.72
 if ZONE == 'couchant':   # quartier d'essai au couchant : soleil bas et doré, ombres bleutées longues
     SOLEIL = np.array([-0.84, 0.44, -0.16]); SOLEIL /= np.linalg.norm(SOLEIL); CIEL_COUVERT = False; AMB, DIF, OMBRE_K = 0.42, 0.78, 1.0
 ECLAIRAGE_V11 = True   # False = éclairage v1.0 (un seul facteur gris)
@@ -65,6 +68,7 @@ else:
     TEINTE_SOLEIL = np.array([1.14, 1.02, 0.78]); TEINTE_CIEL = np.array([0.82, 0.95, 1.22]); TEINTE_SOL = np.array([1.18, 0.96, 0.76])
 if ZONE == 'couchant':
     TEINTE_SOLEIL = np.array([1.34, 1.04, 0.62]); TEINTE_CIEL = np.array([0.82, 0.90, 1.08]); TEINTE_SOL = np.array([1.08, 0.94, 0.80])
+if CLIMAT04: TEINTE_SOLEIL = np.array([1.08, 1.01, 0.88]); TEINTE_CIEL = np.array([0.92, 0.98, 1.08]); TEINTE_SOL = np.array([1.08, 0.96, 0.84])
 def eclaire(c, n):
     sun = max(0.0, float(np.dot(n, SOLEIL)))
     if not ECLAIRAGE_V11:
@@ -74,6 +78,7 @@ def eclaire(c, n):
     amb = AMB * (TEINTE_CIEL * h + TEINTE_SOL * (1 - h)) * (0.86 + 0.28 * h)   # ciel plus lumineux que le sol
     k = amb + DIF * sun * TEINTE_SOLEIL
     TEINTE_ZONE = {'mabila': (0.80, 0.68, 0.62), 'goma': (0.88, 0.90, 0.96), 'camps': (1.02, 0.96, 0.86), 'pinga': (0.90, 1.0, 0.90), 'sud_kivu': (0.94, 0.99, 1.04)}
+    if CLIMAT04: TEINTE_ZONE = {'mabila': (0.97, 0.95, 0.92), 'goma': (0.95, 0.97, 1.0), 'camps': (0.97, 0.97, 0.94), 'pinga': (0.96, 1.0, 0.94), 'sud_kivu': (0.97, 0.99, 1.01)}   # nuance de chaque région, sans voile brun ni gris
     if ZONE in TEINTE_ZONE: k = k * np.array(TEINTE_ZONE[ZONE])
     if False: pass   # village en feu : lumière voilée de fumée, verts ternes, terre brûlée
     return tuple(min(255, int(v * kk)) for v, kk in zip(c, k))
@@ -2021,6 +2026,9 @@ elif RUINES:   # terre brune et cendre, herbe morte
     LAT = np.array([118, 84, 60]); BRUN = np.array([88, 68, 52]); HERBE = np.array([112, 102, 62]); ROCHE = np.array([96, 90, 84]); RUE = np.array([112, 86, 66])
 elif ZONE.startswith(('pack02', 'pack03')):   # herbe olive, moins vive
     HERBE = np.array([92, 108, 50])
+if CLIMAT04 and not RUINES and ZONE in ('mabila', 'goma', 'pinga', 'sud_kivu'):   # pack 04 : herbes olive au lieu de verts fluorescents
+    HERBE = np.array({'mabila': [92, 108, 50], 'goma': [90, 98, 60], 'pinga': [84, 112, 54], 'sud_kivu': [100, 118, 62]}[ZONE])
+    if ZONE == 'mabila': LAT = np.array([152, 92, 62]); RUE = np.array([164, 106, 74])   # latérite un peu moins vive
 if ZONE == 'couchant':   # latérite ocre, herbe sèche dorée
     LAT = np.array([142, 100, 64]); BRUN = np.array([92, 66, 46]); HERBE = np.array([92, 96, 44]); ROCHE = np.array([112, 100, 86]); RUE = np.array([174, 132, 86])
 def normale(i, j):
@@ -2221,7 +2229,7 @@ def texture_psp(nom, chemin, mode, taille):
 # horizon : collines et volcans du Nord-Kivu au loin (sans brouillard, couleur de brume déjà appliquée)
 horizon = []
 BRUME = np.array({'couchant': [150, 124, 100], 'mabila': [104, 96, 92], 'camps': [176, 164, 142], 'goma': [140, 142, 150], 'pinga': [150, 170, 160], 'sud_kivu': [170, 186, 196]}[ZONE]) if ZONE in ('couchant', 'mabila', 'camps', 'goma', 'pinga', 'sud_kivu') else np.array([150, 158, 166]) if CIEL_COUVERT else np.array([150, 170, 185])   # Mabila : brume de fumée brune (égale à brume_v de main.c)   # doit rester égal à BRUME de src/main.c (brouillard)
-if CIEL_COUVERT:   # dôme de ciel : nuages de pluie (bruit de valeur, couleurs de sommets), fumées de combat sur l'horizon
+if CIEL_COUVERT and not CLIMAT04:   # dôme de ciel : nuages de pluie (bruit de valeur, couleurs de sommets), fumées de combat sur l'horizon
     RD = 430.0; ELEV = [0, 3, 6, 10, 14, 19, 24, 30, 36, 43, 50, 58, 66, 76, 90]; NAZ = 120
     FUMEES = [tuple(f_) for f_ in plan['fumees_ciel']] if plan.get('fumees_ciel') else [(0.9, 0.10, 0.55), (2.35, 0.07, 0.45), (4.1, 0.12, 0.60), (5.3, 0.06, 0.40)]   # azimut, demi-largeur (rad), noirceur
     def couleur_ciel(az, el):
@@ -2260,6 +2268,8 @@ for k in range(nseg + 1):
         da = abs((a - va + math.pi) % (2 * math.pi) - math.pi)
         hh += max(0.0, vh * (1 - da / 0.16))
     crete.append((math.cos(a) * R, hh, math.sin(a) * R))
+if CLIMAT04:   # raccord des collines : la crête finissait par une marche à l'azimut 0, cachée jusque-là par la brume
+    for k in range(nseg - 7, nseg + 1): t_ = (k - nseg + 8) / 8; t_ = t_ * t_ * (3 - 2 * t_); crete[k] = (crete[k][0], crete[k][1] * (1 - t_) + crete[0][1] * t_, crete[k][2])
 for k in range(nseg):
     a, b = crete[k], crete[k + 1]
     haut_c = abgr(tuple(int(v) for v in BRUME * 0.78 + np.array([30, 40, 30]) * 0.22))

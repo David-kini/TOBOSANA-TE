@@ -1,0 +1,112 @@
+/* Pack 04 : ciel et climat (voir climat.h et RAPPORT_PACK04.md) */
+#include <pspgu.h>
+#include <pspgum.h>
+#include <pspkernel.h>
+#include <malloc.h>
+#include <math.h>
+#include <stdio.h>
+#include "climat.h"
+#include "monde.h"
+
+#define SEC   {1.00f, 1.03f, 1.05f}, {1.03f, 1.07f, 1.10f}
+#define FRAIS {0.96f, 0.96f, 0.97f}, {0.98f, 0.98f, 0.98f}
+#define HUMIDE {0.80f, 0.78f, 0.78f}, {0.74f, 0.72f, 0.72f}
+#define NEUTRE {1.00f, 1.00f, 1.00f}
+#define DIFFUS {0.93f, 0.95f, 0.97f}
+enum { C_KIVUNDA, C_KIVUNDA_COUVERT, C_MABILA, C_PINGA_COUVERT, C_CAMPS, C_MABILA_RUINES, C_CAMPS_PLUIE, C_GOMA, C_PINGA, C_LAC };
+static const Climat CLIMATS[] = {
+	[C_KIVUNDA] = {"journée normale", 0x4f7fb2, 0x86adcf, 0xc2d1da, 0xf6f6f2, 0xa2abb8, 0.62f, 0.30f, 0.88f, 0x9c9480, 0x2c3a4c, 0x503626, 0xa0a2a6, 0x64796f, 58, 126, SEC, NEUTRE, NEUTRE, 1.0f, 0},
+	[C_KIVUNDA_COUVERT] = {"journée couverte", 0x7590a8, 0xa0b2c0, 0xc0cacf, 0xdfe3e5, 0xacb5be, 0.08f, 0.74f, 0.88f, 0x7c7c76, 0x363e48, 0x443026, 0xa6a8aa, 0x68786f, 52, 126, FRAIS, DIFFUS, DIFFUS, 0.70f, 0},
+	[C_MABILA] = {"journée couverte", 0x7f93a4, 0xa6b2ba, 0xc2c6c4, 0xdcddda, 0xaab0b5, 0.10f, 0.74f, 0.86f, 0x7e7c74, 0x363c44, 0x443026, 0xa4a4a4, 0x667470, 50, 135, FRAIS, DIFFUS, DIFFUS, 0.70f, 0},
+	[C_PINGA_COUVERT] = {"journée couverte, forêt d'altitude", 0x7a97ac, 0xa4b9c2, 0xc0ced0, 0xe0e6e5, 0xacb8bc, 0.12f, 0.74f, 0.88f, 0x7a7e76, 0x34404a, 0x3c3426, 0xa4a8a8, 0x587670, 50, 135, FRAIS, DIFFUS, DIFFUS, 0.70f, 0},
+	[C_CAMPS] = {"journée normale, plaine claire", 0x5886b4, 0x94b4cc, 0xcad2d0, 0xf4f2ea, 0xaaaeb2, 0.70f, 0.28f, 0.80f, 0x9c9480, 0x2e3a48, 0x54402c, 0xa0a0a2, 0x748480, 60, 140, SEC, NEUTRE, NEUTRE, 1.0f, 0},
+	[C_MABILA_RUINES] = {"journée légèrement couverte", 0x6a8cac, 0x9ab0c0, 0xc2cacc, 0xe6e7e4, 0xa6aeb5, 0.30f, 0.55f, 0.86f, 0x88857a, 0x323c48, 0x483426, 0xa2a2a4, 0x647672, 55, 140, FRAIS, NEUTRE, NEUTRE, 0.85f, 0},
+	[C_CAMPS_PLUIE] = {"après la pluie", 0x6088ae, 0x98b2c4, 0xc2cdd0, 0xf0f1ee, 0x8c98a4, 0.42f, 0.36f, 0.92f, 0x8c887c, 0x323e4c, 0x44342a, 0xa0a2a4, 0x607a78, 60, 140, HUMIDE, {0.90f, 0.96f, 0.92f}, {0.94f, 0.94f, 0.95f}, 0.85f, 1},
+	[C_GOMA] = {"journée couverte, ville volcanique", 0x7890a8, 0xa2b0bc, 0xbec6cb, 0xdde1e3, 0xaab3bc, 0.12f, 0.74f, 0.88f, 0x7e7e7a, 0x363e4a, 0x34322e, 0xa6a8aa, 0x66747c, 55, 140, FRAIS, DIFFUS, DIFFUS, 0.75f, 0},
+	[C_PINGA] = {"journée normale, collines", 0x4a7eb0, 0x84aeca, 0xbfd2d6, 0xf6f7f3, 0xa0adb6, 0.58f, 0.32f, 0.88f, 0x9a947e, 0x2c3c4a, 0x443a26, 0xa0a4a4, 0x4e7a6c, 60, 140, SEC, NEUTRE, NEUTRE, 1.0f, 0},
+	[C_LAC] = {"journée normale, rive du lac", 0x4a80b8, 0x84b0d2, 0xc4d6de, 0xf8f8f4, 0xa6b0bc, 0.68f, 0.28f, 0.86f, 0x9c9684, 0x2e3e50, 0x504430, 0xa2a4a8, 0x5e8086, 65, 140, SEC, NEUTRE, NEUTRE, 1.0f, 0},
+};
+/* le temps suit l'histoire : beau temps, puis couvert à l'arrivée du char (03 et 04) ; averse passée avant la mission 10 */
+static const signed char CLIMAT_MISSION[14] = {-1, C_KIVUNDA, C_KIVUNDA, C_KIVUNDA_COUVERT, C_KIVUNDA_COUVERT, C_MABILA, C_MABILA, C_PINGA_COUVERT, C_CAMPS, C_MABILA_RUINES, C_CAMPS_PLUIE, C_GOMA, C_PINGA, C_LAC};
+const Climat *climat; u32 climat_lointain;
+
+unsigned int climat_abgr(u32 c) { return 0xff000000 | (c & 0xff) << 16 | (c & 0xff00) | (c >> 16 & 0xff); }
+static u32 mel(u32 a, u32 b, float k) {   /* deux couleurs de même ordre d'octets */
+	u32 r = 0; if (k < 0) k = 0; if (k > 1) k = 1;
+	for (int s = 0; s < 32; s += 8) { float x = a >> s & 255, y = b >> s & 255; r |= (u32)(x + (y - x) * k + 0.5f) << s; }
+	return r;
+}
+
+/* dôme : 32 secteurs, 9 anneaux ; le même maillage sert au dégradé puis aux nuages (1 088 triangles en tout, contre 3 360 pour l'ancien ciel) */
+#define SECT 32
+#define ANN 9
+#define NIDX (SECT * (ANN - 1) * 6)
+#define NL 512
+#define NH 256
+#define ELEV_MAX 72.0f   /* haut de la texture de nuages (outils/nuages.py) */
+typedef struct { float u, v; u32 c; float x, y, z; } S;
+static const float EL[ANN] = {-3, 1.5f, 6, 12, 20, 31, 45, 62, 80};
+static S fond[ANN * (SECT + 1)] __attribute__((aligned(16))), nues[ANN * (SECT + 1)] __attribute__((aligned(16)));
+static u16 idx[NIDX] __attribute__((aligned(16)));
+static u32 palette[256] __attribute__((aligned(16)));
+static u8 *nuages; static int essaye;
+
+static void preparer(void) {
+	const Climat *c = climat; u32 ze = climat_abgr(c->zenith), mi = climat_abgr(c->milieu), ho = climat_abgr(c->horizon);
+	if (!essaye) {   /* une seule lecture, gardée pour toutes les cartes */
+		essaye = 1; FILE *f = fopen("data/nuages.bin", "rb");
+		if (f) {
+			u8 *brut = memalign(16, NL * NH); nuages = memalign(16, NL * NH);
+			if (!brut || !nuages || fread(brut, 1, NL * NH, f) != NL * NH) { free(nuages); nuages = 0; }
+			else {   /* swizzle : blocs de 16 octets x 8 lignes */
+				u8 *d = nuages;
+				for (int by = 0; by < NH; by += 8) for (int bx = 0; bx < NL; bx += 16) for (int j = 0; j < 8; j++) for (int i = 0; i < 16; i++) *d++ = brut[(by + j) * NL + bx + i];
+				sceKernelDcacheWritebackRange(nuages, NL * NH);
+			}
+			free(brut); fclose(f);
+		}
+	}
+	for (int j = 0; j < ANN; j++) for (int i = 0; i <= SECT; i++) {
+		float a = i * 6.2831853f / SECT, e = EL[j] * 0.01745329f, x = cosf(a) * cosf(e), y = sinf(e), z = sinf(a) * cosf(e);
+		float t = EL[j] <= 0 ? 0 : EL[j] / 80.0f; u32 col = t < 0.28f ? mel(ho, mi, t / 0.28f) : mel(mi, ze, (t - 0.28f) / 0.72f);
+		float s = x * 0.45f + y * 0.80f + z * 0.40f; if (s > 0.6f && c->g_ombre > 0.8f) col = mel(col, 0xfff0f6f8, (s - 0.6f) * 0.55f);   /* ciel un peu plus clair du côté du soleil */
+		S *o = &fond[j * (SECT + 1) + i], *n = &nues[j * (SECT + 1) + i];
+		*o = (S){0, 0, col, x * 440, y * 440, z * 440}; *n = *o; n->u = (float)i * 2 / SECT; n->v = 1 - EL[j] / ELEV_MAX;
+		float al = EL[j] < 2 ? 0 : EL[j] < 7 ? 0.45f : EL[j] < 13 ? 0.85f : EL[j] < 50 ? 1 : EL[j] < 65 ? 0.7f : 0;   /* les nuages s'effacent dans le lointain et au zénith */
+		n->c = (u32)(al * 255) << 24 | 0xffffff;
+	}
+	int k = 0;
+	for (int j = 0; j < ANN - 1; j++) for (int i = 0; i < SECT; i++) { u16 a = j * (SECT + 1) + i, b = a + 1, d = a + SECT + 1, e = d + 1; idx[k++] = a; idx[k++] = d; idx[k++] = e; idx[k++] = a; idx[k++] = e; idx[k++] = b; }
+	for (int i = 0; i < 256; i++) {
+		float q = ((i >> 3) / 31.0f - c->seuil) / c->bord; q = q < 0 ? 0 : q > 1 ? 1 : q; q = q * q * (3 - 2 * q) * c->opacite;
+		palette[i] = (mel(climat_abgr(c->nuage_sombre), climat_abgr(c->nuage_clair), (i & 7) / 7.0f) & 0xffffff) | (u32)(q * 255) << 24;
+	}
+	sceKernelDcacheWritebackRange(fond, sizeof fond); sceKernelDcacheWritebackRange(nues, sizeof nues); sceKernelDcacheWritebackRange(idx, sizeof idx); sceKernelDcacheWritebackRange(palette, sizeof palette);
+}
+
+void climat_choisir(int mission) {
+	int k = mission >= 1 && mission <= 13 ? CLIMAT_MISSION[mission] : -1;
+#ifdef TEST_CLIMAT   /* test : forcer un climat (rang dans CLIMATS) */
+	if (k >= 0) k = TEST_CLIMAT;
+#endif
+	climat = k < 0 ? 0 : &CLIMATS[k];
+	if (climat) { climat_lointain = mel(climat_abgr(climat->horizon), climat_abgr(climat->relief), 0.30f); preparer(); }
+	monde_climat(climat);
+}
+
+void climat_ciel(float ex, float ey, float ez) {
+	const int F = GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D | GU_INDEX_16BIT;
+	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); ScePspFVector3 t = {ex, ey, ez}; sceGumTranslate(&t); sceGumUpdateMatrix();
+	sceGuDisable(GU_FOG); sceGuDepthMask(GU_TRUE); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_BLEND);
+	sceGuDrawArray(GU_TRIANGLES, F, NIDX, idx, fond);
+	if (nuages) {
+		sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+		sceGuClutMode(GU_PSM_8888, 0, 0xff, 0); sceGuClutLoad(256 / 8, palette); sceGuTexMode(GU_PSM_T8, 0, 0, 1); sceGuTexImage(0, NL, NH, NL, nuages); sceGuTexFlush();
+		sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexFilter(GU_LINEAR, GU_LINEAR); sceGuTexWrap(GU_REPEAT, GU_CLAMP);
+		sceGuTexScale(1, 1); sceGuTexOffset((sceKernelGetSystemTimeLow() >> 10 & 0x3fffff) * (1.0f / 0x400000) * 2.0f, 0);   /* dérive lente : un tour en 72 minutes */
+		sceGuDrawArray(GU_TRIANGLES, F, NIDX, idx, nues);
+		sceGuTexOffset(0, 0); sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_BLEND);
+		monde_tex_oublier();
+	}
+	sceGuDepthMask(GU_FALSE); sceGuEnable(GU_FOG); sceGuEnable(GU_CULL_FACE);
+}

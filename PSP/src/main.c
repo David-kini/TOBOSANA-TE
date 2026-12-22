@@ -213,9 +213,13 @@ static int carte_de(int m) {   /* deux missions qui partagent le même fichier d
 	for (int k = 1; k < m; k++) if (!strcmp(info[k].mkw, info[m].mkw)) return k;
 	return m;
 }
+static float vue_m = VUE;   /* distance d'affichage du climat */
+static void regler_climat(int m) {   /* pack 04 : ciel, lumière, visibilité et teintes de la mission */
+	climat_choisir(m); brume_v = climat ? climat_lointain : info[m].brume; vue_m = climat ? climat->vue : VUE;
+}
 static void charger_carte(int mission) {
 	int voulue = (mission >= 1 && mission <= NB_MISSIONS && mission_ok[mission]) ? mission : (mission == 0 && balade && mission_ok[0]) ? 0 : 1;
-	if (carte_de(voulue) == carte_de(carte_chargee)) { carte_chargee = voulue; brume_v = info[voulue].brume; return; }
+	if (carte_de(voulue) == carte_de(carte_chargee)) { carte_chargee = voulue; regler_climat(voulue); return; }
 	gu_fin_image();   /* on est au milieu d'une image : on la termine, on affiche l'écran de chargement, puis on rouvre une image vide */
 	gu_debut_image(0xff000000); hud_debut(); hud_texte(240, 130, info[voulue].chargement, 1, 0xffffffff, 1); gu_fin_image();
 	monde_liberer(); monde_tex_oublier(); perso_tex_oublier();
@@ -224,7 +228,7 @@ static void charger_carte(int mission) {
 	}
 	sceKernelDcacheWritebackAll();
 	carte_chargee = voulue;
-	brume_v = info[voulue].brume;
+	regler_climat(voulue);
 	gu_debut_image(0xff000000); hud_debut();
 }
 static void nouvelle_partie(void) {
@@ -965,6 +969,7 @@ static void lumieres(void) {
 		sceGuLightColor(1, GU_DIFFUSE, 0xff4c3830); sceGuAmbient(0xff787884);
 	}
 #endif
+	if (climat) { sceGuLightColor(0, GU_DIFFUSE, climat_abgr(climat->soleil)); sceGuLightColor(1, GU_DIFFUSE, climat_abgr(climat->ciel)); sceGuLightColor(2, GU_DIFFUSE, climat_abgr(climat->terre)); sceGuAmbient(climat_abgr(climat->ambiance)); }
 	sceGuColorMaterial(GU_AMBIENT | GU_DIFFUSE);
 }
 
@@ -992,7 +997,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	sceGumLookAt(&oeil, &vise, &haut);
 	sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_FOG); sceGuDisable(GU_CULL_FACE);
 	sceGuDisable(GU_DEPTH_TEST); sceGuDepthMask(GU_TRUE);
-	{   /* ciel : dégradé bleu -> brume de l'horizon */
+	if (!climat) {   /* ciel : dégradé bleu -> brume de l'horizon (pack 04 : remplacé par climat_ciel) */
 		typedef struct { u32 c; s16 x, y, z, p; } V2;
 		/* 3 bandes : bleu profond en haut, bleu clair, voile chaud du matin vers l'horizon, brume */
 		V2 *v = sceGuGetMemory(8 * sizeof(V2));
@@ -1005,12 +1010,13 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	sceGuDepthMask(GU_FALSE);
 	sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_BLEND);
 	sceGuEnable(GU_CULL_FACE);
-	sceGuFog(balade ? 55.0f : 30.0f, balade ? 175.0f : VUE, BRUME);
+	sceGuFog(balade ? 55.0f : climat ? climat->debut : 30.0f, balade ? 175.0f : vue_m, BRUME);
+	if (climat) climat_ciel(ex, ey, ez);
 	monde_dessiner_horizon(ex, ez);
 	float dx = cx - ex, dz = cz - ez, l = sqrtf(dx * dx + dz * dz) + 1e-4f; dx /= l; dz /= l;
 	sceGuEnable(GU_FOG);
 	monde_tan_h = tanf(fov * 0.5f * PI / 180.0f) * (480.0f / 272.0f);
-	nb_morceaux_vus = monde_dessiner(ex, ez, dx, dz, VUE);
+	nb_morceaux_vus = monde_dessiner(ex, ez, dx, dz, vue_m);
 	dessiner_lac(ex, ez); dessiner_riviere(ex, ez);   /* v1.4 : mission 07 */
 	/* ombres rondes sous les personnages (avant eux : mélangées sur le sol) */
 	monde_ombres_debut();
@@ -1033,7 +1039,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		if (p == patrick && cine_actif && K12(camp.mission) && camp.mission == 5) continue;   /* mission 05 : la caméra est son regard */
 		if (p->x > 4000) continue;   /* v1.4 : personnage retiré de la scène */
 		float qx = p->x - ex, qz = p->z - ez;
-		if (qx * qx + qz * qz > VUE * VUE) continue;
+		if (qx * qx + qz * qz > vue_m * vue_m) continue;
 		{   /* hors du champ de vision (cône réel + marge d'un personnage) */
 			float av = qx * dx + qz * dz, lat = fabsf(qx * dz - qz * dx), kk = monde_tan_h * 1.08f + 0.05f;
 			if (av < -1.5f || lat - av * kk > 1.5f * sqrtf(1 + kk * kk)) continue;
@@ -1049,7 +1055,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 			mo = d2 < LOD_PROCHE * LOD_PROCHE ? q : (d2 < LOD_PERSO * LOD_PERSO || !q->moyen->loin) ? q->moyen : q->moyen->loin;
 		}
 		/* v1.1 : au-delà de 18 m, les personnages sont plus lumineux (ils se détachaient mal du décor, surtout sous le ciel couvert) */
-		sceGuAmbient(balade ? 0xff808088 : d2 > 18 * 18 ? (d2 > 30 * 30 ? 0xffd0d0d0 : 0xffc0c0c0) : 0xff9a9a9a);
+		sceGuAmbient(balade ? 0xff808088 : d2 > 18 * 18 ? (d2 > 30 * 30 ? 0xffd0d0d0 : 0xffc0c0c0) : climat ? climat_abgr(climat->ambiance) : 0xff9a9a9a);
 		if (d2 < 12 * 12) sceGuDisable(GU_CULL_FACE); else sceGuEnable(GU_CULL_FACE);   /* v1.5 : de près, recto-verso (cols, manches et bottes laissaient voir des trous) */
 		if (p->melange > 0 && d2 < 30 * 30) {   /* v0.9 : transition adoucie (courbe en S, 0,28 s) au lieu d'un fondu linéaire de 0,2 s */
 			float k = p->melange > 1 ? 1 : p->melange; k = k * k * (3 - 2 * k);
@@ -1359,9 +1365,10 @@ static void dessiner_hud(int visee) {
 		if (obj_t > 0) obj_t -= d_o; if (ok_t > 0) ok_t -= d_o;
 		const char *nom = k12m ? k12_objectif_txt(bo) : info[camp.mission < 1 || camp.mission > NB_MISSIONS ? 1 : camp.mission].objectif;
 		if (k12m) { int np = 0; for (int i = 0; i < nb_persos; i++) if (persos[i].k_prot) np++;
-			if (np) { sprintf(b, "HABITANTS PERDUS  %d / %d", k12_prot_morts, k12_prot_max); hud_texte(15, 47, b, 1, k12_prot_morts ? HUD_ROUGE : 0xffa0a0a0, 0); } }
-		else if (info[camp.mission].civils_max) { sprintf(b, "HABITANTS TOUCHÉS  %d / %d", civils_touches, info[camp.mission].civils_max); hud_texte(15, 47, b, 1, civils_touches ? HUD_ROUGE : 0xffa0a0a0, 0); }
+			if (np) { sprintf(b, "HABITANTS PERDUS  %d / %d", k12_prot_morts, k12_prot_max); hud_rect(9, 47, hud_largeur(b, 1) + 12, 13, 0x70000000); hud_texte(15, 47, b, 1, k12_prot_morts ? HUD_ROUGE : 0xffa0a0a0, 0); } }
+		else if (info[camp.mission].civils_max) { sprintf(b, "HABITANTS TOUCHÉS  %d / %d", civils_touches, info[camp.mission].civils_max); hud_rect(9, 47, hud_largeur(b, 1) + 12, 13, 0x70000000); hud_texte(15, 47, b, 1, civils_touches ? HUD_ROUGE : 0xffa0a0a0, 0); }
 		if (obj_t <= 0 && ok_t <= 0) {   /* v1.4 : la ligne d'objectif attend la fin de la notification centrale (sinon les deux textes se chevauchent) */
+		hud_rect(9, 33, hud_largeur("OBJECTIF ", 1) + hud_largeur(fini ? "Accompli" : nom, 1) + 12, 13, 0x70000000);   /* pack 04 : fond discret, lisible sur ciel clair */
 		hud_rect(9, 34, 2, 11, fini ? hud_mix(110, 170, 100, 110, 170, 100, 0) : HUD_JAUNE);
 		hud_texte(15, 32, "OBJECTIF", 1, hud_alpha(HUD_JAUNE, 0.9f), 0);
 		hud_texte(15 + hud_largeur("OBJECTIF ", 1), 32, fini ? "Accompli" : nom, 1, fini ? 0xff90d0a0 : 0xd0d0d0d0, 0);
@@ -1369,7 +1376,7 @@ static void dessiner_hud(int visee) {
 		if (obj_t > 0 || ok_t > 0) {   /* notification centrale, haut de l'écran, hors du viseur */
 			float k = ok_t > 0 ? (ok_t > 3.0f ? (3.5f - ok_t) * 2.0f : ok_t > 0.6f ? 1 : ok_t / 0.6f) : (obj_t > 3.4f ? (4.0f - obj_t) / 0.6f : obj_t > 0.6f ? 1 : obj_t / 0.6f);
 			const char *t1 = ok_t > 0 ? "OBJECTIF ACCOMPLI" : "NOUVEL OBJECTIF"; u32 c1 = ok_t > 0 ? 0xff90d0a0 : HUD_JAUNE;
-			int w = 170, deux = ok_t <= 0 && hud_largeur(nom, 1) > 180; hud_rect(255 - w / 2, 8, w, 1, hud_alpha(c1, 0.7f * k)); hud_rect(255 - w / 2, deux ? 52 : 38, w, 1, hud_alpha(c1, 0.7f * k));
+			int w = 170, deux = ok_t <= 0 && hud_largeur(nom, 1) > 180; hud_rect(255 - w / 2, 9, w, deux ? 43 : 29, hud_alpha(0xff000000, 0.42f * k)); hud_rect(255 - w / 2, 8, w, 1, hud_alpha(c1, 0.7f * k)); hud_rect(255 - w / 2, deux ? 52 : 38, w, 1, hud_alpha(c1, 0.7f * k));
 			hud_texte(255, 11, t1, 1, hud_alpha(c1, k), 1);
 			if (ok_t <= 0) { if (deux) hud_coupe_e2(nom, 255, 24, hud_alpha(0xffe0e0e0, k), 13); else hud_texte(255, 24, nom, 1, hud_alpha(0xffe0e0e0, k), 1); }
 		}
@@ -1760,6 +1767,7 @@ int main(void) {
 #endif
 	chargement_boot(0.10f, "Chargement du village");
 	int ok = monde_charger(FICHIER_CARTE) == 0;
+	regler_climat(1);
 	chargement_boot(0.50f, "Chargement des personnages");
 	ok &= modele_charger(&mod_patrick, "data/patrick.mkm") == 0;
 	ok &= modele_charger(&mod_m23, "data/m23.mkm") == 0;

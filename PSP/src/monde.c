@@ -7,12 +7,13 @@
 #include <pspgu.h>
 #include <pspgum.h>
 #include "monde.h"
+#include "climat.h"
 #include "gu_base.h"
 
 static int nm, n; static float x0, z0, pas; static float *haut;
 static Morceau *morceaux;
 int monde_stat_tris, monde_stat_appels, monde_stat_tex, monde_tex_vram, monde_tex_ram;
-typedef struct { int w, h, niv, drapeau, vram; u32 *clut; u8 *px[4]; } Tex;   /* px : swizzlé, en VRAM si vram */   /* drapeau 1 = découpée, 2 = ombre mélangée, 3 = découpée qui bouge au vent (pack 02), 4 = posée sur le sol (pack 03) */
+typedef struct { int w, h, niv, drapeau, vram; u32 *clut; u8 *px[4]; u32 *clut0; } Tex;   /* clut0 : palette d'origine de la carte (clut = palette du climat) */   /* px : swizzlé, en VRAM si vram */   /* drapeau 1 = découpée, 2 = ombre mélangée, 3 = découpée qui bouge au vent (pack 02), 4 = posée sur le sol (pack 03) */
 /* carte MKW4 (pack 03) : sol à 2 m ; cm = cellules par morceau, herbe[] = 1 si la cellule prend le grain d'herbe (matériau mat_herbe) */
 static int v4, cm = 8, mat_herbe; static u8 *herbe;
 #define MAX_TEX 24   /* Kivunda avec les packs 01 à 03 : 21 textures */
@@ -134,7 +135,7 @@ int monde_charger(const char *chemin) {
 	for (int i = 0; i < nb_tex && i < MAX_TEX; i++) {
 		Tex *t = &tex[i];
 		u16 h4[4]; fread(h4, 2, 4, f); t->w = h4[0]; t->h = h4[1]; t->niv = h4[2]; t->drapeau = h4[3];
-		t->clut = memalign(16, 1024); fread(t->clut, 4, 256, f);
+		t->clut = memalign(16, 1024); fread(t->clut, 4, 256, f); t->clut0 = memalign(16, 1024); memcpy(t->clut0, t->clut, 1024);
 		int total = 0; for (int l = 0; l < t->niv; l++) total += (t->w >> l) * (t->h >> l);
 		u8 *dest = gu_vram_texture(total), *ecrire;
 		t->vram = dest != 0;
@@ -247,7 +248,7 @@ void monde_liberer(void) {
 		free(mo->g);
 	}
 	free(morceaux); morceaux = 0;
-	for (int i = 0; i < nb_tex && i < MAX_TEX; i++) { free(tex[i].clut); if (!tex[i].vram) free(tex[i].px[0]); }
+	for (int i = 0; i < nb_tex && i < MAX_TEX; i++) { free(tex[i].clut); free(tex[i].clut0); if (!tex[i].vram) free(tex[i].px[0]); }
 	nb_tex = 0; tex_actuelle = -1; monde_tex_vram = monde_tex_ram = 0;
 	gu_vram_reset();
 	free(herbe); herbe = 0; v4 = 0; cm = 8;
@@ -381,11 +382,44 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 	return nb;
 }
 
+/* pack 04 : le climat ne touche ni à la géométrie ni aux textures, seulement aux palettes (sol, routes, plantes, murs, ombres) et à la couleur des collines */
+#define NB_CRETE (48 * 6)   /* collines : les derniers sommets de la liste « horizon » ; avant eux, l'ancien dôme de ciel s'il y en a un */
+void monde_climat(const Climat *c) {
+	for (int i = 0; i < nb_tex && i < MAX_TEX; i++) {
+		Tex *t = &tex[i];
+		const float *g = !c ? 0 : t->drapeau == 4 ? c->g_route : (t->drapeau == 1 || t->drapeau == 3) ? c->g_plante : (i == 0 || (v4 && i + 1 == mat_herbe)) ? c->g_sol : c->g_mur;
+		for (int k = 0; k < 256; k++) {
+			u32 o = t->clut0[k];
+			if (c && t->drapeau == 2) o = (o & 0xffffff) | (u32)((o >> 24) * c->g_ombre) << 24;
+			else if (c) {
+				int r = o & 255, v = o >> 8 & 255, b = o >> 16 & 255, mx = r > v ? r : v, mn = r < v ? r : v; if (b > mx) mx = b; if (b < mn) mn = b;
+				if (t->drapeau == 4 && mx - mn < 20 && b >= r - 8 && mx > 50) {   /* eau des flaques : reflet du ciel du moment */
+					r = (r * 3 + (c->milieu >> 16 & 255)) / 4; v = (v * 3 + (c->milieu >> 8 & 255)) / 4; b = (b * 3 + (c->milieu & 255)) / 4;
+				} else { r *= g[0]; v *= g[1]; b *= g[2]; }
+				if (r > 255) r = 255; if (v > 255) v = 255; if (b > 255) b = 255;
+				o = (o & 0xff000000) | b << 16 | v << 8 | r;
+			}
+			t->clut[k] = o;
+		}
+		sceKernelDcacheWritebackRange(t->clut, 1024);
+	}
+	if (c && nb_hor >= NB_CRETE) {   /* collines : pied fondu dans le lointain, versants plus verts, sommets plus bleus */
+		SommetC *h = horizon + nb_hor - NB_CRETE;
+		for (int k = 0; k < NB_CRETE; k++) {
+			float f = h[k].y < 0 ? 0 : 0.74f + 0.10f * sinf(h[k].x * 0.021f + h[k].z * 0.034f) - h[k].y * 0.0016f; u32 q = 0xff000000;
+			for (int s = 0; s < 24; s += 8) { float a = climat_lointain >> (16 - s) & 255, b = c->relief >> s & 255; q |= (u32)(a + (b - a) * f) << (16 - s); }
+			h[k].c = q;
+		}
+		sceKernelDcacheWritebackRange(h, NB_CRETE * sizeof(SommetC));
+	}
+}
+
 void monde_dessiner_horizon(float px, float pz) {
+	int d = climat && nb_hor > NB_CRETE ? nb_hor - NB_CRETE : 0;   /* avec un climat, seulement les collines : le ciel vient de climat.c */
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
 	ScePspFVector3 t = {px, 0, pz}; sceGumTranslate(&t); sceGumUpdateMatrix();
 	sceGuDisable(GU_FOG); sceGuDepthMask(GU_TRUE); sceGuDisable(GU_CULL_FACE);   /* v1.1 : le dôme de ciel est vu de l'intérieur */
-	sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, nb_hor, 0, horizon);
+	sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, nb_hor - d, 0, horizon + d);
 	sceGuDepthMask(GU_FALSE); sceGuEnable(GU_FOG); sceGuEnable(GU_CULL_FACE);
 }
 

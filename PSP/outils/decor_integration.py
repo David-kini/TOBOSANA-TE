@@ -96,7 +96,7 @@ def poser_maison_i(m, x, z, yaw, y0, sx, sz, k):
         elif aire < .30 and nom.split('.')[0] not in ('murs', 'toit'): lots.setdefault((mt, 3 if aire < .10 else 1), []).extend(dec)
         elif len(dec) == 1: lots.setdefault((mt, 0), []).extend(dec)
         else: lots.setdefault((mt, 3), []).extend(dec); lots.setdefault((mt, 5), []).append((p, uv))
-    tous = np.array([q[0] for l in lots.values() for q in l]); cle = os.path.join(CACHE_I, hashlib.md5(tous.tobytes() + repr((AMB, DIF, list(SOLEIL), ZONE)).encode()).hexdigest() + '.npy')
+    tous = np.array([q[0] for l in lots.values() for q in l]); cle = os.path.join(CACHE_I, hashlib.md5(tous.tobytes() + repr((AMB, DIF, list(SOLEIL), ZONE) + ((list(TEINTE_SOLEIL), list(TEINTE_CIEL)) if CLIMAT04 else ())).encode()).hexdigest() + '.npy')
     cols = np.load(cle) if os.path.exists(cle) else cuire_tout(tous, T_)
     if not os.path.exists(cle): np.save(cle, cols)
     n = 0

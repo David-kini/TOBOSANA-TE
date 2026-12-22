@@ -1,6 +1,7 @@
 #ifndef MONDE_H
 #define MONDE_H
 #include <psptypes.h>
+#include "climat.h"
 /* Carte MKW1 : sol en grille, morceaux de 32 m (sol + objets à couleurs de sommets, lumière cuite), collisions. */
 typedef struct { u32 c; float x, y, z; } SommetC;   /* GU_COLOR_8888 | GU_VERTEX_32BITF */
 typedef struct { float u, v; u32 c; float x, y, z; } SommetT;   /* GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF */
@@ -23,6 +24,7 @@ float monde_sol(float x, float z);
 /* dessine les morceaux visibles depuis la caméra (position, direction horizontale normalisée) */
 int monde_dessiner(float px, float pz, float dx, float dz, float vue);
 void monde_dessiner_horizon(float px, float pz);
+void monde_climat(const Climat *c);   /* teinte les palettes de la carte ; 0 = palettes d'origine */
 /* déplace un cercle (x, z, rayon) hors des murs, véhicules, troncs et bords */
 void monde_pousser(float *x, float *z, float r);
 /* vrai si rien ne bloque la vue de a à b (hauteurs absolues ya, yb) */
