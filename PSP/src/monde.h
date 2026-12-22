@@ -5,7 +5,7 @@
 typedef struct { u32 c; float x, y, z; } SommetC;   /* GU_COLOR_8888 | GU_VERTEX_32BITF */
 typedef struct { float u, v; u32 c; float x, y, z; } SommetT;   /* GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF */
 typedef struct { short mat, lod; int n; SommetT *v; } Groupe;   /* lod : 0 toujours, 1 près seulement, 2 loin seulement (MKW3) */
-typedef struct { float cx, cy, cz, r; int nsv, nsi, ng; SommetT *sv; u16 *si; Groupe *g; SommetT *fin; } Morceau;   /* fin : sol à 2 m, près de la caméra */
+typedef struct { float cx, cy, cz, r; int nsv, nsi, ng; SommetT *sv; u16 *si; Groupe *g; SommetT *fin; u16 part[4]; } Morceau;   /* fin : sol à 2 m, près de la caméra ; part (MKW4) : nombre d'index terre et herbe de près, puis de loin */
 typedef struct { float cx, cz, hx, hz, c, s, h; } Boite;
 typedef struct { float x, z, r; } Cercle;
 typedef struct { u32 type; float x, z, a; } PointCarte;

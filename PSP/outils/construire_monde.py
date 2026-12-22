@@ -84,6 +84,7 @@ def sol(x, z):
     return h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v)
 
 def rue(x, z):
+    if ZONE.startswith('pack03'): return rue03(x, z)   # sol à 2 m : la forêt et les objets gardent les places de la grille à 4 m
     fx = int(round((x - X0) / PAS)); fz = int(round((z - Z0) / PAS))
     if 0 <= fx < N and 0 <= fz < N:
         return SOLS[fz, fx, 4]
@@ -1181,6 +1182,7 @@ def ombre_portee(g, pied, h, force=0.55, pas_m=1.5):
             g.tri_uv((pts[0], pts[2], pts[1]), (uvs[0], uvs[2], uvs[1]), (cols[0], cols[2], cols[1]), 'ombre')
 
 def pierre(g, x, z, s, col):
+    if ZONE.startswith('pack03'): g = Geo()   # remplacées par les pierres modélisées (tirages conservés)
     y = sol(x, z); P = repere(x, z, rnd_d.uniform(0, 360), y - 0.12 * s)
     k = [rnd_d.uniform(0.7, 1.3) for _ in IV]
     for a, b, c in IF:
@@ -1460,11 +1462,13 @@ def arbre_mort(g, x, z, y, s):
 OBJETS_SPECIAUX = {}
 if ZONE == 'couchant':
     exec(open(os.path.join(RACINE, 'outils', 'decor_couchant.py')).read())
-if ZONE.startswith(('essai_maison', 'pack01', 'pack02')):   # scènes d'essai des maisons modélisées dans Blender
+if ZONE.startswith(('essai_maison', 'pack01', 'pack02', 'pack03')):   # scènes d'essai des maisons modélisées dans Blender
     exec(open(os.path.join(RACINE, 'outils', 'decor_essai_maison.py')).read())
 
-if ZONE.startswith('pack02'):   # végétation modélisée dans Blender (remplace les arbres calculés, dans cette scène seulement)
+if ZONE.startswith(('pack02', 'pack03')):   # végétation modélisée dans Blender (remplace les arbres calculés, dans cette scène seulement)
     exec(open(os.path.join(RACINE, 'outils', 'decor_vegetation.py')).read())
+if ZONE.startswith('pack03'):   # sols, chemins, flaques, pierres (carte MKW4 : sol à 2 m)
+    exec(open(os.path.join(RACINE, 'outils', 'decor_sols.py')).read())
 
 nb_bat = 0
 facades = []   # (x, z, largeur, profondeur, angle, y) des bâtiments, pour les petits objets devant
@@ -1733,6 +1737,7 @@ for i, (x, z) in enumerate(poteaux):   # fil vers le poteau le plus proche (26-4
 # traces de pneus sur les rues (v0.8) : deux bandes sombres à bords doux, de près seulement
 objets.lod = 1; nb_traces = 0
 def bande(a, b, w, alpha):
+    if ZONE.startswith('pack03'): return   # traces peintes dans la texture de route
     ax, az = a; bx, bz = b; dx, dz = bx - ax, bz - az; l = math.hypot(dx, dz) or 1; px, pz = -dz / l * w, dx / l * w
     rang = [(-1, 0.02), (0, 0.3), (1, 0.02)]   # bord, milieu (plateau de ombre.png), bord
     col = int(alpha * 255) << 24
@@ -1762,7 +1767,7 @@ for rue_ in plan['rues'] + [plan['route']]:
                 bande((x0 + px * o, z0 + pz * o), (x1 + px * o, z1 + pz * o), 0.3, 0.11); nb_traces += 1
 # gravillons (tétraèdres plats) sur les rues et la poussière, de près seulement
 nb_grav = 0
-for k in range(2500):
+for k in range(2500 if not ZONE.startswith('pack03') else 0):
     x, z = rnd_t.uniform(-DEMI, DEMI), rnd_t.uniform(-DEMI, DEMI)
     if rue(x, z) < 0.3 and rnd_t.random() < 0.9: continue   # surtout sur les rues (sur l'herbe : rares)
     y = sol(x, z); r_ = rnd_t.uniform(0.04, 0.10); a0 = rnd_t.uniform(0, 6.28)
@@ -1999,7 +2004,7 @@ elif ZONE == 'camps':   # plaine de poussière claire
     LAT = np.array([196, 150, 108]); BRUN = np.array([152, 122, 88]); HERBE = np.array([132, 134, 72]); ROCHE = np.array([140, 128, 112]); RUE = np.array([204, 168, 122])
 elif RUINES:   # terre brune et cendre, herbe morte
     LAT = np.array([118, 84, 60]); BRUN = np.array([88, 68, 52]); HERBE = np.array([112, 102, 62]); ROCHE = np.array([96, 90, 84]); RUE = np.array([112, 86, 66])
-elif ZONE.startswith('pack02'):   # herbe olive, moins vive
+elif ZONE.startswith(('pack02', 'pack03')):   # herbe olive, moins vive
     HERBE = np.array([92, 108, 50])
 if ZONE == 'couchant':   # latérite ocre, herbe sèche dorée
     LAT = np.array([142, 100, 64]); BRUN = np.array([92, 66, 46]); HERBE = np.array([92, 96, 44]); ROCHE = np.array([112, 100, 86]); RUE = np.array([174, 132, 86])
@@ -2039,8 +2044,11 @@ for j in range(N):
             c = c * (1 - sb) + np.array([176, 154, 112]) * sb
             if hy < LAC_Y - 0.4: c = c * 0.45 + np.array([58, 62, 48]) * 0.55
             if sb > 0.3 or hy < LAC_Y: HERBE_P[j, i] = 0
+        if ZONE.startswith('pack03'): c, HERBE_P[j, i] = couleur_sol03(i, j)
         c = c * (0.94 + 0.12 * rnd.random())
         COUL[j, i] = abgr(eclaire(tuple(int(v) for v in np.clip(c, 0, 255)), normale(i, j)))
+
+if ZONE.startswith('pack03'): poser_les_sols()   # route, chemins, flaques (decor_sols.py)
 
 # touffes d'herbe (plans croisés découpés) dans les zones herbeuses, hors rues et emprises
 rnd_h = random.Random(77); nb_touffes = 0
@@ -2048,7 +2056,7 @@ objets.lod = 1   # touffes : de près seulement
 for j in range(N - 1):
     for i in range(N - 1):
         if HERBE_P[j, i] < 0.55 or rnd_h.random() > 0.75: continue
-        if ZONE.startswith('pack02'): continue   # herbes posées par decor_vegetation.py
+        if ZONE.startswith(('pack02', 'pack03')): continue   # herbes posées par decor_vegetation.py
         x, z = X0 + (i + rnd_h.random()) * PAS, Z0 + (j + rnd_h.random()) * PAS
         if not libre(x, z, 0.3): continue
         y = sol(x, z); w = rnd_h.uniform(0.35, 0.55); h = rnd_h.uniform(0.35, 0.6); a0 = rnd_h.uniform(0, math.pi)
@@ -2062,7 +2070,7 @@ for j in range(N - 1):
 objets.lod = 0
 print('touffes', nb_touffes)
 
-TAILLE_M = 8   # cellules par morceau (8 x 4 m = 32 m)
+TAILLE_M = 8 if not ZONE.startswith('pack03') else 16   # cellules par morceau (8 x 4 m = 32 m ; pack 03 : 16 x 2 m)
 nm = (N - 1) // TAILLE_M
 morceaux = [[{'sv': [], 'si': [], 'ov': []} for _ in range(nm)] for _ in range(nm)]
 for mj in range(nm):
@@ -2078,6 +2086,7 @@ for mj in range(nm):
                 a = j * L + i; b = a + 1; c = a + L; d = c + 1
                 # même diagonale que sol() : (00,10,01) et (11,01,10)
                 M['si'] += [a, c, b, d, b, c]
+        if ZONE.startswith('pack03'): M['si'], M['parts'] = index_sol03(mi, mj)   # sol de près et de loin, chacun trié terre puis herbe
 # grands triangles découpés : la PSP écarte un triangle entier quand un de ses sommets sort trop de l'écran
 # (garde-bande), ce qui arrive aux murs et carrosseries quand la caméra est tout près -> « maison transparente »
 DECOUPE_M = float(os.environ.get('DECOUPE_M', '2.5'))
@@ -2169,6 +2178,8 @@ def texture_psp(nom, chemin, mode, taille):
         return texture_planche(chemin)
     if mode == 'vent':
         return texture_vent(chemin)
+    if mode == 'sol':
+        return texture_sol(chemin)
     im = Image.open(chemin).convert('RGB').resize((taille, taille), Image.LANCZOS)
     if mode == 'detail':
         a = np.asarray(im.convert('L')).astype(np.float32)
@@ -2251,12 +2262,15 @@ if ZONE != 'kivunda' or FEUX:
         for (fx, fy, fz, fr, fh) in FEUX: ff.write(struct.pack('<5f', fx, fy, fz, fr, fh))
     print('feux animés :', len(FEUX))
 with open(SORTIE, 'wb') as f:
-    f.write(b'MKW3' + struct.pack('<I3fI', nm * nm, X0, Z0, PAS, N))
+    v4 = ZONE.startswith('pack03')
+    f.write((b'MKW4' if v4 else b'MKW3') + struct.pack('<I3fI', nm * nm, X0, Z0, PAS, N))
+    if v4: f.write(struct.pack('<2I', TAILLE_M, MAT_ID['feuillage']))   # MKW4 : cellules par morceau, matériau du grain d'herbe
     f.write(H.astype('<f4').tobytes())
+    if v4: f.write(CELL_HERBE.astype('u1').tobytes())                    # 1 = cellule d'herbe
     f.write(struct.pack('<I', len(MATERIAUX)))
     for nom, chemin, mode, taille, _ in MATERIAUX:
         t, niveaux, clut = texture_psp(nom, chemin, mode, taille)
-        drapeau = {'alpha': 1, 'ombre': 2, 'vent': 3}.get(mode, 0)   # 1 = découpée (test alpha), 2 = mélangée (ombre)
+        drapeau = {'alpha': 1, 'ombre': 2, 'vent': 3, 'sol': 4}.get(mode, 0)   # 1 = découpée (test alpha), 2 = mélangée (ombre)
         f.write(struct.pack('<4H', niveaux[0].shape[1], niveaux[0].shape[0], len(niveaux), drapeau) + struct.pack('<256I', *clut))
         for lv in niveaux: f.write(lv.tobytes())
     tot_tri = 0
@@ -2267,6 +2281,7 @@ with open(SORTIE, 'wb') as f:
             allp = np.array([v[1:] for v in M['sv']] + [v[3:] for g in grp.values() for v in g], np.float32)
             c = (allp.min(0) + allp.max(0)) / 2; r = float(np.linalg.norm(allp - c, axis=1).max())
             f.write(struct.pack('<4f2HI', c[0], c[1], c[2], r, len(M['sv']), len(M['si']), len(grp)))
+            if v4: f.write(struct.pack('<4H', *M['parts']))
             for v in M['sv']: f.write(struct.pack('<2fI3f', v[1] / 2.5, v[3] / 2.5, boost(v[0]), v[1], v[2], v[3]))
             f.write(np.array(M['si'], '<u2').tobytes())
             if len(M['si']) % 2: f.write(b'\0\0')
@@ -2276,7 +2291,7 @@ with open(SORTIE, 'wb') as f:
                     if not (0 <= v[2] <= 0xffffffff): print('COULEUR', mid, v); raise SystemExit
                     f.write(struct.pack('<2fI3f', *v))
                 tot_tri += len(grp[mid]) // 3
-            tot_tri += len(M['si']) // 3
+            tot_tri += len(M['si']) // 3 if not v4 else sum(M['parts'][:2]) // 3
     f.write(struct.pack('<I', len(horizon)))
     for v in horizon: f.write(struct.pack('<I3f', *v))
     f.write(struct.pack('<I', len(boites)))
