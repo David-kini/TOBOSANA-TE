@@ -1,0 +1,830 @@
+{
+ "nom": "Village de Mabila en feu (zone 2, version PSP)",
+ "taille_m": [
+  1024,
+  1024
+ ],
+ "relief": {},
+ "route": {
+  "points": [
+   [
+    500,
+    640
+   ],
+   [
+    560,
+    740
+   ],
+   [
+    640,
+    850
+   ]
+  ],
+  "largeur_m": 7.0
+ },
+ "rues": [
+  {
+   "name": "Chemin de la place",
+   "points": [
+    [
+     560,
+     740
+    ],
+    [
+     585,
+     760
+    ],
+    [
+     614,
+     771
+    ]
+   ],
+   "largeur_m": 4.5,
+   "revetement": "terre"
+  },
+  {
+   "name": "Chemin de l'église",
+   "points": [
+    [
+     614,
+     771
+    ],
+    [
+     640,
+     770
+    ],
+    [
+     660,
+     768
+    ]
+   ],
+   "largeur_m": 4.5,
+   "revetement": "terre"
+  },
+  {
+   "name": "Sentier est",
+   "points": [
+    [
+     640,
+     850
+    ],
+    [
+     655,
+     815
+    ],
+    [
+     660,
+     790
+    ]
+   ],
+   "largeur_m": 3.5,
+   "revetement": "terre"
+  }
+ ],
+ "riviere": {
+  "points": [],
+  "largeur_m": 0,
+  "profondeur_m": 0
+ },
+ "objets": [
+  {
+   "type": "batiment",
+   "x": 513,
+   "z": 632,
+   "yaw": -59,
+   "model": "maison_01_pise_chaume",
+   "emprise": [
+    10.0,
+    9.0
+   ],
+   "feu": 20,
+   "ruine": 1
+  },
+  {
+   "type": "batiment",
+   "x": 498,
+   "z": 674,
+   "yaw": 121,
+   "model": "maison_02_case_ronde",
+   "emprise": [
+    10.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 549,
+   "z": 676,
+   "yaw": -59,
+   "model": "maison_11_etage_balcon",
+   "emprise": [
+    10.0,
+    9.0
+   ],
+   "feu": 24
+  },
+  {
+   "type": "batiment",
+   "x": 531,
+   "z": 720,
+   "yaw": 121,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    10.0,
+    9.0
+   ],
+   "ruine": 1
+  },
+  {
+   "type": "batiment",
+   "x": 574,
+   "z": 727,
+   "yaw": -59,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    10.0,
+    9.0
+   ],
+   "feu": 18,
+   "ruine": 1
+  },
+  {
+   "type": "batiment",
+   "x": 556,
+   "z": 773,
+   "yaw": 126,
+   "model": "maison_06_boutique",
+   "emprise": [
+    10.0,
+    9.0
+   ],
+   "ruine": 1
+  },
+  {
+   "type": "batiment",
+   "x": 603,
+   "z": 773,
+   "yaw": -54,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    10.0,
+    9.0
+   ],
+   "feu": 22,
+   "ruine": 1
+  },
+  {
+   "type": "batiment",
+   "x": 592,
+   "z": 816,
+   "yaw": 126,
+   "model": "maison_12_boutique_etage",
+   "emprise": [
+    10.0,
+    9.0
+   ]
+  },
+  {
+   "type": "batiment",
+   "x": 642,
+   "z": 814,
+   "yaw": -54,
+   "model": "maison_09_peinte_barreaux",
+   "emprise": [
+    10.0,
+    9.0
+   ],
+   "feu": 26,
+   "ruine": 1
+  },
+  {
+   "type": "batiment",
+   "x": 627,
+   "z": 858,
+   "yaw": 119,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    10.0,
+    9.0
+   ],
+   "ruine": 1
+  },
+  {
+   "type": "batiment",
+   "x": 670,
+   "z": 866,
+   "yaw": -61,
+   "model": "maison_08_cuisine_exterieure",
+   "emprise": [
+    10.0,
+    9.0
+   ],
+   "feu": 16,
+   "ruine": 1
+  },
+  {
+   "type": "place",
+   "x": 614.0,
+   "z": 771.0,
+   "yaw": 0,
+   "rayon": 22,
+   "nom": "Place du village de Mabila"
+  },
+  {
+   "type": "batiment",
+   "x": 660.0,
+   "z": 768.0,
+   "yaw": 270.0,
+   "model": "ville/eglise_interieur",
+   "nom": "Église de Mabila",
+   "emprise": [
+    17.0,
+    27.0
+   ],
+   "feu": 30
+  },
+  {
+   "type": "batiment",
+   "x": 651.7,
+   "z": 797.4,
+   "yaw": -125.0,
+   "model": "maison_03_briques_tole",
+   "emprise": [
+    9.0,
+    8.0
+   ],
+   "feu": 14,
+   "ruine": 1
+  },
+  {
+   "type": "batiment",
+   "x": 624.4,
+   "z": 809.6,
+   "yaw": -165.0,
+   "model": "maison_01_pise_chaume",
+   "emprise": [
+    9.0,
+    8.0
+   ],
+   "feu": 19,
+   "ruine": 1
+  },
+  {
+   "type": "batiment",
+   "x": 575.4,
+   "z": 781.4,
+   "yaw": 105.0,
+   "model": "maison_02_case_ronde",
+   "emprise": [
+    7.0,
+    7.0
+   ],
+   "ruine": 1
+  },
+  {
+   "type": "batiment",
+   "x": 576.3,
+   "z": 744.6,
+   "yaw": 55.0,
+   "model": "maison_04_crepie_veranda",
+   "emprise": [
+    9.0,
+    8.0
+   ],
+   "feu": 17,
+   "ruine": 1
+  },
+  {
+   "type": "batiment",
+   "x": 603.6,
+   "z": 732.4,
+   "yaw": 15.0,
+   "model": "maison_05_planches_appentis",
+   "emprise": [
+    9.0,
+    8.0
+   ],
+   "feu": 22,
+   "ruine": 1
+  },
+  {
+   "type": "batiment",
+   "x": 634.0,
+   "z": 736.4,
+   "yaw": -30.0,
+   "model": "maison_07_longue_adobe",
+   "emprise": [
+    9.0,
+    8.0
+   ],
+   "ruine": 1
+  },
+  {
+   "type": "etal",
+   "x": 603,
+   "z": 764,
+   "yaw": 0,
+   "variante": 0
+  },
+  {
+   "type": "etal",
+   "x": 626,
+   "z": 780,
+   "yaw": 90,
+   "variante": 0
+  },
+  {
+   "type": "etal",
+   "x": 607,
+   "z": 784,
+   "yaw": 20,
+   "variante": 0
+  },
+  {
+   "type": "etal",
+   "x": 624,
+   "z": 760,
+   "yaw": -30,
+   "variante": 0
+  },
+  {
+   "type": "vehicule",
+   "x": 597.0,
+   "z": 744.0,
+   "yaw": 82.0,
+   "model": "pickup_gris",
+   "carrosserie": [
+    34,
+    32,
+    30
+   ],
+   "feu": true
+  },
+  {
+   "type": "vehicule",
+   "x": 638.0,
+   "z": 745.0,
+   "yaw": -35.0,
+   "model": "vehicule_4x4_blanc",
+   "carrosserie": [
+    58,
+    52,
+    46
+   ]
+  },
+  {
+   "type": "feu",
+   "x": 617,
+   "z": 758,
+   "rayon": 1.4,
+   "haut": 1.9,
+   "fumee": 14
+  },
+  {
+   "type": "feu",
+   "x": 636,
+   "z": 786,
+   "rayon": 1.1,
+   "haut": 1.9
+  },
+  {
+   "type": "feu",
+   "x": 590,
+   "z": 790,
+   "rayon": 1.2,
+   "haut": 1.9,
+   "fumee": 12
+  },
+  {
+   "type": "feu",
+   "x": 575,
+   "z": 735,
+   "rayon": 1.0,
+   "haut": 1.9
+  },
+  {
+   "type": "feu",
+   "x": 648,
+   "z": 742,
+   "rayon": 1.3,
+   "haut": 1.9,
+   "fumee": 16
+  },
+  {
+   "type": "cloture",
+   "x": 0,
+   "z": 0,
+   "yaw": 0,
+   "points": [
+    [
+     560.0,
+     800.0
+    ],
+    [
+     560.0,
+     830.0
+    ],
+    [
+     585.0,
+     838.0
+    ]
+   ],
+   "ouvertures": [
+    0.5
+   ]
+  },
+  {
+   "type": "cloture",
+   "x": 0,
+   "z": 0,
+   "yaw": 0,
+   "points": [
+    [
+     668.0,
+     828.0
+    ],
+    [
+     690.0,
+     818.0
+    ],
+    [
+     700.0,
+     795.0
+    ]
+   ],
+   "ouvertures": []
+  },
+  {
+   "type": "depart",
+   "x": 534.0,
+   "z": 697.0,
+   "yaw": 47.0,
+   "note": "sur la route, regard vers la place du village en feu"
+  },
+  {
+   "type": "batiment",
+   "x": 529.4,
+   "z": 758.2,
+   "yaw": -68.2,
+   "emprise": [
+    9.0,
+    7.0
+   ],
+   "model": "maison_03_briques_tole",
+   "ruine": 1,
+   "feu": 14
+  },
+  {
+   "type": "batiment",
+   "x": 631.2,
+   "z": 710.7,
+   "yaw": 142.2,
+   "emprise": [
+    9.0,
+    7.0
+   ],
+   "model": "maison_07_longue_adobe",
+   "ruine": 1,
+   "feu": false
+  },
+  {
+   "type": "batiment",
+   "x": 676.4,
+   "z": 816.2,
+   "yaw": 136.5,
+   "emprise": [
+    8.0,
+    7.0
+   ],
+   "model": "maison_01_pise_chaume",
+   "ruine": 1,
+   "feu": false
+  },
+  {
+   "type": "batiment",
+   "x": 600.1,
+   "z": 685.4,
+   "yaw": 51.0,
+   "emprise": [
+    8.0,
+    7.0
+   ],
+   "model": "maison_01_pise_chaume",
+   "ruine": 1,
+   "feu": false
+  },
+  {
+   "type": "batiment",
+   "x": 585.2,
+   "z": 705.5,
+   "yaw": 106.8,
+   "emprise": [
+    9.0,
+    7.0
+   ],
+   "model": "maison_01_pise_chaume",
+   "ruine": 1,
+   "feu": 14
+  },
+  {
+   "type": "batiment",
+   "x": 676.6,
+   "z": 789.5,
+   "yaw": -78.2,
+   "emprise": [
+    9.0,
+    7.0
+   ],
+   "model": "maison_03_briques_tole",
+   "ruine": 1,
+   "feu": false
+  },
+  {
+   "type": "batiment",
+   "x": 553.4,
+   "z": 705.4,
+   "yaw": 62.3,
+   "emprise": [
+    9.0,
+    7.0
+   ],
+   "model": "maison_07_longue_adobe",
+   "ruine": 1,
+   "feu": false
+  },
+  {
+   "type": "batiment",
+   "x": 636.1,
+   "z": 687.0,
+   "yaw": 114.4,
+   "emprise": [
+    9.0,
+    7.0
+   ],
+   "model": "maison_05_planches_appentis",
+   "ruine": 1,
+   "feu": false
+  },
+  {
+   "type": "batiment",
+   "x": 558.2,
+   "z": 802.5,
+   "yaw": 112.9,
+   "emprise": [
+    9.0,
+    7.0
+   ],
+   "model": "maison_03_briques_tole",
+   "ruine": 1,
+   "feu": 14
+  },
+  {
+   "type": "batiment",
+   "x": 611.7,
+   "z": 835.0,
+   "yaw": -144.2,
+   "emprise": [
+    9.0,
+    7.0
+   ],
+   "model": "maison_03_briques_tole",
+   "ruine": 1,
+   "feu": false
+  },
+  {
+   "type": "batiment",
+   "x": 661.9,
+   "z": 735.5,
+   "yaw": -145.9,
+   "emprise": [
+    9.0,
+    7.0
+   ],
+   "model": "maison_07_longue_adobe",
+   "ruine": 1,
+   "feu": false
+  },
+  {
+   "type": "batiment",
+   "x": 690.1,
+   "z": 779.0,
+   "yaw": -76.3,
+   "emprise": [
+    9.0,
+    7.0
+   ],
+   "model": "maison_05_planches_appentis",
+   "ruine": 1,
+   "feu": false
+  },
+  {
+   "type": "batiment",
+   "x": 525.2,
+   "z": 775.6,
+   "yaw": -49.1,
+   "emprise": [
+    8.0,
+    7.0
+   ],
+   "model": "maison_03_briques_tole",
+   "ruine": 1,
+   "feu": 14
+  }
+ ],
+ "clairieres_foret": [
+  {
+   "x": 614,
+   "z": 771,
+   "r": 22
+  },
+  {
+   "x": 513,
+   "z": 632,
+   "r": 13
+  },
+  {
+   "x": 498,
+   "z": 674,
+   "r": 13
+  },
+  {
+   "x": 549,
+   "z": 676,
+   "r": 13
+  },
+  {
+   "x": 531,
+   "z": 720,
+   "r": 13
+  },
+  {
+   "x": 574,
+   "z": 727,
+   "r": 13
+  },
+  {
+   "x": 556,
+   "z": 773,
+   "r": 13
+  },
+  {
+   "x": 603,
+   "z": 773,
+   "r": 13
+  },
+  {
+   "x": 592,
+   "z": 816,
+   "r": 13
+  },
+  {
+   "x": 642,
+   "z": 814,
+   "r": 13
+  },
+  {
+   "x": 627,
+   "z": 858,
+   "r": 13
+  },
+  {
+   "x": 670,
+   "z": 866,
+   "r": 13
+  },
+  {
+   "x": 740,
+   "z": 800,
+   "r": 60
+  },
+  {
+   "x": 592,
+   "z": 771,
+   "r": 85
+  },
+  {
+   "x": 660,
+   "z": 768,
+   "r": 20
+  }
+ ],
+ "spawns": {
+  "m23": [
+   [
+    610,
+    765,
+    200
+   ],
+   [
+    622,
+    772,
+    90
+   ],
+   [
+    606,
+    780,
+    10
+   ],
+   [
+    618,
+    784,
+    300
+   ],
+   [
+    648,
+    772,
+    270
+   ],
+   [
+    652,
+    760,
+    120
+   ],
+   [
+    655,
+    780,
+    200
+   ],
+   [
+    592,
+    806,
+    30
+   ],
+   [
+    568,
+    776,
+    250
+   ],
+   [
+    630,
+    822,
+    150
+   ]
+  ],
+  "civils": [
+   [
+    585,
+    722,
+    40
+   ],
+   [
+    548,
+    690,
+    120
+   ],
+   [
+    538,
+    712,
+    0
+   ],
+   [
+    572,
+    745,
+    200
+   ],
+   [
+    602,
+    826,
+    70
+   ],
+   [
+    680,
+    840,
+    10
+   ]
+  ]
+ },
+ "fumees_ciel": [
+  [
+   0.7,
+   0.1,
+   0.6
+  ],
+  [
+   1.9,
+   0.08,
+   0.5
+  ],
+  [
+   2.9,
+   0.11,
+   0.65
+  ],
+  [
+   3.9,
+   0.07,
+   0.55
+  ],
+  [
+   5.0,
+   0.1,
+   0.6
+  ],
+  [
+   5.8,
+   0.06,
+   0.45
+  ]
+ ],
+ "volcans": false
+}

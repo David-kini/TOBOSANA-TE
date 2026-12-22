@@ -4,6 +4,7 @@
 | Sujet | Résultat |
 |---|---|
 | Missions 9 à 13 | Elles étaient toutes « éliminer les M23 ». Chacune a maintenant son déroulement, ses cinématiques et ses dialogues (92 répliques, français et lingala). |
+| Mabila (mission 9) | Village en ruines, comme l'image du menu : 27 maisons effondrées (murs cassés, charpentes brûlées, tôles tombées), terre brune, arbres brûlés, clôtures cassées. C'est une carte ajoutée (`mabila_ruines.mkw`) : l'ancienne reste et sert toujours aux missions 5 et 6. |
 | Lac de Minova | Barque en bois libre (CC0), vraie étendue d'eau ; 765 arbres et plantes placés dans l'eau ou sur le quai enlevés de la carte ; plage dégagée. |
 | Véhicules | Poussière derrière les roues, bruit de moteur (son libre CC0), la vue tourne avec le camion. |
 | Patrick et les soldats | Épaules et veste corrigées : elles montaient jusqu'aux oreilles vues de dos. |
@@ -25,6 +26,7 @@ Rien n'est supprimé : les anciens modèles (v11, v10) restent à côté et serv
 ## Vérifié (émulateur du serveur, pilote automatique)
 - Missions 9 à 13 : toutes les étapes atteintes, écran « Mission terminée » affiché.
 - Sans l'aide « invulnérable », le pilote automatique survit aux missions 10, 11 et 13.
+- Mission 9 rejouée étape par étape sur la carte en ruines. Au point de départ : 35 000 triangles de décor (24 000 avant, 44 000 à 51 000 à Kivunda), 39 Mo de mémoire.
 - Mission 1 jusqu'à la fin ; cinématiques des missions 2, 3, 4 et 7 revues ; missions 5, 6 et 8 relancées, mission 8 jusqu'à la cinématique de fin.
 
 ## Non vérifié
@@ -32,10 +34,10 @@ Rien n'est supprimé : les anciens modèles (v11, v10) restent à côté et serv
 
 ## Ce qui reste
 1. **Attend dev** : image du char, capture de l'écran « chargement » de PPSSPP, enregistrement des voix, licences (Honda, Toyota IST, musiques et sons fournis).
-2. Partie 2, Mabila : style « village en ruines » de l'image du menu, pas encore fait.
+2. Style « village en ruines » : fait pour Mabila seulement ; Goma, Pinga, les camps et Minova gardent leur aspect.
 3. Cinq modèles de civils seulement : les tenues se répètent.
 4. Visages fixes pendant les dialogues.
 5. Herbe très verte à Kivunda et dans d'autres cartes (l'aspect de Kivunda a été validé par dev, donc non touché).
 
 ## Reconstruire
-`outils/personnages_v12.sh`, `outils/vehicules_libres.sh` (barque comprise), `outils/creer_sons.py`, `MAKILA_ZONE=sud_kivu outils/construire_monde.py`, puis `make -C src` et `outils/livrer.sh`.
+`outils/personnages_v12.sh`, `outils/vehicules_libres.sh` (barque comprise), `outils/creer_sons.py`, `MAKILA_ZONE=sud_kivu outils/construire_monde.py`, `outils/plan_ruines.py` et `MAKILA_ZONE=mabila MAKILA_RUINES=1 outils/construire_monde.py` (Mabila en ruines), puis `make -C src` et `outils/livrer.sh`.

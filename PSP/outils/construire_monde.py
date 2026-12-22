@@ -21,9 +21,11 @@ import numpy as np
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZONE = os.environ.get('MAKILA_ZONE', 'kivunda')   # v1.3 : zone 2 = 'mabila' (MAKILA_ZONE=mabila ; plan : monde/plan_mabila.json, voir outils/plan_zone2.py)
-PLAN = sys.argv[1] if len(sys.argv) > 1 else ('/home/user/tobosana-te/PLANS/zone_kivunda_plan.json' if ZONE == 'kivunda' else os.path.join(RACINE, 'monde', 'plan_%s.json' % ZONE))
+RUINES = os.environ.get('MAKILA_RUINES') == '1' and ZONE == 'mabila'   # Mabila de la partie 2 (mission 9) : village en ruines ; écrit data/mabila_ruines.mkw, data/mabila.mkw n'est pas touché
+NOM_SORTIE = ZONE + ('_ruines' if RUINES else '')
+PLAN = sys.argv[1] if len(sys.argv) > 1 else ('/home/user/tobosana-te/PLANS/zone_kivunda_plan.json' if ZONE == 'kivunda' else os.path.join(RACINE, 'monde', 'plan_%s.json' % NOM_SORTIE))
 TERR = os.path.join(RACINE, 'monde', '%s_terrain.json' % ZONE)
-SORTIE = os.path.join(RACINE, 'data', '%s.mkw' % ZONE)
+SORTIE = os.path.join(RACINE, 'data', '%s.mkw' % NOM_SORTIE)
 
 plan = json.load(open(PLAN))
 T = json.load(open(TERR))
@@ -1075,6 +1077,7 @@ def boule(g, c, rx, ry, rz, col, var=0.18, mat='feuilles', rnd=None):
         m = max(1, sum(col) / 3)
         return abgr(tuple(min(255, int(k * (0.72 + 0.28 * v / m) * 255 / 255)) for v in col))
     haut_c, bas_c = teinte(235), teinte(150)
+    if RUINES: haut_c, bas_c = abgr((196, 118, 84)), abgr((104, 64, 50))   # feuillage roussi par le feu et la poussière
     def plan(cx, cy, cz, w, h, a):
         dx, dz = math.cos(a) * w, math.sin(a) * w
         g.carte(((cx - dx, cy - h, cz - dz), (cx + dx, cy - h, cz + dz), (cx + dx, cy + h, cz + dz), (cx - dx, cy + h, cz - dz)),
@@ -1382,6 +1385,74 @@ def panache(g, x, y, z, haut=24.0, r0=1.4, vent=(0.55, 0.25)):
     (A, ca) = anneaux[-1]   # bouchon : le sommet se ferme
     for q in range(ns): g.tri_brut([A[q], A[(q + 1) % ns], (sum(p_[0] for p_ in A) / ns, A[0][1] + 1.0, sum(p_[2] for p_ in A) / ns)], [ca, ca, ca])
 
+# ---------------------------------------------------------------- partie 2 : maisons effondrées (demande de dev : l'image du menu)
+rnd_ru = random.Random(1912)
+def poutre(g, P, a, b, e, col):
+    """pièce de bois brute entre deux points locaux : 4 faces"""
+    a, b = np.array(a, float), np.array(b, float); u = b - a; u /= max(1e-6, np.linalg.norm(u))
+    v = np.cross(u, (0, 1, 0) if abs(u[1]) < 0.9 else (1, 0, 0)); v = v / np.linalg.norm(v) * e; w = np.cross(u, v)
+    q = [v + w, w - v, -v - w, v - w]
+    for k in range(4):
+        q0, q1 = q[k], q[(k + 1) % 4]; F = [P(*(a + q0)), P(*(b + q0)), P(*(b + q1)), P(*(a + q1))]; m_ = (np.array(P(*a)) + np.array(P(*b))) / 2; n_ = np.cross(np.array(F[1]) - F[0], np.array(F[2]) - F[0])
+        if float(np.dot(n_, sum(np.array(f) for f in F) / 4 - m_)) < 0: F.reverse()   # face tournée vers l'extérieur (une seule suffit)
+        g.quad(*F, col)
+def maison_ruine(g, o, y0):
+    """murs cassés à hauteurs irrégulières, charpente brûlée tombée en travers, tôles au sol, gravats"""
+    m = o.get('model', ''); w, d = o.get('emprise', [8.0, 7.0]); w *= 0.9; d *= 0.9
+    P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0); R = rnd_ru; DEFAUT[0] = 'enduit'
+    brique = 'brique' in m or 'etage' in m; planches = 'planches' in m
+    mur = BRIQUE if brique else (BOIS if planches else (PISE if 'pise' in m or 'ronde' in m else (ADOBE if 'adobe' in m else CREPI)))
+    brule = (46, 38, 34); e = 0.11 if not planches else 0.05
+    def mur_casse(x0, z0, x1, z1):
+        L = math.hypot(x1 - x0, z1 - z0); n = max(4, int(L / 0.95)); ux, uz = (x1 - x0) / L, (z1 - z0) / L; nx, nz = -uz * e, ux * e
+        creux = R.uniform(0.25, 0.75); large = R.uniform(0.14, 0.3); hs = []
+        for k in range(n + 1):
+            u = k / n; h = 2.7 if u < 0.04 or u > 0.96 else 2.5 + R.uniform(-0.7, 0.35)
+            t = abs(u - creux) / large
+            if t < 1: h = h * t * t + R.uniform(0.75, 1.15) * (1 - t * t)
+            hs.append(max(0.75, h))
+        for k in range(n):
+            a, b = L * k / n, L * (k + 1) / n; A = (x0 + ux * a, z0 + uz * a); B = (x0 + ux * b, z0 + uz * b); ha, hb = hs[k], hs[k + 1]
+            if planches and R.random() < 0.25: continue
+            hm = min(ha, hb) * 0.6
+            for s_ in (1, -1):   # bas du mur dans sa couleur, haut noirci
+                p0, p1 = (A[0] + nx * s_, A[1] + nz * s_), (B[0] + nx * s_, B[1] + nz * s_)
+                if s_ < 0: p0, p1, h0, h1 = p1, p0, hb, ha
+                else: h0, h1 = ha, hb
+                g.sombre = 0.85 if s_ > 0 else 0.5; g.quad(P(p0[0], -1.2, p0[1]), P(p1[0], -1.2, p1[1]), P(p1[0], hm, p1[1]), P(p0[0], hm, p0[1]), mur, True)
+                g.sombre = 0.5 if s_ > 0 else 0.34; g.quad(P(p0[0], hm, p0[1]), P(p1[0], hm, p1[1]), P(p1[0], h1, p1[1]), P(p0[0], h0, p0[1]), mur, True)
+            g.sombre = 0.7; g.quad(P(A[0] + nx, ha, A[1] + nz), P(B[0] + nx, hb, B[1] + nz), P(B[0] - nx, hb, B[1] - nz), P(A[0] - nx, ha, A[1] - nz), mur, True)
+    X, Z = w / 2, d / 2
+    for q in ((-X, Z, X, Z), (X, Z, X, -Z), (X, -Z, -X, -Z), (-X, -Z, -X, Z)): mur_casse(*q)
+    # intérieur : tas de cendre et de gravats
+    g.sombre = 0.6; c = (R.uniform(-0.8, 0.8), 0.9, R.uniform(-0.6, 0.6)); bord = [(X * 0.95 * math.cos(k * math.pi / 5), 0.12, Z * 0.95 * math.sin(k * math.pi / 5)) for k in range(10)]
+    for k in range(10): g.tri(P(*bord[(k + 1) % 10]), P(*bord[k]), P(*c), (96, 80, 68))
+    g.sombre = 1.0
+    for k in range(7):   # charpente : un bout sur un mur, l'autre au sol
+        x = R.uniform(-X, X); s_ = R.choice((1, -1)); poutre(g, P, (x, R.uniform(1.7, 3.0), Z * s_ * R.uniform(0.9, 1.05)), (x + R.uniform(-2, 2), R.uniform(0.2, 0.9), -Z * s_ * R.uniform(-0.2, 0.7)), 0.07, brule)
+    for sx, sz in ((-X, Z), (X, -Z)): poutre(g, P, (sx, 0, sz), (sx + R.uniform(-0.3, 0.3), R.uniform(3.0, 3.7), sz + R.uniform(-0.3, 0.3)), 0.08, brule)   # poteaux d'angle
+    chaume = 'chaume' in m or 'ronde' in m
+    for k in range(5):   # pans de toit tombés : penchés contre les murs ou à plat
+        a = R.uniform(0, 2 * math.pi); r = R.uniform(0.3, 1.0); cx, cz = math.cos(a) * X * r, math.sin(a) * Z * r; b = R.uniform(0, math.pi); l, k2 = R.uniform(0.9, 1.7), R.uniform(0.5, 0.9); p_ = R.uniform(-0.7, 0.7)
+        vx, vz = math.cos(b), math.sin(b); y = 0.75 + abs(p_) * l * 0.5 + R.uniform(0, 0.3)
+        q = [(cx + vx * l * i - vz * k2 * j, y + p_ * l * i + 0.12 * j, cz + vz * l * i + vx * k2 * j) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        g.sombre = 0.45 if chaume else R.uniform(0.5, 0.85); g.quad(*[P(*v) for v in q], CHAUME if chaume else TOLE_ROUILLE, True)
+    ancien = g.lod; g.lod = 1; g.sombre = 0.75   # gravats autour, de près seulement
+    for k in range(12):
+        a = R.uniform(0, 2 * math.pi); r = R.uniform(1.05, 1.4); t = R.uniform(0.1, 0.26); Q = repere(0, 0, R.uniform(0, 90), 0); cx, cz = math.cos(a) * X * r, math.sin(a) * Z * r
+        S = lambda x, y, z, Q=Q, cx=cx, cz=cz: P(Q(x, y, z)[0] + cx, y, Q(x, y, z)[2] + cz)
+        boite(g, S, -t * 1.5, t * 1.5, -0.2, t, -t, t, mur if k % 3 else brule)
+    g.lod = ancien; g.sombre = 1.0
+    return 2.2
+def arbre_mort(g, x, z, y, s):
+    """tronc noirci et branches nues"""
+    P = repere(x, z, rnd_ru.uniform(0, 360), y); col = (58, 48, 42); ht = 3.4 * s; anc = DEFAUT[0]; DEFAUT[0] = 'ecorce'
+    cylindre(g, P, 0.2 * s, -0.3, ht, 5, col)
+    for k in range(6):
+        a = k * 1.05 + rnd_ru.uniform(-0.4, 0.4); h0 = ht * rnd_ru.uniform(0.6, 1.0); l = rnd_ru.uniform(0.9, 1.9) * s; b = (math.cos(a) * l, h0 + l * rnd_ru.uniform(0.5, 1.1), math.sin(a) * l)
+        poutre(g, P, (0, h0, 0), b, 0.055 * s, col); poutre(g, P, (b[0] * 0.55, h0 + (b[1] - h0) * 0.55, b[2] * 0.55), (b[0] * 0.7 - b[2] * 0.4, b[1] + 0.3 * s, b[2] * 0.7 + b[0] * 0.4), 0.03 * s, col)
+    DEFAUT[0] = anc
+
 nb_bat = 0
 facades = []   # (x, z, largeur, profondeur, angle, y) des bâtiments, pour les petits objets devant
 def poser_objet(o):
@@ -1408,7 +1479,8 @@ def poser_objet(o):
                 boites.append((x + ex * cs + ez * sn, z - ex * sn + ez * cs, hx, hz, cs, sn, hauteur))
         else:
             if o.get('feu'): objets.sombre = 0.62   # v1.3 : murs et toit noircis par la suie
-            hauteur = maison(objets, o, y0)
+            if o.get('ruine'): maison(Geo(), o, y0); hauteur = maison_ruine(objets, o, y0)   # la version entière est calculée à vide : les tirages suivants ne bougent pas
+            else: hauteur = maison(objets, o, y0)
             objets.sombre = 1.0
             ww, dd = w * 0.9, d * 0.9
             if o.get('feu'):   # flammes sur le toit et aux fenêtres, fumée au-dessus
@@ -1484,6 +1556,9 @@ for o in plan['objets']:
             px, pz = ax + (bx - ax) * u, az + (bz - az) * u
             if not dans_zone(px, pz, 2): continue
             P = repere(px, pz, 0, sol(px, pz))
+            if RUINES:   # clôture cassée : piquets manquants, penchés
+                if rnd_ru.random() < 0.35: continue
+                poutre(objets, P, (0, -0.1, 0), (rnd_ru.uniform(-0.7, 0.7), rnd_ru.uniform(0.6, 1.3), rnd_ru.uniform(-0.7, 0.7)), 0.06, (70, 56, 46)); continue
             boite(objets, P, -0.06, 0.06, 0, 1.3, -0.06, 0.06, BOIS, haut=False)
 
 # arbres : pieds exportés du jeu PC + petites forêts autour des clairières du plan
@@ -1542,7 +1617,9 @@ def dans_le_lac(x, z):
 nb_lac = 0
 for x, z, s, esp in arbres:
     if dans_le_lac(x, z): arbre(Geo(), x, z, sol(x, z), s, esp); nb_lac += 1; continue
-    r = arbre(objets, x, z, sol(x, z), s, esp)
+    mort = RUINES and esp != 'buisson' and rnd_ru.random() < (0.75 if math.hypot(x - 15, z - 25) < 75 else 0.45)   # autour du village, presque tout a brûlé
+    r = arbre(Geo() if mort else objets, x, z, sol(x, z), s, esp)
+    if mort: arbre_mort(objets, x, z, sol(x, z), min(s, 1.8))
     if r > 0: cercles.append((x, z, r))
 
 # ---------------------------------------------------------------- petits objets du quotidien (v0.7), de près seulement
@@ -1905,6 +1982,8 @@ elif ZONE == 'sud_kivu':   # rive : sable clair
     LAT = np.array([200, 174, 124]); BRUN = np.array([160, 138, 98]); HERBE = np.array([92, 130, 68]); ROCHE = np.array([128, 122, 110]); RUE = np.array([210, 188, 144])
 elif ZONE == 'camps':   # plaine de poussière claire
     LAT = np.array([196, 150, 108]); BRUN = np.array([152, 122, 88]); HERBE = np.array([132, 134, 72]); ROCHE = np.array([140, 128, 112]); RUE = np.array([204, 168, 122])
+elif RUINES:   # terre brune et cendre, herbe morte
+    LAT = np.array([118, 84, 60]); BRUN = np.array([88, 68, 52]); HERBE = np.array([112, 102, 62]); ROCHE = np.array([96, 90, 84]); RUE = np.array([112, 86, 66])
 def normale(i, j):
     i0, i1 = max(i - 1, 0), min(i + 1, N - 1); j0, j1 = max(j - 1, 0), min(j + 1, N - 1)
     dx = (H[j, i1] - H[j, i0]) / ((i1 - i0) * PAS); dz = (H[j1, i] - H[j0, i]) / ((j1 - j0) * PAS)
@@ -1953,7 +2032,7 @@ for j in range(N - 1):
         x, z = X0 + (i + rnd_h.random()) * PAS, Z0 + (j + rnd_h.random()) * PAS
         if not libre(x, z, 0.3): continue
         y = sol(x, z); w = rnd_h.uniform(0.35, 0.55); h = rnd_h.uniform(0.35, 0.6); a0 = rnd_h.uniform(0, math.pi)
-        lum = eclaire((190, 200, 170), np.array([0.0, 1.0, 0.0]))
+        lum = eclaire((190, 200, 170) if not RUINES else (214, 146, 84), np.array([0.0, 1.0, 0.0]))
         bas, haut = abgr(tuple(int(v * 0.62) for v in lum)), abgr(lum)
         for k in range(2):
             a = a0 + k * math.pi / 2; dx, dz = math.cos(a) * w, math.sin(a) * w
@@ -2140,7 +2219,7 @@ def boost(c):
     return 0xff000000 | (min(255, int(b2 * 1.22)) << 16) | (min(255, int(g * 1.22)) << 8) | min(255, int(r * 1.22))
 
 if ZONE != 'kivunda' or FEUX:
-    with open(os.path.join(RACINE, 'data', '%s_feux.bin' % ZONE), 'wb') as ff:
+    with open(os.path.join(RACINE, 'data', '%s_feux.bin' % NOM_SORTIE), 'wb') as ff:
         ff.write(struct.pack('<4sI', b'FEU1', len(FEUX)))
         for (fx, fy, fz, fr, fh) in FEUX: ff.write(struct.pack('<5f', fx, fy, fz, fr, fh))
     print('feux animés :', len(FEUX))

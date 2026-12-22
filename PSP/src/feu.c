@@ -8,7 +8,7 @@
 #include "monde.h"
 #include "feu.h"
 
-#define MAX_FEUX 48
+#define MAX_FEUX 64
 #define MAX_FP 200          /* particules simultanées au total (budget fixe, aucune allocation en jeu) */
 #define PORTEE_FUMEE 150.0f
 #define PORTEE_EMIT 70.0f   /* au-delà, un feu n'émet plus (les particules déjà nées finissent leur vie) */
