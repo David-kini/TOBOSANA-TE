@@ -331,6 +331,7 @@ def case_ronde_v10(g, P, r):
     n = 12; off = math.radians(15); R = rnd_c
     pise = tuple(min(255, int(v * R.uniform(0.92, 1.06))) for v in PISE)
     chaume = tuple(min(255, int(v * R.uniform(1.0, 1.25))) for v in CHAUME)
+    if LUM04 and ZONE == 'pinga': chaume = tuple(int(v * 0.86) for v in chaume)   # pack 04 : paille moins jaune vif, comme les autres toits
     def ang(k): return math.pi / 2 + off + 2 * math.pi * k / n
     def pt(rr, y, k): return P(rr * math.cos(ang(k)), y, rr * math.sin(ang(k)))
     ap = r * math.cos(math.pi / n)            # apothème : la face de la porte est centrée sur +z
@@ -1135,7 +1136,20 @@ def ombre_sol(g, cx, cz, rx, rz, yaw=0.0, force=0.55, pas_m=1.5, mat='ombre'):
         u, v = i / nx, j / nz
         lx, lz = (u * 2 - 1) * rx, (v * 2 - 1) * rz
         x, z = cx + lx * cs + lz * sn, cz - lx * sn + lz * cs
-        return (x, sol(x, z) + 0.10, z), (u, v)
+        return (x, sol(x, z) + 0.10 + (leve[j, i] if leve is not None else 0), z), (u, v)
+    leve = None
+    if LUM04 and pas_m >= 2:   # pack 04 : dans les pentes, le sol perçait les grands carreaux (triangles clairs à bord net dans l'ombre) : coins relevés juste assez, 30 cm au plus
+        lv = np.zeros((nz + 1, nx + 1))
+        for j in range(nz):
+            for i in range(nx):
+                q = [pt(i, j)[0], pt(i + 1, j)[0], pt(i + 1, j + 1)[0], pt(i, j + 1)[0]]; m = 0.0
+                for a_ in (0.17, 0.5, 0.83):
+                    for b_ in (0.17, 0.5, 0.83):
+                        y = (q[0][1] + (q[1][1] - q[0][1]) * (a_ - b_) + (q[2][1] - q[0][1]) * b_) if a_ >= b_ else (q[0][1] + (q[3][1] - q[0][1]) * (b_ - a_) + (q[2][1] - q[0][1]) * a_)
+                        x = q[0][0] + (q[1][0] - q[0][0]) * a_ + (q[3][0] - q[0][0]) * b_; z = q[0][2] + (q[1][2] - q[0][2]) * a_ + (q[3][2] - q[0][2]) * b_
+                        m = max(m, sol(x, z) + 0.05 - y)
+                m = min(m, 0.30); lv[j:j + 2, i:i + 2] = np.maximum(lv[j:j + 2, i:i + 2], m)
+        leve = lv
     for j in range(nz):
         for i in range(nx):
             (p00, t00), (p10, t10), (p11, t11), (p01, t01) = pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)
@@ -1144,11 +1158,11 @@ def ombre_sol(g, cx, cz, rx, rz, yaw=0.0, force=0.55, pas_m=1.5, mat='ombre'):
 
 def ombre_arbre(g, ancien, x, z, r, hc, force, pas_m=3.0):
     """ombre d'un arbre. Pack 04 : ovale étiré à l'opposé du soleil, du pied du tronc au bout de la couronne (r = rayon, hc = hauteur du milieu de la couronne) ;
-    ancien = (x, z) de l'ancienne tache ronde. Même nombre de triangles."""
+    ancien = (x, z) de l'ancienne tache ronde."""
     if not LUM04: return ombre_sol(g, *ancien, r, r, force=force, pas_m=pas_m, mat='ombre_douce')
     e = math.hypot(SOLEIL[0], SOLEIL[2]) / SOLEIL[1]; dx, dz = -SOLEIL[0], -SOLEIL[2]; l = math.hypot(dx, dz); dx /= l; dz /= l
     bout = e * hc + r * 0.95; pied = 0.45 * r; c, demi = (bout - pied) / 2, (bout + pied) / 2
-    ombre_sol(g, x + dx * c, z + dz * c, r * 1.02, demi, math.degrees(math.atan2(dx, dz)), force=force, pas_m=max(pas_m, demi * 0.9 if demi < 3 * pas_m else pas_m), mat='ombre_douce')
+    ombre_sol(g, x + dx * c, z + dz * c, r * 1.02, demi, math.degrees(math.atan2(dx, dz)), force=force, pas_m=pas_m * 1.25, mat='ombre_douce')
 
 def _enveloppe(pts):
     pts = sorted(set(pts))

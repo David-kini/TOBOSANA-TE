@@ -45,7 +45,7 @@ static void choisir_tex(int mat) {
 	monde_stat_tex++;
 	sceGuTexFunc(GU_TFX_MODULATE, t->drapeau ? GU_TCC_RGBA : GU_TCC_RGB);
 	sceGuTexFilter(GU_LINEAR_MIPMAP_LINEAR, GU_LINEAR);
-	sceGuTexLevelMode(GU_TEXTURE_AUTO, 0.0f);
+	sceGuTexLevelMode(GU_TEXTURE_AUTO, climat && t == tex ? 0.75f : 0.0f);   /* pack 04 : grain du sol adouci à mi-distance (anneau moucheté autour du joueur) ; texture inchangée */
 	sceGuTexWrap(GU_REPEAT, GU_REPEAT);
 	sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0, 0);
 }

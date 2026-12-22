@@ -31,7 +31,7 @@ static const signed char CLIMAT_MISSION[14] = {-1, C_KIVUNDA, C_KIVUNDA, C_KIVUN
 const Climat *climat; u32 climat_lointain;
 
 /* pack 04, éclairage : part du relief dans la couleur du lointain (0,30 avant : les derniers arbres étaient plus pâles que les collines derrière eux) */
-#define LOINTAIN_K 0.50f
+#define LOINTAIN_K 0.60f
 unsigned int climat_ambiante(float d2, int plus) {   /* personnages et véhicules : ambiance du climat, un peu relevée avec la distance, sans palier (avant : sauts à 18 et 30 m) */
 	u32 a = climat ? climat->ambiance : 0x9a9a9a, r = 0xff000000; float t = (sqrtf(d2) - 12) / 28; t = t < 0 ? 0 : t > 1 ? 1 : t; t = t * t * (3 - 2 * t);
 	int m = plus + (int)((42 - plus) * t);
