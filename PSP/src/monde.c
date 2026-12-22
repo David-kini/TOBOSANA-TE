@@ -175,8 +175,45 @@ int monde_charger(const char *chemin) {
 	return 0;
 }
 
+/* ---- maison qui s'effondre (v1.6) : la carte est en RAM, on déplace ses sommets et on garde les originaux pour la remettre debout */
+typedef struct { SommetT *v; float x, y, z; u32 c; } Ruine;
+static Ruine *ruine; static int nb_ruine, cap_ruine; static float ru_x, ru_z, ru_sol;
+static float ru_h(int a, int b, int c) { unsigned n = (unsigned)(a * 73856093) ^ (unsigned)(b * 19349663) ^ (unsigned)(c * 83492791); n = (n ^ (n >> 13)) * 1274126177u; return ((n >> 8) & 0xffff) / 65535.0f; }
+static void ruine_vider(void) { free(ruine); ruine = 0; nb_ruine = cap_ruine = 0; }
+int monde_ruine_preparer(float cx, float cz) {
+	if (nb_ruine) return nb_ruine;
+	Boite *b = 0; for (int k = 0; k < nb_boites_carte && !b; k++) { float dx = cx - boites[k].cx, dz = cz - boites[k].cz; if (dx * dx + dz * dz < 1.5f * 1.5f && boites[k].h > 2.5f) b = &boites[k]; }
+	if (!b) return 0;
+	ru_x = b->cx; ru_z = b->cz; ru_sol = monde_sol(b->cx, b->cz);
+	for (int passe = 0; passe < 2; passe++) {
+		int n = 0;
+		for (int m = 0; m < nm; m++) { Morceau *mo = &morceaux[m]; float dx = mo->cx - b->cx, dz = mo->cz - b->cz; if (dx * dx + dz * dz > (mo->r + 12) * (mo->r + 12)) continue;
+			for (int g = 0; g < mo->ng; g++) for (int t = 0; t + 2 < mo->g[g].n; t += 3) { SommetT *v = &mo->g[g].v[t];
+				float x = (v[0].x + v[1].x + v[2].x) / 3 - b->cx, z = (v[0].z + v[1].z + v[2].z) / 3 - b->cz, y = (v[0].y + v[1].y + v[2].y) / 3 - ru_sol;
+				float lx = x * b->c - z * b->s, lz = x * b->s + z * b->c; if (fabsf(lx) > b->hx + 0.9f || fabsf(lz) > b->hz + 0.9f || y < 0.12f) continue;
+				if (passe) for (int j = 0; j < 3; j++) ruine[n + j] = (Ruine){&v[j], v[j].x, v[j].y, v[j].z, v[j].c};
+				n += 3; } }
+		if (!passe) { if (!n) return 0; ruine = malloc(n * sizeof(Ruine)); if (!ruine) return 0; cap_ruine = n; } else nb_ruine = n;
+	}
+	return nb_ruine;
+}
+void monde_ruine(float k) {
+	if (k < 0) k = 0; if (k > 1) k = 1;
+	for (int i = 0; i < nb_ruine; i++) { Ruine *r = &ruine[i]; SommetT *v = r->v;
+		int a = (int)floorf(r->x / 1.3f), b = (int)floorf(r->y / 1.1f), c = (int)floorf(r->z / 1.3f);   /* des pans entiers tombent ensemble */
+		float h1 = ru_h(a, b, c), h2 = ru_h(b, c, a), h3 = ru_h(c, a, b), h = r->y - ru_sol;
+		float rr = sqrtf((r->x - ru_x) * (r->x - ru_x) + (r->z - ru_z) * (r->z - ru_z)) / 5.4f; if (rr > 1) rr = 1;
+		float bas = h * (0.08f + 0.26f * h1 * h1) * (1.7f - 1.45f * rr) ; if (h < 1.0f) bas = h * (0.55f + 0.4f * h1);   /* le pied des murs reste */
+		float u = k * (1.35f - 0.35f * h2) ; if (u > 1) u = 1; u = u * u;   /* chute accélérée, pans décalés */
+		float q = h > 1 ? u : 0; v->y = ru_sol + h + (bas - h) * u; v->x = r->x + (h1 - 0.5f) * 2.4f * q + (r->x - ru_x) * 0.12f * q; v->z = r->z + (h3 - 0.5f) * 2.4f * q + (r->z - ru_z) * 0.12f * q;
+		float s = 1 - 0.55f * k * (0.5f + 0.5f * h2); u32 o = r->c; v->c = (o & 0xff000000) | ((u32)(((o >> 16) & 255) * s) << 16) | ((u32)(((o >> 8) & 255) * s) << 8) | (u32)((o & 255) * s);
+	}
+	sceKernelDcacheWritebackAll();
+}
+void monde_ruine_reset(void) { if (!nb_ruine) return; for (int i = 0; i < nb_ruine; i++) { SommetT *v = ruine[i].v; v->x = ruine[i].x; v->y = ruine[i].y; v->z = ruine[i].z; v->c = ruine[i].c; } sceKernelDcacheWritebackAll(); ruine_vider(); }
 void monde_liberer(void) {
 	if (!morceaux) return;
+	ruine_vider();
 	for (int m = 0; m < nm; m++) {
 		Morceau *mo = &morceaux[m];
 		free(mo->sv); free(mo->si); free(mo->fin);

@@ -1534,7 +1534,14 @@ for cx, cz, r in emprises[:nb_bat]:
         a = rnd.uniform(0, 2 * math.pi); x, z = cx + math.cos(a) * (r + 2.5), cz + math.sin(a) * (r + 2.5)
         if libre(x, z, 0.5): arbres.append((x, z, rnd.uniform(0.9, 1.3), 'feuillu' if rnd_v.random() < 0.4 else rnd_v.choice(['manguier', 'palmier', 'manguier'])))
 
+# v1.6 : lac Kivu sur la carte de Minova (l'eau est dessinée par le jeu à LAC_Y = 11,8) : aucun arbre les pieds dans l'eau,
+# et une plage dégagée autour des trois barques. L'arbre écarté est quand même tiré, dans une géométrie jetée : la forêt restante ne bouge pas.
+LAC_Y = 11.8; LAC = ZONE == 'sud_kivu'
+def dans_le_lac(x, z):
+    return LAC and z > 20 and (sol(x, z) < LAC_Y + 0.25 or (118 < x < 154 and 56 < z < 100))
+nb_lac = 0
 for x, z, s, esp in arbres:
+    if dans_le_lac(x, z): arbre(Geo(), x, z, sol(x, z), s, esp); nb_lac += 1; continue
     r = arbre(objets, x, z, sol(x, z), s, esp)
     if r > 0: cercles.append((x, z, r))
 
@@ -1715,6 +1722,7 @@ for cx, cz, r in proches[:5]:
     a = math.atan2(dep[1] - cx, dep[2] - cz)
     civils.append((2, cx + math.sin(a) * (r - 0.5), cz + math.cos(a) * (r - 0.5), rnd_civ.uniform(0, 360)))
 points += m23 + civils
+print('arbres écartés du lac', nb_lac) if LAC else None
 print('batiments', nb_bat, 'arbres', len(arbres), 'M23', len(m23), 'civils', len(civils), 'boites', len(boites), 'cercles', len(cercles))
 
 # ---------------------------------------------------------------- v1.3 : limites naturelles et village plus continu (Kivunda)
@@ -1869,7 +1877,7 @@ if ZONE == 'kivunda' and not os.environ.get('MAKILA_SANS_EXTRAS'):
     def _haie(x_, z_):
         sc = rnd_x.uniform(0.9, 1.15); ry = 1.9 * sc
         teinte = rnd_x.choice([(58, 96, 34), (70, 104, 40), (50, 84, 36), (64, 92, 38)])
-        boule(objets, (x_, sol(x_, z_) + ry * 0.62, z_), 2.8 * sc, ry, 2.8 * sc, teinte, 0.22, 'feuilles_sombre', rnd=rnd_x)   # un houppier épais en plans croisés (~16 triangles), sans ombre dessinée
+        boule(Geo() if dans_le_lac(x_, z_) else objets, (x_, sol(x_, z_) + ry * 0.62, z_), 2.8 * sc, ry, 2.8 * sc, teinte, 0.22, 'feuilles_sombre', rnd=rnd_x)   # un houppier épais en plans croisés (~16 triangles), sans ombre dessinée
         cercles.append((x_, z_, R_BUISSON))
     for pas_, passes in ((0.9, 1), (0.25, 4)):   # première passe grossière, puis passes fines tant qu'il reste un passage de plus de 1 m
         for _ in range(passes):
@@ -1928,6 +1936,11 @@ for j in range(N):
         if pouss > 0.58: c = c * (1 - (pouss - 0.58) * 1.6 * nonherbe) + np.array([200, 146, 104]) * (pouss - 0.58) * 1.6 * nonherbe
         hum = bruit(x, z, 0.08, 41)
         if hum < 0.32: c = c * (1 - (0.32 - hum) * 1.8 * nonherbe) + np.array([116, 56, 36]) * (0.32 - hum) * 1.8 * nonherbe
+        if LAC and z > 20:   # v1.6 : rive du lac : bande de sable mouillé, vase sombre sous l'eau
+            hy = float(H[j, i]); sb = max(0.0, 1 - abs(hy - (LAC_Y + 0.35)) / 0.95) * 0.85
+            c = c * (1 - sb) + np.array([176, 154, 112]) * sb
+            if hy < LAC_Y - 0.4: c = c * 0.45 + np.array([58, 62, 48]) * 0.55
+            if sb > 0.3 or hy < LAC_Y: HERBE_P[j, i] = 0
         c = c * (0.94 + 0.12 * rnd.random())
         COUL[j, i] = abgr(eclaire(tuple(int(v) for v in np.clip(c, 0, 255)), normale(i, j)))
 

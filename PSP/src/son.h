@@ -13,11 +13,13 @@ enum { SON_TIR, SON_TIR_LOIN, SON_RECHARGE, SON_IMPACT, SON_VIDE, SON_TOUCHE, SO
        VOIX_PTIR0, VOIX_PTIR1, VOIX_PTIR2, VOIX_PTIR3, VOIX_PTIR4, VOIX_PBAS0, VOIX_PBAS1, VOIX_PBAS2, VOIX_PBAS3, VOIX_PBAS4,
        VOIX_PCHE0, VOIX_PCHE1, VOIX_PCHE2, VOIX_PCHE3, VOIX_PCHE4,   /* quand Patrick ne voit aucun ennemi */
        VOIX_VICTOIRE2,   /* mission 02 : « Mabila est libre. » */
+       SON_MOTEUR_DIESEL, SON_MOTEUR_MOTO,   /* v1.6 : boucles de moteur (domasx2, CC0) */
        NB_SONS };
 int son_init(const char *chemin);
 /* volume 0..1, panoramique -1 (gauche) .. 1 (droite) */
 void son_jouer(int son, float volume, float pan);
 void son_boucle(int son, float volume);
+void son_moteur(int son, float volume, float pan);   /* v1.6 : boucle dont le volume change à chaque image ; volume 0 = arrêt */
 void son_volume(int canal, float v);   /* 0 général, 1 voix, 2 musique, 3 effets ; 0..1 */
 void son_musique(const char *chemin);  /* v1.3 : musique en flux (0 = silence) ; boucle */
 void son_musique2(const char *a, const char *b);  /* a, puis b, puis a... */

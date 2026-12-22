@@ -85,7 +85,7 @@ void son_musique_maj(void) {   /* à appeler à chaque image : garde l'anneau pl
 }
 static void lancer(int s, float vol, float pan, int boucle) {
 	if (s < 0 || s >= NB_SONS || !sons[s].n) return;
-	vol *= vol_general; if ((s >= VOIX_M23_ALERTE && s <= VOIX_VICTOIRE) || s >= VOIX_PTIR0) vol *= vol_voix; else vol *= vol_effets;
+	vol *= vol_general; if ((s >= VOIX_M23_ALERTE && s <= VOIX_VICTOIRE) || (s >= VOIX_PTIR0 && s <= VOIX_VICTOIRE2)) vol *= vol_voix; else vol *= vol_effets;
 	if (vol <= 0.01f) return;
 	int k, libre = -1, plus_vieux = 0, pos_max = -1;
 	for (k = 0; k < NB_VOIX; k++) {
@@ -102,6 +102,13 @@ static void lancer(int s, float vol, float pan, int boucle) {
 }
 void son_jouer(int s, float vol, float pan) { lancer(s, vol, pan, 0); }
 void son_boucle(int s, float vol) { lancer(s, vol, 0, 1); }
+void son_moteur(int s, float vol, float pan) {
+	int k; for (k = 0; k < NB_VOIX; k++) if (voix[k].s == &sons[s] && voix[k].boucle) break;
+	float v = vol * vol_general * vol_effets; if (v > 1) v = 1; if (pan < -1) pan = -1; if (pan > 1) pan = 1;
+	if (v < 0.015f) { if (k < NB_VOIX) voix[k].s = 0; return; }
+	if (k == NB_VOIX) { lancer(s, vol, pan, 1); return; }
+	voix[k].gv = (int)(256 * v * (pan > 0 ? 1 - pan * 0.7f : 1)); voix[k].dv = (int)(256 * v * (pan < 0 ? 1 + pan * 0.7f : 1));
+}
 void son_arreter(int s) {
 	if (s < 0 || s >= NB_SONS) return;
 	for (int k = 0; k < NB_VOIX; k++) if (voix[k].s == &sons[s]) voix[k].s = 0;

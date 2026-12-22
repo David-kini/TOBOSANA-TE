@@ -4,6 +4,7 @@ Format : 'SON1', nb u32, puis pour chaque son : nb_echantillons u32 + s16 mono 4
 import numpy as np, struct, os
 R = 44100
 rng = np.random.default_rng(7)
+import wave
 def t(d): return np.arange(int(R * d)) / R
 def passe_bas(x, a):   # filtre simple d'ordre 1 (a proche de 1 = plus sourd)
     y = np.zeros_like(x); acc = 0.0
@@ -146,7 +147,15 @@ def voix_patrick(prefixe):   # jusqu'à 5 répliques tirées au hasard par le je
         n = min(len(a), 2205); a[-n:] *= np.linspace(1, 0, n); r.append(a / max(1e-3, np.abs(a).max()) * 0.9)
     return r
 
+def moteur(nom, vitesse, sourd, gain):   # v1.6 : boucle de moteur réelle (domasx2, CC0) rejouée plus lentement ou plus vite, assourdie, sans claquement au raccord
+    w = wave.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sons_libres', nom + '.wav'))
+    a = np.frombuffer(w.readframes(w.getnframes()), dtype='<i2').astype(np.float64) / 32768
+    n = int(len(a) / vitesse); x = np.interp(np.arange(n) * vitesse, np.arange(len(a) + 1), np.append(a, a[0]))
+    F = np.fft.rfft(x); f = np.fft.rfftfreq(n, 1 / 44100); F *= 1 / (1 + (f / sourd) ** 2); F[f < 30] = 0; x = np.fft.irfft(F, n)   # filtre circulaire : le raccord de la boucle reste net
+    return x / np.abs(x).max() * gain
+
 sons = [tir_reel(), tir_reel(loin=True), recharge(), impact(), vide(), touche(), vent()] + voix_lignes + pas_reels + [mitrailleuse(0.0, 0.75), mitrailleuse(0.80, 1.0, 0.02), swish(), boum()] + voix_patrick('tir') + voix_patrick('bas') + voix_patrick('cherche') + [voix('Mabila est libre.', 'fr', 35, 150, filtre='proche', variante='m2')]   # Patrick, victoire de la mission 02
+sons += [moteur('moteur_diesel_domasx2', 0.8, 900, 0.8), moteur('moteur_moto_domasx2', 1.5, 2200, 0.7)]   # v1.6 : camion / 4x4, moto
 sortie = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'sons.bin')
 with open(sortie, 'wb') as f:
     f.write(b'SON1' + struct.pack('<I', len(sons)))

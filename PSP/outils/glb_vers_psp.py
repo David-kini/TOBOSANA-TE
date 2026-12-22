@@ -24,6 +24,9 @@ ap.add_argument('--tex', type=int, default=64)
 ap.add_argument('--ips', type=int, default=10)
 ap.add_argument('--variante', default='')
 ap.add_argument('--col', action='store_true', help='tient le col et le haut du vêtement au buste (sinon les épaules levées le déchirent autour du cou)')
+ap.add_argument('--carrure', action='store_true', help='v1.6 : ramène le haut de la veste à 2 cm de la peau (elle flottait 7 cm au-dessus : épaules de carton vues de dos)')
+ap.add_argument('--col-large', type=float, default=0.09, help='v1.6 : demi-largeur (m) de la zone de veste tenue au buste')
+ap.add_argument('--epaules', type=float, default=0.0, help='v1.6 : part (0..1) dont les clavicules levées redescendent vers le repos ; les bras sont recalculés pour que les mains gardent leur place sur l\'arme')
 ap.add_argument('--vue-fps', action='store_true', help='mains + fusil seulement, animations centrées sur la tête (vue 1re personne)')
 ap.add_argument('--tex-psp', type=int, default=0, help='taille des petites textures PSP (0 = couleurs de sommets seulement, format MKM2)')
 ap.add_argument('--eclaircir', type=float, default=1.0, help='multiplie les couleurs (lisibilité sur le petit écran)')
@@ -168,6 +171,9 @@ for ni, n in enumerate(nodes):
     for p in mesh['primitives']:
         at = p['attributes']
         P = acc(at['POSITION']); N = acc(at['NORMAL']); UV = acc(at['TEXCOORD_0']) if 'TEXCOORD_0' in at else np.zeros((len(P), 2), np.float32)
+        if a.carrure and n['name'] == 'Veste':
+            P = P.copy(); haut = np.interp(np.abs(P[:, 0]), [0.0, 0.08, 0.10, 0.13, 0.16, 0.20, 0.25, 0.32], [1.57, 1.562, 1.545, 1.517, 1.490, 1.466, 1.446, 1.430])
+            P[:, 1] = np.where(P[:, 1] > haut, haut + (P[:, 1] - haut) * 0.2, P[:, 1])
         if 'JOINTS_0' in at and 'skin' in n:
             JJ = acc(at['JOINTS_0']).astype(int); WW = acc(at['WEIGHTS_0'])
             ordre = np.argsort(-WW, axis=1)
@@ -177,7 +183,7 @@ for ni, n in enumerate(nodes):
             if a.col and n['name'] in ('Veste', 'VesteTorse', 'Humain', 'Gilet', 'GiletSimple'):
                 jc = next(k for k, q in enumerate(joints) if nodes[q]['name'] == 'UpperChest'); liss = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
                 tete = {k for k, q in enumerate(joints) if nodes[q]['name'] in ('Neck', 'Head')}
-                u = (1 - liss((np.abs(P[:, 0]) - 0.09) / 0.12)) * liss((P[:, 1] - 1.30) / 0.10) * 0.9
+                u = (1 - liss((np.abs(P[:, 0]) - a.col_large) / 0.12)) * liss((P[:, 1] - 1.30) / 0.10) * 0.9
                 u = np.where(np.isin(j0, list(tete)), 0, u)   # la peau du cou suit le cou
                 autre = np.where(j0 == jc, j1, j0); wa = np.where(j0 == jc, 1 - w0, w0); part = np.where((j0 == jc) | (j1 == jc), 1 - wa, 0)
                 nu = np.maximum(u, part * (1 - u) + u); touche = u > 0.02
@@ -299,6 +305,37 @@ for os_p, ptris, tex_p in parts:
     out_parts.append((os_p, pv, pi, tex_p))
 print('parties', len(out_parts), 'sommets', sum(len(p[1]) for p in out_parts), 'triangles', len(index) // 3)
 
+def mat_quat(m):
+    m = m / np.linalg.norm(m, axis=0); q = np.empty(4); t = m.trace()
+    if t > 0: S = math.sqrt(t + 1) * 2; q[:] = ((m[2, 1] - m[1, 2]) / S, (m[0, 2] - m[2, 0]) / S, (m[1, 0] - m[0, 1]) / S, 0.25 * S)
+    else:
+        i = int(np.argmax(np.diag(m))); j, k = (i + 1) % 3, (i + 2) % 3; S = math.sqrt(1 + m[i, i] - m[j, j] - m[k, k]) * 2
+        q[i] = 0.25 * S; q[3] = (m[k, j] - m[j, k]) / S; q[j] = (m[j, i] + m[i, j]) / S; q[k] = (m[k, i] + m[i, k]) / S
+    return q
+def entre(u, v):   # rotation (3x3) qui amène la direction u sur v
+    u = u / np.linalg.norm(u); v = v / np.linalg.norm(v); c = float(u @ v); w = np.cross(u, v)
+    K = np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]]); return np.eye(3) + K + K @ K / (1 + c)
+def baisser_epaules(pose, part):
+    """clavicules vers le repos, puis bras replacés (deux os) : mains et arme ne bougent pas"""
+    noms = [n.get('name') for n in nodes]; G = globals_for(pose); I_ = noms.index
+    for cote in ('Left', 'Right'):
+        cl, ha, av, ma = (I_(cote + x) for x in ('Shoulder', 'UpperArm', 'LowerArm', 'Hand'))
+        q0, q1 = np.array(pose[cl][1], float), np.array(REST[cl][1], float); q1 = q1 if q0 @ q1 >= 0 else -q1
+        q = q0 * (1 - part) + q1 * part; pose[cl][1] = list(q / np.linalg.norm(q))
+        cible, Rmain, coude0 = G[ma][:3, 3].astype(float), G[ma][:3, :3].astype(float), G[av][:3, 3].astype(float)
+        H = globals_for(pose); A = H[ha][:3, 3].astype(float)
+        L1 = np.linalg.norm(H[av][:3, 3] - H[ha][:3, 3]); L2 = np.linalg.norm(H[ma][:3, 3] - H[av][:3, 3])
+        d = cible - A; D = min(np.linalg.norm(d), (L1 + L2) * 0.999); d /= np.linalg.norm(d)
+        x = (L1 * L1 - L2 * L2 + D * D) / (2 * D); h = math.sqrt(max(0.0, L1 * L1 - x * x))
+        p = coude0 - A; p -= d * (p @ d); p /= np.linalg.norm(p) + 1e-9   # le coude reste du même côté
+        coude = A + d * x + p * h
+        Rha = entre(H[av][:3, 3].astype(float) - A, coude - A) @ H[ha][:3, :3]; par = H[parent[ha]][:3, :3]
+        pose[ha][1] = list(mat_quat(np.linalg.inv(par) @ Rha)); H = globals_for(pose)
+        Rav = entre(H[ma][:3, 3].astype(float) - H[av][:3, 3], cible - H[av][:3, 3]) @ H[av][:3, :3]
+        pose[av][1] = list(mat_quat(np.linalg.inv(H[ha][:3, :3]) @ Rav)); H = globals_for(pose)
+        pose[ma][1] = list(mat_quat(np.linalg.inv(H[av][:3, :3]) @ Rmain))
+    return G
+ECART_MAINS = [0.0]
 # animations : matrices de peau échantillonnées
 clips = []
 anims = {an['name']: an for an in J['animations']}
@@ -332,7 +369,11 @@ for nom in a.clips.split(','):
             idx = {'translation': 0, 'rotation': 1, 'scale': 2}.get(path)
             if idx is not None:
                 pose[node][idx] = list(v)
+        avant = baisser_epaules(pose, a.epaules) if a.epaules > 0 and not any(x in nom for x in ('Death', 'HitReaction')) else None
         G = globals_for(pose)
+        if avant:
+            for c_ in ('LeftHand', 'RightHand', 'Arme'):
+                k_ = [n.get('name') for n in nodes].index(c_); ECART_MAINS[0] = max(ECART_MAINS[0], float(np.linalg.norm(G[k_][:3, 3] - avant[k_][:3, 3])))
         mats = [(G[joints[k]] @ ibm[k]) for k in range(len(joints))]
         if a.vue_fps:
             tete = G[[n['name'] for n in nodes].index('Head')][:3, 3]
@@ -350,6 +391,7 @@ for nom in a.clips.split(','):
 
 
 pos = np.array([v[:3] for v in verts], np.float32)
+if a.epaules > 0: print('épaules : écart maximal des mains et de l\'arme %.4f m' % ECART_MAINS[0])
 print('hauteur %.2f' % (pos[:, 1].max() - pos[:, 1].min()))
 with open(a.sortie, 'wb') as o:
     m3 = a.tex_psp > 0

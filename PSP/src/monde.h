@@ -31,6 +31,9 @@ int monde_abri(float x, float z, float tx, float tz, float rayon, float *ox, flo
 float monde_couvert(float x, float z, float r, float *nx, float *nz, float *tx, float *tz, float *bp, float *bm);
 void monde_boite_ajouter(float cx, float cz, float hx, float hz, float a, float h);   /* obstacle temporaire de mission (16 au plus) */
 void monde_boites_reset(void);
+int  monde_ruine_preparer(float cx, float cz);   /* v1.6 : retient la maison (boîte) qui contient ce point ; renvoie le nombre de sommets, 0 si rien */
+void monde_ruine(float k);                       /* 0 = debout, 1 = tas de décombres */
+void monde_ruine_reset(void);                    /* remet la maison debout */
 int monde_boite(int k, Boite *b);   /* copie la boîte k ; renvoie le nombre de boîtes */
 /* ombres rondes sous les personnages : debut, une par personnage, fin */
 void monde_ombres_debut(void);

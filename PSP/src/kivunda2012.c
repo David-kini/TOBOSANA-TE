@@ -47,8 +47,8 @@ static int k12_file[8], k12_nfile;
 static void k12_dire_ensuite(int id) { if (k12_nfile < 8) k12_file[k12_nfile++] = id; }
 
 /* ------------------------------------------------------------------ noms */
-static const char *const k12_noms[] = {"", "Merveille", "Junior", "Grâce", "Sgt Makwala", "Joel", "Kalume", "Bahati", "Tshibangu", "Mwamba", "FARDC", "Espoir"};
-enum { N_AUCUN, N_MERVEILLE, N_JUNIOR, N_GRACE, N_MAKWALA, N_JOEL, N_KALUME, N_BAHATI, N_TSHIBANGU, N_MWAMBA, N_FARDC, N_ESPOIR };
+static const char *const k12_noms[] = {"", "Merveille", "Junior", "Grâce", "Sgt Makwala", "Joel", "Kalume", "Bahati", "Tshibangu", "Mwamba", "FARDC", "Espoir", "Lubuaku", "Ebembe", "Chafu", "Lemba", "Zobalazo"};
+enum { N_AUCUN, N_MERVEILLE, N_JUNIOR, N_GRACE, N_MAKWALA, N_JOEL, N_KALUME, N_BAHATI, N_TSHIBANGU, N_MWAMBA, N_FARDC, N_ESPOIR, N_LUBUAKU, N_EBEMBE, N_CHAFU, N_LEMBA, N_ZOBALAZO };
 
 /* ------------------------------------------------------------------ état général du scénario */
 static int k12_etape, k12_etape_depart;     /* étape atteinte (= checkpoint) ; étape à restaurer au prochain peuplement */
@@ -144,12 +144,12 @@ static void scr_tenir(Perso *p, int clip) { if (!p) return; p->etat = E_SCRIPT; 
 static void scr_regarder(Perso *p, float x, float z) { if (p) p->a = angle_vers(x - p->x, z - p->z); }
 
 /* ------------------------------------------------------------------ engins : char, camion, motos */
-enum { EN_CHAR, EN_CAMION, EN_MOTO, EN_JEEP, EN_PICKUP };   /* v1.5 : 4x4 des FARDC, pick-up à mitrailleuse du M23 */
+enum { EN_CHAR, EN_CAMION, EN_MOTO, EN_JEEP, EN_PICKUP, EN_BARQUE };   /* v1.5 : 4x4 des FARDC, pick-up à mitrailleuse du M23 */
 typedef struct { int type, actif, detruit, pv; float x, y, z, a, tr, v, s, lat, roul, tir_cd, t, chute; int chemin; float roue; int boucle, seul, rafale, tireur, boite; } Engin;
 /* roue : tours de roue parcourus ; boucle : chemin fermé (motos qui tournent autour d'un point) ; seul : moto garée sans pilote ; tireur : personnage à la mitrailleuse + 1 */
 #define MAX_ENGINS 12
 static Engin engins[MAX_ENGINS];
-static Modele mod_char, mod_tourelle, mod_camion, mod_moto, mod_honda, mod_pilote, mod_jeep, mod_pickup, mod_mitr;
+static Modele mod_char, mod_tourelle, mod_camion, mod_moto, mod_honda, mod_pilote, mod_jeep, mod_pickup, mod_mitr, mod_barque; static int barque_ok;
 static int honda_ok, jeep_ok, pickup_ok, clip_h_r, clip_h_c, clip_p_r, clip_p_c, clip_j_r, clip_pk_r, clip_cam_r;   /* v1.5 : Honda de l'APK (machine et pilote séparés), véhicules libres ; tous facultatifs */
 static int char_ok, tourelle_ok, camion_ok, moto_ok, clip_moto_r = 0, clip_moto_c = -1;   /* clip_moto_c : « Chute » (moto et pilote tombent), -1 si absent */
 /* chemins (routes) : points (x, z) ; positions le long du chemin par abscisse curviligne */
@@ -187,7 +187,7 @@ static void monter(Perso *p, Engin *e, float lx, float lz) { if (!p || !e) retur
 static void engin_local(const Engin *e, float lx, float lz, float *x, float *z) { float c = cosf(e->a), s = sinf(e->a); *x = e->x + lz * s + lx * c; *z = e->z + lz * c - lx * s; }
 #define PLATEAU_Y 1.3f
 #define PICKUP_Y 1.05f
-static float plateau_y(const Engin *e) { return e->type == EN_PICKUP ? PICKUP_Y : PLATEAU_Y; }
+static float plateau_y(const Engin *e) { return e->type == EN_PICKUP ? PICKUP_Y : e->type == EN_BARQUE ? 0.32f : PLATEAU_Y; }
 
 /* ------------------------------------------------------------------ cinématiques */
 typedef struct { int rep; float duree; void (*fn)(float t, float T, int debut); } Plan;
@@ -261,7 +261,7 @@ static void tir_fardc(Perso *p, Perso *c) {
 static int k12_tir_engin(float bx, float by, float bz, float *ex, float *ey, float *ez) {
 	float fx = sinf(patrick->a), fz = cosf(patrick->a); int best = -1; float bd = 1e9f;
 	for (int i = 0; i < MAX_ENGINS; i++) {
-		Engin *e = &engins[i]; if (!e->actif || e->detruit || e->type == EN_CAMION || e->type == EN_JEEP || e->seul) continue;
+		Engin *e = &engins[i]; if (!e->actif || e->detruit || e->type == EN_CAMION || e->type == EN_JEEP || e->type == EN_BARQUE || e->seul) continue;
 		float dx = e->x - bx, dz = e->z - bz, d = sqrtf(dx * dx + dz * dz); if (d > 90 || d < 0.5f) continue;
 		float cs = (dx * fx + dz * fz) / d, larg = e->type == EN_CHAR ? 3.2f : e->type == EN_PICKUP ? 1.7f : 1.3f;
 		if (cs < 0 || sqrtf(1 - cs * cs) * d > larg + d * 0.03f) continue;
@@ -380,6 +380,8 @@ static void maj_fardc(Perso *p, float dt) {
 	} else { tourner_vers(p, p->bx, 1.5f, dt); jouer(p, cs_fardc.arme); }   /* bx : direction surveillée */
 }
 
+#define LAC_Y 11.8f            /* v1.6 : niveau du lac (mission 13) ; la carte descend sous ce niveau au sud de z = 78 */
+static int k12_lac;
 /* ------------------------------------------------------------------ engins : mise à jour */
 static void obus(Engin *e, float tx, float tz) {
 	float c = cosf(e->a + e->tr), s = sinf(e->a + e->tr);
@@ -432,11 +434,16 @@ static void maj_pickup(Engin *e, float dt) {
 	else { ex = patrick->x + (alea() - 0.5f) * 3.5f; ez = patrick->z + (alea() - 0.5f) * 3.5f; ey = patrick->y + alea() * 1.8f; if (alea() < 0.4f) impact(ex, monde_sol(ex, ez) + 0.05f, ez, 0); }
 	ajouter_trace(bx, by, bz, ex, ey, ez, 0xc040a0ff); k12_trace_son(e->x, e->z, 1);
 }
+static void ambiance_engins(float dt);
 static void maj_engins(float dt) {
 	for (int i = 0; i < MAX_ENGINS; i++) {
 		Engin *e = &engins[i]; if (!e->actif) continue;
 		e->t += dt;
 		if (e->type == EN_PICKUP) { maj_pickup(e, dt); continue; }
+		if (e->type == EN_BARQUE) {   /* v1.6 : flotte ; glisse le long de son chemin une fois partie */
+			if (e->chemin >= 0) { e->s += e->v * dt; float x, z, a; chemin_pos(e->chemin, e->s, &x, &z, &a); e->x = x; e->z = z; e->a += ecart_angle(e->a, a) * dt * 0.8f; }
+			e->roul = sinf(e->t * 1.1f + i) * 0.035f; e->y = LAC_Y - 0.22f + sinf(e->t * 0.8f + i * 2) * 0.05f; continue;
+		}
 		if (e->type == EN_MOTO) {
 			if (e->seul) continue;
 			if (e->detruit) {   /* chute : la moto glisse, se couche, puis reste au sol */
@@ -491,6 +498,25 @@ static void maj_engins(float dt) {
 		}
 	}
 }
+/* v1.6 : poussière derrière les roues et bruit de moteur (un diesel et une moto au plus : les engins les plus proches de la caméra) */
+static float oe[3], ov[3];   /* caméra de la dernière image (main.c) */
+static void ambiance_engins(float dt) {
+	static const unsigned int terre[14] = {0, 0x7090b4, 0x7090b4, 0x7090b4, 0x7090b4, 0x566c8c, 0x566c8c, 0x7090a4, 0x94b0c8, 0x566c8c, 0x94b0c8, 0x969a9e, 0x7090a4, 0xa8bcc8};   /* couleur du sol de chaque mission (BVR) */
+	static float reste[MAX_ENGINS]; float vol[2] = {0, 0}, pan[2] = {0, 0};
+	for (int i = 0; i < MAX_ENGINS; i++) {
+		Engin *e = &engins[i]; if (!e->actif || e->detruit || e->type == EN_BARQUE || (e->type == EN_MOTO && e->seul)) continue;
+		float qx = e->x - oe[0], qz = e->z - oe[2], d = sqrtf(qx * qx + qz * qz);
+		float v = e->type == EN_CHAR ? (e->chemin >= 0 ? e->v : 0) : e->v;
+		if (v > 2.0f && d < 60) {
+			reste[i] += dt * (v > 10 ? 10 : v) * (e->type == EN_MOTO ? 0.55f : 1.0f);
+			while (reste[i] >= 1) { reste[i] -= 1; float x, z, lx = e->type == EN_MOTO ? 0 : (rand() & 1) ? 0.85f : -0.85f; engin_local(e, lx, e->type == EN_CAMION ? -2.6f : e->type == EN_CHAR ? -3.0f : e->type == EN_MOTO ? -0.8f : -1.5f, &x, &z); feu_poussiere(x, monde_sol(x, z), z, sinf(e->a) * v * 0.25f, cosf(e->a) * v * 0.25f, terre[camp.mission < 14 ? camp.mission : 1]); }
+		} else reste[i] = 0;
+		int m = e->type == EN_MOTO; float g = v > 0.5f ? 0.30f + (v > 12 ? 12 : v) * 0.02f : e->type == EN_CAMION && e->chemin >= 0 ? 0.12f : 0; if (d < 1) d = 1;
+		g *= d < 6 ? 1 : 6 / d; if (d > 70) g = 0;
+		if (g > vol[m]) { vol[m] = g; float fx = ov[0] - oe[0], fz = ov[2] - oe[2], l = sqrtf(fx * fx + fz * fz) + 1e-4f; pan[m] = d < 3 ? 0 : (-qx * fz + qz * fx) / (l * d) * 0.8f; }
+	}
+	son_moteur(SON_MOTEUR_DIESEL, vol[0], pan[0]); son_moteur(SON_MOTEUR_MOTO, vol[1], pan[1]);
+}
 /* tourelle du char vers un point ; renvoie l'écart restant (rad) */
 static float tourelle_vers(Engin *e, float x, float z, float vit, float dt) {
 	float voulu = angle_vers(x - e->x, z - e->z) - e->a, d = ecart_angle(e->tr, voulu), m = vit * dt;
@@ -518,6 +544,23 @@ static void maj_echo(float dt) {
 static int k12_riviere;
 static float riv_centre(float x) { return RIV_Z + sinf(x * 0.035f) * 6.0f + sinf(x * 0.09f) * 2.0f; }
 static int dans_riviere(float x, float z) { return k12_riviere && fabsf(z - riv_centre(x)) < RIV_L; }
+static void dessiner_lac(float ex, float ez) {   /* v1.6 : nappe d'eau horizontale, coupée par le terrain (la rive se dessine toute seule) */
+	if (!k12_lac) return;
+	float t = temps_scene, x0 = floorf((ex - 130) / 10) * 10, z0 = floorf((ez - 130) / 10) * 10; if (z0 < 56) z0 = 56;
+	sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_CULL_FACE); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumUpdateMatrix();
+	for (int j = 0; j < 26; j++) {
+		float z = z0 + j * 10; if (z > ez + 130) break;
+		SommetC *v = sceGuGetMemory(2 * 27 * sizeof(SommetC)); int n = 0;
+		for (int i = 0; i <= 26; i++) for (int k = 0; k < 2; k++) {
+			float x = x0 + i * 10, zz = z + k * 10, w = sinf(t * 0.9f + x * 0.21f + zz * 0.13f) + sinf(t * 0.6f - x * 0.09f + zz * 0.27f);
+			int g = (int)(w * 7), fond = zz < 90 ? 0xd0 : 0xf4;   /* reflets lents ; plus transparent près de la rive */
+			u32 r = 86 + g, ve = 104 + g, b = 108 + g; v[n++] = (SommetC){((u32)fond << 24) | (b << 16) | (ve << 8) | r, x, LAC_Y + w * 0.03f, zz};
+		}
+		sceGuDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, n, 0, v);
+	}
+	sceGuDisable(GU_BLEND); sceGuEnable(GU_CULL_FACE);
+}
 static void dessiner_riviere(float ex, float ez) {   /* ruban d'eau boueuse qui épouse le terrain (4 bandes en travers) */
 	if (!k12_riviere) return;
 	float t = temps_scene;
@@ -565,7 +608,7 @@ static void modele_rigide(const Modele *m, float x, float y, float z, float a, f
 }
 static void k12_ombres_engins(float ex, float ez) {   /* v1.5 : ombre de contact sous les véhicules (ils semblaient flotter) */
 	for (int i = 0; i < MAX_ENGINS; i++) {
-		Engin *e = &engins[i]; if (!e->actif) continue;
+		Engin *e = &engins[i]; if (!e->actif || e->type == EN_BARQUE) continue;
 		float qx = e->x - ex, qz = e->z - ez; if (qx * qx + qz * qz > 60 * 60) continue;
 		static const float L[5] = {2.6f, 2.8f, 0.7f, 1.4f, 1.5f}, W[5] = {2.6f, 1.9f, 0.6f, 1.5f, 1.5f};   /* demi-longueur, rayon */
 		for (int k = -1; k <= 1; k++) monde_ombre(e->x + sinf(e->a) * L[e->type] * k * 0.75f, e->z + cosf(e->a) * L[e->type] * k * 0.75f, W[e->type], 0.8f);
@@ -603,6 +646,8 @@ static void k12_dessiner_engins(float ex, float ez, float dx, float dz) {
 				float px, pz; engin_local(e, 0, -0.85f, &px, &pz); modele_rigide(&mod_mitr, px, e->y + PICKUP_Y, pz, e->a + e->tr, 0, 0, 0);
 			} else if (camion_ok) modele_rigide(&mod_camion, e->x, e->y, e->z, e->a, 0, 0, 0);
 			sceGuEnable(GU_CULL_FACE);
+		} else if (e->type == EN_BARQUE) {
+			if (barque_ok) { sceGuDisable(GU_CULL_FACE); modele_rigide(&mod_barque, e->x, e->y, e->z, e->a, e->roul, 0, 0); sceGuEnable(GU_CULL_FACE); }
 		} else if (e->type == EN_CAMION) {
 			if (camion_ok) { sceGuDisable(GU_CULL_FACE); modele_rigide(&mod_camion, e->x, e->y, e->z, e->a, e->roul, clip_cam_r, e->roue); sceGuEnable(GU_CULL_FACE); }
 			else {
@@ -635,7 +680,15 @@ static void k12_dessiner_engins(float ex, float ez, float dx, float dz) {
 			}
 		}
 	}
-	if (k12_bidon) {   /* bidon d'eau jaune */
+	if (k12_bidon == 2) {   /* v1.6 : caisse de soins (bois clair, couvercle, bande et croix vertes) */
+		sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D); sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumUpdateMatrix();
+		float x = k12_bidon_x, z = k12_bidon_z, y = monde_sol(x, z);
+		boite3d(x, y, z, 0.4f, 0, 0.19f, 0, 0.34f, 0.17f, 0.22f, 0xff8fb0c4); boite3d(x, y, z, 0.4f, 0, 0.38f, 0, 0.36f, 0.03f, 0.24f, 0xffb0ccdc);
+		boite3d(x, y, z, 0.4f, 0, 0.415f, 0, 0.13f, 0.006f, 0.04f, 0xff4c8a3c); boite3d(x, y, z, 0.4f, 0, 0.415f, 0, 0.04f, 0.007f, 0.13f, 0xff4c8a3c);
+		boite3d(x, y, z, 0.4f, -0.22f, 0.19f, 0, 0.025f, 0.175f, 0.228f, 0xff5a7486); boite3d(x, y, z, 0.4f, 0.22f, 0.19f, 0, 0.025f, 0.175f, 0.228f, 0xff5a7486);
+		sceGuEnable(GU_LIGHTING);
+	}
+	if (k12_bidon == 1) {   /* bidon d'eau jaune */
 		sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D); sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumUpdateMatrix();
 		float y = monde_sol(k12_bidon_x, k12_bidon_z);
 		boite3d(k12_bidon_x, y, k12_bidon_z, 0.5f, 0, 0.17f, 0, 0.08f, 0.17f, 0.13f, 0xff38a8d8); boite3d(k12_bidon_x, y, k12_bidon_z, 0.5f, 0, 0.36f, 0.08f, 0.03f, 0.03f, 0.03f, 0xff3040a0);
@@ -788,7 +841,7 @@ static void m2_maj(float dt) {
 #define MAISON_X (-24.4f)
 #define MAISON_Z 36.7f
 static Engin *m3_char; static float m3_tir;
-static void m3_cine_fin(void) { k12_terminer(); }
+static void m3_cine_fin(void) { if (monde_ruine_preparer(MAISON_X, MAISON_Z)) monde_ruine(1); k12_terminer(); }
 static Perso *m3_fam[5];
 static void m3_c_p1(float t, float T, int d) {   /* Patrick découvre le char */
 	static const float a[6] = {-41, 1.7f, 27.5f, -12, 1.6f, 22}, b[6] = {-39, 1.7f, 26.5f, -12, 2.0f, 22};
@@ -812,6 +865,8 @@ static void m3_c_k1(float t, float T, int d) {   /* la maison s'effondre dans la
 			if (m3_fam[i]) { m3_fam[i]->etat = E_SCRIPT; scr_aller(m3_fam[i], -38 - i * 1.5f, 30 - i * 2.5f, 4.2f); m3_fam[i]->k_sfin = cc[(int)m3_fam[i]->vit].peur; }
 		}
 	}
+	if (d) monde_ruine_preparer(MAISON_X, MAISON_Z);
+	if (t > 0.25f && t < 2.6f) { monde_ruine((t - 0.25f) / 1.9f); if (((int)(t * 30)) & 1) feu_poussiere(MAISON_X + (alea() - 0.5f) * 9, monde_sol(MAISON_X, MAISON_Z) + alea() * 1.5f, MAISON_Z + (alea() - 0.5f) * 9, (alea() - 0.5f) * 5, (alea() - 0.5f) * 5, 0x8898a8); }
 	if (EV(1.2f)) { ennemi_explose = 1; exploser(MAISON_X - 1, monde_sol(MAISON_X, MAISON_Z) + 1, MAISON_Z + 2); ennemi_explose = 0; }
 	cine_cam_de(t / T, a, b);
 }
@@ -909,6 +964,7 @@ static void m4_deux(float d) {   /* plan à deux : Patrick et Makwala */
 	float mx = (m4_mak->x + patrick->x) / 2, mz = (m4_mak->z + patrick->z) / 2, ax = m4_mak->x - patrick->x, az = m4_mak->z - patrick->z, l = sqrtf(ax * ax + az * az) + 0.01f;
 	cine_cam(mx - az / l * d, patrick->y + 1.62f, mz + ax / l * d, mx, patrick->y + 1.45f, mz);
 }
+static void m8_poser(Perso *p, float x, float z, float a);
 static void m4_sur(const Perso *a, const Perso *b) {   /* par-dessus l'épaule de a, vers b */
 	float dx = b->x - a->x, dz = b->z - a->z, l = sqrtf(dx * dx + dz * dz) + 0.01f; dx /= l; dz /= l;
 	float hb = (b->type == T_CIVIL && ((int)b->vit == 2 || (int)b->vit == 4)) ? 1.0f : 1.5f;   /* enfant : on vise plus bas */
@@ -923,11 +979,10 @@ static void m4_sur(const Perso *a, const Perso *b) {   /* par-dessus l'épaule d
 }
 static void m4_c1(float t, float T, int d) { if (d) { scr_aller(m4_mak, patrick->x + 1.8f, patrick->z + 1.2f, 3.5f); scr_tenir(patrick, cs_patrick.arme); } if (t > 1) { scr_regarder(patrick, m4_mak->x, m4_mak->z); scr_regarder(m4_mak, patrick->x, patrick->z); } m4_deux(3.6f); }
 static void m4_c2(float t, float T, int d) { scr_regarder(m4_mak, patrick->x, patrick->z); m4_sur(m4_mak, patrick); }
-static void m4_c3(float t, float T, int d) {   /* Patrick montre les familles */
-	if (d) scr_regarder(patrick, REF_X, REF_Z);
-	float dx = REF_X - patrick->x, dz = REF_Z - patrick->z, l = sqrtf(dx * dx + dz * dz) + 0.01f; dx /= l; dz /= l;
-	float k = lisse(t / T);   /* de côté : Patrick au bord de l'image, les familles au fond */
-	cine_cam(patrick->x + dx * 1.3f - dz * 2.0f, patrick->y + 1.6f, patrick->z + dz * 1.3f + dx * 2.0f, REF_X, monde_sol(REF_X, REF_Z) + 1.0f + k * 0.3f, REF_Z - 4 + k * 6);
+static void m4_c3(float t, float T, int d) {   /* Patrick montre les enfants ; v1.6 : par-dessus son épaule (l'ancien plan ne montrait qu'un mur) */
+	Perso *g = k12_nomme(N_GRACE), *u = k12_nomme(N_JUNIOR); if (!g) g = u; if (!g) { m4_deux(3.6f); return; }
+	if (d) { float a = angle_vers(m4_mak->x - patrick->x, m4_mak->z - patrick->z) + 1.7f; m8_poser(g, patrick->x + sinf(a) * 2.4f, patrick->z + cosf(a) * 2.4f, a + 3.14f); scr_tenir(g, c_peur(g)); if (u && u != g) { m8_poser(u, g->x + cosf(a) * 0.9f, g->z - sinf(a) * 0.9f, a + 3.14f); scr_tenir(u, c_peur(u)); } }
+	scr_regarder(patrick, g->x, g->z); m4_sur(patrick, g);
 }
 static void m4_c4(float t, float T, int d) { if (d) scr_regarder(patrick, m4_mak->x, m4_mak->z); m4_sur(patrick, m4_mak); }
 static void m4_c5(float t, float T, int d) { m4_sur(m4_mak, patrick); }
@@ -961,6 +1016,7 @@ static void m4_peupler(int e) {
 	for (int i = 0; i < 4; i++) k12_fardc(pos[i][0], pos[i][1], PI2, N_FARDC, 0);
 	for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_FARDC) persos[i].bx = PI2;
 	Engin *c = k12_engin(EN_CHAR, -12, 22, 0); if (c) { c->detruit = 1; c->tr = -0.9f; feu_ajouter(-12, monde_sol(-12, 22) + 1.2f, 22, 1.4f, 2.8f); }
+	if (monde_ruine_preparer(MAISON_X, MAISON_Z)) monde_ruine(1);   /* la maison de la mission 03 reste en ruine */
 	feu_ajouter(MAISON_X, monde_sol(MAISON_X, MAISON_Z), MAISON_Z, 3.0f, 4.5f);
 	static const float ch[3][2] = {{-110, -30}, {-82, 0}, {-70, 22}};
 	chemin_def(1, 3, ch); m4_camion = 0;
@@ -1001,6 +1057,8 @@ static void maj_rail(void) {   /* Patrick suit le plateau ; rotation libre de la
 	if (!k12_rail) return;
 	Engin *e = &engins[k12_rail - 1]; float x, z; engin_local(e, 0.0f, rail_lz, &x, &z);
 	patrick->x = patrick->ox = x; patrick->z = patrick->oz = z; patrick->y = e->y + PLATEAU_Y; patrick->vit = 0;
+	static float a_cam; static int rail_av; float da = ecart_angle(a_cam, e->a); a_cam = e->a;   /* la vue tourne avec le camion, sinon chaque virage laisse Patrick face aux murs */
+	if (rail_av == k12_rail && fabsf(da) < 0.3f) patrick->a += da; rail_av = k12_rail;
 }
 /* mission 05 : réveil sur le plateau (cinématique seule) */
 static float m5_vue_a, m5_vue_h;
@@ -1193,7 +1251,7 @@ static void m7_t5(float t, float T, int d) {   /* il court vers l'ouest */
 static const Plan M7_TSHI[] = { {R_S3_1, 2.2f, m7_t1}, {R_S3_2, 2.2f, m7_t2}, {R_S3_3, 3.0f, m7_t2}, {R_S3_4, 1.8f, m7_t4}, {R_S3_5, 3.0f, m7_t5} };
 /* Mwamba, sur la dernière colline */
 static void m7_w1(float t, float T, int d) {
-	if (d) { scr_tenir(m7_reste, cs_fardc.arme); scr_regarder(m7_reste, patrick->x, patrick->z); scr_tenir(patrick, cs_patrick.arme); scr_regarder(patrick, m7_reste->x, m7_reste->z); }
+	if (d) { m8_poser(m7_reste, patrick->x - 1.7f, patrick->z - 1.7f, 0); m8_poser(patrick, patrick->x, patrick->z, patrick->a); scr_tenir(m7_reste, cs_fardc.arme); scr_regarder(m7_reste, patrick->x, patrick->z); scr_tenir(patrick, cs_patrick.arme); scr_regarder(patrick, m7_reste->x, m7_reste->z); }
 	m4_sur(patrick, m7_reste);
 }
 static void m7_w_enf(float t, float T, int d) {   /* les visages des enfants, lentement */
@@ -1206,21 +1264,80 @@ static void m7_w_gros(float t, float T, int d) {
 	float dx = sinf(m7_reste->a), dz = cosf(m7_reste->a), k = lisse(t / T);
 	cine_cam(m7_reste->x + dx * (1.7f - k * 0.4f) + dz * 0.35f, m7_reste->y + 1.62f, m7_reste->z + dz * (1.7f - k * 0.4f) - dx * 0.35f, m7_reste->x, m7_reste->y + 1.52f, m7_reste->z);
 }
+static void m7_w_prof(float t, float T, int d) {   /* v1.6 : de profil, en contre-plongée */
+	float dx = sinf(m7_reste->a), dz = cosf(m7_reste->a), k = lisse(t / T);
+	cine_cam(m7_reste->x + dz * 1.9f + dx * (0.9f - k * 0.5f), m7_reste->y + 1.05f, m7_reste->z - dx * 1.9f + dz * (0.9f - k * 0.5f), m7_reste->x, m7_reste->y + 1.55f, m7_reste->z);
+}
+static void m7_w_ecoute(float t, float T, int d) { if (d) scr_regarder(patrick, m7_reste->x, m7_reste->z); m4_sur(m7_reste, patrick); }
+static void m7_w_trois(float t, float T, int d) {   /* v1.6 : les trois enfants ensemble */
+	Perso *m = k12_nomme(N_JUNIOR); if (!m) { m7_w_enf(t, T, d); return; }
+	if (d) { float a = angle_vers(m7_reste->x - m->x, m7_reste->z - m->z); m->a = a; static const int q[2] = {N_MERVEILLE, N_GRACE}; for (int i = 0; i < 2; i++) { Perso *e = k12_nomme(q[i]); if (e) { float l = i ? 0.75f : -0.75f; m8_poser(e, m->x + cosf(a) * l, m->z - sinf(a) * l, a); scr_tenir(e, c_att(e)); } } }
+	float k = lisse(t / T), dx = sinf(m->a), dz = cosf(m->a); cine_cam(m->x + dx * (3.0f - k * 0.7f), m->y + 1.15f, m->z + dz * (3.0f - k * 0.7f), m->x, m->y + 0.85f, m->z);
+}
 static void m7_w_pat(float t, float T, int d) { if (d) { scr_aller(patrick, patrick->x + (m7_reste->x - patrick->x) * 0.3f, patrick->z + (m7_reste->z - patrick->z) * 0.3f, 1.5f); } m4_sur(m7_reste, patrick); }
 static void m7_w_fin(float t, float T, int d) {   /* il se retourne vers les combattants ; la caméra s'élève, le groupe part */
 	if (d) { scr_aller(m7_reste, m7_reste->x - 6, m7_reste->z - 6, 2.0f); m7_reste->k_sfin = cs_fardc.tir; m7_groupe_avance(patrick->x + 10, patrick->z + 10); }
 	float k = lisse(t / T); cine_cam_sol(m7_reste->x + 4 + k * 6, 2 + k * 9, m7_reste->z + 4 + k * 6, m7_reste->x, 1.0f, m7_reste->z);
 }
 static const Plan M7_MWAMBA[] = {
-	{R_S4_1, 2.2f, m7_w1}, {R_S4_2, 3.0f, m7_w_enf}, {R_S4_3, 2.6f, m7_w_gros}, {R_S4_4, 2.4f, m7_w_gros}, {R_S4_5, 3.0f, m7_w_enf},
-	{R_S4_6, 3.6f, m7_w_gros}, {R_S4_7, 3.0f, m7_w_gros}, {R_S4_8, 3.4f, m7_w_gros}, {R_S4_9, 1.8f, m7_w_pat}, {R_S4_10, 3.6f, m7_w_fin},
+	{R_S4_1, 2.2f, m7_w1}, {R_S4_2, 3.0f, m7_w_enf}, {R_S4_3, 2.6f, m7_w_gros}, {R_S4_4, 2.4f, m7_w_ecoute}, {R_S4_5, 3.0f, m7_w_enf},
+	{R_S4_6, 3.6f, m7_w_trois}, {R_S4_7, 3.0f, m7_w_prof}, {R_S4_8, 3.4f, m7_w_gros}, {R_S4_9, 1.8f, m7_w_pat}, {R_S4_10, 3.6f, m7_w_fin},
 };
+#define M7_FIN_X 78.0f
+#define M7_FIN_Z 72.0f
+/* v1.6 : la fin de Mwamba, sans un mot : il tient seul, Patrick entend les tirs s'arrêter */
+static Perso *m7_f[4]; static float m7_f_cd;
+static void m7_tirs(float cadence, int riposte) {   /* échanges de tirs entre Mwamba et les M23 qui montent */
+	m7_f_cd -= 1 / 60.0f; if (m7_f_cd > 0) return; m7_f_cd = cadence;
+	Perso *g = m7_f[rand() % 4]; if (!g || !m7_reste) return; float x, y, z;
+	if (!riposte || (rand() & 1)) { bouche(m7_reste, &x, &y, &z); ajouter_trace(x, y, z, g->x + alea() - 0.5f, g->y + 0.8f + alea() * 0.8f, g->z + alea() - 0.5f, 0xa0a0e0ff); }
+	else { bouche(g, &x, &y, &z); ajouter_trace(x, y, z, m7_reste->x + alea() * 1.6f - 0.8f, m7_reste->y + 0.6f + alea() * 1.3f, m7_reste->z + alea() * 1.6f - 0.8f, 0xa040a0ff); }
+	son_jouer(SON_TIR, 0.5f, alea() * 0.6f - 0.3f);
+}
+static void m7_f1(float t, float T, int d) {   /* par-dessus son épaule : ils montent */
+	if (d) {
+		for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->type == T_FARDC && q != m7_reste && q->etat != E_MORT && q->x < 4000) { m8_poser(q, M7_FIN_X, M7_FIN_Z, 0); scr_tenir(q, c_att(q)); } }
+		m7_f_cd = 0.4f; m7_reste->k_invuln = 0; m7_reste->a = -2.0f; scr_tenir(m7_reste, cs_fardc.tir); int n = 0;
+		for (int i = 0; i < nb_persos && n < 4; i++) if (persos[i].type == T_M23 && persos[i].etat != E_MORT && persos[i].x < 4000) m7_f[n++] = &persos[i];
+		while (n < 4) m7_f[n++] = k12_nouveau(T_M23, 0, 0, 0);
+		for (int i = 0; i < 4; i++) if (m7_f[i]) { m8_poser(m7_f[i], m7_reste->x - 19 - (i % 2) * 4, m7_reste->z - 14 + i * 4.2f, 1.2f); scr_aller(m7_f[i], m7_reste->x - 9 - (i % 2) * 2.5f, m7_reste->z - 7 + i * 2.4f, 1.6f); m7_f[i]->k_sfin = cs_m23.tir; }
+	}
+	m7_tirs(0.17f, 1); float k = lisse(t / T);
+	cine_cam(m7_reste->x + 2.3f - k * 0.4f, m7_reste->y + 1.95f, m7_reste->z + 0.3f, m7_reste->x - 9, m7_reste->y + 0.9f, m7_reste->z - 3.6f);
+}
+#define M7_VUE_X 60.0f   /* clairière choisie sur la carte : 8 m sans arbre, face aux collines */
+#define M7_VUE_Z 84.0f
+static float m7_ux, m7_uz;   /* direction de la colline de Mwamba */
+static void m7_place(Perso *q, float av, float la) { if (q) m8_poser(q, M7_VUE_X + m7_ux * av - m7_uz * la, M7_VUE_Z + m7_uz * av + m7_ux * la, angle_vers(-m7_ux, -m7_uz)); }
+static void m7_f2(float t, float T, int d) {   /* loin de là, Patrick s'arrête et se retourne */
+	if (d) {
+		m7_ux = m7_reste->x - M7_VUE_X; m7_uz = m7_reste->z - M7_VUE_Z; float l = sqrtf(m7_ux * m7_ux + m7_uz * m7_uz) + 0.01f; m7_ux /= l; m7_uz /= l;
+		for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->etat == E_MORT && q != m7_reste && (q->x - M7_VUE_X) * (q->x - M7_VUE_X) + (q->z - M7_VUE_Z) * (q->z - M7_VUE_Z) < 200) k12_retirer(q); }   /* pas de corps dans le plan */
+		m7_place(patrick, 1.4f, 0); scr_aller(patrick, M7_VUE_X - m7_ux * 0.6f, M7_VUE_Z - m7_uz * 0.6f, 1.5f); patrick->k_sfin = cs_patrick.arme;
+		for (int i = 0; i < 3; i++) { Perso *q = k12_nomme(N_MERVEILLE + i); if (q) { m7_place(q, -1.6f - (i & 1) * 0.5f, 1.2f - i * 1.2f); scr_tenir(q, c_att(q)); } }
+		m7_place(k12_nomme(N_MAKWALA), -3.2f, 2.0f); m7_place(k12_nomme(N_JOEL), -3.6f, -2.2f); for (int i = N_MAKWALA; i <= N_JOEL; i++) { Perso *q = k12_nomme(i); if (q) scr_tenir(q, c_att(q)); }
+		m7_f_cd = 0.3f;
+	}
+	if (t > 1.5f) for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q == patrick || (q->k_nom >= N_MERVEILLE && q->k_nom <= N_JOEL && q->etat != E_MORT)) tourner_vers(q, angle_vers(m7_ux, m7_uz), 3.5f, 1 / 60.0f); }
+	m7_f_cd -= 1 / 60.0f; if (m7_f_cd <= 0 && t < T - 1.0f) { m7_f_cd = 0.14f + alea() * 0.12f; son_jouer(SON_TIR_LOIN, 0.4f, -0.5f); }   /* puis plus rien */
+	float k = lisse(t / T), av = 4.0f - k * 0.8f; cine_cam_sol(M7_VUE_X + m7_ux * av - m7_uz * 1.0f, 1.55f, M7_VUE_Z + m7_uz * av + m7_ux * 1.0f, M7_VUE_X - m7_ux, 1.2f, M7_VUE_Z - m7_uz);
+}
+static void m7_f3(float t, float T, int d) {   /* il tombe */
+	static int fait; if (d) { fait = 0; m7_f_cd = 0; }
+	if (t < 1.1f) m7_tirs(0.13f, 1); else if (!fait) { fait = 1; blesser(m7_reste, 999, m7_f[0] ? m7_f[0]->x : 0, m7_f[0] ? m7_f[0]->z : 0); }
+	float k = lisse(t / T); cine_cam(m7_reste->x - 3.6f + k * 0.5f, m7_reste->y + 0.8f, m7_reste->z - 2.6f + k * 0.3f, m7_reste->x, m7_reste->y + 1.1f - k * 0.7f, m7_reste->z);
+}
+static void m7_f4(float t, float T, int d) {   /* de dos, face aux collines ; la caméra s'élève */
+	if (d) scr_tenir(patrick, cs_patrick.arme);
+	float k = lisse(t / T), av = -7.0f - k * 1.5f; cine_cam_sol(M7_VUE_X + m7_ux * av + m7_uz * 0.8f, 1.9f + k * 2.6f, M7_VUE_Z + m7_uz * av - m7_ux * 0.8f, M7_VUE_X + m7_ux * 6, 1.4f - k * 0.7f, M7_VUE_Z + m7_uz * 6);
+	cine_noir = lisse((t - T + 1.4f) / 1.4f);
+}
+static void m7_f_fin(void) { k12_noir_fin = 1; k12_terminer(); }
+static const Plan M7_FINALE[] = { {-1, 3.4f, m7_f1}, {-1, 3.8f, m7_f2}, {-1, 3.4f, m7_f3}, {-1, 4.4f, m7_f4} };
 #define M7_FORET_X (-38.0f)
 #define M7_FORET_Z (-18.0f)
 #define M7_COL_X 30.0f
 #define M7_COL_Z 22.0f
-#define M7_FIN_X 78.0f
-#define M7_FIN_Z 72.0f
 static void m7_peupler(int e) {
 	armer(30, 210, 2); k12_riviere = 1; m7_reste = 0; m7_combat = 0; m7_nl = 0;
 	float sx = e == 0 ? -104 : e == 1 ? -88 : -20, sz = e == 0 ? -128 : e == 1 ? -52 : -5;
@@ -1252,7 +1369,7 @@ static void m7_maj(float dt) {
 		return;
 	}
 	/* sacrifice resté en arrière : quand Patrick est loin, il disparaît, on entend les tirs s'éloigner */
-	if (m7_reste && m7_reste->x < 4000 && dist_p(m7_reste) > 46) {
+	if (m7_reste && m7_reste->k_nom != N_MWAMBA && m7_reste->x < 4000 && dist_p(m7_reste) > 46) {
 		k12_echo(m7_reste->x, m7_reste->z, 14);
 		retirer_m23_loin(m7_reste->x, m7_reste->z, 50);
 		for (int i = 0; i < m7_nl; i++) if (m7_leurres[i]->type == T_M23 && m7_leurres[i]->etat != E_MORT) k12_retirer(m7_leurres[i]);
@@ -1293,7 +1410,7 @@ static void m7_maj(float dt) {
 		}
 		if (m7_combat >= 500) {
 			for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->type == T_M23 && q->etat != E_MORT && m7_reste && q->x < M7_COL_X - 5) q->k_vise = m7_reste; }
-			if (zone(M7_FIN_X, M7_FIN_Z, 14)) { if (m7_reste) { k12_echo(m7_reste->x, m7_reste->z, 14); retirer_m23_loin(m7_reste->x, m7_reste->z, 60); k12_retirer(m7_reste); m7_reste = 0; } k12_terminer(); }
+			if (zone(M7_FIN_X, M7_FIN_Z, 14)) { if (m7_reste && m7_combat < 600) { m7_combat = 600; cine_lancer(M7_FINALE, 4, m7_f_fin); return; } if (!cine_actif && !k12_fini) k12_terminer(); }
 		}
 	}
 }
@@ -1554,9 +1671,11 @@ static void m8_maj(float dt) {
 	}
 }
 
+#include "partie2.c"
+
 /* ================================================================== aiguillage */
 static void k12_peupler(void) {
-	memset(engins, 0, sizeof engins); monde_boites_reset(); feu_vider_extra(); k12_prot_max = 3; k12_but_r = 0; k12_bidon = 0;
+	memset(engins, 0, sizeof engins); monde_boites_reset(); feu_vider_extra(); k12_prot_max = 3; k12_but_r = 0; k12_bidon = 0; k12_lac = 0;
 	k12_fini = k12_echec_prot = 0; k12_prot_morts = 0; k12_obj = -1; k12_minuteur = -1; k12_t = 0; k12_tp = 0; k12_sans_ak = 0; k12_ak_pose = 0;
 	k12_echo_t = 0; k12_nfile = 0; k12_ligne = -1; k12_enchainer = 0; k12_rail = 0; k12_riviere = 0; k12_ralenti = 1; k12_noir_fin = 0; k12_fin_partie = 0;
 	cine_actif = 0; cine_noir = 0; fov = 55; son_voix_stop(); rail_lz = -2.2f;
@@ -1565,6 +1684,7 @@ static void k12_peupler(void) {
 	switch (camp.mission) {
 	case 1: m1_peupler(k12_etape); break; case 2: m2_peupler(k12_etape); break; case 3: m3_peupler(k12_etape); break; case 4: m4_peupler(k12_etape); break;
 	case 5: m5_peupler(k12_etape); break; case 6: m6_peupler(k12_etape); break; case 7: m7_peupler(k12_etape); break; case 8: m8_peupler(k12_etape); break;
+	case 9: m9_peupler(k12_etape); break; case 10: m10_peupler(k12_etape); break; case 11: m11_peupler(k12_etape); break; case 12: m12_peupler(k12_etape); break; case 13: m13_peupler(k12_etape); break;
 	}
 	monde_pousser(&patrick->x, &patrick->z, 0.5f); patrick->y = monde_sol(patrick->x, patrick->z); patrick->ox = patrick->x; patrick->oz = patrick->z;
 	fil_reset(); fil_maj();
@@ -1573,9 +1693,27 @@ static void k12_peupler(void) {
 #ifdef TEST_AUTO
 /* test : pilote automatique (Patrick marche vers le but de l'étape et élimine le M23 le plus proche toutes les 2,5 s) */
 static float auto_cd;
+/* chemin vers un but en contournant les murs : distances calculées sur une grille de 2 m depuis le but (missions 09 à 13) */
+#define AG 160
+static u16 ag_d[AG * AG]; static u8 ag_b[AG * AG]; static float ag_gx = 1e9f, ag_gz; static int ag_m;
+static void auto_chemin(float *gx, float *gz) {
+	static int file[AG * AG];
+	if (ag_m != camp.mission) { ag_m = camp.mission; ag_gx = 1e9f; for (int j = 0; j < AG; j++) for (int i = 0; i < AG; i++) { float x = i * 2 - 159, z = j * 2 - 159, ax = x, az = z; monde_pousser(&ax, &az, 0.5f); ag_b[j * AG + i] = fabsf(ax - x) + fabsf(az - z) > 0.05f || (k12_lac && monde_sol(x, z) < LAC_Y - 0.4f); } }
+	if (fabsf(ag_gx - *gx) + fabsf(ag_gz - *gz) > 2) {
+		ag_gx = *gx; ag_gz = *gz; memset(ag_d, 0xff, sizeof ag_d); int q0 = 0, q1 = 0, bi = -1; float bd = 1e9f;
+		for (int j = 0; j < AG; j++) for (int i = 0; i < AG; i++) if (!ag_b[j * AG + i]) { float dx = i * 2 - 159 - *gx, dz = j * 2 - 159 - *gz; if (dx * dx + dz * dz < bd) { bd = dx * dx + dz * dz; bi = j * AG + i; } }
+		if (bi < 0) return; ag_d[bi] = 0; file[q1++] = bi;
+		while (q0 < q1) { int c = file[q0++], ci = c % AG, cj = c / AG; static const int V[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+			for (int k = 0; k < 4; k++) { int i = ci + V[k][0], j = cj + V[k][1], n = j * AG + i; if (i < 0 || j < 0 || i >= AG || j >= AG || ag_b[n] || ag_d[n] != 0xffff) continue; ag_d[n] = ag_d[c] + 1; file[q1++] = n; } }
+	}
+	int pi = (int)((patrick->x + 160) / 2), pj = (int)((patrick->z + 160) / 2), best = 0xffff, bi = pi, bj = pj;
+	for (int j = pj - 1; j <= pj + 1; j++) for (int i = pi - 1; i <= pi + 1; i++) if (i >= 0 && j >= 0 && i < AG && j < AG && ag_d[j * AG + i] < best) { best = ag_d[j * AG + i]; bi = i; bj = j; }
+	if (best > 1 && best != 0xffff) { *gx = bi * 2 - 159; *gz = bj * 2 - 159; }
+}
 static void k12_test_auto(float dt) {
+	{ static float der = -9; if (fabsf(k12_t - der) > 2) { der = k12_t; FILE *fa = fopen("ms0:/auto.txt", "a"); if (fa) { fprintf(fa, "AUTO m%d e%d ph%d t=%.1f tp=%.1f pos=%.0f,%.0f but=%.0f,%.0f m23=%d pv=%d perdus=%d cine=%d min=%.0f persos=%d\n", camp.mission, k12_etape, p2_phase, k12_t, k12_tp, patrick->x, patrick->z, k12_but_x, k12_but_z, p2_ennemis(), patrick->pv, k12_prot_morts, cine_actif, k12_minuteur, nb_persos); fclose(fa); } } }
 	if (cine_actif || k12_fini || k12_rail) {
-		if (k12_rail && camp.mission == 6) {   /* rail : abattre les motos */
+		if (k12_rail && (camp.mission == 6 || camp.mission == 11)) {   /* rail : abattre les motos */
 			auto_cd -= dt; if (auto_cd <= 0) { auto_cd = 1.2f; for (int i = 0; i < MAX_ENGINS; i++) if (engins[i].actif && engins[i].type == EN_MOTO && !engins[i].detruit && engins[i].s > conv->s - 40) { engins[i].pv -= 34; impact(engins[i].x, engins[i].y + 0.9f, engins[i].z, 1); son_jouer(SON_TIR, 0.5f, 0); break; } }
 		}
 		return;
@@ -1588,7 +1726,11 @@ static void k12_test_auto(float dt) {
 	case 6: gx = FORET_X; gz = FORET_Z; break;
 	case 7: if (k12_etape == 0) { gx = -88; gz = -40; } else if (k12_etape == 1) { gx = M7_FORET_X; gz = M7_FORET_Z; } else if (m7_combat < 500) { gx = M7_COL_X; gz = M7_COL_Z; } else { gx = M7_FIN_X; gz = M7_FIN_Z; } break;
 	case 8: if (k12_etape == 1) { bouger = 0; for (int i = 0; i < MAX_ENGINS; i++) if (engins[i].actif && engins[i].type == EN_MOTO && !engins[i].detruit && k12_tp > 9 + i * 3) engins[i].pv = 0; } else if (k12_but_r > 0) { gx = k12_but_x; gz = k12_but_z; } else bouger = 0; break;
-	default: bouger = 0;
+	default:   /* missions 09 à 13 : va au but affiché ; les véhicules tombent après un délai */
+		if (k12_but_r > 0) { gx = k12_but_x; gz = k12_but_z; } else bouger = 0;
+		for (int i = 0; i < MAX_ENGINS; i++) if (engins[i].actif && !engins[i].detruit && !engins[i].seul && (engins[i].type == EN_MOTO || engins[i].type == EN_PICKUP)) { float ax = engins[i].x - patrick->x, az = engins[i].z - patrick->z; if (ax * ax + az * az < 45 * 45 && engins[i].t > 9 + i) engins[i].pv = 0; }
+		if (bouger && (fabsf(gx - patrick->x) + fabsf(gz - patrick->z) > 1.5f)) auto_chemin(&gx, &gz);
+		{ static float bx, bz, bt; bt += dt; if (bt > 1.5f) { if (fabsf(bx - patrick->x) + fabsf(bz - patrick->z) < 0.6f && bouger) { patrick->x = gx; patrick->z = gz; } bx = patrick->x; bz = patrick->z; bt = 0; } }
 	}
 	float dx = gx - patrick->x, dz = gz - patrick->z, d = sqrtf(dx * dx + dz * dz);
 	if (bouger && d > 1.0f) {
@@ -1607,7 +1749,7 @@ static void k12_test_auto(float dt) {
 static void k12_maj(float dt, u32 appuye) {
 	k12_t += dt; k12_tp += dt;
 	fil_maj();
-	maj_engins(dt);
+	maj_engins(dt); ambiance_engins(dt);
 	maj_echo(dt);
 	cine_maj(dt, appuye);
 	son_voix_maj();
@@ -1626,6 +1768,7 @@ static void k12_maj(float dt, u32 appuye) {
 	switch (camp.mission) {
 	case 1: m1_maj(dt); break; case 2: m2_maj(dt); break; case 3: m3_maj(dt); break; case 4: m4_maj(dt); break;
 	case 5: m5_maj(dt); break; case 6: m6_maj(dt); break; case 7: m7_maj(dt); break; case 8: m8_maj(dt); break;
+	case 9: m9_maj(dt); break; case 10: m10_maj(dt); break; case 11: m11_maj(dt); break; case 12: m12_maj(dt); break; case 13: m13_maj(dt); break;
 	}
 	if (k12_rail) maj_rail();
 	if (k12_sans_ak && arme == 0 && bras_m_ok) { arme = arme_voulue = 1; }
@@ -1660,7 +1803,7 @@ static void k12_sous_titre(int bas) {
 	int w = hud_largeur(b, 1); if (w > lmax) w = lmax;
 	if (!cine_actif) hud_rect(240 - w / 2 - 8, bas - (w >= lmax ? 10 : 2), w + 16, w >= lmax ? 34 : 18, (u32)(a * 0x90) << 24);
 	/* nom en couleur (Patrick ocre, soldats vert olive, civils sable), puis la réplique */
-	u32 cn = !strcmp(qui, "Patrick") ? 0x6894e0 : (strstr(qui, "Makwala") || !strcmp(qui, "Joel") || !strcmp(qui, "Kalume") || !strcmp(qui, "Bahati") || !strcmp(qui, "Tshibangu") || !strcmp(qui, "Mwamba") || strstr(qui, "FARDC")) ? 0x80c8a0 : 0x90c8e8;
+	u32 cn = !strcmp(qui, "Patrick") ? 0x6894e0 : (strstr(qui, "Makwala") || !strcmp(qui, "Joel") || !strcmp(qui, "Kalume") || !strcmp(qui, "Bahati") || !strcmp(qui, "Tshibangu") || !strcmp(qui, "Mwamba") || strstr(qui, "FARDC") || !strcmp(qui, "Lubuaku") || !strcmp(qui, "Ebembe") || !strcmp(qui, "Chafu") || !strcmp(qui, "Lemba") || !strcmp(qui, "Zobalazo")) ? 0x80c8a0 : 0x90c8e8;
 	if (hud_largeur(b, 1) <= lmax) {
 		char n[40]; snprintf(n, sizeof n, "%s : ", qui); int wn = hud_largeur(n, 1), wt = hud_largeur(t, 1), x0 = 240 - (wn + wt) / 2;
 		hud_texte(x0, bas, n, 1, al | cn, 0); hud_texte(x0 + wn, bas, t, 1, al | 0xffffff, 0);
@@ -1753,8 +1896,8 @@ static void ecran_mission_k12(int m, float t) {
 			for (int i = 0; i < 4; i++) hud_texte(240, 176 + i * 14, c[i], 1, 0xffe0e0e0, 1);
 		}
 	} else {
-		static const int ecran[9] = {0, 0, R_M2_ECRAN, R_M3_ECRAN, R_M4_ECRAN, R_M5_ECRAN, R_M6_ECRAN, R_M7_ECRAN, R_M8_ECRAN};
-		static const char *lieu[9] = {0, 0, "KIVUNDA - JUILLET 2012", "KIVUNDA - JUILLET 2012", "KIVUNDA - JUILLET 2012", "SUR LA ROUTE - JUILLET 2012", "ROUTE DE MABILA - JUILLET 2012", "FORÊT - JUILLET 2012", "ZONE DE REGROUPEMENT FARDC - JUILLET 2012"};
+		static const int ecran[14] = {0, 0, R_M2_ECRAN, R_M3_ECRAN, R_M4_ECRAN, R_M5_ECRAN, R_M6_ECRAN, R_M7_ECRAN, R_M8_ECRAN, R_M9_ECRAN, R_M10_ECRAN, R_M11_ECRAN, R_M12_ECRAN, R_M13_ECRAN};
+		static const char *lieu[14] = {0, 0, "KIVUNDA - JUILLET 2012", "KIVUNDA - JUILLET 2012", "KIVUNDA - JUILLET 2012", "SUR LA ROUTE - JUILLET 2012", "ROUTE DE MABILA - JUILLET 2012", "FORÊT - JUILLET 2012", "ZONE DE REGROUPEMENT FARDC - JUILLET 2012", "MABILA", "CAMPS DE DÉPLACÉS - OUEST DE GOMA", "GOMA", "HAUTEURS DE PINGA", "RIVE DU LAC KIVU - MINOVA"};
 		hud_tape(40, 70, lieu[m], t * v, 1, 0xff6894b0, 0);
 		hud_tape(40, 92, T(ecran[m]), (t - 1.2f) * v, 2, 0xffe8e8e8, 0);
 	}

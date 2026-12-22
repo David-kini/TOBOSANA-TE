@@ -20,3 +20,5 @@ Les tirs, rechargements et impacts restent synthétisés (aucun enregistrement r
 **Répliques de Patrick** (outils/sons_libres/voix_patrick/) : tir_1.wav = « yo, kamata lisasi » (en tirant), bas_1.wav = « kimisanga, nako kufa » (santé ≤ 50 %). Fichiers fournis par dev, source et licence à confirmer. On peut ajouter tir_2..5.wav et bas_2..5.wav puis relancer outils/creer_sons.py : le jeu tire au hasard parmi celles qui existent.
 
 **Répliques « aucun ennemi en vue »** (voix_patrick/cherche_1..5.wav) : cherche_1.wav = « Bo bima awa, maboma na bino, bilongi mabe » (lingala), fichier fourni par dev, source et licence à confirmer.
+
+**Moteurs (v1.6)** : moteur_diesel_domasx2.wav et moteur_moto_domasx2.wav = « racing car engine sound loops » (loop_0 et loop_2) de domasx2, OpenGameArt.org, CC0, https://opengameart.org/content/racing-car-engine-sound-loops. Ralenti (camion, 4x4) ou accéléré (moto) et assourdi par outils/creer_sons.py.

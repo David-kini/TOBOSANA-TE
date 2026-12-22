@@ -12,7 +12,7 @@
 #define MAX_FP 200          /* particules simultanées au total (budget fixe, aucune allocation en jeu) */
 #define PORTEE_FUMEE 150.0f
 #define PORTEE_EMIT 70.0f   /* au-delà, un feu n'émet plus (les particules déjà nées finissent leur vie) */
-enum { P_FLAMME, P_BRAISE, P_FUMEE };
+enum { P_FLAMME, P_BRAISE, P_FUMEE, P_POUSS };
 typedef struct { float x, y, z, r, h, phase, force, ext, ext0; } Feu;
 typedef struct { float x, y, z, vx, vy, vz, vie, vie0, taille, ph; unsigned char type, feu; } Pf;
 static Feu feux[MAX_FEUX]; static int nb_feux, nb_feux_carte;   /* v1.5 : au-delà de nb_feux_carte, feux allumés par une mission */
@@ -78,6 +78,9 @@ static void naitre(int type, int fi, float x, float y, float z, float vx, float 
 	}
 }
 
+static unsigned int c_pouss = 0x6080a0;
+void feu_poussiere(float x, float y, float z, float vx, float vz, unsigned int bgr) { c_pouss = bgr; naitre(P_POUSS, 0, x + alea2(-0.25f, 0.25f), y + 0.2f, z + alea2(-0.25f, 0.25f), vx, alea2(0.7f, 1.3f), vz, alea2(2.4f, 3.8f), alea2(0.35f, 0.6f)); }
+
 /* vent : direction qui tourne lentement, force qui varie (0,3 à 1,0 m/s) */
 static void vent(float *wx, float *wz) { float a = 0.7f + sinf(temps * 0.13f) * 0.9f + sinf(temps * 0.41f) * 0.3f, f = 0.65f + 0.35f * sinf(temps * 0.27f + 1); *wx = cosf(a) * f; *wz = sinf(a) * f; }
 
@@ -113,6 +116,7 @@ void feu_maj(float dt, float cx, float cz) {
 		p->vie -= dt;
 		if (p->type == P_FLAMME) { float h = feux[p->feu].h; p->vx += (wx * 0.9f - p->vx) * dt * 2; p->vz += (wz * 0.9f - p->vz) * dt * 2; (void)h; }   /* la flamme penche dans le sens du vent, de plus en plus en montant */
 		else if (p->type == P_FUMEE) { p->vx += (wx * 1.4f - p->vx) * dt * 0.7f + sinf(temps * 0.9f + p->ph * 3) * 0.25f * dt; p->vz += (wz * 1.4f - p->vz) * dt * 0.7f + cosf(temps * 0.8f + p->ph * 2) * 0.25f * dt; p->vy -= p->vy * 0.22f * dt;   /* dérive : le panache monte, ralentit, s'étale et ondule */ }
+		else if (p->type == P_POUSS) { p->vx -= p->vx * 1.8f * dt; p->vz -= p->vz * 1.8f * dt; p->vx += wx * 0.4f * dt; p->vz += wz * 0.4f * dt; p->vy -= p->vy * 0.9f * dt; }
 		else { p->vx += (wx - p->vx) * dt; p->vz += (wz - p->vz) * dt; p->vy -= 0.4f * dt; }
 		p->x += p->vx * dt; p->y += p->vy * dt; p->z += p->vz * dt;
 	}
@@ -150,7 +154,7 @@ void feu_dessiner(float ex, float ey, float ez, float dx, float dz) {
 	/* 1. fumée : triée de la plus lointaine à la plus proche (tri par insertion, <= 200 éléments), tournée dans le plan, plus sombre à la source, translucide en hauteur */
 	{
 		unsigned char ord[MAX_FP]; float dis[MAX_FP]; int n = 0;
-		for (int i = 0; i < MAX_FP; i++) if (pf[i].vie > 0 && pf[i].type == P_FUMEE) {
+		for (int i = 0; i < MAX_FP; i++) if (pf[i].vie > 0 && pf[i].type >= P_FUMEE) {
 			float qx = pf[i].x - ex, qz = pf[i].z - ez, d = qx * qx + qz * qz; int j = n++;
 			while (j > 0 && dis[j - 1] < d) { dis[j] = dis[j - 1]; ord[j] = ord[j - 1]; j--; }
 			dis[j] = d; ord[j] = i;
@@ -162,6 +166,7 @@ void feu_dessiner(float ex, float ey, float ez, float dx, float dz) {
 				float a = (k < 0.18f ? k / 0.18f : (1 - k) / 0.82f) * 100.0f * (1.0f - 0.35f * k); if (a < 0) a = 0;
 				float g = 0.17f + 0.38f * k + (p->ph - 2) * 0.01f; unsigned int gg = (unsigned int)(g * 255.0f);
 				unsigned int c = ((unsigned int)a << 24) | (gg << 16) | (gg << 8) | gg;
+				if (p->type == P_POUSS) { s = p->taille * (0.7f + 3.6f * k); a = (k < 0.08f ? k / 0.08f : (1 - k) / 0.92f) * 125.0f; float qx = p->x - ex, qz = p->z - ez, dd = qx * qx + qz * qz; if (dd < 9) a *= dd / 9; c = ((unsigned int)a << 24) | c_pouss; }
 				float ang = p->ph * 1.57f + k * (p->ph - 2) * 0.8f, ca = cosf(ang), sa = sinf(ang);
 				/* coins tournés dans le plan de la vue (droite = (rx, rz), haut = y) */
 				float cx[4] = {-1, 1, 1, -1}, cy[4] = {-1, -1, 1, 1}, u[4] = {0.625f, 0.75f, 0.75f, 0.625f}, vv[4] = {1, 1, 0, 0};
@@ -176,10 +181,10 @@ void feu_dessiner(float ex, float ey, float ez, float dx, float dz) {
 	sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffffff);
 	if (n_lueur) sceGuDrawArray(GU_TRIANGLES, fmt, n_lueur * 12, 0, lu);
 	{
-		int n = 0; for (int i = 0; i < MAX_FP; i++) if (pf[i].vie > 0 && pf[i].type != P_FUMEE) n++;
+		int n = 0; for (int i = 0; i < MAX_FP; i++) if (pf[i].vie > 0 && pf[i].type < P_FUMEE) n++;
 		if (n) {
 			VT *v = sceGuGetMemory(n * 6 * sizeof(VT)), *w = v;
-			for (int i = 0; i < MAX_FP; i++) { Pf *p = &pf[i]; if (p->vie <= 0 || p->type == P_FUMEE) continue;
+			for (int i = 0; i < MAX_FP; i++) { Pf *p = &pf[i]; if (p->vie <= 0 || p->type >= P_FUMEE) continue;
 				float k = 1 - p->vie / p->vie0; float fs = feux[p->feu].force;
 				if (p->type == P_FLAMME) {
 					int im = ((int)(temps * (8.0f + p->ph * 1.5f) + p->ph * 7) + (int)(k * 3)) & 3;   /* animation cyclique : 4 images, cadence et décalage propres à chaque particule */

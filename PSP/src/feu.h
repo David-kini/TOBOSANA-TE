@@ -8,5 +8,6 @@ void feu_vider_extra(void);                    /* retire les feux ajoutés depui
 void feu_eteindre(int i, float secondes);      /* extinction progressive */
 void feu_maj(float dt, float cx, float cz);    /* caméra en (cx, cz) : seuls les feux proches émettent */
 void feu_dessiner(float ex, float ey, float ez, float dx, float dz);   /* dx, dz : direction horizontale de la vue ; à appeler avec la matrice monde = identité */
+void feu_poussiere(float x, float y, float z, float vx, float vz, unsigned int bgr);   /* v1.6 : bouffée de poussière derrière une roue */
 int  feu_nb(void); int feu_nb_particules(void);
 #endif

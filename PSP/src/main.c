@@ -168,10 +168,16 @@ static void k12_souffle(float x, float z); static void k12_peupler(void); static
    09 à 13 = les anciennes missions 02 à 06 (Mabila, camps, Goma, Pinga, Sud-Kivu), inchangées. L'ancienne mission 01 « Libère Kivunda »
    (peuplée par les points de la carte) reste dans le code : -DTEST_ANCIENNE_M1 la remet en mission 01. */
 #define NB_MISSIONS 13
-#ifdef TEST_ANCIENNE_M1
-#define K12(m) ((m) >= 2 && (m) <= 8)
+#ifdef ANCIENNES_9_13       /* v1.6 : garde l'ancien déroulement des missions 09 à 13 (éliminer les M23 de la carte) */
+#define K12_DERNIERE 8
 #else
-#define K12(m) ((m) >= 1 && (m) <= 8)
+#define K12_DERNIERE 13
+#endif
+#define ETAPE_V16 0x4000    /* missions 09-13 : marque les points de contrôle du nouveau scénario (les anciennes sauvegardes y rangeaient un masque de M23) */
+#ifdef TEST_ANCIENNE_M1
+#define K12(m) ((m) >= 2 && (m) <= K12_DERNIERE)
+#else
+#define K12(m) ((m) >= 1 && (m) <= K12_DERNIERE)
 #endif
 typedef struct { const char *mkw, *feux, *chargement, *texte, *objectif, *libere, *intro[2]; unsigned int brume; int civils_max; } InfoMission;
 static const InfoMission info[NB_MISSIONS + 1] = {
@@ -184,11 +190,11 @@ static const InfoMission info[NB_MISSIONS + 1] = {
 	{"data/mabila.mkw", "data/mabila_feux.bin", "Sur la route...", "Mission 06 : La fuite sans fin.", "Protège le convoi", "Le groupe a atteint la forêt", {0, 0}, 0xff5c6068, 0},
 	{"data/pinga.mkw", "data/pinga_feux.bin", "Dans la forêt...", "Mission 07 : Les hommes qui restent.", "Avance avec les soldats", "La colline est atteinte", {0, 0}, 0xffa0aa96, 0},
 	{"data/camps.mkw", "data/camps_feux.bin", "La zone de regroupement...", "Mission 08 : La zone de regroupement.", "Rejoins le regroupement", "Fin de la première partie", {0, 0}, 0xff8ea4b0, 0},
-	{"data/mabila.mkw", "data/mabila_feux.bin", "Chargement de Mabila...", "Mission 09 : Libère Mabila, sans toucher aux habitants.", "Libérer Mabila, épargner les habitants", "Mabila est libéré", {0, 0}, 0xff5c6068, 3},
-	{"data/camps.mkw", "data/camps_feux.bin", "Chargement des camps...", "Mission 10 : Défends les camps de déplacés.", "Défendre les camps de déplacés", "Les camps sont sécurisés", {"Des milliers de déplacés se sont réfugiés à l'ouest de Goma.", "Les combattants du M23 approchent des camps."}, 0xff8ea4b0, 3},
-	{"data/goma.mkw", "data/goma_feux.bin", "Chargement de Goma...", "Mission 11 : Goma sous tension.", "Dégager les quartiers de Goma", "Les quartiers de Goma sont dégagés", {"La ville de Goma est sous tension.", "Les combattants tiennent les rues du centre."}, 0xff968e8c, 3},
-	{"data/pinga.mkw", "data/pinga_feux.bin", "Chargement de Pinga...", "Mission 12 : Tiens les hauteurs de Pinga.", "Tenir les hauteurs de Pinga", "Les hauteurs de Pinga sont tenues", {"Dans les collines de Pinga, les villages se vident.", "Il faut tenir les hauteurs."}, 0xffa0aa96, 3},
-	{"data/sud_kivu.mkw", "data/sud_kivu_feux.bin", "Chargement de la rive du lac...", "Mission 13 : Sécurise la rive du lac.", "Sécuriser la rive du lac", "La rive du lac est sécurisée", {"Sur la rive du lac, vers Minova, les familles attendent.", "Les combattants bloquent le port."}, 0xffc4baaa, 3},
+	{"data/mabila.mkw", "data/mabila_feux.bin", "Chargement de Mabila...", "Mission 09 : Les portes de l'église.", "Libère les habitants de Mabila", "L'église a tenu", {0, 0}, 0xff5c6068, 3},
+	{"data/camps.mkw", "data/camps_feux.bin", "Chargement des camps...", "Mission 10 : Sous les tentes.", "Protège les camps de déplacés", "Les tentes ont tenu", {"Des milliers de déplacés se sont réfugiés à l'ouest de Goma.", "Les combattants du M23 approchent des camps."}, 0xff8ea4b0, 3},
+	{"data/goma.mkw", "data/goma_feux.bin", "Chargement de Goma...", "Mission 11 : Traverser Goma.", "Sors les familles de Goma", "Les familles sont passées", {"La ville de Goma est sous tension.", "Les combattants tiennent les rues du centre."}, 0xff968e8c, 3},
+	{"data/pinga.mkw", "data/pinga_feux.bin", "Chargement de Pinga...", "Mission 12 : La voix sur la colline.", "Fais passer le message radio", "Personne n'est resté derrière", {"Dans les collines de Pinga, les villages se vident.", "Il faut tenir les hauteurs."}, 0xffa0aa96, 3},
+	{"data/sud_kivu.mkw", "data/sud_kivu_feux.bin", "Chargement de la rive du lac...", "Mission 13 : La dernière barque.", "Conduis les familles au lac", "Les barques sont parties", {"Sur la rive du lac, vers Minova, les familles attendent.", "Les combattants bloquent le port."}, 0xffc4baaa, 3},
 };
 static int mission_ok[NB_MISSIONS + 1] = {0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 static int carte_de(int m) {   /* deux missions qui partagent le même fichier de carte ne la rechargent pas */
@@ -210,6 +216,7 @@ static void charger_carte(int mission) {
 	gu_debut_image(0xff000000); hud_debut();
 }
 static void nouvelle_partie(void) {
+	monde_ruine_reset();   /* la maison détruite en mission 03 est remise debout */
 	charger_carte(camp.mission);
 	feu_charger(info[carte_chargee].feux);   /* v1.3 : flammes animées, remises à neuf à chaque partie (fichier absent = aucun feu) */
 	nb_persos = 0; m23_restants = 0; civils_touches = 0; cible = -1; couvert = 0; oeil_h = 1.62f; pench_x = pench_z = roulis = 0; cible_y = 1.4f;
@@ -316,7 +323,7 @@ static int eliminations(void) { return nb_m23_total - m23_restants; }
 static void capturer_checkpoint(int id, int ecrire) {
 	camp.cp = id; camp.x = patrick->x; camp.z = patrick->z; camp.a = patrick->a;
 	camp.pv = patrick->pv < 1 ? 1 : patrick->pv; camp.munitions = munitions; camp.reserve = reserve > 999 ? 999 : reserve; camp.arme = arme; camp.grenades = grenades;
-	camp.morts = K12(camp.mission) ? k12_etape : morts_m23(); camp.civils = civils_touches > 999 ? 999 : civils_touches;
+	camp.morts = K12(camp.mission) ? (k12_etape | (camp.mission >= 9 ? ETAPE_V16 : 0)) : morts_m23(); camp.civils = civils_touches > 999 ? 999 : civils_touches;
 	camp.etat = CAMP_ACTIVE; camp.etat_mission = MISSION_EN_COURS;
 	if (ecrire) {
 		int r = camp_sauver(&camp);
@@ -325,8 +332,10 @@ static void capturer_checkpoint(int id, int ecrire) {
 }
 /* remet la mission dans l'état du dernier checkpoint : même chargement que « nouvelle partie », puis morts, position, santé, munitions, arme */
 static void restaurer_checkpoint(void) {
-	k12_etape_depart = K12(camp.mission) ? camp.morts : 0;
+	int ancien = K12(camp.mission) && camp.mission >= 9 && !(camp.morts & ETAPE_V16);   /* sauvegarde d'avant la v1.6 : la mission reprend à son début */
+	k12_etape_depart = K12(camp.mission) && !ancien ? camp.morts & ~ETAPE_V16 : 0;
 	nouvelle_partie();
+	if (ancien) { capturer_checkpoint(0, 1); cam_x = patrick->x; cam_z = patrick->z; cam_y = patrick->y + 1.6f; return; }
 	int k = 0;
 	if (!K12(camp.mission)) for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_M23) {
 		if (camp.morts & (1 << k)) { Perso *q = &persos[i]; blesser(q, 999, 0, 0); q->t = 9; q->melange = 0; q->rafale = -1; }   /* les combattants déjà éliminés le restent (pas de munitions à reprendre) */
@@ -716,6 +725,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	}
 	vx *= k12_ralenti; vz *= k12_ralenti;   /* v1.4 : dans la rivière */
 	p->x += vx * dt; p->z += vz * dt;
+	if (k12_lac && monde_sol(p->x, p->z) < LAC_Y - 0.45f) { p->x -= vx * dt; p->z -= vz * dt; if (monde_sol(p->x, p->z) < LAC_Y - 0.45f) p->z -= 2 * dt; }   /* v1.6 : on ne marche pas dans le lac */
 	monde_pousser(&p->x, &p->z, 0.5f);
 	p->y = monde_sol(p->x, p->z) - (k12_ralenti < 1 ? 0.35f : 0);
 	p->vit = sqrtf(vx * vx + vz * vz);
@@ -982,7 +992,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	sceGuEnable(GU_FOG);
 	monde_tan_h = tanf(fov * 0.5f * PI / 180.0f) * (480.0f / 272.0f);
 	nb_morceaux_vus = monde_dessiner(ex, ez, dx, dz, VUE);
-	dessiner_riviere(ex, ez);   /* v1.4 : mission 07 */
+	dessiner_lac(ex, ez); dessiner_riviere(ex, ez);   /* v1.4 : mission 07 */
 	/* ombres rondes sous les personnages (avant eux : mélangées sur le sol) */
 	monde_ombres_debut();
 	for (int i = 0; i < nb_persos; i++) {
@@ -1476,7 +1486,7 @@ static void ecran_intro(float t) {
 	const char *l3[5] = {"", "", "Chasse les combattants du M23.", "", "Protège les habitants : ne tire jamais sur eux."};
 	if (K12(intro_mission)) { ecran_mission_k12(intro_mission, t); return; }   /* v1.4 : écran de mission tapé lettre par lettre (kivunda2012.c) */
 	const char **l = intro_mission == 1 ? l1 : intro_mission == 9 ? l2 : l3;
-	if (intro_mission >= 10) { l3[0] = info[intro_mission].intro[0]; l3[1] = info[intro_mission].intro[1]; l3[3] = info[intro_mission].objectif; }
+	if (intro_mission >= 10 && intro_mission <= NB_MISSIONS) { l3[0] = info[intro_mission].intro[0]; l3[1] = info[intro_mission].intro[1]; l3[3] = info[intro_mission].objectif; }
 	for (int i = 0; i < 5; i++) if (t > i * 0.7f) hud_texte(240, 40 + i * 18, l[i], 1, i == 4 ? 0xff96c4d6 : 0xffffffff, 1);
 	if (intro_mission >= 10) { char tt[24]; sprintf(tt, "MISSION %02d", intro_mission); hud_texte(240, 22, tt, 1, 0xff6894b0, 1); }
 	if (t > 3.0f) {
@@ -1558,7 +1568,7 @@ static int ecran_credits(u32 ap) {
 	fond_sombre(0xe0);
 	hud_texte(240, 22, "CRÉDITS", 2, ORANGE, 1);
 	const char *l[] = {"MAKILA - L'Est n'oublie pas (version PSP)", "Moteur et jeu : C, pspdev / sceGu", "Modèles : Blender ; textures : Poly Haven (CC0)",
-		"Véhicules et pas : Kenney (CC0) ; 4x4 militaire : artie31 (CC0)", "Pick-up : ANDREO12 / farcodev (CC BY 4.0)", "AK-47 : Quantek Studio (CC BY 4.0)", "Polices : Barlow et Oswald (SIL OFL) ; font8x8 (domaine public)",
+		"Véhicules et pas : Kenney (CC0) ; 4x4 : artie31 (CC0) ; barque : AnyRPG (CC0)", "Pick-up : ANDREO12 / farcodev (CC BY 4.0) ; moteurs : domasx2 (CC0)", "AK-47 : Quantek Studio (CC BY 4.0)", "Polices : Barlow et Oswald (SIL OFL) ; font8x8 (domaine public)",
 		"Voix de Patrick et sons de tir : enregistrements fournis par l'auteur", "Autres voix : synthèse espeak-ng", "Détail des licences : fichiers CREDITS du projet", "", "Rond : retour"};
 	for (int i = 0; i < 12; i++) hud_texte(240, 52 + i * 16, l[i], 1, i == 11 ? 0xffb0b0b0 : 0xffffffff, 1);
 	return (ap & (PSP_CTRL_CIRCLE | PSP_CTRL_CROSS | PSP_CTRL_START)) != 0;
@@ -1726,11 +1736,11 @@ int main(void) {
 		Modele *q = mod_m23_v10.nb_parties ? &mod_m23_v10 : &mod_m23_hd; if (q->nb_clips == mod_m23.nb_clips) mod_m23.proche = q; }
 	if (ok && !(mod_m23.proche == &mod_m23_v10 && lod_v10(&mod_m23_v10, "data/m23_v10_moyen.mkm", "data/m23_v10_loin.mkm")))
 		modele_charger_loin(&mod_m23, "data/m23_loin.mkm");   /* LOD : facultatif (anciens dossiers data/) */
-	/* v1.5 : patrick_v11 / fardc_v11 = col refait (outils/personnages_v11.sh) ; les versions précédentes restent la solution de repli */
-	int p11 = ok && modele_charger(&mod_patrick_v10, "data/patrick_v11.mkm") == 0;
+	/* v1.6 : patrick_v12 / fardc_v12 = col refait (outils/personnages_v12.sh) ; les versions précédentes restent la solution de repli */
+	int p11 = ok && modele_charger(&mod_patrick_v10, "data/patrick_v12.mkm") == 0;
 	if (ok && (p11 || modele_charger(&mod_patrick_v10, "data/patrick_v10.mkm") == 0 || modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0)) {
 		Modele *q = mod_patrick_v10.nb_parties ? &mod_patrick_v10 : &mod_patrick_hd; if (q->nb_clips == mod_patrick.nb_clips) mod_patrick.proche = q; }
-	if (ok && mod_patrick.proche == &mod_patrick_v10) lod_v10(&mod_patrick_v10, p11 ? "data/patrick_v11_moyen.mkm" : "data/patrick_v10_moyen.mkm", p11 ? "data/patrick_v11_loin.mkm" : "data/patrick_v10_loin.mkm");
+	if (ok && mod_patrick.proche == &mod_patrick_v10) lod_v10(&mod_patrick_v10, p11 ? "data/patrick_v12_moyen.mkm" : "data/patrick_v10_moyen.mkm", p11 ? "data/patrick_v12_loin.mkm" : "data/patrick_v10_loin.mkm");
 	chargement_boot(0.88f, "Images et sons");
 	hud_logo_charger("data/logo.bin"); hud_image_charger(2, "data/photo_feu.bin");   /* v1.3 : photo des menus intérieurs (facultative) */   /* écran titre : image du jeu (facultative) */
 	if (!ok || !nb_mod_civ) {
@@ -1739,8 +1749,8 @@ int main(void) {
 	}
 	clips_soldat(&mod_patrick, &cs_patrick); clips_soldat(&mod_m23, &cs_m23);
 	/* v1.4 : modèles de Kivunda 2012 (tous facultatifs) */
-	int f11 = modele_charger(&mod_fardc, "data/fardc_v11.mkm") == 0; fardc_ok = f11 || modele_charger(&mod_fardc, "data/fardc.mkm") == 0;
-	if (fardc_ok) { modele_charger_loin(&mod_fardc, f11 ? "data/fardc_v11_loin.mkm" : "data/fardc_loin.mkm"); clips_soldat(&mod_fardc, &cs_fardc); } else cs_fardc = cs_m23;
+	int f11 = modele_charger(&mod_fardc, "data/fardc_v12.mkm") == 0; fardc_ok = f11 || modele_charger(&mod_fardc, "data/fardc.mkm") == 0;
+	if (fardc_ok) { modele_charger_loin(&mod_fardc, f11 ? "data/fardc_v12_loin.mkm" : "data/fardc_loin.mkm"); clips_soldat(&mod_fardc, &cs_fardc); } else cs_fardc = cs_m23;
 	/* 21/12 : le char de la mission 3 est camouflé de branches et de filet (référence de dev) ; le char nu (char.mkm) reste la solution de repli */
 	char_ok = modele_charger(&mod_char, "data/char_camoufle.mkm") == 0 || modele_charger(&mod_char, "data/char.mkm") == 0;
 	tourelle_ok = modele_charger(&mod_tourelle, "data/char_tourelle_camoufle.mkm") == 0 || modele_charger(&mod_tourelle, "data/char_tourelle.mkm") == 0;
@@ -1750,6 +1760,7 @@ int main(void) {
 	if (honda_ok) { modele_charger_loin(&mod_honda, "data/honda_loin.mkm"); clip_h_r = modele_clip(&mod_honda, "Rouler"); clip_h_c = modele_clip(&mod_honda, "Chute"); clip_p_r = modele_clip(&mod_pilote, "Rouler"); clip_p_c = modele_clip(&mod_pilote, "Chute"); }
 	jeep_ok = modele_charger(&mod_jeep, "data/jeep_fardc.mkm") == 0; if (jeep_ok) clip_j_r = modele_clip(&mod_jeep, "Rouler");
 	pickup_ok = modele_charger(&mod_pickup, "data/pickup_m23.mkm") == 0 && modele_charger(&mod_mitr, "data/mitrailleuse.mkm") == 0; if (pickup_ok) clip_pk_r = modele_clip(&mod_pickup, "Rouler");
+	barque_ok = modele_charger(&mod_barque, "data/barque.mkm") == 0;   /* v1.6 : mission 13 */
 	moto_ok = !honda_ok && modele_charger(&mod_moto, "data/moto_m23.mkm") == 0; if (moto_ok) { clip_moto_r = modele_clip(&mod_moto, "Rouler"); int c = modele_clip(&mod_moto, "Chute"); clip_moto_c = (c != clip_moto_r) ? c : -1; }
 	/* v0.8 : AK en textures 256 px si présent, sinon l'ancien bras.mkm (128 px) */
 	if (modele_charger(&mod_bras, "data/bras_hd.mkm") == 0 || modele_charger(&mod_bras, "data/bras.mkm") == 0) { bras_ok = 1; clips_soldat(&mod_bras, &cs_bras); }
@@ -1793,11 +1804,15 @@ int main(void) {
 			static int musique_cour = -1; int veut = scene == S_TITRE ? 0 : (scene == S_HYMNE || scene == S_HISTOIRE || scene == S_FIN || (scene == S_INTRO && intro_mission == 1 && musique_cour == 2)) ? 2 : scene == S_INTRO ? (musique_cour < 0 ? 0 : musique_cour) : 1;
 			if (veut != musique_cour) { musique_cour = veut; if (veut == 0) son_musique("data/musique_menu.bin"); else if (veut == 2) son_musique("data/musique_hymne.bin"); else son_musique2("data/musique_jeu.bin", "data/musique_hymne.bin"); }
 			son_musique_maj();
+			if (scene != S_JEU) { son_moteur(SON_MOTEUR_DIESEL, 0, 0); son_moteur(SON_MOTEUR_MOTO, 0, 0); }   /* v1.6 : pas de moteur dans les menus ni en pause */
 		}
 		{   /* v1.1 : pas de temps lissé (la durée d'image oscille entre 16 et 33 ms : sans lissage, la marche et la caméra saccadent) */
 			static float dt_l = 1.0f / 60.0f;
 			float e = dt - dt_l; if (e > 0.02f || e < -0.02f) dt_l = dt; else dt_l += e * 0.15f;   /* vrai saut (chargement, pause) : on suit */
 			dt = dt_l;
+#ifdef TEST_VITE   /* test : le jeu avance TEST_VITE fois plus vite */
+			if (scene == S_JEU && !cine_actif) dt *= TEST_VITE;
+#endif
 		}
 		sceCtrlPeekBufferPositive(&pad, 1);
 		u32 appuye = pad.Buttons & ~avant; avant = pad.Buttons;
@@ -2084,7 +2099,7 @@ int main(void) {
 				char tm[32]; sprintf(tm, "MISSION %02d TERMINÉE", camp.mission);
 				hud_rect(0, 70, 480, 120, 0xb0000000); hud_texte(240, 76, tm, 2, ORANGE, 1);
 				hud_texte(240, 104, info[camp.mission].libere, 2, 0xff6ea08a, 1);
-				if (K12(camp.mission)) hud_texte(240, 134, camp.mission == 8 ? "La suite : Mabila, quelques mois plus tard." : camp.mission == 4 ? "Patrick reprend connaissance sur la route." : camp.mission == 6 ? "Kalume est resté sur la route." : camp.mission == 7 ? "Bahati. Tshibangu. Mwamba." : k12_prot_morts ? "Des habitants sont tombés..." : civils_touches ? "Des habitants ont été touchés..." : "Patrick tient bon.", 1, 0xffffffff, 1);
+				if (K12(camp.mission)) hud_texte(240, 134, camp.mission == 8 ? "La suite : Mabila, quelques mois plus tard." : camp.mission == 4 ? "Patrick reprend connaissance sur la route." : camp.mission == 6 ? "Kalume est resté sur la route." : camp.mission == 7 ? "Bahati. Tshibangu. Mwamba." : camp.mission == 13 ? "La suite : 2013. Patrick s'engage." : k12_prot_morts ? "Des habitants sont tombés..." : civils_touches ? "Des habitants ont été touchés..." : "Patrick tient bon.", 1, 0xffffffff, 1);
 				else hud_texte(240, 134, civils_touches ? "Des habitants ont été touchés..." : "Aucun habitant touché. Bravo, Patrick.", 1, 0xffffffff, 1);
 				hud_texte(240, 158, camp.mission < NB_MISSIONS && mission_ok[camp.mission + 1] ? "X : mission suivante   Rond : menu principal" : "X : rejouer la mission   Rond : menu principal", 1, 0xffd0d0d0, 1);
 			}
