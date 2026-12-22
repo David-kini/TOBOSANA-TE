@@ -1460,7 +1460,7 @@ def arbre_mort(g, x, z, y, s):
 OBJETS_SPECIAUX = {}
 if ZONE == 'couchant':
     exec(open(os.path.join(RACINE, 'outils', 'decor_couchant.py')).read())
-if ZONE == 'essai_maison':   # scène isolée du prototype « maison A » (modèle Blender)
+if ZONE.startswith(('essai_maison', 'pack01')):   # scènes d'essai des maisons modélisées dans Blender
     exec(open(os.path.join(RACINE, 'outils', 'decor_essai_maison.py')).read())
 
 nb_bat = 0

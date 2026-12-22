@@ -182,7 +182,9 @@ static void k12_souffle(float x, float z); static void k12_peupler(void); static
 typedef struct { const char *mkw, *feux, *chargement, *texte, *objectif, *libere, *intro[2]; unsigned int brume; int civils_max; } InfoMission;
 static const InfoMission info[NB_MISSIONS + 1] = {
 	/* index 0 : quartier d'essai « au couchant » (promenade libre, hors campagne ; -DTEST_BALADE y va directement) */
-#ifdef ESSAI_MAISON   /* essai à part (avec -DTEST_BALADE) : scène isolée du prototype « maison A », outils/plan_essai_maison.py ; absent du jeu normal */
+#ifdef ESSAI_PACK01   /* essai à part (avec -DESSAI_MAISON -DTEST_BALADE) : quartier des maisons A à G, outils/plan_pack01.py ; absent du jeu normal */
+	{"data/pack01.mkw", "data/essai_maison_feux.bin", "Chargement du quartier...", "Essai pack 01.", "Promenade", "", {0, 0}, 0xffa69e96, 0},
+#elif defined(ESSAI_MAISON)   /* essai à part (avec -DTEST_BALADE) : scène isolée du prototype « maison A », outils/plan_essai_maison.py ; absent du jeu normal */
 	{"data/essai_maison.mkw", "data/essai_maison_feux.bin", "Chargement de la maison...", "Essai maison A.", "Promenade", "", {0, 0}, 0xffa69e96, 0},
 #else
 	{"data/couchant.mkw", "data/couchant_feux.bin", "Chargement du quartier...", "Quartier d'essai.", "Promenade", "", {0, 0}, 0xff647c96, 0},
@@ -1672,7 +1674,13 @@ static void balade_hud(float t) {   /* image nette : léger assombrissement des 
 	hud_degrade(0, 0, 480, 40, 0x50101830, 0x00101830); hud_degrade(0, 232, 480, 40, 0x00101830, 0x68101830);
 #ifdef ESSAI_MAISON
 	{ char b[96]; sprintf(b, "%.0f i/s   décor %d triangles, %d appels   textures %d Ko", ips_lisse, monde_stat_tris, monde_stat_appels, (monde_tex_vram + monde_tex_ram) / 1024); hud_texte(8, 4, b, 1, 0xffd8e8f4, 0); }
-	hud_texte(240, 250, "À gauche : maison actuelle   À droite : maison A   Triangle : vue de haut", 1, 0xffd8e8f4, 1); (void)t;
+	hud_texte(240, 250, 
+#ifdef ESSAI_PACK01
+		"Maisons A à G   Triangle : vue de haut"
+#else
+		"À gauche : maison actuelle   À droite : maison A   Triangle : vue de haut"
+#endif
+		, 1, 0xffd8e8f4, 1); (void)t;
 #else
 	if (t < 6) hud_texte(240, 250, "Triangle : vue de haut   START : retour au menu", 1, 0xffd8e8f4, 1);
 #endif
