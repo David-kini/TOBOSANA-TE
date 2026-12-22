@@ -510,6 +510,7 @@ void monde_ombres_debut(void) {
 	for (int i = 0; i < nb_tex; i++) if (tex[i].drapeau == 2) m = i + 1;
 	tex_actuelle = -1; choisir_tex(m);
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumUpdateMatrix();
+	if (climat) sceGuDepthOffset(48);   /* pack 04 : devant la route, elle-même décalée de 24 (sur les routes, l'ombre des personnages et des véhicules était cachée) */
 }
 void monde_ombre(float x, float z, float r, float force) {
 	SommetT *v = sceGuGetMemory(16 * sizeof(SommetT));
@@ -544,20 +545,21 @@ float monde_fondu(float d2, float debut, float fin) { float t = (fin - sqrtf(d2)
 /* pack 04 : véhicule = deux ombres de contact le long de la caisse + une ombre portée à l'opposé du soleil (même nombre de triangles que les trois ronds d'avant) */
 void monde_ombre_engin(float x, float z, float a, float demi_l, float demi_w, float hauteur, float k) {
 	float s = sinf(a), c = cosf(a), l = demi_l * 0.5f, d = hauteur * 0.75f * 0.5f;
-	for (int i = -1; i <= 1; i += 2) ombre_ell(x + s * l * i, z + c * l * i, s, c, demi_l * 0.5f + 0.75f, demi_w + 0.35f, 0.80f * k);
-	ombre_ell(x - 0.747f * d, z - 0.664f * d, s, c, demi_l + 0.8f, demi_w + 0.5f + d * 0.5f, 0.55f * k);
+	/* la texture d'ombre est très douce vers le bord : ellipses 1,5 fois plus grandes que la caisse pour que le bord visible tombe au bon endroit */
+	for (int i = -1; i <= 1; i += 2) ombre_ell(x + s * l * i, z + c * l * i, s, c, demi_l * 0.85f, demi_w * 1.45f, (demi_w < 0.5f ? 0.45f : 0.62f) * k);
+	ombre_ell(x - 0.747f * d, z - 0.664f * d, s, c, demi_l * 1.35f + d * 0.5f, (demi_w + d * 0.6f) * 1.55f, 0.58f * k);
 }
 void monde_ombre_perso(float x, float z, float hauteur, float pente, float k) {
 	const float sx = -0.747f, sz = -0.664f;   /* à l'opposé du soleil (0,45 ; 0,8 ; 0,4), sur le sol */
 	float L = hauteur * pente;                  /* longueur de l'ombre portée */
-	ombre_ell(x + sx * L * 0.5f, z + sz * L * 0.5f, sx, sz, L * 0.5f + 0.25f, 0.32f, 0.34f * k);
-	ombre_ell(x, z, 1, 0, 0.42f, 0.34f, 0.42f * k);   /* contact sous les pieds */
+	ombre_ell(x + sx * L * 0.5f, z + sz * L * 0.5f, sx, sz, L * 0.5f + 0.25f, climat ? 0.42f : 0.32f, (climat ? 0.52f : 0.34f) * k);
+	ombre_ell(x, z, 1, 0, 0.42f, 0.34f, (climat ? 0.50f : 0.42f) * k);   /* contact sous les pieds */
 }
 /* v0.9 : corps au sol = ombre douce allongée le long du corps (avant : ellipse ronde très noire) */
 void monde_ombre_corps(float x, float z, float dx, float dz) {
 	ombre_ell(x, z, dx, dz, 1.0f, 0.42f, 0.30f);
 }
-void monde_ombres_fin(void) { choisir_tex(0); sceGuDisable(GU_TEXTURE_2D); tex_actuelle = -1; }
+void monde_ombres_fin(void) { sceGuDepthOffset(0); choisir_tex(0); sceGuDisable(GU_TEXTURE_2D); tex_actuelle = -1; }
 
 /* couvert : obstacle (mur, véhicule, étal) le plus proche à moins de r ; renvoie sa hauteur (0 = aucun).
    n = normale sortante vers le joueur ; t = direction le long de la face ; bp / bm = distance au bord dans +t / -t */
