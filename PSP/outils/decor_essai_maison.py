@@ -21,8 +21,8 @@ def texture_planche(chemin):
     p = (pal.getpalette()[:768] + [0] * 768)[:768]
     return im.size[0], niveaux, [0xff000000 | (p[3 * i + 2] << 16) | (p[3 * i + 1] << 8) | p[3 * i] for i in range(256)]
 
-def lire_glb(chemin):
-    """triangles d'un .glb simple : liste de (points 3x3, uv 3x2, matériau, nom d'objet, teinte 3x3)"""
+def lire_glb(chemin, ranges=False):
+    """triangles d'un .glb simple : liste de (points 3x3, uv 3x2, matériau, nom d'objet, teinte 3x3) ; ranges : modèles posés côte à côte dans le fichier, remis à l'origine"""
     b = open(chemin, 'rb').read(); lj = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + lj]); bin_ = b[28 + lj:]
     def acc(i):
         a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
@@ -31,7 +31,7 @@ def lire_glb(chemin):
     out = []
     for nd in j['nodes']:
         if 'mesh' not in nd: continue
-        ech = np.array(nd.get('scale', (1, 1, 1))); tr = np.array(nd.get('translation', (0, 0, 0))); qx, qy, qz, qw = nd.get('rotation', (0, 0, 0, 1))
+        ech = np.array(nd.get('scale', (1, 1, 1))); tr = np.array(nd.get('translation', (0, 0, 0)) if not ranges else (0, 0, 0)); qx, qy, qz, qw = nd.get('rotation', (0, 0, 0, 1))
         M = np.array([[1 - 2 * (qy * qy + qz * qz), 2 * (qx * qy - qz * qw), 2 * (qx * qz + qy * qw)], [2 * (qx * qy + qz * qw), 1 - 2 * (qx * qx + qz * qz), 2 * (qy * qz - qx * qw)], [2 * (qx * qz - qy * qw), 2 * (qy * qz + qx * qw), 1 - 2 * (qx * qx + qy * qy)]])
         for pr in j['meshes'][nd['mesh']]['primitives']:
             p = (acc(pr['attributes']['POSITION']) * ech) @ M.T + tr; uv = acc(pr['attributes']['TEXCOORD_0']); ix = acc(pr['indices']).ravel(); te = np.ones((len(p), 3))

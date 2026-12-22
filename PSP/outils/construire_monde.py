@@ -1460,8 +1460,11 @@ def arbre_mort(g, x, z, y, s):
 OBJETS_SPECIAUX = {}
 if ZONE == 'couchant':
     exec(open(os.path.join(RACINE, 'outils', 'decor_couchant.py')).read())
-if ZONE.startswith(('essai_maison', 'pack01')):   # scènes d'essai des maisons modélisées dans Blender
+if ZONE.startswith(('essai_maison', 'pack01', 'pack02')):   # scènes d'essai des maisons modélisées dans Blender
     exec(open(os.path.join(RACINE, 'outils', 'decor_essai_maison.py')).read())
+
+if ZONE.startswith('pack02'):   # végétation modélisée dans Blender (remplace les arbres calculés, dans cette scène seulement)
+    exec(open(os.path.join(RACINE, 'outils', 'decor_vegetation.py')).read())
 
 nb_bat = 0
 facades = []   # (x, z, largeur, profondeur, angle, y) des bâtiments, pour les petits objets devant
@@ -1996,6 +1999,8 @@ elif ZONE == 'camps':   # plaine de poussière claire
     LAT = np.array([196, 150, 108]); BRUN = np.array([152, 122, 88]); HERBE = np.array([132, 134, 72]); ROCHE = np.array([140, 128, 112]); RUE = np.array([204, 168, 122])
 elif RUINES:   # terre brune et cendre, herbe morte
     LAT = np.array([118, 84, 60]); BRUN = np.array([88, 68, 52]); HERBE = np.array([112, 102, 62]); ROCHE = np.array([96, 90, 84]); RUE = np.array([112, 86, 66])
+elif ZONE.startswith('pack02'):   # herbe olive, moins vive
+    HERBE = np.array([92, 108, 50])
 if ZONE == 'couchant':   # latérite ocre, herbe sèche dorée
     LAT = np.array([142, 100, 64]); BRUN = np.array([92, 66, 46]); HERBE = np.array([92, 96, 44]); ROCHE = np.array([112, 100, 86]); RUE = np.array([174, 132, 86])
 def normale(i, j):
@@ -2043,6 +2048,7 @@ objets.lod = 1   # touffes : de près seulement
 for j in range(N - 1):
     for i in range(N - 1):
         if HERBE_P[j, i] < 0.55 or rnd_h.random() > 0.75: continue
+        if ZONE.startswith('pack02'): continue   # herbes posées par decor_vegetation.py
         x, z = X0 + (i + rnd_h.random()) * PAS, Z0 + (j + rnd_h.random()) * PAS
         if not libre(x, z, 0.3): continue
         y = sol(x, z); w = rnd_h.uniform(0.35, 0.55); h = rnd_h.uniform(0.35, 0.6); a0 = rnd_h.uniform(0, math.pi)
@@ -2161,6 +2167,8 @@ def texture_psp(nom, chemin, mode, taille):
         return texture_psp_alpha(nom, chemin, mode, taille)
     if mode == 'planche':
         return texture_planche(chemin)
+    if mode == 'vent':
+        return texture_vent(chemin)
     im = Image.open(chemin).convert('RGB').resize((taille, taille), Image.LANCZOS)
     if mode == 'detail':
         a = np.asarray(im.convert('L')).astype(np.float32)
@@ -2248,7 +2256,7 @@ with open(SORTIE, 'wb') as f:
     f.write(struct.pack('<I', len(MATERIAUX)))
     for nom, chemin, mode, taille, _ in MATERIAUX:
         t, niveaux, clut = texture_psp(nom, chemin, mode, taille)
-        drapeau = {'alpha': 1, 'ombre': 2}.get(mode, 0)   # 1 = découpée (test alpha), 2 = mélangée (ombre)
+        drapeau = {'alpha': 1, 'ombre': 2, 'vent': 3}.get(mode, 0)   # 1 = découpée (test alpha), 2 = mélangée (ombre)
         f.write(struct.pack('<4H', niveaux[0].shape[1], niveaux[0].shape[0], len(niveaux), drapeau) + struct.pack('<256I', *clut))
         for lv in niveaux: f.write(lv.tobytes())
     tot_tri = 0

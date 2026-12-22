@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from textures_maison_a import REGIONS, SORTIE as _A
 from textures_pack01 import REGIONS2, FISSURE_U, FISSURE_Y, COMMUN
 DECORS = os.path.dirname(_A); MONDE = os.path.join(os.path.dirname(DECORS), 'monde')
-TEXTURES = {'mur_brique': _A, 'toit_tole': _A, 'menuiserie': _A, 'mur_terre': COMMUN, 'touffe': MONDE}
+TEXTURES = {'mur_brique': _A, 'toit_tole': _A, 'menuiserie': _A, 'mur_terre': COMMUN, 'touffe': MONDE, 'feuillages': os.path.join(DECORS, 'vegetation', 'textures'), 'plantes': os.path.join(DECORS, 'vegetation', 'textures')}
 RET, SOUB, HT = 0.18, 0.36, 2.8      # retrait des ouvertures, hauteur du soubassement, hauteur couverte par mur_brique.png
 RANG = (1 - SOUB / HT) / 21
 BRULE = (.62, .56, .54)
@@ -21,7 +21,7 @@ def vbrique(y):                       # hauteur -> v ; au-dessus de 2,8 m la tex
 class Maison:
     def __init__(self, nom, w, d, h, graine=1, mur='mur_brique', teinte=(1, 1, 1)):
         self.nom, self.w, self.d, self.h, self.mur, self.teinte = nom, w, d, h, mur, teinte; self.R = random.Random(graine)
-        self.objets = {}; self.boites = [(0, 0, w / 2, d / 2, h + 1.4)]; self.cercles = []; self.pied = [-w / 2, w / 2, -d / 2, d / 2]; self.suie = None
+        self.objets = {}; self.boites = [(0, 0, w / 2, d / 2, h + 1.4)]; self.cercles = []; self.pied = [-w / 2, w / 2, -d / 2, d / 2]; self.suie = None; self.infos = None; self.places = {}
         X, Z = w / 2, d / 2
         self.av = lambda s, y, e=0: (s, y, Z + e); self.ar = lambda s, y, e=0: (-s, y, -Z - e)
         self.dr = lambda s, y, e=0: (X + e, y, -s); self.ga = lambda s, y, e=0: (-X - e, y, s)
@@ -162,12 +162,12 @@ class Maison:
             for i, (p, u, m, c) in enumerate(fs): fs[i] = ([t(q) for q in p], u, m, c)
         self.boites = [(-z, x, hz, hx, h) for x, z, hx, hz, h in self.boites]; self.cercles = [(-z, x, r) for x, z, r in self.cercles]; x0, x1, z0, z1 = self.pied; self.pied = [-z1, -z0, x0, x1]
     def exporter(self):
-        d = os.path.join(DECORS, self.nom); os.makedirs(d, exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True); mats = {}; total = {}
+        d = os.path.join(DECORS, self.nom); base = os.path.basename(self.nom); os.makedirs(d, exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True); mats = {}; total = {}
         utiles = [n for n in TEXTURES if any(f[2] == n for fs in self.objets.values() for f in fs)]
         for n in utiles:
             m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 1; t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(TEXTURES[n], n + '.png'))
             vc = nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Teinte'; mx = nt.nodes.new('ShaderNodeVectorMath'); mx.operation = 'MULTIPLY'; nt.links.new(t.outputs['Color'], mx.inputs[0]); nt.links.new(vc.outputs['Color'], mx.inputs[1]); nt.links.new(mx.outputs[0], b.inputs['Base Color'])
-            if n == 'touffe': nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
+            if n in ('touffe', 'feuillages', 'plantes'): nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
             mats[n] = m
         for nom, fs in self.objets.items():
             vs, idx, polys = [], {}, []
@@ -184,8 +184,8 @@ class Maison:
             for po, (p, u, mt, cs) in zip(me.polygons, fs):
                 po.material_index = utiles.index(mt)
                 for li, c, k in zip(po.loop_indices, u, cs): uv.data[li].uv = c; ca.data[li].color = (*(max(0, x) ** 2.2 for x in k), 1)      # le format .glb garde des teintes linéaires
-            bpy.context.scene.collection.objects.link(bpy.data.objects.new(nom, me))
-        bpy.ops.export_scene.gltf(filepath=os.path.join(d, self.nom + '.glb'), export_format='GLB', export_yup=True, export_image_format='NONE', export_animations=False, export_vertex_color='ACTIVE')
-        bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(d, self.nom + '.blend'), compress=True)
-        json.dump({'boites': self.boites, 'cercles': self.cercles, 'pied': self.pied, 'triangles': sum(total.values())}, open(os.path.join(d, self.nom + '.json'), 'w'))
+            ob = bpy.data.objects.new(nom, me); ob.location = self.places.get(nom, (0, 0, 0)); bpy.context.scene.collection.objects.link(ob)
+        bpy.ops.export_scene.gltf(filepath=os.path.join(d, base + '.glb'), export_format='GLB', export_yup=True, export_image_format='NONE', export_animations=False, export_vertex_color='ACTIVE')
+        bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(d, base + '.blend'), compress=True)
+        json.dump(self.infos or {'boites': self.boites, 'cercles': self.cercles, 'pied': self.pied, 'triangles': sum(total.values())}, open(os.path.join(d, base + '.json'), 'w'))
         print('MAISON', self.nom, sum(total.values()), 'triangles', total, flush=True)

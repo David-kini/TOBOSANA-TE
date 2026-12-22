@@ -12,7 +12,7 @@
 static int nm, n; static float x0, z0, pas; static float *haut;
 static Morceau *morceaux;
 int monde_stat_tris, monde_stat_appels, monde_stat_tex, monde_tex_vram, monde_tex_ram;
-typedef struct { int w, h, niv, drapeau, vram; u32 *clut; u8 *px[4]; } Tex;   /* px : swizzlé, en VRAM si vram */   /* drapeau 1 = découpée, 2 = ombre mélangée */
+typedef struct { int w, h, niv, drapeau, vram; u32 *clut; u8 *px[4]; } Tex;   /* px : swizzlé, en VRAM si vram */   /* drapeau 1 = découpée, 2 = ombre mélangée, 3 = découpée qui bouge au vent (pack 02) */
 static Tex tex[16]; static int nb_tex, tex_actuelle = -1;
 /* matériau 0 = sans texture ; sinon texture 8 bits à palette (CLUT), avec mipmaps */
 static void choisir_tex(int mat) {
@@ -20,7 +20,7 @@ static void choisir_tex(int mat) {
 	tex_actuelle = mat;
 	if (mat <= 0 || mat > nb_tex) { sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_BLEND); sceGuEnable(GU_CULL_FACE); sceGuDepthMask(GU_FALSE); return; }
 	Tex *t = &tex[mat - 1];
-	if (t->drapeau == 1) {          /* feuillage, herbe : test alpha, vu des deux côtés */
+	if (t->drapeau == 1 || t->drapeau == 3) {   /* feuillage, herbe : test alpha, vu des deux côtés */
 		sceGuEnable(GU_ALPHA_TEST); sceGuAlphaFunc(GU_GREATER, 0x80, 0xff); sceGuDisable(GU_CULL_FACE);
 		sceGuDisable(GU_BLEND); sceGuDepthMask(GU_FALSE);
 	} else if (t->drapeau == 2) {   /* ombre : mélangée, n'écrit pas la profondeur */
@@ -239,6 +239,15 @@ float monde_sol(float x, float z) {
 	return h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v);
 }
 
+/* vent (pack 02) : un seul cisaillement par morceau et par matériau de plantes, sans toucher aux sommets ; pied fixe, cime qui bouge de 1 à 2 % de sa hauteur */
+static void vent_matrice(float sol, float force) {
+	ScePspFMatrix4 v; sceGumMatrixMode(GU_MODEL); gumLoadIdentity(&v);
+	if (force > 0) {
+		float t = (sceKernelGetSystemTimeLow() & 0x3fffffff) * 1e-6f, r = 0.6f + 0.4f * sinf(t * 0.37f);   /* rafales lentes */
+		v.y.x = force * r * (0.6f + sinf(t * 1.7f)); v.y.z = force * r * 0.6f * sinf(t * 1.25f + 1.0f); v.w.x = -v.y.x * sol; v.w.z = -v.y.z * sol;
+	}
+	sceGumLoadMatrix(&v); sceGumUpdateMatrix();
+}
 /* rendu en 2 temps : morceaux visibles (cône du champ réel), puis un passage par matériau
    (une seule texture chargée par matériau et par image) : opaques, découpées (feuillage), ombres mélangées */
 #define MAX_VUS 128
@@ -272,12 +281,12 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 	/* objets, matériau par matériau ; ordre des passes : 0 opaques, 1 découpés, 2 mélangés */
 	for (int passe = 0; passe < 3; passe++)
 		for (int mat = 0; mat <= nb_tex; mat++) {
-			int dr = mat ? tex[mat - 1].drapeau : 0;
+			int dr = mat ? tex[mat - 1].drapeau : 0, vent = dr == 3; if (vent) dr = 1;
 			if (dr != passe) continue;
 			int pris = 0;
 			for (int j = 0; j < nb; j++) {
 				Morceau *m = &morceaux[vus[j]];
-				float lp = LOD_PRES + m->r; int pres = vus_d2[j] < lp * lp;
+				float lp = LOD_PRES + m->r; int pres = vus_d2[j] < lp * lp, pose = 0;
 				for (int g = 0; g < m->ng; g++) {
 					Groupe *gr = &m->g[g];
 					if (gr->mat != mat) continue;
@@ -289,9 +298,11 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 						if (gr->lod == 4 && (tres || !pres)) continue;
 					}
 					if (!pris) { choisir_tex(mat); pris = 1; }
+					if (vent && pres && !pose) { vent_matrice(monde_sol(m->cx, m->cz), 0.012f); pose = 1; }
 					sceGuDrawArray(GU_TRIANGLES, VT, gr->n, 0, gr->v);
 					monde_stat_tris += gr->n / 3; monde_stat_appels++;
 				}
+				if (pose) vent_matrice(0, 0);
 			}
 		}
 	choisir_tex(0);
