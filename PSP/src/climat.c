@@ -30,6 +30,14 @@ static const Climat CLIMATS[] = {
 static const signed char CLIMAT_MISSION[14] = {-1, C_KIVUNDA, C_KIVUNDA, C_KIVUNDA_COUVERT, C_KIVUNDA_COUVERT, C_MABILA, C_MABILA, C_PINGA_COUVERT, C_CAMPS, C_MABILA_RUINES, C_CAMPS_PLUIE, C_GOMA, C_PINGA, C_LAC};
 const Climat *climat; u32 climat_lointain;
 
+/* pack 04, éclairage : part du relief dans la couleur du lointain (0,30 avant : les derniers arbres étaient plus pâles que les collines derrière eux) */
+#define LOINTAIN_K 0.50f
+unsigned int climat_ambiante(float d2, int plus) {   /* personnages et véhicules : ambiance du climat, un peu relevée avec la distance, sans palier (avant : sauts à 18 et 30 m) */
+	u32 a = climat ? climat->ambiance : 0x9a9a9a, r = 0xff000000; float t = (sqrtf(d2) - 12) / 28; t = t < 0 ? 0 : t > 1 ? 1 : t; t = t * t * (3 - 2 * t);
+	int m = plus + (int)((42 - plus) * t);
+	for (int s = 0; s < 24; s += 8) { int v = (int)(a >> s & 255) + m; r |= (u32)(v > 255 ? 255 : v) << (16 - s); }
+	return r;
+}
 unsigned int climat_abgr(u32 c) { return 0xff000000 | (c & 0xff) << 16 | (c & 0xff00) | (c >> 16 & 0xff); }
 static u32 mel(u32 a, u32 b, float k) {   /* deux couleurs de même ordre d'octets */
 	u32 r = 0; if (k < 0) k = 0; if (k > 1) k = 1;
@@ -90,7 +98,7 @@ void climat_choisir(int mission) {
 	if (k >= 0) k = TEST_CLIMAT;
 #endif
 	climat = k < 0 ? 0 : &CLIMATS[k];
-	if (climat) { climat_lointain = mel(climat_abgr(climat->horizon), climat_abgr(climat->relief), 0.30f); preparer(); }
+	if (climat) { climat_lointain = mel(climat_abgr(climat->horizon), climat_abgr(climat->relief), LOINTAIN_K); preparer(); }
 	monde_climat(climat);
 }
 

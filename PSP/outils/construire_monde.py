@@ -57,6 +57,9 @@ OMBRE_K = 0.55 if CIEL_COUVERT else 1.0   # les ombres portées au sol sont plus
 CLIMAT04 = ZONE in ('kivunda', 'camps', 'mabila', 'goma', 'pinga', 'sud_kivu') and os.environ.get('MAKILA_ANCIEN') != '1' and os.environ.get('MAKILA_CLIMAT') != 'ancien'
 if CLIMAT04:   # pack 04 : lumière naturelle de journée, ombres douces ; le ciel, les nuages et la visibilité sont faits par src/climat.c, mission par mission
     AMB, DIF, OMBRE_K = 0.64, 0.42, 0.72
+LUM04 = CLIMAT04 and os.environ.get('MAKILA_LUMIERE') != 'ancien'   # pack 04, éclairage et ombres (outils/lumiere04.py)
+if LUM04:   # côté ombre un peu plus sombre, dessus inchangés ; régions toujours couvertes : lumière plus diffuse
+    AMB, DIF, OMBRE_K = (0.61, 0.46, 0.72) if ZONE in ('mabila', 'goma') else (0.57, 0.52, 0.80)
 if ZONE == 'couchant':   # quartier d'essai au couchant : soleil bas et doré, ombres bleutées longues
     SOLEIL = np.array([-0.84, 0.44, -0.16]); SOLEIL /= np.linalg.norm(SOLEIL); CIEL_COUVERT = False; AMB, DIF, OMBRE_K = 0.42, 0.78, 1.0
 ECLAIRAGE_V11 = True   # False = éclairage v1.0 (un seul facteur gris)
@@ -148,6 +151,7 @@ def uv_de(p, n, metres):
         u, v = float(np.dot(p, U)), float(np.dot(p, V))
     return u / metres, v / metres
 
+BRUTS = set()   # sommets des flammes et fumées peintes (pack 04 : la lumière cuite ne les assombrit pas)
 LOD_BASE = 32   # identifiant de groupe = matériau + 32 x lod (0 toujours, 1 < 48 m, 2 >= 48 m, 3 < 20 m, 4 de 20 à 48 m) ; MKW3
 class Geo:
     def __init__(self):
@@ -174,6 +178,7 @@ class Geo:
             k2 = abgr(eclaire(base, -n))
             self.t += [(a, k2, mid, uv_de(a, -n, m)), (c, k2, mid, uv_de(c, -n, m)), (b, k2, mid, uv_de(b, -n, m))]
     def tri_brut(self, pts, cols):
+        if LUM04: BRUTS.update(tuple(float(q) for q in p) for p in pts)
         """v1.3 : triangle émissif sans texture (flammes, fumée) : couleurs ABGR données telles quelles, visible des deux côtés"""
         mid = LOD_BASE * self.lod
         for p, c in zip(pts, cols): self.t.append((np.array(p, float), c, mid, (0.0, 0.0)))
@@ -270,7 +275,7 @@ if ZONE == 'goma':      # ville de béton et de crépi gris, toits de tôle somb
     CREPI = (186, 184, 176); BRIQUE = (118, 84, 70); TOLE = (92, 94, 100); TOLE_ROUILLE = (96, 80, 70)
     PEINTURES = [(196, 194, 186), (132, 150, 160), (168, 176, 150), (190, 150, 140), (200, 190, 140), (150, 152, 158)]
 elif ZONE == 'pinga':   # hauts plateaux : terre et chaume neufs, tôle brune
-    PISE = (140, 92, 60); ADOBE = (150, 100, 66); CHAUME = (178, 148, 86); TOLE_ROUILLE = (104, 72, 52); CREPI = (200, 186, 156)
+    PISE = (140, 92, 60); ADOBE = (150, 100, 66); CHAUME = (160, 132, 82) if LUM04 else (178, 148, 86); TOLE_ROUILLE = (104, 72, 52); CREPI = (200, 186, 156)
 elif ZONE == 'sud_kivu':   # rive du lac : murs blanchis, peintures claires et turquoise, tôle claire
     CREPI = (234, 228, 210); TOLE = (156, 164, 168); TOLE_ROUILLE = (132, 96, 78)
     PEINTURES = [(236, 236, 226), (128, 188, 198), (70, 150, 168), (222, 202, 152), (210, 170, 150), (186, 206, 190)]
@@ -1098,8 +1103,13 @@ def boule(g, c, rx, ry, rz, col, var=0.18, mat='feuilles', rnd=None):
     if RUINES: haut_c, bas_c = abgr((196, 118, 84)), abgr((104, 64, 50))   # feuillage roussi par le feu et la poussière
     def plan(cx, cy, cz, w, h, a):
         dx, dz = math.cos(a) * w, math.sin(a) * w
-        g.carte(((cx - dx, cy - h, cz - dz), (cx + dx, cy - h, cz + dz), (cx + dx, cy + h, cz + dz), (cx - dx, cy + h, cz - dz)),
-                (bas_c, bas_c, haut_c, haut_c), mat)
+        cs4 = (bas_c, bas_c, haut_c, haut_c)
+        if LUM04:   # pack 04 : côté du soleil plus clair, côté de l'ombre plus sombre
+            def cote(co, px, pz):
+                k = 1 + 0.15 * max(-1.0, min(1.0, ((px - c[0]) * SOLEIL[0] + (pz - c[2]) * SOLEIL[2]) / (rx * 0.6)))
+                return 0xff000000 | sum(min(255, int((co >> q & 255) * k)) << q for q in (0, 8, 16))
+            cs4 = (cote(bas_c, cx - dx, cz - dz), cote(bas_c, cx + dx, cz + dz), cote(haut_c, cx + dx, cz + dz), cote(haut_c, cx - dx, cz - dz))
+        g.carte(((cx - dx, cy - h, cz - dz), (cx + dx, cy - h, cz + dz), (cx + dx, cy + h, cz + dz), (cx - dx, cy + h, cz - dz)), cs4, mat)
     for k in range(3):
         plan(c[0], c[1], c[2], rx * (1 + rnd.uniform(-var, var)), ry * (1 + rnd.uniform(-var, var)), ang0 + k * math.pi / 3)
     # plan horizontal (vu d'en dessous et d'en haut)
@@ -1131,6 +1141,14 @@ def ombre_sol(g, cx, cz, rx, rz, yaw=0.0, force=0.55, pas_m=1.5, mat='ombre'):
             (p00, t00), (p10, t10), (p11, t11), (p01, t01) = pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)
             g.tri_uv((p00, p01, p11), (t00, t01, t11), (col,) * 3, mat)
             g.tri_uv((p00, p11, p10), (t00, t11, t10), (col,) * 3, mat)
+
+def ombre_arbre(g, ancien, x, z, r, hc, force, pas_m=3.0):
+    """ombre d'un arbre. Pack 04 : ovale étiré à l'opposé du soleil, du pied du tronc au bout de la couronne (r = rayon, hc = hauteur du milieu de la couronne) ;
+    ancien = (x, z) de l'ancienne tache ronde. Même nombre de triangles."""
+    if not LUM04: return ombre_sol(g, *ancien, r, r, force=force, pas_m=pas_m, mat='ombre_douce')
+    e = math.hypot(SOLEIL[0], SOLEIL[2]) / SOLEIL[1]; dx, dz = -SOLEIL[0], -SOLEIL[2]; l = math.hypot(dx, dz); dx /= l; dz /= l
+    bout = e * hc + r * 0.95; pied = 0.45 * r; c, demi = (bout - pied) / 2, (bout + pied) / 2
+    ombre_sol(g, x + dx * c, z + dz * c, r * 1.02, demi, math.degrees(math.atan2(dx, dz)), force=force, pas_m=max(pas_m, demi * 0.9 if demi < 3 * pas_m else pas_m), mat='ombre_douce')
 
 def _enveloppe(pts):
     pts = sorted(set(pts))
@@ -1234,7 +1252,7 @@ def acacia(g, x, z, y, s):
             aa = a0 + q * math.pi / 2; dx, dz = math.cos(aa) * R, math.sin(aa) * R
             g.carte(((bout[0] - dx, bout[1] - 0.3 * s, bout[2] - dz), (bout[0] + dx, bout[1] - 0.3 * s, bout[2] + dz),
                      (bout[0] + dx, bout[1] + 0.5 * s, bout[2] + dz), (bout[0] - dx, bout[1] + 0.5 * s, bout[2] - dz)), (bas_c, bas_c, haut_c, haut_c), 'feuilles')
-    ombre_sol(g, x - 0.5 * ht, z - 0.45 * ht, 3.4 * s, 3.4 * s, force=0.5, pas_m=3.0, mat='ombre_douce')
+    ombre_arbre(g, (x - 0.5 * ht, z - 0.45 * ht), x, z, 3.4 * s, ht + 0.6 * s, 0.5)
     return 0.22 * s
 
 def palmier(g, x, z, y, s):
@@ -1254,7 +1272,7 @@ def palmier(g, x, z, y, s):
                  (mx + px, my, mz + pz), (mx - px, my, mz - pz)), (bas_c, bas_c, haut_c, haut_c), 'feuilles')
         g.carte(((mx - px, my, mz - pz), (mx + px, my, mz + pz), (ex + px * 0.4, ey, ez + pz * 0.4), (ex - px * 0.4, ey, ez - pz * 0.4)),
                 (haut_c, haut_c, bas_c, bas_c), 'feuilles')
-    ombre_sol(g, x - 0.4 * ht, z - 0.35 * ht, 2.6 * s, 2.6 * s, force=0.35, pas_m=3.0, mat='ombre_douce')
+    ombre_arbre(g, (x - 0.4 * ht, z - 0.35 * ht), x, z, 2.6 * s, ht + 0.4 * s, 0.35)
     return 0.22 * s
 
 rnd_a = random.Random(130)   # v1.0 lot 4 : détails d'arbres (aucun tirage sur rnd / rnd_v : la forêt ne bouge pas)
@@ -1277,7 +1295,7 @@ def arbre(g, x, z, y, s, espece):
         P = repere(x, z, rnd.uniform(0, 360), y)
         cylindre(g, P, 0.18 * s, -0.3, ht, 4, tronc)
         boule(g, (x, y + ht + 1.5 * s, z), 1.6 * s, 3.0 * s, 1.6 * s, (70, 104, 66), 0.25, 'feuilles_sombre')
-        ombre_sol(g, x, z, 1.8 * s, 1.8 * s, force=0.4, pas_m=3.0, mat='ombre_douce')
+        ombre_arbre(g, (x, z), x, z, 1.8 * s, ht + 1.0 * s, 0.4)
         return 0.25 * s
     if espece == 'palmier':
         return palmier(g, x, z, y, s)
@@ -1298,12 +1316,12 @@ def arbre(g, x, z, y, s, espece):
                 a = rnd_a.uniform(0, 2 * math.pi); d_ = rnd_a.uniform(2.0, 2.8) * s
                 boule(g, (x + math.cos(a) * d_, y + ht + rnd_a.uniform(1.0, 1.6) * s, z + math.sin(a) * d_), 1.3 * s, 0.9 * s, 1.3 * s, tuple(int(v * rnd_a.uniform(0.9, 1.1)) for v in vert), 0.2, 'feuilles_sombre', rnd=rnd_a)
             g.lod = anc
-        ombre_sol(g, x - 0.5 * ht, z - 0.45 * ht, 3.6 * s, 3.6 * s, force=0.6, pas_m=3.0, mat='ombre_douce')
+        ombre_arbre(g, (x - 0.5 * ht, z - 0.45 * ht), x, z, 3.6 * s, ht + 1.4 * s, 0.6)
         return 0.35 * s
     if espece == 'buisson':
         teinte = rnd.choice([(58, 96, 34), (70, 104, 40), (88, 108, 44), (50, 84, 36), (96, 100, 48)])
         boule(g, (x, y + 0.6 * s, z), 1.1 * s, 0.8 * s, 1.1 * s, teinte, 0.25, 'feuilles_sombre' if rnd.random() < 0.6 else 'feuilles')
-        ombre_sol(g, x, z, 1.3 * s, 1.3 * s, force=0.45, pas_m=3.0, mat='ombre_douce')
+        ombre_arbre(g, (x, z), x, z, 1.3 * s, 0.5 * s, 0.45)
         return 0
     ht = 3.2 * s
     P = repere(x, z, rnd.uniform(0, 360), y)
@@ -1326,7 +1344,7 @@ def arbre(g, x, z, y, s, espece):
             a = rnd_a.uniform(0, 2 * math.pi); d_ = rnd_a.uniform(1.6, 2.3) * s
             boule(g, (x + math.cos(a) * d_, y + ht + rnd_a.uniform(0.8, 1.5) * s, z + math.sin(a) * d_), 1.1 * s, 0.85 * s, 1.1 * s, tuple(min(255, int(v * rnd_a.uniform(0.92, 1.12))) for v in col), rnd=rnd_a)
         g.lod = anc
-    ombre_sol(g, x - 0.5 * ht, z - 0.45 * ht, 2.8 * s, 2.8 * s, force=0.5, pas_m=3.0, mat='ombre_douce')
+    ombre_arbre(g, (x - 0.5 * ht, z - 0.45 * ht), x, z, 2.8 * s, ht + 1.3 * s, 0.5)
     return 0.3 * s
 
 # ---------------------------------------------------------------- remplissage
@@ -1551,7 +1569,7 @@ def poser_objet(o):
         else:
             cs_, sn_ = math.cos(th), math.sin(th)
             pied = [(x + a * cs_ + b * sn_, z - a * sn_ + b * cs_) for a, b in ((-ww / 2, -dd / 2), (ww / 2, -dd / 2), (ww / 2, dd / 2), (-ww / 2, dd / 2))]
-        ombre_portee(objets, pied, min(hauteur, 7.0) * 1.5, force=0.55)   # soleil du matin : ombres plus longues que la lumière cuite
+        ombre_portee(objets, pied, min(hauteur, 7.0) * (1.1 if LUM04 else 1.5), force=0.55)   # soleil du matin : ombres plus longues que la lumière cuite
         facades.append((x, z, ww, dd, th, y0))
         if o['model'] == 'maison_02_case_ronde':
             cercles.append((x, z, min(ww, dd) / 2))
@@ -1564,6 +1582,7 @@ def poser_objet(o):
     elif t == 'etal':
         y0 = sol(x, z)
         etal(objets, o, y0)
+        if LUM04: objets.lod = 1; ombre_sol(objets, x - 0.75, z - 0.67, 1.95, 1.35, yaw, force=0.62, pas_m=3.0, mat='ombre_douce'); objets.lod = 0   # sous la bâche et à l'opposé du soleil (les étals semblaient flotter)
         boites.append((x, z, 1.5, 0.7, math.cos(th), math.sin(th), 2.4))
         emprises.append((x, z, 2.5))
     elif t == 'vehicule':
@@ -2162,6 +2181,8 @@ for k, (p, c, mid, uv) in enumerate(objets.t):
     # un peu de teinte chaude (lumière renvoyée par la latérite) dans l'ombre
     objets.t[k] = (p, (c & 0xff000000) | (min(255, int(b_ * f * 0.97)) << 16) | (min(255, int(g_ * f)) << 8) | min(255, int(r_ * (f + (1 - f) * 0.25))), mid, uv)
 print('objets : %d triangles -> %d après découpe à %.1f m' % (avant, len(objets.t) // 3, DECOUPE_M))
+if LUM04:
+    exec(open(os.path.join(RACINE, 'outils', 'lumiere04.py')).read()); cuire_objets(objets.t)
 # objets rangés par morceau (centre du triangle), puis par matériau (une texture par appel de dessin)
 tv = objets.t
 for k in range(0, len(tv), 3):

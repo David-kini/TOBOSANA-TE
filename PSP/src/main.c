@@ -1027,7 +1027,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		if (qx * dx + qz * dz < -2) continue;
 		if (p == patrick && vue_fps && !cine_actif && k12_rail) continue;
 		if (p->etat == E_MORT) monde_ombre_corps(p->x + sinf(p->a) * 0.6f, p->z + cosf(p->a) * 0.6f, sinf(p->a), cosf(p->a));
-		else monde_ombre_perso(p->x, p->z, p->type == T_CIVIL ? 1.6f : 1.8f);
+		else monde_ombre_perso(p->x, p->z, p->type == T_CIVIL ? 1.6f : 1.8f, climat ? 0.75f : 0.62f, climat ? monde_fondu(qx * qx + qz * qz, 33, 45) : 1);
 	}
 	k12_ombres_engins(ex, ez);
 	monde_ombres_fin();
@@ -1055,7 +1055,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 			mo = d2 < LOD_PROCHE * LOD_PROCHE ? q : (d2 < LOD_PERSO * LOD_PERSO || !q->moyen->loin) ? q->moyen : q->moyen->loin;
 		}
 		/* v1.1 : au-delà de 18 m, les personnages sont plus lumineux (ils se détachaient mal du décor, surtout sous le ciel couvert) */
-		sceGuAmbient(balade ? 0xff808088 : d2 > 18 * 18 ? (d2 > 30 * 30 ? 0xffd0d0d0 : 0xffc0c0c0) : climat ? climat_abgr(climat->ambiance) : 0xff9a9a9a);
+		sceGuAmbient(balade ? 0xff808088 : climat ? climat_ambiante(d2, 0) : d2 > 18 * 18 ? (d2 > 30 * 30 ? 0xffd0d0d0 : 0xffc0c0c0) : 0xff9a9a9a);
 		if (d2 < 12 * 12) sceGuDisable(GU_CULL_FACE); else sceGuEnable(GU_CULL_FACE);   /* v1.5 : de près, recto-verso (cols, manches et bottes laissaient voir des trous) */
 		if (p->melange > 0 && d2 < 30 * 30) {   /* v0.9 : transition adoucie (courbe en S, 0,28 s) au lieu d'un fondu linéaire de 0,2 s */
 			float k = p->melange > 1 ? 1 : p->melange; k = k * k * (3 - 2 * k);

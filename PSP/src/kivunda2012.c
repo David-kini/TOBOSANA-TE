@@ -611,6 +611,10 @@ static void k12_ombres_engins(float ex, float ez) {   /* v1.5 : ombre de contact
 		Engin *e = &engins[i]; if (!e->actif || e->type == EN_BARQUE) continue;
 		float qx = e->x - ex, qz = e->z - ez; if (qx * qx + qz * qz > 60 * 60) continue;
 		static const float L[5] = {2.6f, 2.8f, 0.7f, 1.4f, 1.5f}, W[5] = {2.6f, 1.9f, 0.6f, 1.5f, 1.5f};   /* demi-longueur, rayon */
+		if (climat) {   /* pack 04 : du côté opposé au soleil, et effacée peu à peu avant 60 m */
+			static const float DL[5] = {3.2f, 3.4f, 0.9f, 2.0f, 2.2f}, DW[5] = {1.6f, 1.15f, 0.3f, 0.85f, 0.9f}, H[5] = {2.0f, 2.5f, 1.0f, 1.4f, 1.7f};   /* demi-longueur, demi-largeur, hauteur */
+			monde_ombre_engin(e->x, e->z, e->a, DL[e->type], DW[e->type], H[e->type], monde_fondu(qx * qx + qz * qz, 46, 60)); continue;
+		}
 		for (int k = -1; k <= 1; k++) monde_ombre(e->x + sinf(e->a) * L[e->type] * k * 0.75f, e->z + cosf(e->a) * L[e->type] * k * 0.75f, W[e->type], 0.8f);
 	}
 }
@@ -618,7 +622,7 @@ static void k12_dessiner_engins(float ex, float ez, float dx, float dz) {
 	for (int i = 0; i < MAX_ENGINS; i++) {
 		Engin *e = &engins[i]; if (!e->actif) continue;
 		float qx = e->x - ex, qz = e->z - ez; if (qx * qx + qz * qz > 110 * 110 || qx * dx + qz * dz < -8) continue;
-		sceGuAmbient(e->detruit && e->type != EN_MOTO ? (e->type == EN_CHAR ? 0xff303030 : 0xff50585c) : (qx * qx + qz * qz > 18 * 18 ? 0xffd0d0d0 : e->type == EN_CHAR ? 0xff9a9a9a : 0xffb8b8b8));
+		sceGuAmbient(e->detruit && e->type != EN_MOTO ? (e->type == EN_CHAR ? 0xff303030 : 0xff50585c) : climat ? climat_ambiante(qx * qx + qz * qz, e->type == EN_CHAR ? 0 : 20) : (qx * qx + qz * qz > 18 * 18 ? 0xffd0d0d0 : e->type == EN_CHAR ? 0xff9a9a9a : 0xffb8b8b8));
 		if (e->type == EN_CHAR) {
 			if (char_ok) modele_rigide(&mod_char, e->x, e->y, e->z, e->a, 0, 0, 0);
 			if (tourelle_ok) { float c = cosf(e->a), s = sinf(e->a); (void)c; (void)s; modele_rigide(&mod_tourelle, e->x, e->y + 1.75f, e->z, e->a + e->tr, 0, 0, 0); }

@@ -15,6 +15,7 @@ typedef struct {
 	int mouille;                            /* 1 : terre et chemins humides */
 } Climat;
 extern const Climat *climat;                /* 0 : ancien ciel cuit dans la carte (quartiers d'essai) */
+unsigned int climat_ambiante(float d2, int plus);   /* ambiance (ABGR) d'un personnage ou d'un véhicule à la distance racine(d2) ; plus : clarté ajoutée de près */
 extern u32 climat_lointain;                 /* couleur du brouillard et du pied des collines (ABGR) : entre l'horizon et le relief, pour que les arbres éloignés ne blanchissent pas */
 void climat_choisir(int mission);           /* après le chargement de la carte ; sans effet si rien ne change */
 void climat_ciel(float ex, float ey, float ez);

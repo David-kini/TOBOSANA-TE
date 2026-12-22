@@ -27,6 +27,7 @@ for _f in sorted(os.listdir(_dv)):
     INFO_PLANTES.update(json.load(open(os.path.join(_dv, _f, _f + '.json')))); _l = {}
     for _p, _uv, _m, _nom, _te in lire_glb(os.path.join(_dv, _f, _f + '.glb'), True): _l.setdefault((_nom.split('.')[0], _m), []).append((_p, _uv, _te))
     for (_nom, _m), _t in _l.items(): _n, _lod = _nom.rsplit('__', 1); PLANTES.setdefault(_n, []).append((int(_lod), _m, *(np.array([q[k] for q in _t]) for k in range(3))))
+HAUT_P = {m: max(float(q[2][..., 1].max()) for q in l) for m, l in PLANTES.items()}
 NB_PLANTES = {}; rnd_p2 = random.Random(2012)
 def plante(g, modele, x, z, yaw=0.0, s=1.0, t=1.0, teinte=(1, 1, 1), ombre=True, y=None, fond=False, loin=(4, 2)):
     """pose un modèle : tourné, agrandi, éclairé comme le reste de la carte ; renvoie le rayon du tronc.
@@ -37,14 +38,14 @@ def plante(g, modele, x, z, yaw=0.0, s=1.0, t=1.0, teinte=(1, 1, 1), ombre=True,
     if modele in ('taro', 'plante_large') or (not modele.startswith('arbre_') and any(q[0] == 2 for q in PLANTES[modele])): fond = True      # petites plantes, buissons et bananiers aussi
     for lod, m, P, UV, TE in PLANTES[modele]:
         W = np.stack([x + (P[..., 0] * cs + P[..., 2] * sn) * s, P[..., 1] * s, z + (-P[..., 0] * sn + P[..., 2] * cs) * s], -1); a = np.arctan2(W[..., 2] - z, W[..., 0] - x); k8 = np.round(a / (math.pi / 4)).astype(int) % 8
-        L = np.array(cote_)[k8] * .45 + haut_ * .55; C = np.clip(TE * L * t * np.array(teinte) * 255, 0, 255).astype(int); g.lod = lod
+        L = np.array(cote_)[k8] * (.6 if LUM04 else .45) + haut_ * (.4 if LUM04 else .55); C = np.clip(TE * L * t * np.array(teinte) * 255, 0, 255).astype(int); g.lod = lod
         for p, u, c in zip(W, UV, C):
             if petite and s * 1.2 > .5: p = p.copy(); p[:, 1] += [sol(q[0], q[2]) for q in p]      # les touffes suivent la pente
             else: p = p + (0, y, 0)
             cc = [abgr(tuple(int(v) for v in q)) for q in c]
             for g.lod in ((lod,) if not fond else (3,) if lod != 2 else loin): g.tri_uv(p, [tuple(q) for q in u], cc, m)
     g.lod = anc
-    if ombre and info['ombre']: r = info['ombre'] * s; h = min(3.0, r); g.lod = 0 if r > 1.6 else 1; ombre_sol(g, x - .3 * h, z - .27 * h, r, r, force=.55, pas_m=6.0 if fond else 3.0, mat='ombre_douce'); g.lod = anc
+    if ombre and info['ombre']: r = info['ombre'] * s; h = min(3.0, r); g.lod = 0 if r > 1.6 else 1; ombre_arbre(g, (x - .3 * h, z - .27 * h), x, z, r, HAUT_P[modele] * s * .62, .55, 6.0 if fond else 3.0); g.lod = anc
     return info['rayon'] * s
 def _plante_objet(o):
     x, z = o['x'] - CX, o['z'] - CZ; r = plante(objets, o['modele'], x, z, o.get('yaw', 0), o.get('s', 1.0), o.get('t', 1.0))

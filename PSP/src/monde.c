@@ -540,11 +540,18 @@ static void ombre_ell(float x, float z, float ax, float az, float la, float lw, 
 	sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D | GU_INDEX_16BIT, 54, idx, v);
 	sceGuEnable(GU_CULL_FACE);
 }
-void monde_ombre_perso(float x, float z, float hauteur) {
+float monde_fondu(float d2, float debut, float fin) { float t = (fin - sqrtf(d2)) / (fin - debut); return t < 0 ? 0 : t > 1 ? 1 : t; }
+/* pack 04 : véhicule = deux ombres de contact le long de la caisse + une ombre portée à l'opposé du soleil (même nombre de triangles que les trois ronds d'avant) */
+void monde_ombre_engin(float x, float z, float a, float demi_l, float demi_w, float hauteur, float k) {
+	float s = sinf(a), c = cosf(a), l = demi_l * 0.5f, d = hauteur * 0.75f * 0.5f;
+	for (int i = -1; i <= 1; i += 2) ombre_ell(x + s * l * i, z + c * l * i, s, c, demi_l * 0.5f + 0.75f, demi_w + 0.35f, 0.80f * k);
+	ombre_ell(x - 0.747f * d, z - 0.664f * d, s, c, demi_l + 0.8f, demi_w + 0.5f + d * 0.5f, 0.55f * k);
+}
+void monde_ombre_perso(float x, float z, float hauteur, float pente, float k) {
 	const float sx = -0.747f, sz = -0.664f;   /* à l'opposé du soleil (0,45 ; 0,8 ; 0,4), sur le sol */
-	float L = hauteur * 0.62f;                  /* longueur de l'ombre portée */
-	ombre_ell(x + sx * L * 0.5f, z + sz * L * 0.5f, sx, sz, L * 0.5f + 0.25f, 0.32f, 0.34f);
-	ombre_ell(x, z, 1, 0, 0.42f, 0.34f, 0.42f);   /* contact sous les pieds */
+	float L = hauteur * pente;                  /* longueur de l'ombre portée */
+	ombre_ell(x + sx * L * 0.5f, z + sz * L * 0.5f, sx, sz, L * 0.5f + 0.25f, 0.32f, 0.34f * k);
+	ombre_ell(x, z, 1, 0, 0.42f, 0.34f, 0.42f * k);   /* contact sous les pieds */
 }
 /* v0.9 : corps au sol = ombre douce allongée le long du corps (avant : ellipse ronde très noire) */
 void monde_ombre_corps(float x, float z, float dx, float dz) {
