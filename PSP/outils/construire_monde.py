@@ -46,6 +46,8 @@ CIEL_COUVERT = True   # v1.1 (demande de dev) : ciel chargé, pluie qui menace, 
 AMB, DIF = (0.66, 0.30) if CIEL_COUVERT else (0.58, 0.54)   # v1.1 : ombres moins sombres (v1.0 : 0.50, 0.62) ; couvert : lumière diffuse, peu d'ombres dures
 OMBRE_K = 0.55 if CIEL_COUVERT else 1.0   # les ombres portées au sol sont plus faibles sous un ciel couvert
 
+if ZONE == 'couchant':   # quartier d'essai au couchant : soleil bas et doré, ombres bleutées longues
+    SOLEIL = np.array([-0.84, 0.44, -0.16]); SOLEIL /= np.linalg.norm(SOLEIL); CIEL_COUVERT = False; AMB, DIF, OMBRE_K = 0.42, 0.78, 1.0
 ECLAIRAGE_V11 = True   # False = éclairage v1.0 (un seul facteur gris)
 # v1.1 : éclairage hémisphérique cuit dans les couleurs de sommets (coût nul sur la PSP) : lumière du soleil chaude,
 # ombre froide (ciel), rebond rougeâtre de la terre sur les faces tournées vers le sol. Moyenne ≈ v1.0 : la luminosité ne bouge pas.
@@ -53,6 +55,8 @@ if CIEL_COUVERT:   # soleil voilé (presque blanc), ciel gris-bleu, rebond de te
     TEINTE_SOLEIL = np.array([1.04, 0.99, 0.92]); TEINTE_CIEL = np.array([0.90, 0.97, 1.10]); TEINTE_SOL = np.array([1.08, 0.95, 0.82])
 else:
     TEINTE_SOLEIL = np.array([1.14, 1.02, 0.78]); TEINTE_CIEL = np.array([0.82, 0.95, 1.22]); TEINTE_SOL = np.array([1.18, 0.96, 0.76])
+if ZONE == 'couchant':
+    TEINTE_SOLEIL = np.array([1.34, 1.04, 0.62]); TEINTE_CIEL = np.array([0.82, 0.90, 1.08]); TEINTE_SOL = np.array([1.08, 0.94, 0.80])
 def eclaire(c, n):
     sun = max(0.0, float(np.dot(n, SOLEIL)))
     if not ECLAIRAGE_V11:
@@ -1453,6 +1457,10 @@ def arbre_mort(g, x, z, y, s):
         poutre(g, P, (0, h0, 0), b, 0.055 * s, col); poutre(g, P, (b[0] * 0.55, h0 + (b[1] - h0) * 0.55, b[2] * 0.55), (b[0] * 0.7 - b[2] * 0.4, b[1] + 0.3 * s, b[2] * 0.7 + b[0] * 0.4), 0.03 * s, col)
     DEFAUT[0] = anc
 
+OBJETS_SPECIAUX = {}
+if ZONE == 'couchant':
+    exec(open(os.path.join(RACINE, 'outils', 'decor_couchant.py')).read())
+
 nb_bat = 0
 facades = []   # (x, z, largeur, profondeur, angle, y) des bâtiments, pour les petits objets devant
 def poser_objet(o):
@@ -1520,6 +1528,8 @@ def poser_objet(o):
     elif t == 'feu':
         y0 = sol(x, z); foyer(objets, x, y0, z, float(o.get('rayon', 1.0)), float(o.get('haut', 1.8)))
         if o.get('fumee'): panache(objets, x, y0 + float(o.get('haut', 1.8)), z, haut=float(o['fumee']))
+    elif t in OBJETS_SPECIAUX:
+        OBJETS_SPECIAUX[t](o)
     elif t == 'depart':
         points.append((0, x, z, yaw))
     elif t == 'place':
@@ -1689,7 +1699,7 @@ for k in range(500):
 objets.lod = 0
 # poteaux électriques le long des rues (avec fils), visibles de loin
 poteaux = []
-for k in range(4000):
+for k in range(0 if ZONE == 'couchant' else 4000):
     x, z = rnd_d.uniform(-DEMI + 4, DEMI - 4), rnd_d.uniform(-DEMI + 4, DEMI - 4)
     if not (0.02 < rue(x, z) < 0.2): continue
     if any(math.hypot(x - px, z - pz) < 28 for px, pz in poteaux): continue
@@ -1984,6 +1994,8 @@ elif ZONE == 'camps':   # plaine de poussière claire
     LAT = np.array([196, 150, 108]); BRUN = np.array([152, 122, 88]); HERBE = np.array([132, 134, 72]); ROCHE = np.array([140, 128, 112]); RUE = np.array([204, 168, 122])
 elif RUINES:   # terre brune et cendre, herbe morte
     LAT = np.array([118, 84, 60]); BRUN = np.array([88, 68, 52]); HERBE = np.array([112, 102, 62]); ROCHE = np.array([96, 90, 84]); RUE = np.array([112, 86, 66])
+if ZONE == 'couchant':   # latérite ocre, herbe sèche dorée
+    LAT = np.array([142, 100, 64]); BRUN = np.array([92, 66, 46]); HERBE = np.array([92, 96, 44]); ROCHE = np.array([112, 100, 86]); RUE = np.array([174, 132, 86])
 def normale(i, j):
     i0, i1 = max(i - 1, 0), min(i + 1, N - 1); j0, j1 = max(j - 1, 0), min(j + 1, N - 1)
     dx = (H[j, i1] - H[j, i0]) / ((i1 - i0) * PAS); dz = (H[j1, i] - H[j0, i]) / ((j1 - j0) * PAS)
@@ -2061,7 +2073,7 @@ for mj in range(nm):
 # grands triangles découpés : la PSP écarte un triangle entier quand un de ses sommets sort trop de l'écran
 # (garde-bande), ce qui arrive aux murs et carrosseries quand la caméra est tout près -> « maison transparente »
 DECOUPE_M = float(os.environ.get('DECOUPE_M', '2.5'))
-DECOUPE_MATS = {0} | {MAT_ID[n] for n in ('enduit', 'brique', 'bois', 'tole', 'tole_rouille', 'chaume')}   # bâtiments, véhicules (pas feuillage ni ombres)
+DECOUPE_MATS = {0} | {MAT_ID[n] for n in ('enduit', 'brique', 'bois', 'tole', 'tole_rouille', 'chaume', 'tuile') if n in MAT_ID}   # bâtiments, véhicules (pas feuillage ni ombres)
 def _milieu(s1, s2):
     p1, c1, m1, uv1 = s1; p2, c2, m2, uv2 = s2
     c = 0
@@ -2167,7 +2179,7 @@ def texture_psp(nom, chemin, mode, taille):
 
 # horizon : collines et volcans du Nord-Kivu au loin (sans brouillard, couleur de brume déjà appliquée)
 horizon = []
-BRUME = np.array({'mabila': [104, 96, 92], 'camps': [176, 164, 142], 'goma': [140, 142, 150], 'pinga': [150, 170, 160], 'sud_kivu': [170, 186, 196]}[ZONE]) if ZONE in ('mabila', 'camps', 'goma', 'pinga', 'sud_kivu') else np.array([150, 158, 166]) if CIEL_COUVERT else np.array([150, 170, 185])   # Mabila : brume de fumée brune (égale à brume_v de main.c)   # doit rester égal à BRUME de src/main.c (brouillard)
+BRUME = np.array({'couchant': [150, 124, 100], 'mabila': [104, 96, 92], 'camps': [176, 164, 142], 'goma': [140, 142, 150], 'pinga': [150, 170, 160], 'sud_kivu': [170, 186, 196]}[ZONE]) if ZONE in ('couchant', 'mabila', 'camps', 'goma', 'pinga', 'sud_kivu') else np.array([150, 158, 166]) if CIEL_COUVERT else np.array([150, 170, 185])   # Mabila : brume de fumée brune (égale à brume_v de main.c)   # doit rester égal à BRUME de src/main.c (brouillard)
 if CIEL_COUVERT:   # dôme de ciel : nuages de pluie (bruit de valeur, couleurs de sommets), fumées de combat sur l'horizon
     RD = 430.0; ELEV = [0, 3, 6, 10, 14, 19, 24, 30, 36, 43, 50, 58, 66, 76, 90]; NAZ = 120
     FUMEES = [tuple(f_) for f_ in plan['fumees_ciel']] if plan.get('fumees_ciel') else [(0.9, 0.10, 0.55), (2.35, 0.07, 0.45), (4.1, 0.12, 0.60), (5.3, 0.06, 0.40)]   # azimut, demi-largeur (rad), noirceur
@@ -2213,6 +2225,9 @@ for k in range(nseg):
     bas_c = abgr(tuple(int(v) for v in BRUME * 0.92))
     A0 = (bas_c, a[0], -20.0, a[2]); B0 = (bas_c, b[0], -20.0, b[2]); A1 = (haut_c, a[0], a[1], a[2]); B1 = (haut_c, b[0], b[1], b[2])
     horizon += [A0, A1, B1, A0, B1, B0]
+
+if ZONE == 'couchant':
+    horizon = ciel_couchant()
 
 def boost(c):
     r, g, b2 = c & 255, (c >> 8) & 255, (c >> 16) & 255

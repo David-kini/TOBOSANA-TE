@@ -181,7 +181,8 @@ static void k12_souffle(float x, float z); static void k12_peupler(void); static
 #endif
 typedef struct { const char *mkw, *feux, *chargement, *texte, *objectif, *libere, *intro[2]; unsigned int brume; int civils_max; } InfoMission;
 static const InfoMission info[NB_MISSIONS + 1] = {
-	{0},
+	/* index 0 : quartier d'essai « au couchant » (promenade libre, hors campagne ; -DTEST_BALADE y va directement) */
+	{"data/couchant.mkw", "data/couchant_feux.bin", "Chargement du quartier...", "Quartier d'essai.", "Promenade", "", {0, 0}, 0xff647c96, 0},
 	{"data/kivunda.mkw", "data/kivunda_feux.bin", "Chargement de Kivunda...", "Mission 01 : La première résistance.", "Défends Kivunda", "Les premiers assaillants sont repoussés", {0, 0}, 0xffa69e96, 0},
 	{"data/kivunda.mkw", "data/kivunda_feux.bin", "Chargement de Kivunda...", "Mission 02 : Protéger les habitants.", "Protège les habitants", "Les familles ont tenu", {0, 0}, 0xffa69e96, 0},
 	{"data/kivunda.mkw", "data/kivunda_feux.bin", "Chargement de Kivunda...", "Mission 03 : Le char et la maison.", "Survis au char", "Les FARDC sont arrivés", {0, 0}, 0xff9a9490, 0},
@@ -196,13 +197,14 @@ static const InfoMission info[NB_MISSIONS + 1] = {
 	{"data/pinga.mkw", "data/pinga_feux.bin", "Chargement de Pinga...", "Mission 12 : La voix sur la colline.", "Fais passer le message radio", "Personne n'est resté derrière", {"Dans les collines de Pinga, les villages se vident.", "Il faut tenir les hauteurs."}, 0xffa0aa96, 3},
 	{"data/sud_kivu.mkw", "data/sud_kivu_feux.bin", "Chargement de la rive du lac...", "Mission 13 : La dernière barque.", "Conduis les familles au lac", "Les barques sont parties", {"Sur la rive du lac, vers Minova, les familles attendent.", "Les combattants bloquent le port."}, 0xffc4baaa, 3},
 };
+static int balade, balade_haut; static Campagne camp_avant;   /* quartier d'essai : la campagne est mise de côté puis rendue telle quelle */
 static int mission_ok[NB_MISSIONS + 1] = {0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 static int carte_de(int m) {   /* deux missions qui partagent le même fichier de carte ne la rechargent pas */
 	for (int k = 1; k < m; k++) if (!strcmp(info[k].mkw, info[m].mkw)) return k;
 	return m;
 }
 static void charger_carte(int mission) {
-	int voulue = (mission >= 1 && mission <= NB_MISSIONS && mission_ok[mission]) ? mission : 1;
+	int voulue = (mission >= 1 && mission <= NB_MISSIONS && mission_ok[mission]) ? mission : (mission == 0 && balade && mission_ok[0]) ? 0 : 1;
 	if (carte_de(voulue) == carte_de(carte_chargee)) { carte_chargee = voulue; brume_v = info[voulue].brume; return; }
 	gu_fin_image();   /* on est au milieu d'une image : on la termine, on affiche l'écran de chargement, puis on rouvre une image vide */
 	gu_debut_image(0xff000000); hud_debut(); hud_texte(240, 130, info[voulue].chargement, 1, 0xffffffff, 1); gu_fin_image();
@@ -946,6 +948,11 @@ static void lumieres(void) {
 	sceGuLight(1, GU_DIRECTIONAL, GU_DIFFUSE, &ciel);   sceGuLightColor(1, GU_DIFFUSE, 0xff40342a);
 	sceGuLight(2, GU_DIRECTIONAL, GU_DIFFUSE, &sol_r);  sceGuLightColor(2, GU_DIFFUSE, 0xff203050);
 	sceGuAmbient(0xff9a9a9a);
+	if (balade) {   /* quartier au couchant : soleil bas et doré venant de la droite, ombres bleutées */
+		ScePspFVector3 couchant = {-0.84f, 0.44f, -0.16f};
+		sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE, &couchant); sceGuLightColor(0, GU_DIFFUSE, 0xff4a8cc8);
+		sceGuLightColor(1, GU_DIFFUSE, 0xff4c3830); sceGuAmbient(0xff787884);
+	}
 	sceGuColorMaterial(GU_AMBIENT | GU_DIFFUSE);
 }
 
@@ -986,7 +993,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	sceGuDepthMask(GU_FALSE);
 	sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_BLEND);
 	sceGuEnable(GU_CULL_FACE);
-	sceGuFog(30.0f, VUE, BRUME);
+	sceGuFog(balade ? 55.0f : 30.0f, balade ? 175.0f : VUE, BRUME);
 	monde_dessiner_horizon(ex, ez);
 	float dx = cx - ex, dz = cz - ez, l = sqrtf(dx * dx + dz * dz) + 1e-4f; dx /= l; dz /= l;
 	sceGuEnable(GU_FOG);
@@ -1010,7 +1017,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	lumieres(); perso_tex_oublier(); perso_stat_tris = perso_stat_appels = 0;
 	for (int i = 0; i < nb_persos; i++) {
 		Perso *p = &persos[i];
-		if (p == patrick && vue_fps && p->etat != E_MORT && !cine_actif) continue;
+		if (p == patrick && vue_fps && !(balade && balade_haut) && p->etat != E_MORT && !cine_actif) continue;
 		if (p == patrick && cine_actif && K12(camp.mission) && camp.mission == 5) continue;   /* mission 05 : la caméra est son regard */
 		if (p->x > 4000) continue;   /* v1.4 : personnage retiré de la scène */
 		float qx = p->x - ex, qz = p->z - ez;
@@ -1030,7 +1037,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 			mo = d2 < LOD_PROCHE * LOD_PROCHE ? q : (d2 < LOD_PERSO * LOD_PERSO || !q->moyen->loin) ? q->moyen : q->moyen->loin;
 		}
 		/* v1.1 : au-delà de 18 m, les personnages sont plus lumineux (ils se détachaient mal du décor, surtout sous le ciel couvert) */
-		sceGuAmbient(d2 > 18 * 18 ? (d2 > 30 * 30 ? 0xffd0d0d0 : 0xffc0c0c0) : 0xff9a9a9a);
+		sceGuAmbient(balade ? 0xff808088 : d2 > 18 * 18 ? (d2 > 30 * 30 ? 0xffd0d0d0 : 0xffc0c0c0) : 0xff9a9a9a);
 		if (d2 < 12 * 12) sceGuDisable(GU_CULL_FACE); else sceGuEnable(GU_CULL_FACE);   /* v1.5 : de près, recto-verso (cols, manches et bottes laissaient voir des trous) */
 		if (p->melange > 0 && d2 < 30 * 30) {   /* v0.9 : transition adoucie (courbe en S, 0,28 s) au lieu d'un fondu linéaire de 0,2 s */
 			float k = p->melange > 1 ? 1 : p->melange; k = k * k * (3 - 2 * k);
@@ -1599,7 +1606,7 @@ static int menu_principal(float t, u32 ap) {
 #endif
 	int valide = sauv_etat == SAUV_OK;
 	if (!menu_init) { menu_init = 1; menu_sel = valide ? 1 : 0; }
-	const char *items[6] = {"NOUVELLE PARTIE", "CONTINUER", "CHOISIR UN NIVEAU", "OPTIONS", "CRÉDITS", "QUITTER"}; int act[6] = {1, valide, valide, 1, 1, 1};
+	const char *items[6] = {"NOUVELLE PARTIE", "CONTINUER", "CHOISIR UN NIVEAU", "OPTIONS", "CRÉDITS", "QUITTER"}; int act[6] = {1, valide, valide || mission_ok[0], 1, 1, 1};
 	int a = t * 400 > 200 ? 200 : (int)(t * 400);
 	if (menu_sous == 0) {
 		if (ap & PSP_CTRL_UP) { menu_sel = (menu_sel + 5) % 6; son_jouer(SON_VIDE, 0.3f, 0); }
@@ -1614,17 +1621,18 @@ static int menu_principal(float t, u32 ap) {
 	if (menu_sous == 5) {   /* liste des niveaux jouables : déjà terminés, en cours, ou le suivant */
 		fond_sombre(0xd8);
 		hud_texte(240, 14, "CHOISIR UN NIVEAU", 2, ORANGE, 1);
-		int dispo[NB_MISSIONS + 1], nd = 0, cur = 0;
+		int dispo[NB_MISSIONS + 2], nd = 0, cur = 0;
+		if (mission_ok[0]) { if (menu_sous_sel == 0) cur = 0; dispo[nd++] = 0; }
 		for (int m = 1; m <= NB_MISSIONS; m++) if (mission_ok[m] && (m == 1 || m == camp.mission || ((camp.terminees >> (m - 1)) & 1) || ((camp.terminees >> (m - 2)) & 1))) { if (m == menu_sous_sel) cur = nd; dispo[nd++] = m; }
 		if (!nd) { menu_sous = 0; return 0; }
-		if (!niveau_libre) { niveau_libre = 1; cur = 0; for (int i = 0; i < nd; i++) if (dispo[i] == camp.mission) cur = i; menu_sous_sel = dispo[cur]; }
+		if (!niveau_libre) { niveau_libre = 1; cur = 0; for (int i = 0; i < nd; i++) if (dispo[i] == camp.mission && camp.mission > 0) cur = i; menu_sous_sel = dispo[cur]; }
 		if (ap & PSP_CTRL_UP) { cur = (cur + nd - 1) % nd; son_jouer(SON_VIDE, 0.3f, 0); }
 		if (ap & PSP_CTRL_DOWN) { cur = (cur + 1) % nd; son_jouer(SON_VIDE, 0.3f, 0); }
 		menu_sous_sel = dispo[cur];
 		int first = cur > 5 ? cur - 5 : 0;
 		for (int i = first; i < nd && i < first + 8; i++) {
-			int m = dispo[i]; char b[80]; sprintf(b, "%02d  %s%s", m, info[m].objectif, ((camp.terminees >> (m - 1)) & 1) ? "   (terminée)" : "");
-			int y = 40 + (i - first) * 22;
+			int m = dispo[i]; char b[80]; if (m == 0) strcpy(b, "Quartier d'essai (promenade libre)"); else sprintf(b, "%02d  %s%s", m, info[m].objectif, ((camp.terminees >> (m - 1)) & 1) ? "   (terminée)" : "");
+			int y = 48 + (i - first) * 22;
 			if (i == cur) hud_rect(40, y - 3, 400, 18, 0x80000000 | 0x4c54b0);
 			hud_texte(52, y, b, 1, i == cur ? 0xffffffff : 0xffc0c0c0, 0);
 		}
@@ -1644,7 +1652,7 @@ static int menu_principal(float t, u32 ap) {
 		switch (menu_sel) {
 		case 0: if (sauv_etat == SAUV_ABSENTE) r = 1; else { menu_sous = 3; menu_sous_sel = 1; } break;
 		case 1: if (valide) r = 2; else { menu_sous = 4; } break;
-		case 2: if (valide) { menu_sous = 5; niveau_libre = 0; menu_sous_sel = 0; } else menu_sous = 4; break;
+		case 2: if (valide || mission_ok[0]) { menu_sous = 5; niveau_libre = 0; menu_sous_sel = 0; } else menu_sous = 4; break;
 		case 3: menu_sous = 1; menu_sous_sel = 0; break;
 		case 4: menu_sous = 2; break;
 		case 5: quitter = 1; break;
@@ -1653,6 +1661,18 @@ static int menu_principal(float t, u32 ap) {
 	return r;
 }
 
+static void balade_hud(float t) {   /* image nette : léger assombrissement des bords (comme la référence) et une ligne d'aide */
+	hud_debut();
+	hud_degrade(0, 0, 480, 40, 0x50101830, 0x00101830); hud_degrade(0, 232, 480, 40, 0x00101830, 0x68101830);
+	if (t < 6) hud_texte(240, 250, "Triangle : vue de haut   START : retour au menu", 1, 0xffd8e8f4, 1);
+}
+static void balade_entrer(void) {   /* quartier d'essai : ni objectif, ni ennemi, ni sauvegarde */
+	camp_avant = camp; camp.mission = 0; camp.etat_mission = MISSION_EN_COURS; balade = 1; balade_haut = 0;
+	k12_etape_depart = 0; nouvelle_partie(); scene = S_JEU; temps_scene = 0;
+}
+static void balade_sortir(void) {
+	camp = camp_avant; balade = 0; scene = S_TITRE; temps_scene = 0; menu_sous = 0; menu_sel = sauv_etat == SAUV_OK ? 1 : 0;
+}
 /* menu pause : renvoie 0 (reste en pause), 1 reprendre, 2 checkpoint, 3 recommencer la mission (confirmée), 4 menu principal */
 static int pause_sel, pause_sous, pause_sous_sel, pause_garde;
 static int menu_pause(u32 ap) {
@@ -1769,6 +1789,7 @@ int main(void) {
 	sceKernelDcacheWritebackAll();
 	son_init("data/sons.bin"); son_volume(2, 0.6f); options_charger();   /* v1.1 : plus d'ambiance (vent), dev la trouvait insupportable */
 	srand(1992);
+	{ FILE *fm = fopen(info[0].mkw, "rb"); if (fm) { fclose(fm); mission_ok[0] = 1; } }
 	for (int mi = 2; mi <= NB_MISSIONS; mi++) { FILE *fm = fopen(info[mi].mkw, "rb"); if (fm) fclose(fm); else mission_ok[mi] = 0; }   /* une mission n'est proposée que si sa carte est livrée */
 	nouvelle_partie();
 	{   /* v1.2 : sauvegarde éventuelle (jamais simulée : CONTINUER n'est actif que si le fichier est valide) */
@@ -1793,6 +1814,12 @@ int main(void) {
 		if (f) fprintf(f, "depart %d (%.0f, %.0f) : distance max au centre atteinte %.1f m\n", d, ox, oz, pire_d);
 	  }
 	  if (f) { fprintf(f, "demi-carte %.1f m ; departs valides %d ; departs qui atteignent le bord (< 4 m) : %d ; pire = %.1f m\n", monde_demi, ok_dep, atteint_bord, pire); fclose(f); } }
+#endif
+	#ifdef TEST_BALADE   /* test : on démarre dans le quartier d'essai ; TEST_PX/PZ/PA placent le joueur */
+	gu_debut_image(0xff000000); balade_entrer(); gu_fin_image();
+#ifdef TEST_HAUT
+	balade_haut = 1;
+#endif
 #endif
 	u32 avant = 0; SceCtrlData pad; u64 t0; sceRtcGetCurrentTick(&t0);
 	while (running() && !quitter) {
@@ -1919,6 +1946,7 @@ int main(void) {
 						scene = S_INTRO;
 #endif
 					}
+					else if (r == 3 && niveau_choisi == 0) { balade_entrer(); }
 					else if (r == 3) { intro_mission = niveau_choisi; niveau_dispo_direct = 1; scene = S_INTRO; temps_scene = 0; }   /* niveau déjà joué : la progression est gardée */
 					else if (r == 2) {
 						if (camp.etat_mission == MISSION_TERMINEE && camp.mission < NB_MISSIONS && mission_ok[camp.mission + 1]) { intro_mission = camp.mission + 1; scene = S_INTRO; temps_scene = 0; }   /* la suite : mission suivante */
@@ -1947,7 +1975,9 @@ int main(void) {
 		} else {
 			int visee = scene == S_JEU && (pad.Buttons & PSP_CTRL_LTRIGGER) && patrick->etat != E_MORT;
 			if (scene == S_JEU) {
-				if ((appuye & PSP_CTRL_START) && !cine_actif) { scene = S_PAUSE; pause_sel = 0; pause_sous = 0; pause_garde = 1; camp.etat_mission = MISSION_EN_PAUSE; }
+				if (balade && (appuye & PSP_CTRL_TRIANGLE)) balade_haut ^= 1;
+				if ((appuye & PSP_CTRL_START) && balade) balade_sortir();
+				else if ((appuye & PSP_CTRL_START) && !cine_actif) { scene = S_PAUSE; pause_sel = 0; pause_sous = 0; pause_garde = 1; camp.etat_mission = MISSION_EN_PAUSE; }
 				else {
 					if (!cine_actif) maj_patrick(&pad, appuye, dt);
 					if (K12(camp.mission)) {
@@ -2010,8 +2040,9 @@ int main(void) {
 					  if (etape < 3 && te > quand[etape]) { for (int i = 0; i < nb_persos && eliminations() < cible[etape]; i++) if (persos[i].type == T_M23 && persos[i].etat != E_MORT) blesser(&persos[i], 999, 0, 0); etape++; }
 					  if ((etape == 3 && te > 14) || (etape == 4 && te > 20)) { etape++; blesser(patrick, 999, patrick->x, patrick->z); } }
 #endif
-					maj_checkpoints(dt);
-					if (patrick->etat == E_MORT) { echec_civils = 0; scene = S_MORT; temps_scene = 0; camp.etat_mission = MISSION_ECHOUEE; son_voix_stop(); }
+					if (!balade) maj_checkpoints(dt);
+					if (balade) {}
+					else if (patrick->etat == E_MORT) { echec_civils = 0; scene = S_MORT; temps_scene = 0; camp.etat_mission = MISSION_ECHOUEE; son_voix_stop(); }
 					else if (K12(camp.mission)) {   /* v1.4 : fin des missions scriptées */
 						if (k12_echec_prot) { echec_civils = 1; scene = S_MORT; temps_scene = 0; camp.etat_mission = MISSION_ECHOUEE; cine_actif = 0; }
 						else if (k12_fini && !cine_actif) {
@@ -2046,6 +2077,11 @@ int main(void) {
 				cam_x = cine_e[0]; cam_y = ey; cam_z = cine_e[2];
 				dessiner_3d(cine_e[0], ey, cine_e[2], cine_c[0], cine_c[1], cine_c[2]);
 			} else
+			if (balade && balade_haut) {   /* vue de stratégie, comme la référence : derrière et au-dessus du joueur */
+				float fx = sinf(patrick->a), fz = cosf(patrick->a);
+				cam_x = patrick->x - fx * 11.0f; cam_y = patrick->y + 8.5f; cam_z = patrick->z - fz * 11.0f;
+				dessiner_3d(cam_x, cam_y, cam_z, patrick->x + fx * 9.0f, patrick->y + 0.5f, patrick->z + fz * 9.0f);
+			} else
 			if (vue_fps && patrick->etat != E_MORT) {
 				float cp = cosf(tangage);
 				float ex = patrick->x + pench_x, ey = patrick->y + oeil_h, ez = patrick->z + pench_z;
@@ -2074,7 +2110,11 @@ int main(void) {
 			dessiner_3d(cam_x, cam_y, cam_z, px + fx * 6, patrick->y + 1.45f, pz + fz * 6);
 			}
 #ifndef CAPTURE_SANS_HUD
-			dessiner_hud(visee);
+			if (!balade) dessiner_hud(visee);
+			else if (scene == S_JEU) balade_hud(temps_scene);
+#ifdef TEST_BALADE
+			{ static int im; if (++im % 30 == 0) { FILE *fs = fopen("ms0:/stats.txt", "a"); if (fs) { fprintf(fs, "decor %d tris %d appels, persos %d tris, ips %.1f\n", monde_stat_tris, monde_stat_appels, perso_stat_tris, ips_lisse); fclose(fs); } } }
+#endif
 #endif
 			if (cp_notif > 0 && scene == S_JEU) {   /* v1.2 : notification discrète de checkpoint */
 				u32 a = cp_notif > 0.5f ? 255 : (u32)(cp_notif * 510);
