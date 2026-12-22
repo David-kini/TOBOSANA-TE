@@ -182,7 +182,11 @@ static void k12_souffle(float x, float z); static void k12_peupler(void); static
 typedef struct { const char *mkw, *feux, *chargement, *texte, *objectif, *libere, *intro[2]; unsigned int brume; int civils_max; } InfoMission;
 static const InfoMission info[NB_MISSIONS + 1] = {
 	/* index 0 : quartier d'essai « au couchant » (promenade libre, hors campagne ; -DTEST_BALADE y va directement) */
+#ifdef ESSAI_MAISON   /* essai à part (avec -DTEST_BALADE) : scène isolée du prototype « maison A », outils/plan_essai_maison.py ; absent du jeu normal */
+	{"data/essai_maison.mkw", "data/essai_maison_feux.bin", "Chargement de la maison...", "Essai maison A.", "Promenade", "", {0, 0}, 0xffa69e96, 0},
+#else
 	{"data/couchant.mkw", "data/couchant_feux.bin", "Chargement du quartier...", "Quartier d'essai.", "Promenade", "", {0, 0}, 0xff647c96, 0},
+#endif
 	{"data/kivunda.mkw", "data/kivunda_feux.bin", "Chargement de Kivunda...", "Mission 01 : La première résistance.", "Défends Kivunda", "Les premiers assaillants sont repoussés", {0, 0}, 0xffa69e96, 0},
 	{"data/kivunda.mkw", "data/kivunda_feux.bin", "Chargement de Kivunda...", "Mission 02 : Protéger les habitants.", "Protège les habitants", "Les familles ont tenu", {0, 0}, 0xffa69e96, 0},
 	{"data/kivunda.mkw", "data/kivunda_feux.bin", "Chargement de Kivunda...", "Mission 03 : Le char et la maison.", "Survis au char", "Les FARDC sont arrivés", {0, 0}, 0xff9a9490, 0},
@@ -948,11 +952,13 @@ static void lumieres(void) {
 	sceGuLight(1, GU_DIRECTIONAL, GU_DIFFUSE, &ciel);   sceGuLightColor(1, GU_DIFFUSE, 0xff40342a);
 	sceGuLight(2, GU_DIRECTIONAL, GU_DIFFUSE, &sol_r);  sceGuLightColor(2, GU_DIFFUSE, 0xff203050);
 	sceGuAmbient(0xff9a9a9a);
+#ifndef ESSAI_MAISON   /* l'essai de la maison garde la lumière normale du jeu */
 	if (balade) {   /* quartier au couchant : soleil bas et doré venant de la droite, ombres bleutées */
 		ScePspFVector3 couchant = {-0.84f, 0.44f, -0.16f};
 		sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE, &couchant); sceGuLightColor(0, GU_DIFFUSE, 0xff4a8cc8);
 		sceGuLightColor(1, GU_DIFFUSE, 0xff4c3830); sceGuAmbient(0xff787884);
 	}
+#endif
 	sceGuColorMaterial(GU_AMBIENT | GU_DIFFUSE);
 }
 
@@ -1664,7 +1670,12 @@ static int menu_principal(float t, u32 ap) {
 static void balade_hud(float t) {   /* image nette : léger assombrissement des bords (comme la référence) et une ligne d'aide */
 	hud_debut();
 	hud_degrade(0, 0, 480, 40, 0x50101830, 0x00101830); hud_degrade(0, 232, 480, 40, 0x00101830, 0x68101830);
+#ifdef ESSAI_MAISON
+	{ char b[96]; sprintf(b, "%.0f i/s   décor %d triangles, %d appels   textures %d Ko", ips_lisse, monde_stat_tris, monde_stat_appels, (monde_tex_vram + monde_tex_ram) / 1024); hud_texte(8, 4, b, 1, 0xffd8e8f4, 0); }
+	hud_texte(240, 250, "À gauche : maison actuelle   À droite : maison A   Triangle : vue de haut", 1, 0xffd8e8f4, 1); (void)t;
+#else
 	if (t < 6) hud_texte(240, 250, "Triangle : vue de haut   START : retour au menu", 1, 0xffd8e8f4, 1);
+#endif
 }
 static void balade_entrer(void) {   /* quartier d'essai : ni objectif, ni ennemi, ni sauvegarde */
 	camp_avant = camp; camp.mission = 0; camp.etat_mission = MISSION_EN_COURS; balade = 1; balade_haut = 0;
@@ -1976,7 +1987,9 @@ int main(void) {
 			int visee = scene == S_JEU && (pad.Buttons & PSP_CTRL_LTRIGGER) && patrick->etat != E_MORT;
 			if (scene == S_JEU) {
 				if (balade && (appuye & PSP_CTRL_TRIANGLE)) balade_haut ^= 1;
+#ifndef ESSAI_MAISON
 				if ((appuye & PSP_CTRL_START) && balade) balade_sortir();
+#endif
 				else if ((appuye & PSP_CTRL_START) && !cine_actif) { scene = S_PAUSE; pause_sel = 0; pause_sous = 0; pause_garde = 1; camp.etat_mission = MISSION_EN_PAUSE; }
 				else {
 					if (!cine_actif) maj_patrick(&pad, appuye, dt);

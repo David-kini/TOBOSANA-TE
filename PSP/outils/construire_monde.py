@@ -1460,6 +1460,8 @@ def arbre_mort(g, x, z, y, s):
 OBJETS_SPECIAUX = {}
 if ZONE == 'couchant':
     exec(open(os.path.join(RACINE, 'outils', 'decor_couchant.py')).read())
+if ZONE == 'essai_maison':   # scène isolée du prototype « maison A » (modèle Blender)
+    exec(open(os.path.join(RACINE, 'outils', 'decor_essai_maison.py')).read())
 
 nb_bat = 0
 facades = []   # (x, z, largeur, profondeur, angle, y) des bâtiments, pour les petits objets devant
@@ -2157,6 +2159,8 @@ def texture_psp(nom, chemin, mode, taille):
     from PIL import Image, ImageEnhance
     if mode in ('alpha', 'ombre'):
         return texture_psp_alpha(nom, chemin, mode, taille)
+    if mode == 'planche':
+        return texture_planche(chemin)
     im = Image.open(chemin).convert('RGB').resize((taille, taille), Image.LANCZOS)
     if mode == 'detail':
         a = np.asarray(im.convert('L')).astype(np.float32)
@@ -2245,7 +2249,7 @@ with open(SORTIE, 'wb') as f:
     for nom, chemin, mode, taille, _ in MATERIAUX:
         t, niveaux, clut = texture_psp(nom, chemin, mode, taille)
         drapeau = {'alpha': 1, 'ombre': 2}.get(mode, 0)   # 1 = découpée (test alpha), 2 = mélangée (ombre)
-        f.write(struct.pack('<4H', t, t, len(niveaux), drapeau) + struct.pack('<256I', *clut))
+        f.write(struct.pack('<4H', niveaux[0].shape[1], niveaux[0].shape[0], len(niveaux), drapeau) + struct.pack('<256I', *clut))
         for lv in niveaux: f.write(lv.tobytes())
     tot_tri = 0
     for mj in range(nm):
