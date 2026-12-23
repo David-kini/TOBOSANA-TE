@@ -35,3 +35,5 @@ Enlever `data/m23_machette*.mkm` : tous les M23 reprennent leur fusil et la fin 
 - Scènes vérifiées en images : assaut de trois combattants, habitant poursuivi, fin de Mwamba ; morts de Kalume et de Bahati vérifiées dans le journal de l'essai.
 - Mémoire : 1,6 Mo de plus.
 - Non essayé : téléphone, vraie PSP, partie jouée à la main (le pilote automatique vise trop bien pour juger la difficulté).
+
+- Mort de Mwamba : mission 7 menée jusqu’à son écran de fin par le pilote automatique (59 images par seconde pendant la scène), START essayé pendant le cri et pendant la vue du ciel, repli sans `mwamba_fin.mkm` essayé. Cris choisis par mesure du signal, pas à l’oreille.
