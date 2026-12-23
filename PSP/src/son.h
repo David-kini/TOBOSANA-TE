@@ -14,7 +14,7 @@ enum { SON_TIR, SON_TIR_LOIN, SON_RECHARGE, SON_IMPACT, SON_VIDE, SON_TOUCHE, SO
        VOIX_PCHE0, VOIX_PCHE1, VOIX_PCHE2, VOIX_PCHE3, VOIX_PCHE4,   /* quand Patrick ne voit aucun ennemi */
        VOIX_VICTOIRE2,   /* mission 02 : « Mabila est libre. » */
        SON_MOTEUR_DIESEL, SON_MOTEUR_MOTO,   /* v1.6 : boucles de moteur (domasx2, CC0) */
-       SON_CRI0, SON_CRI1, SON_CRI2, SON_COEUR, SON_GEMI, SON_PLEURS0, SON_PLEURS1,   /* 23/12 : mort de Mwamba, mission 7 (cris HaelDB CC0, pleurs refaits à partir de sa voix, cœur synthétisé ; outils/sons_mwamba.py) */
+       SON_CRI0, SON_CRI1, SON_CRI2, SON_COEUR, SON_GEMI, SON_PLEURS0, SON_PLEURS1, SON_KALUME0, SON_KALUME1, SON_BAHATI0, SON_BAHATI1, SON_TSHIBANGU0, SON_TSHIBANGU1,   /* 23/12 : morts de ceux qui restent, missions 6 et 7 (cris HaelDB CC0, pleurs refaits à partir de sa voix, cœur synthétisé ; outils/sons_mwamba.py) */
        NB_SONS };
 int son_init(const char *chemin);
 /* volume 0..1, panoramique -1 (gauche) .. 1 (droite) */

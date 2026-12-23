@@ -85,6 +85,7 @@ static void clips_civil(const Modele *m, ClipsCivil *c) {
 static Modele mod_m23m;   /* 23/12 : combattant du M23 à la machette (facultatif : nb_parties = 0 s'il manque) */
 static Modele mod_mwamba; static int cl_cri = -1, cl_sol = -1;   /* 23/12 : Mwamba vu de près (la bouche s'ouvre), chargé à la mission 7 ; facultatif */
 static float plan_proche = 0.3f;   /* distance minimale visible ; plus courte quand on voit par les yeux de Mwamba (ses mains) */
+static int cine_seuls;   /* scène où seuls les personnages filmés bougent : le reste de la carte attend */
 static int groupe_serre;   /* cinématique avec six combattants tout près : modèle moyen pour chacun, et aucun n'est écarté du champ */
 static void a_la_machette(Perso *p); static void au_fusil(Perso *p);
 static const ClipsSoldat *cs_ennemi(const Perso *p) { return p->k_mach ? &cs_m23m : &cs_m23; }
@@ -247,7 +248,7 @@ static void nouvelle_partie(void) {
 	monde_ruine_reset();   /* la maison détruite en mission 03 est remise debout */
 	charger_carte(camp.mission);
 	feu_charger(info[carte_chargee].feux);   /* v1.3 : flammes animées, remises à neuf à chaque partie (fichier absent = aucun feu) */
-	nb_persos = 0; m23_restants = 0; civils_touches = 0; cible = -1; couvert = 0; oeil_h = 1.62f; pench_x = pench_z = roulis = 0; cible_y = 1.4f;
+	nb_persos = 0; m23_restants = 0; cine_seuls = 0; groupe_serre = 0; plan_proche = 0.3f; civils_touches = 0; cible = -1; couvert = 0; oeil_h = 1.62f; pench_x = pench_z = roulis = 0; cible_y = 1.4f;
 	memset(traces, 0, sizeof traces); memset(parts, 0, sizeof parts); coupe_reset();
 	int ic = 0;
 	for (int i = 0; i < monde_nb_points && nb_persos < MAX_PERSOS; i++) {
@@ -424,6 +425,14 @@ static void bouche(const Perso *p, float *x, float *y, float *z) {
 }
 
 /* ------------------------------------------------------------------ v1.4 : première partie « Kivunda, juillet 2012 » */
+/* coupures (coupe.c, plus bas) : utilisées aussi par les scènes de mort des missions 6 et 7 */
+#define C_MAIN 1
+#define C_CORPS 2
+#define C_BRAS 4   /* au coude : seulement dans les scènes de mort (missions 6 et 7) */
+static void gicler(float x, float y, float z, float dx, float dz, int n, float v);
+static void tacher(float x, float z, float r);
+static void couper_membre(Perso *q, const Perso *av, int quoi, float dx, float dz);
+static void couper_corps(Perso *q, const Perso *av, float dx, float dz);
 #include "kivunda2012.c"
 
 static void tir_patrick(int visee) {
@@ -2120,6 +2129,7 @@ int main(void) {
 						Perso *p = &persos[i];
 						if (p->x > 4000) continue;
 						if (p->melange > 0) { p->melange -= dt * 3.6f; p->t_ant += dt; }
+						if (cine_seuls && cine_actif && p->etat != E_MORT && !ami_dans_scene(p)) continue;
 						maj_perso(p, dt);
 					}
 					if (patrick->melange > 0) { patrick->melange -= dt * 3.6f; patrick->t_ant += dt; }

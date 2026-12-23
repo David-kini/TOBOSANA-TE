@@ -1141,6 +1141,10 @@ static void m6_c1(float t, float T, int d) {   /* tout le monde descend ; Kalume
 	scr_regarder(patrick, m6_kal->x, m6_kal->z);
 	m4_sur(patrick, m6_kal);
 }
+static void ami_charger(void) {   /* le modèle vu de près sert aux quatre hommes qui restent (même tenue, même visage dans le jeu) */
+	if (!mod_mwamba.nb_parties && modele_charger(&mod_mwamba, "data/mwamba_fin.mkm") == 0) { cl_cri = modele_clip(&mod_mwamba, "mw_cri"); cl_sol = modele_clip(&mod_mwamba, "mw_sol"); }
+}
+static int m7_de_pres(void); static int ami_pret(const Perso *r); static void ami_mourir(Perso *r, int coupe, int cri0, int cri1, int phrase);   /* scène de mort, plus bas */
 static void m6_c2(float t, float T, int d) { if (m6_kal) m4_sur(m6_kal, patrick); }
 static void m6_c3(float t, float T, int d) {   /* gros plan lent sur Kalume, du regard de Patrick */
 	if (!m6_kal) return; float k = lisse(t / T);
@@ -1181,6 +1185,7 @@ static const Plan M6_CINE[] = {
 	{R_S1_1, 2.5f, m6_c1}, {R_S1_2, 2.0f, m6_c2}, {R_S1_3, 2.2f, m6_c3}, {R_S1_4, 2.5f, m6_c3}, {R_S1_5, 3.0f, m6_c4}, {R_S1_6, 2.5f, m6_c5}, {R_S1_7, 3.0f, m6_c6},
 };
 static void m6_peupler(int e) {
+	ami_charger();
 	chemin_def(0, 11, ROUTE);
 	armer(30, 240, 0); m6_motos_lancees = 0; motos_abattues = 0; m6_spawn = 3; m6_kal = 0;
 	conv = k12_engin(EN_CAMION, ROUTE[0][0], ROUTE[0][1], 0); conv->chemin = 0; conv->s = 6; conv->v = 6.0f;
@@ -1229,7 +1234,8 @@ static void m6_maj(float dt) {
 			cine_lancer(M6_CINE, sizeof M6_CINE / sizeof *M6_CINE, m6_cine_fin);
 		}
 	} else if (k12_etape == 2) {
-		if (m6_kal && m6_kal->x < 4000 && dist_p(m6_kal) > 24) assaut_machette(m6_kal);
+		if (cine_actif) return;
+		if (m6_kal && m6_kal->x < 4000 && dist_p(m6_kal) > 24) { if (ami_pret(m6_kal)) { ami_mourir(m6_kal, C_MAIN, SON_KALUME0, SON_KALUME1, -1); return; } if (!m7_de_pres()) assaut_machette(m6_kal); }
 		if (m6_kal && m6_kal->x < 4000 && reste_fini(m6_kal, 48)) { if (m6_kal->etat != E_MORT) k12_echo(m6_kal->x, m6_kal->z, 14); retirer_m23_loin(m6_kal->x, m6_kal->z, 45); k12_retirer(m6_kal); }
 		if (zone(FORET_X, FORET_Z, 13)) k12_terminer();
 	}
@@ -1355,10 +1361,17 @@ static void m7_f2(float t, float T, int d) {   /* loin de là, Patrick s'arrête
 	float k = lisse(t / T), av = 4.0f - k * 0.8f; cine_cam_sol(M7_VUE_X + m7_ux * av - m7_uz * 1.0f, 1.55f, M7_VUE_Z + m7_uz * av + m7_ux * 1.0f, M7_VUE_X - m7_ux, 1.2f, M7_VUE_Z - m7_uz);
 }
 /* 23/12, demande de dev : six M23 l'entourent et le frappent, il crie, puis il pleure, la caméra se rapproche ; puis il est à terre et on voit le ciel par ses yeux.
-   Pas de sang ni de plaie : le nombre, les coups, les cris et le noir. Sans data/mwamba_fin.mkm ou sans la machette, il tombe en plan large comme avant. */
+   Depuis 20 h 29 (dev : « criée et atroce ») : le deuxième coup lui tranche la main, le sang gicle. Sans data/mwamba_fin.mkm ou sans la machette, il tombe en plan large comme avant. */
 static int m7_de_pres(void) { return cl_cri >= 0 && cl_sol >= 0 && mod_m23m.nb_parties; }
 static float m7_ra;   /* direction vers laquelle il est tourné, gardée pendant les trois plans */
 static const float M7_AUTOUR[M7_NF] = {-0.95f, 0.95f, -1.75f, 1.75f, -2.6f, 2.6f};   /* autour de lui ; le devant reste libre pour la caméra */
+/* réglages de la scène pour l'homme en cours : ce qui est coupé, ses deux cris */
+static int ami_coupe = C_MAIN, ami_cri0 = SON_CRI0, ami_cri1 = SON_CRI1;
+static void ami_sang(int n) { gicler(m7_reste->x + (alea() - 0.5f) * 0.3f, m7_reste->y + 0.5f + alea() * 0.6f, m7_reste->z + (alea() - 0.5f) * 0.3f, alea() * 2 - 1, alea() * 2 - 1, n, 1.4f); tacher(m7_reste->x + (alea() - 0.5f) * 1.1f, m7_reste->z + (alea() - 0.5f) * 1.1f, 0.12f + alea() * 0.12f); }
+static void ami_retrouver(void) {   /* fin de la scène : son modèle normal, mort, au sol */
+	if (!m7_reste || m7_reste->etat == E_MORT) return;
+	m7_reste->m = fardc_ok ? &mod_fardc : &mod_m23; m7_reste->clip = m7_reste->clip_ant = cs_fardc.mort; m7_reste->t = 9; m7_reste->melange = 0; m7_reste->k_invuln = 0; m7_reste->pv = 0; m7_reste->etat = E_MORT; m7_reste->sang_t = 2;
+}
 static void m7_cercle(float r) {
 	for (int i = 0; i < M7_NF; i++) { Perso *q = m7_f[i]; if (!q) continue;
 		float a = m7_ra + M7_AUTOUR[i]; q->x = q->ox = m7_reste->x + sinf(a) * r; q->z = q->oz = m7_reste->z + cosf(a) * r; q->y = monde_sol(q->x, q->z); q->a = a + PI2 * 2;
@@ -1369,7 +1382,7 @@ static int m7_coups(float t, const float *c, int n) {
 	int touche = 0;
 	for (int k = 0; k < n; k++) {
 		if (EV(c[k] - 0.10f)) son_jouer(SON_SWISH, 0.9f, k & 1 ? 0.35f : -0.35f);
-		if (EV(c[k])) { touche = 1; son_jouer(SON_IMPACT, 0.75f, 0); }
+		if (EV(c[k])) { touche = 1; son_jouer(SON_IMPACT, 0.75f, 0); ami_sang(18); }
 	}
 	for (int i = 0; i < M7_NF; i++) { Perso *q = m7_f[i]; if (!q) continue;
 		float u = M7_DUREE + 1, dec = i > 3 ? 0.16f : i > 1 ? 0.07f : 0;
@@ -1378,7 +1391,7 @@ static int m7_coups(float t, const float *c, int n) {
 	return touche;
 }
 static void m7_f3(float t, float T, int d) {   /* plus de balles : ils lâchent les fusils et courent sur lui */
-	static int fait; if (d) { fait = 0; m7_f_cd = 0; if (!m7_de_pres()) cine_T = 5.2f; }
+	static int fait; if (d) { fait = 0; m7_f_cd = 0; ami_coupe = C_MAIN; ami_cri0 = SON_CRI0; ami_cri1 = SON_CRI1; if (!m7_de_pres()) cine_T = 5.2f; }
 	if (!mod_m23m.nb_parties) {   /* sans le modèle à la machette : la fin d'avant */
 		if (t < 1.1f) m7_tirs(0.13f, 1); else if (!fait) { fait = 1; blesser(m7_reste, 999, m7_f[0] ? m7_f[0]->x : 0, m7_f[0] ? m7_f[0]->z : 0); }
 	} else {
@@ -1400,10 +1413,12 @@ static void m7_f3b(float t, float T, int d) {   /* à genoux, encerclé : d'abor
 	static const float c[5] = {0.55f, 1.25f, 2.20f, 3.10f, 7.00f};   /* COUPS_CRI, CRIS et PLEURE de mwamba_glb.py ; le dernier coup le met à terre */
 	if (d) { groupe_serre = 1; m7_ra = 0.47f; m7_reste->a = m7_ra; m7_reste->m = &mod_mwamba; scr_tenir(m7_reste, cl_cri); m7_reste->clip = cl_cri; m7_reste->melange = 0; m7_cercle(1.4f); }
 	m7_reste->t = t < 7.1f ? t : 7.1f; m7_reste->melange = 0;
+	if (t > T + 0.5f) return;   /* scène passée avec START */
 	int h = m7_coups(t, c, 5); static float sec; if (d) sec = 0; if (h) sec = 1; else sec *= 0.9f;
+	if (EV(1.25f)) { Perso av = *m7_reste; couper_membre(m7_reste, &av, ami_coupe & (C_MAIN | C_BRAS), sinf(m7_ra + 1.2f), cosf(m7_ra + 1.2f)); }   /* le deuxième coup tranche ; il hurle */
 	if (EV(0.60f)) son_jouer(SON_GEMI, 1, 0);
-	if (EV(1.38f)) son_jouer(SON_CRI0, 1, 0);
-	if (EV(3.22f)) son_jouer(SON_CRI1, 1, 0);
+	if (EV(1.38f)) son_jouer(ami_cri0, 1, 0);
+	if (EV(3.22f)) son_jouer(ami_cri1, 1, 0);
 	if (EV(4.45f)) son_jouer(SON_PLEURS0, 1, 0);
 	float k = lisse(t / 3.4f), q = lisse((t - 4.2f) / 1.6f), r = 3.3f - 2.2f * k - 0.05f * q, dx = sinf(m7_ra), dz = cosf(m7_ra), l = 0.35f * (1 - k);
 	fov = 55 - 14 * k - 5 * q;
@@ -1414,8 +1429,9 @@ static void m7_f3c(float t, float T, int d) {   /* à terre, par ses yeux : eux 
 	if (!m7_de_pres()) { cine_T = 0; return; }
 	static const float c[3] = {0.47f, 1.35f, 2.30f};   /* COUPS_SOL de mwamba_glb.py */
 	static float sec; static int partis;
-	if (d) { sec = 0; partis = 0; groupe_serre = 1; m7_reste->a = m7_ra; m7_reste->m = &mod_mwamba; scr_tenir(m7_reste, cl_sol); m7_reste->clip = cl_sol; m7_reste->melange = 0; m7_cercle(1.25f); }
+	if (d) { sec = 0; partis = 0; groupe_serre = 1; m7_reste->a = m7_ra; m7_reste->m = &mod_mwamba; scr_tenir(m7_reste, cl_sol); m7_reste->clip = cl_sol; m7_reste->melange = 0; m7_reste->k_saigne = 0; m7_cercle(1.25f); }
 	m7_reste->t = t < 5.8f ? t : 5.8f; m7_reste->melange = 0;   /* mw_sol dure 6 s : il ne bouge plus ensuite */
+	if (t > T + 0.5f) return;
 	if (!partis) { if (m7_coups(t, c, 3)) sec = 1; }
 	if (EV(0.55f)) son_jouer(SON_CRI2, 0.9f, 0);
 	if (EV(3.5f)) son_jouer(SON_PLEURS1, 0.9f, 0);   /* ils s'en vont, il pleure encore, seul */
@@ -1431,10 +1447,96 @@ static void m7_f3c(float t, float T, int d) {   /* à terre, par ses yeux : eux 
 	float n = 1 - lisse(t / 0.35f), f = lisse((t - T + 1.9f) / 1.7f), cl = t > 4.4f && t < 4.8f ? sinf((t - 4.4f) / 0.4f * PI2 * 2) : 0;   /* il ouvre les yeux, un battement de paupières, puis le noir */
 	if (sec * 0.45f > n) n = sec * 0.45f; if (cl > n) n = cl; cine_noir = f > n ? f : n;
 }
+/* 23/12, 20 h 29, demande de dev : la mort de chaque ami de Patrick qui reste pour que les autres survivent est montrée, criée et atroce.
+   Kalume (mission 6), Bahati et Tshibangu (mission 7) : trois plans, quand Patrick est déjà loin. Six M23 l'encerclent, le deuxième coup tranche, il hurle ; puis au ras du sol.
+   Pendant la scène, le reste de la carte est figé (cine_seuls, main.c) : personne n'est blessé ailleurs. */
+static int ami_dans_scene(const Perso *p) { if (p == m7_reste) return 1; for (int i = 0; i < M7_NF; i++) if (p == m7_f[i]) return 1; return 0; }
+static int ami_engin(float x, float z) {   /* un camion ou une moto à cet endroit ? */
+	for (int i = 0; i < MAX_ENGINS; i++) if (engins[i].type) for (int k = -1; k <= 1; k++) { float ex, ez; engin_local(&engins[i], 0, k * 2.6f, &ex, &ez); if ((x - ex) * (x - ex) + (z - ez) * (z - ez) < 2.6f * 2.6f) return 1; }
+	return 0;
+}
+static float ami_libre(float a, float r) { for (float u = 1.5f; u <= r; u += 1.5f) if (ami_engin(m7_reste->x + sinf(a) * u, m7_reste->z + cosf(a) * u)) return 0; return monde_vue_libre(m7_reste->x + sinf(a) * r, m7_reste->y + 1.3f, m7_reste->z + cosf(a) * r, m7_reste->x, m7_reste->y + 1.0f, m7_reste->z); }
+static void ami_preparer(void) {
+	cine_seuls = 1; groupe_serre = 1; m7_reste->k_invuln = 1;
+	for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->type == T_M23 && q->etat != E_MORT && !q->k_mont && (q->x - m7_reste->x) * (q->x - m7_reste->x) + (q->z - m7_reste->z) * (q->z - m7_reste->z) < 40 * 40 && dist_p(q) > 14) k12_retirer(q); }   /* ses poursuivants : remplacés par les six */
+	if (m7_reste->k_nom == N_KALUME && conv) { float x, z; engin_local(conv, -4.5f, -9.5f, &x, &z); m7_reste->x = m7_reste->ox = x; m7_reste->z = m7_reste->oz = z; m7_reste->y = monde_sol(x, z); }   /* sorti de derrière le camion, qui cacherait tout */
+	m7_ra = m7_reste->a; float mieux = -1;   /* côté d'où la caméra voit bien : pas d'arbre ni de mur devant */
+	for (int k = 0; k < 12; k++) { float a = k * PI / 6 + 0.2f, n = ami_libre(a, 6.4f) * 3 + ami_libre(a, 3.3f) * 2 + ami_libre(a + 0.45f, 6.4f) + ami_libre(a - 0.45f, 6.4f) + ami_libre(a + PI, 8); if (n > mieux) { mieux = n; m7_ra = a; } }
+	m7_reste->a = m7_ra + PI; scr_tenir(m7_reste, cs_fardc.tir);
+}
+static void ami_0(float t, float T, int d) {   /* la phrase du scénario, sur lui : il tient encore, seul */
+	static const float c[4] = {0.9f, 1.05f, 1.9f, 2.6f};
+	if (d) ami_preparer();
+	if (t > T + 0.5f) return;
+	for (int i = 0; i < 4; i++) if (EV(c[i])) son_jouer(SON_TIR, 0.6f, 0);
+	float a = m7_ra + 0.75f - 0.25f * lisse(t / T), r = 4.4f; fov = 55;
+	cine_cam_sol(m7_reste->x + sinf(a) * r, 1.5f, m7_reste->z + cosf(a) * r, m7_reste->x - sinf(m7_ra), 1.15f, m7_reste->z - cosf(m7_ra));
+	cine_noir = 1 - lisse(t / 0.3f);
+}
+static void ami_1(float t, float T, int d) {   /* plan large : ils courent sur lui */
+	static int fait; static const float la[M7_NF] = {-0.9f, 0.9f, -2.2f, 2.2f, -0.2f, 0.5f}, re[M7_NF] = {0, 0.4f, 0.5f, 0.9f, 1.8f, 3.0f};
+	if (d) {
+		fait = 0; if (!cine_seuls) ami_preparer();
+		for (int i = 0; i < M7_NF; i++) { m7_f[i] = k12_nouveau(T_M23, 0, 0, 0); if (m7_f[i]) a_la_machette(m7_f[i]); }
+		float ux = -sinf(m7_ra), uz = -cosf(m7_ra);
+		for (int i = 0; i < M7_NF; i++) if (m7_f[i]) { float r = 9.0f + re[i], e = 1.45f + re[i] * 0.5f; m8_poser(m7_f[i], m7_reste->x + ux * r - uz * la[i] * 1.6f, m7_reste->z + uz * r + ux * la[i] * 1.6f, m7_ra);
+			scr_aller(m7_f[i], m7_reste->x + ux * e - uz * la[i], m7_reste->z + uz * e + ux * la[i], 5.2f); m7_f[i]->k_sfin = cs_m23m.arme; }
+	}
+	if (t > T + 0.5f) return;
+	if (EV(0.15f) || EV(0.32f)) son_jouer(SON_TIR, 0.6f, 0);
+	if (EV(0.55f)) son_jouer(SON_VIDE, 0.9f, 0);
+	if (fait == 0 && t > 1.45f) { fait = 1; for (int i = 0; i < 4; i++) if (m7_f[i]) { scr_regarder(m7_f[i], m7_reste->x, m7_reste->z); scr_tenir(m7_f[i], cs_m23m.tir); m7_f[i]->t = 0; } }
+	if (fait == 1 && t > 1.92f) { fait = 2; son_jouer(SON_SWISH, 0.9f, 0); son_jouer(SON_IMPACT, 0.8f, 0); son_jouer(SON_GEMI, 1, 0); ami_sang(24); jouer(m7_reste, cs_fardc.touche); m7_reste->k_sfin = cs_fardc.touche; }
+	float k = lisse(t / T), r = 6.2f - k * 1.2f, a = m7_ra + 0.25f; fov = 55;
+	cine_cam_sol(m7_reste->x + sinf(a) * r, 1.45f, m7_reste->z + cosf(a) * r, m7_reste->x - sinf(m7_ra) * 1.2f, 1.05f, m7_reste->z - cosf(m7_ra) * 1.2f);
+	cine_noir = cine_i == 0 ? 1 - lisse(t / 0.3f) : 0;
+}
+static void ami_2(float t, float T, int d) {   /* encerclé, à genoux : le même plan que Mwamba, sans les pleurs */
+	if (d) { float a = m7_ra; m7_f3b(0, 99, 1); m7_ra = a; m7_reste->a = a; m7_cercle(1.4f); return; }
+	if (t > T + 0.5f) return;
+	m7_f3b(t, 99, 0); cine_noir = lisse((t - T + 0.12f) / 0.12f);
+}
+static void ami_3(float t, float T, int d) {   /* au ras du sol : les derniers coups, puis ils s'en vont */
+	static const float c[3] = {0.40f, 1.05f, 1.70f}; static float sec; static int partis;
+	if (d) {
+		sec = 0; partis = 0; m7_reste->k_saigne = 0;
+		m7_reste->clip = m7_reste->k_sfin = m7_reste->k_sclip = ami_coupe & C_CORPS ? cl_cri : cl_sol;
+		m7_reste->melange = 0; m7_cercle(1.35f);
+		if (!(ami_coupe & C_CORPS)) for (int i = 4; i < M7_NF; i++) if (m7_f[i]) {   /* les deux derniers laissent la vue libre du côté de la tête */
+			float b = m7_ra + (i & 1 ? 2.05f : -2.05f); m7_f[i]->x = m7_f[i]->ox = m7_reste->x + sinf(b) * 1.7f; m7_f[i]->z = m7_f[i]->oz = m7_reste->z + cosf(b) * 1.7f; m7_f[i]->y = monde_sol(m7_f[i]->x, m7_f[i]->z); m7_f[i]->a = b + PI2 * 2; }
+	}
+	if (t > T + 0.5f) return;
+	m7_reste->melange = 0; m7_reste->t = ami_coupe & C_CORPS ? 3.4f + (t < 1.0f ? t * 0.8f : 0.8f) : t < 3.3f ? 2.0f + t * 1.15f : 5.8f;
+	if (!partis && m7_coups(t, c, 3)) sec = 1;
+	sec *= 0.92f;
+	if ((ami_coupe & C_CORPS) && EV(1.05f)) { Perso av = *m7_reste; couper_corps(m7_reste, &av, sinf(m7_ra + 1.9f), cosf(m7_ra + 1.9f)); }
+	if (!partis && t > 2.75f) { partis = 1; for (int i = 0; i < M7_NF; i++) if (m7_f[i]) { float a = m7_ra + (i > 3 && !(ami_coupe & C_CORPS) ? (i & 1 ? 1.9f : -1.9f) : M7_AUTOUR[i]); scr_aller(m7_f[i], m7_reste->x + sinf(a) * 14, m7_reste->z + cosf(a) * 14, 1.9f); } }
+	if (ami_coupe & C_CORPS) {   /* coupé en deux : de face, près du sol */
+		float a = m7_ra + 0.18f, r = 3.0f - 0.5f * lisse(t / T); fov = 50;
+		cine_cam_sol(m7_reste->x + sinf(a) * r, 0.42f + sinf(t * 47) * 0.02f * sec, m7_reste->z + cosf(a) * r, m7_reste->x, 0.50f - 0.2f * lisse((t - 1.2f) / 1.2f), m7_reste->z);
+	} else {   /* couché sur le dos : du côté de la tête, penché sur lui */
+		float a = m7_ra + PI - 0.22f, r = 2.5f - 0.5f * lisse(t / T); fov = 55;
+		cine_cam_sol(m7_reste->x + sinf(a) * r, 1.45f + sinf(t * 47) * 0.02f * sec, m7_reste->z + cosf(a) * r, m7_reste->x, 0.2f, m7_reste->z);
+	}
+	cine_noir = lisse((t - T + 0.9f) / 0.8f);
+}
+static void ami_fin(void) {
+	for (int i = 0; i < M7_NF; i++) { if (m7_f[i]) k12_retirer(m7_f[i]); m7_f[i] = 0; }
+	ami_retrouver(); fov = 55; roulis = 0; groupe_serre = 0; cine_seuls = 0;
+}
+static Plan ami_plans[4];
+static const Plan AMI_MORT[4] = { {-1, 3.2f, ami_0}, {-1, 2.5f, ami_1}, {-1, 4.35f, ami_2}, {-1, 4.6f, ami_3} };
+static int ami_pret(const Perso *r) { return r && r->x < 4000 && r->etat != E_MORT && r->k_invuln && m7_de_pres() && !cine_actif && k12_ligne < 0; }
+/* phrase : ligne du scénario dite sur le premier plan, ou -1 (la scène commence alors à la course des M23) */
+static void ami_mourir(Perso *r, int coupe, int cri0, int cri1, int phrase) {
+	m7_reste = r; ami_coupe = coupe; ami_cri0 = cri0; ami_cri1 = cri1; int n = phrase < 0;
+	for (int i = 0; i < 4; i++) ami_plans[i] = AMI_MORT[i];
+	ami_plans[0].rep = phrase; cine_lancer(ami_plans + n, 4 - n, ami_fin); cine_noir = 1;
+}
 static void m7_f4(float t, float T, int d) {   /* de dos, face aux collines ; la caméra s'élève */
 	if (d) {
 		scr_tenir(patrick, cs_patrick.arme); fov = 55; roulis = 0; plan_proche = 0.3f; groupe_serre = 0;
-		if (m7_reste->etat != E_MORT) { m7_reste->m = fardc_ok ? &mod_fardc : &mod_m23; m7_reste->clip = m7_reste->clip_ant = cs_fardc.arme; blesser(m7_reste, 999, m7_reste->x - 1, m7_reste->z); }
+		ami_retrouver();
 		if (mod_m23m.nb_parties) m7_reste->sang_t = -9;
 	}
 	float k = lisse(t / T), av = -7.0f - k * 1.5f; cine_cam_sol(M7_VUE_X + m7_ux * av + m7_uz * 0.8f, 1.9f + k * 2.6f, M7_VUE_Z + m7_uz * av - m7_ux * 0.8f, M7_VUE_X + m7_ux * 6, 1.4f - k * 0.7f, M7_VUE_Z + m7_uz * 6);
@@ -1448,7 +1550,7 @@ static const Plan M7_FINALE[] = { {-1, 3.4f, m7_f1}, {-1, 3.8f, m7_f2}, {-1, 3.0
 #define M7_COL_X 30.0f
 #define M7_COL_Z 22.0f
 static void m7_peupler(int e) {
-	if (!mod_mwamba.nb_parties && modele_charger(&mod_mwamba, "data/mwamba_fin.mkm") == 0) { cl_cri = modele_clip(&mod_mwamba, "mw_cri"); cl_sol = modele_clip(&mod_mwamba, "mw_sol"); }
+	ami_charger();
 	armer(30, 210, 2); k12_riviere = 1; m7_reste = 0; m7_combat = 0; m7_nl = 0;
 	float sx = e == 0 ? -104 : e == 1 ? -88 : -20, sz = e == 0 ? -128 : e == 1 ? -52 : -5;
 	patrick->x = sx; patrick->z = sz; patrick->a = e == 2 ? 0.8f : 0.1f;
@@ -1463,7 +1565,11 @@ static void m7_peupler(int e) {
 static void m7_cine_fin(void) { m7_reprendre(); }
 static void m7_maj(float dt) {
 	if (cine_actif) return;
-	if (m7_reste && m7_reste->k_nom == N_BAHATI && m7_reste->x < 4000 && dist_p(m7_reste) > 24) assaut_machette(m7_reste);
+	if (m7_reste && m7_reste->k_nom == N_BAHATI && m7_reste->x < 4000 && dist_p(m7_reste) > 24) {
+		if (ami_pret(m7_reste)) { ami_mourir(m7_reste, C_BRAS, SON_BAHATI0, SON_BAHATI1, R_S2_6); return; }
+		if (!m7_de_pres()) assaut_machette(m7_reste);
+	}
+	if (m7_reste && m7_reste->k_nom == N_TSHIBANGU && dist_p(m7_reste) > 36 && ami_pret(m7_reste)) { m7_nl = 0; ami_mourir(m7_reste, C_MAIN | C_CORPS, SON_TSHIBANGU0, SON_TSHIBANGU1, R_S3_6); return; }
 	/* étape 0 : la rivière */
 	if (k12_etape == 0) {
 		if (!m7_reste && patrick->z > riv_centre(patrick->x) - 18 && m7_combat == 0) {
@@ -1484,8 +1590,9 @@ static void m7_maj(float dt) {
 		if (m7_reste->etat != E_MORT) k12_echo(m7_reste->x, m7_reste->z, 14);
 		retirer_m23_loin(m7_reste->x, m7_reste->z, 50);
 		for (int i = 0; i < m7_nl; i++) if (m7_leurres[i]->type == T_M23 && m7_leurres[i]->etat != E_MORT) k12_retirer(m7_leurres[i]);
-		int n = m7_reste->k_nom; k12_retirer(m7_reste); m7_reste = 0; m7_nl = 0;
-		if (n == N_BAHATI) k12_dire_ensuite(R_S2_6); else if (n == N_TSHIBANGU) k12_dire_ensuite(R_S3_6);
+		int n = m7_reste->k_nom, vu = m7_reste->etat == E_MORT && m7_de_pres(); k12_retirer(m7_reste); m7_reste = 0; m7_nl = 0;
+		if (!vu && n == N_BAHATI) k12_dire_ensuite(R_S2_6);   /* scène vue : la phrase y a déjà été dite */
+		if (!vu && n == N_TSHIBANGU) k12_dire_ensuite(R_S3_6);
 	}
 	if (k12_etape == 1) {
 		if (m7_combat < 100 && zone(M7_FORET_X, M7_FORET_Z, 24)) {

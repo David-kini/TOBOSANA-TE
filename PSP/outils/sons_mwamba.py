@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""MAKILA PSP - sons de la mort de Mwamba (fin de la mission 7).
+"""MAKILA PSP - sons de la mort de ceux qui restent : Mwamba, puis Kalume, Bahati et Tshibangu (deux cris chacun, une voix différente).
 creer_sons.py les ajoute à la suite des autres. Lancé seul, ce script les met à la fin de data/sons.bin sans refaire les voix (utile sans espeak-ng).
-L'ordre suit src/son.h : SON_CRI0, SON_CRI1, SON_CRI2, SON_COEUR, SON_GEMI, SON_PLEURS0, SON_PLEURS1.
+L'ordre suit src/son.h : SON_CRI0, SON_CRI1, SON_CRI2, SON_COEUR, SON_GEMI, SON_PLEURS0, SON_PLEURS1, puis SON_KALUME0/1, SON_BAHATI0/1, SON_TSHIBANGU0/1.
 Audios de dev : un fichier .wav (16 bits, mono ou stéréo, toute fréquence) dans outils/sons_libres/mwamba_dev/ remplace le son du même nom :
   cri_1  premier cri (1,6 s environ)     cri_2  deuxième cri (1,2 s)    cri_3  cri à terre (0,7 s)   coeur  un battement
-  gemi   premier coup reçu (0,4 s)       pleurs_1  il pleure à genoux (2,6 s)      pleurs_2  il pleure à terre (3 s)"""
+  gemi   premier coup reçu (0,4 s)       pleurs_1  il pleure à genoux (2,6 s)      pleurs_2  il pleure à terre (3 s)
+  kalume_1, kalume_2, bahati_1, bahati_2, tshibangu_1, tshibangu_2 : leurs cris (1 à 2 s)"""
 import os, struct, wave
 import numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__)); NB_AVANT = 42   # sons déjà présents avant ceux-ci
@@ -57,7 +58,9 @@ def coeur():   # « boum-boum » sourd ; 90 à 60 Hz pour rester audible sur un 
 
 def sons_mwamba():
     L = [('cri_1', lambda: cri('cri_haeldb_9', 0.36, 1.95, 0.95)), ('cri_2', lambda: cri('cri_haeldb_2', 0.23, 1.42, 0.9)), ('cri_3', lambda: cri('cri_haeldb_5', 0.53, 1.20, 0.8)), ('coeur', coeur),
-         ('gemi', lambda: cri('gemi_haeldb_3', 0.0, 0.40, 0.8)), ('pleurs_1', lambda: pleurs([(0.0, 4, 262, 1.0), (1.30, 4, 245, 0.9)], 3)), ('pleurs_2', lambda: pleurs([(0.0, 3, 240, 0.9), (1.45, 4, 225, 0.6)], 8))]
+         ('gemi', lambda: cri('gemi_haeldb_3', 0.0, 0.40, 0.8)), ('pleurs_1', lambda: pleurs([(0.0, 4, 262, 1.0), (1.30, 4, 245, 0.9)], 3)), ('pleurs_2', lambda: pleurs([(0.0, 3, 240, 0.9), (1.45, 4, 225, 0.6)], 8)),
+         ('kalume_1', lambda: cri('cri_haeldb_2yell8', 0.14, 1.27, 0.95)), ('kalume_2', lambda: cri('cri_haeldb_2yell2', 0.35, 1.02, 0.9)), ('bahati_1', lambda: cri('cri_haeldb_3yell1', 0.35, 1.86, 0.95)),
+         ('bahati_2', lambda: cri('cri_haeldb_3yell6', 0.38, 2.30, 0.9)), ('tshibangu_1', lambda: cri('cri_haeldb_2yell6', 0.37, 2.50, 0.95)), ('tshibangu_2', lambda: cri('cri_haeldb_2yell4', 0.63, 1.92, 0.95))]
     r = []
     for nom, defaut in L:
         f = os.path.join(ICI, 'sons_libres', 'mwamba_dev', nom + '.wav')
