@@ -61,6 +61,7 @@ typedef struct Perso_ {
 	struct Perso_ *k_vise;  /* M23 : cible imposée (leurre) */
 	float k_ct; int k_ci;   /* M23 / FARDC : minuterie et indice de la cible choisie (-1 = Patrick) */
 	int k_mach; float k_coup, k_pause;   /* 23/12 : M23 à la machette (machette.c) ; temps dans le coup en cours (0 = aucun), pause avant le suivant */
+	int k_coupe; float k_saigne;   /* 23/12 : coupé par la machette de Patrick (coupe.c) : bit 0 main, bit 1 corps ; temps depuis la coupe */
 } Perso;
 
 static Modele mod_patrick, mod_m23, mod_civ[6], mod_civ_hd[6]; static int nb_mod_civ;   /* v1.4 : indice 4 = fillette (fille.mkm ou, à défaut, garçon) */
@@ -241,12 +242,13 @@ static void charger_carte(int mission) {
 	regler_climat(voulue);
 	gu_debut_image(0xff000000); hud_debut();
 }
+static void coupe_reset(void);
 static void nouvelle_partie(void) {
 	monde_ruine_reset();   /* la maison détruite en mission 03 est remise debout */
 	charger_carte(camp.mission);
 	feu_charger(info[carte_chargee].feux);   /* v1.3 : flammes animées, remises à neuf à chaque partie (fichier absent = aucun feu) */
 	nb_persos = 0; m23_restants = 0; civils_touches = 0; cible = -1; couvert = 0; oeil_h = 1.62f; pench_x = pench_z = roulis = 0; cible_y = 1.4f;
-	memset(traces, 0, sizeof traces); memset(parts, 0, sizeof parts);
+	memset(traces, 0, sizeof traces); memset(parts, 0, sizeof parts); coupe_reset();
 	int ic = 0;
 	for (int i = 0; i < monde_nb_points && nb_persos < MAX_PERSOS; i++) {
 		PointCarte *pt = &monde_points[i];
@@ -604,6 +606,7 @@ static void changer_arme(void) {
 		arme_voulue = n; chg_t = 0.5f; visee_couper(); son_jouer(SON_VIDE, 0.5f, 0); return;
 	}
 }
+#include "coupe.c"   /* 23/12 : main et corps coupés, sang au sol */
 static void frapper(Perso *p) {   /* coup de machette : tout ce qui est à moins de 2,3 m devant */
 	float fx = sinf(p->a), fz = cosf(p->a); int touche = 0;
 	for (int i = 0; i < nb_persos; i++) {
@@ -611,9 +614,13 @@ static void frapper(Perso *p) {   /* coup de machette : tout ce qui est à moins
 		if (q == p || q->etat == E_MORT || (q->type != T_M23 && q->type != T_CIVIL)) continue;
 		float dx = q->x - p->x, dz = q->z - p->z, d = sqrtf(dx * dx + dz * dz);
 		if (d > 2.3f || d < 0.01f || (dx * fx + dz * fz) / d < 0.55f) continue;
-		if (q->type == T_M23) { blesser(q, 70, p->x, p->z); marque_touche = 0.15f; }
+		if (q->type == T_M23) {
+			Perso av = *q; blesser(q, 70, p->x, p->z); marque_touche = 0.15f;
+			if (COUPE_ACTIVE && !q->k_mont && !q->k_invuln) { if (q->etat == E_MORT) couper_corps(q, &av, dx / d, dz / d); else if (!(q->k_coupe & C_MAIN)) couper_main(q, &av, dx / d, dz / d); }
+		}
 		else { blesser(q, 40, p->x, p->z); civils_touches++; annoncer("Attention ! Tu as touché un habitant.", 3); }
-		impact(q->x, q->y + 1.2f, q->z, 1); touche = 1;
+		if (!COUPE_ACTIVE || !q->k_coupe) impact(q->x, q->y + 1.2f, q->z, 1);   /* sinon le sang part de la coupe */
+		touche = 1;
 	}
 	son_jouer(touche ? SON_IMPACT : SON_SWISH, touche ? 0.9f : 0.4f, 0);
 }
@@ -849,6 +856,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 static void maj_m23(Perso *p, float dt) {
 	p->t += dt;
 	if (p->etat == E_MORT) return;
+	if (coupe_agonie(p, dt)) return;
 	if (p->touche > 0) { p->touche -= dt; jouer(p, cs_ennemi(p)->touche); return; }
 	if (p->k_mach && p->etat != E_CALME) { maj_machette(p, dt); return; }
 	/* v1.4 : cible = Patrick, ou le soldat FARDC le plus proche s'il est plus près (ou une cible imposée : leurre) */
@@ -1074,12 +1082,15 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		/* v1.1 : au-delà de 18 m, les personnages sont plus lumineux (ils se détachaient mal du décor, surtout sous le ciel couvert) */
 		sceGuAmbient(balade ? 0xff808088 : climat ? climat_ambiante(d2, 0) : d2 > 18 * 18 ? (d2 > 30 * 30 ? 0xffd0d0d0 : 0xffc0c0c0) : 0xff9a9a9a);
 		if (d2 < 12 * 12) sceGuDisable(GU_CULL_FACE); else sceGuEnable(GU_CULL_FACE);   /* v1.5 : de près, recto-verso (cols, manches et bottes laissaient voir des trous) */
+		Coupe cp[2]; modele_couper(cp, coupe_du_perso(p, cp));
 		if (p->melange > 0 && d2 < 30 * 30) {   /* v0.9 : transition adoucie (courbe en S, 0,28 s) au lieu d'un fondu linéaire de 0,2 s */
 			float k = p->melange > 1 ? 1 : p->melange; k = k * k * (3 - 2 * k);
 			modele_dessiner_melange(mo, p->clip, p->t, p->clip_ant, p->t_ant, k);
 		}
 		else modele_dessiner(mo, p->clip, p->t);
+		modele_couper(0, 0);
 	}
+	coupe_dessiner(ex, ez);
 	sceGuEnable(GU_CULL_FACE);
 	k12_dessiner_engins(ex, ez, dx, dz);   /* v1.4 : char, camion, motos, fusil au sol */
 	sceGuAmbient(0xff9a9a9a);
@@ -1118,6 +1129,11 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 				int etin = p->c == 0xff40d8ff;
 				u32 a = etin ? 255 : (u32)(p->vie * 3.0f * 255); if (a > 235 && !etin) a = 235;
 				u32 c = (p->c & 0x00ffffff) | (a << 24);
+				if ((p->c & 0xff) == 0x9c) {   /* coupe.c : goutte fine, étirée dans le sens de sa chute */
+					float l = 0.018f, gx = rx * 0.13f, gz = rz * 0.13f, vy = p->vy;
+					v[k++] = (SommetC){c, p->x - gx, p->y, p->z - gz}; v[k++] = (SommetC){c, p->x + gx, p->y, p->z + gz}; v[k++] = (SommetC){c, p->x - p->vx * l * 1.6f, p->y - vy * l * 1.6f - 0.012f, p->z - p->vz * l * 1.6f};
+					continue;
+				}
 				float s = etin ? 0.35f : ((p->c >> 8) & 0xff) >= 0x40 ? 1.0f + (0.7f - p->vie) * 2 : 0.8f + (1.0f - p->vie) * 0.7f;   /* sang : G < 0x40 */   /* gouttes de sang plus grosses */
 				v[k++] = (SommetC){c, p->x - rx * s, p->y, p->z - rz * s};
 				v[k++] = (SommetC){c, p->x + rx * s, p->y, p->z + rz * s};
@@ -1146,6 +1162,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 			sceGuEnable(GU_CULL_FACE);
 		}
 	}
+	taches_dessiner(ex, ez);
 	/* v1.1 : grenades en vol (petits octaèdres olive) et explosions (boule de feu puis fumée, plans face à la caméra) */
 	for (int i = 0; i < 4; i++) {
 		Gren *g = &grens[i]; if (!g->actif) continue;
@@ -2131,6 +2148,7 @@ int main(void) {
 						Part *q = &parts[i]; q->vie -= dt; q->vy -= 6 * dt;
 						q->x += q->vx * dt; q->y += q->vy * dt; q->z += q->vz * dt;
 					}
+					maj_coupe(dt);
 					if (flash_rouge > 0) flash_rouge -= dt; if (marque_touche > 0) marque_touche -= dt; if (voix_attente > 0) voix_attente -= dt; if (message_t > 0) message_t -= dt; if (sous_titre_t > 0) sous_titre_t -= dt;
 #ifdef TEST_VISEE   /* test : après 1 s, les M23 s'éloignent sauf un, immobile, à TEST_VISEE mètres devant Patrick */
 					{ static float tv; static Perso *fixe; tv += dt;

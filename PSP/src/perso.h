@@ -29,6 +29,11 @@ float clip_duree(const Modele *m, int clip);
 void modele_dessiner(const Modele *m, int clip, float t);
 /* mélange de deux poses (transition douce) : k = 0 -> clip a, 1 -> clip b */
 void modele_dessiner_melange(const Modele *m, int ca, float ta, int cb, float tb, float k);
+/* 23/12 : coupe (coupe.c). Les os de « caches » (un bit par os) sont ramenés au point p, porté par l'os « os » (pose de repos) : ils disparaissent dans la coupe.
+   À appeler avant modele_dessiner*, puis modele_couper(0, 0). */
+typedef struct { unsigned long long caches; int os; float p[3]; } Coupe;
+void modele_couper(const Coupe *c, int n);
+void modele_os(const Modele *m, int ca, float ta, int cb, float tb, float k, int os, float *M);   /* matrice 3x4 d'un os ; k : part de cb */
 extern int perso_stat_tris, perso_stat_appels;
 void perso_tex_oublier(void);   /* à appeler quand une autre texture a été chargée (carte, HUD) */
 #endif

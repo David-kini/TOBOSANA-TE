@@ -38,3 +38,10 @@ Enlever `data/m23_machette*.mkm` : tous les M23 reprennent leur fusil et la fin 
 
 - Mort de Mwamba : mission 7 menée jusqu’à son écran de fin par le pilote automatique (59 images par seconde pendant la scène), START essayé pendant le cri et pendant la vue du ciel, repli sans `mwamba_fin.mkm` essayé. Cris choisis par mesure du signal, pas à l’oreille. Les pleurs sont refaits par calcul à partir de sa voix (aucun enregistrement libre trouvé), donc provisoires.
 - Audios de dev : poser un .wav 16 bits dans `outils/sons_libres/mwamba_dev/` (noms en tête de `outils/sons_mwamba.py`), puis lancer `outils/sons_mwamba.py`.
+
+## La machette de Patrick coupe (demande de dev, 23/12 à 16 h 41)
+- Premier coup : la main qui tient l'arme est coupée et tombe avec l'arme. L'homme crie, ne se bat plus, s'éloigne en saignant et tombe après 5 s.
+- Deuxième coup, ou combattant déjà blessé : le corps est coupé à la taille, le buste tombe à part.
+- Sang : gouttes fines, saccades de moins en moins fortes, traces au sol (64 au plus), flaque.
+- Seulement les combattants du M23 (tous adultes) : ni habitants, ni enfants, ni soldats alliés, ni personnages sur un véhicule. Les dégâts de la machette n'ont pas changé.
+- Code : `src/coupe.c` (réglages en haut, `COUPE_ACTIVE` à 0 pour tout retirer) et `modele_couper` dans `src/perso.c`. Aucun modèle ajouté.

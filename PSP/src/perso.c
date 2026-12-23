@@ -118,18 +118,30 @@ static void charger_os(int i, const float *M) {
 	sceGuBoneMatrix(i, &b);
 }
 
+static const Coupe *coupes; static int nb_coupes;
+void modele_couper(const Coupe *c, int n) { coupes = c; nb_coupes = n; }
+static void os_melange(const Modele *m, int ca, float ta, int cb, float tb, float k, int os, float *A) {
+	pose_os(m, ca, ta, os, A);
+	if (k > 0.001f) { float B[12]; pose_os(m, cb, tb, os, B); for (int q = 0; q < 12; q++) A[q] += (B[q] - A[q]) * k; }
+}
+/* même transition que le dessin des personnages : ca = animation en cours, cb = précédente, k = p->melange (1 -> 0) */
+void modele_os(const Modele *m, int ca, float ta, int cb, float tb, float k, int os, float *M) { if (k > 1) k = 1; if (k < 0) k = 0; os_melange(m, ca, ta, cb, tb, k * k * (3 - 2 * k), os, M); }
+
 void modele_dessiner_melange(const Modele *m, int ca, float ta, int cb, float tb, float k) {
-	float A[12], B[12];
+	float A[12], P[2][3];
+	for (int c = 0; c < nb_coupes; c++) {   /* point de coupe dans la pose en cours */
+		os_melange(m, ca, ta, cb, tb, k, coupes[c].os, A); const float *r = coupes[c].p;
+		for (int i = 0; i < 3; i++) P[c][i] = A[i * 4] * r[0] + A[i * 4 + 1] * r[1] + A[i * 4 + 2] * r[2] + A[i * 4 + 3];
+	}
 	for (int i = 0; i < m->nb_parties; i++) {
 		const PartiePeau *p = &m->p[i];
+		if (nb_coupes) { int vu = 0; for (int j = 0; j < p->nb_os; j++) { int c = 0; while (c < nb_coupes && !(coupes[c].caches >> p->os[j] & 1)) c++; if (c == nb_coupes) vu = 1; } if (!vu) continue; }   /* morceau entièrement caché */
 		perso_stat_tris += p->nb_index / 3; perso_stat_appels++;
 		for (int j = 0; j < 8; j++) {
 			if (j < p->nb_os) {
-				pose_os(m, ca, ta, p->os[j], A);
-				if (k > 0.001f) {
-					pose_os(m, cb, tb, p->os[j], B);
-					for (int q = 0; q < 12; q++) A[q] += (B[q] - A[q]) * k;
-				}
+				int c = 0; while (c < nb_coupes && !(coupes[c].caches >> p->os[j] & 1)) c++;
+				if (c < nb_coupes) { memset(A, 0, sizeof A); A[3] = P[c][0]; A[7] = P[c][1]; A[11] = P[c][2]; }
+				else os_melange(m, ca, ta, cb, tb, k, p->os[j], A);
 			} else memset(A, 0, sizeof A);
 			charger_os(j, A);
 		}
