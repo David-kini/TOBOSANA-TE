@@ -1904,7 +1904,7 @@ static void ecran_mission_k12(int m, float t) {
 		if (t > 6.0f) {
 			hud_texte(240, 160, "COMMANDES", 1, 0xff6894b0, 1);
 			const char *c[] = {"Stick : avancer, pas de côté   Carré / Rond : tourner", "Triangle / X : regarder haut / bas   Haut : courir",
-				"L : viser   R : tirer / frapper   Bas : recharger", "SELECT : changer d'arme   START : pause"};
+				"L : viser (bref : garder)   R : tirer / frapper   Bas : recharger", "SELECT : changer d'arme   START : pause"};
 			for (int i = 0; i < 4; i++) hud_texte(240, 176 + i * 14, c[i], 1, 0xffe0e0e0, 1);
 		}
 	} else {

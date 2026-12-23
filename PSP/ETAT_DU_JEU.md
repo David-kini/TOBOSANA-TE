@@ -21,7 +21,7 @@ Téléchargement : https://github.com/David-kini/TOBOSANA-TE/raw/psp/PSP/telecha
 ## Commandes
 - Stick : avancer et pas de côté. Carré / rond : tourner. Triangle / croix : regarder haut/bas.
 - Haut : courir. Bas : recharger. R : tirer (AK en rafale, coup de machette, lancer de grenade).
-- L : viser (se relever du couvert) ; L + SELECT : bascule 1re/3e personne.
+- L : viser (se relever du couvert), appui bref = activer / désactiver, appui maintenu = tant qu'on tient ; visée par arme dans `src/visee.c` ; L + SELECT : bascule 1re/3e personne.
 - SELECT : changer d'arme (AK → machette → grenade). START : menu pause. Menus : haut/bas, Croix, Rond. Compteurs de performance : START, SELECT, START.
 - Couvert automatique derrière un obstacle bas (accroupi) ; se pencher près d'un coin avec L.
 
