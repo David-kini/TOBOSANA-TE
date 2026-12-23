@@ -82,6 +82,9 @@ static void clips_civil(const Modele *m, ClipsCivil *c) {
 }
 
 static Modele mod_m23m;   /* 23/12 : combattant du M23 à la machette (facultatif : nb_parties = 0 s'il manque) */
+static Modele mod_mwamba; static int cl_cri = -1, cl_sol = -1;   /* 23/12 : Mwamba vu de près (la bouche s'ouvre), chargé à la mission 7 ; facultatif */
+static float plan_proche = 0.3f;   /* distance minimale visible ; plus courte quand on voit par les yeux de Mwamba (ses mains) */
+static int groupe_serre;   /* cinématique avec six combattants tout près : modèle moyen pour chacun, et aucun n'est écarté du champ */
 static void a_la_machette(Perso *p); static void au_fusil(Perso *p);
 static const ClipsSoldat *cs_ennemi(const Perso *p) { return p->k_mach ? &cs_m23m : &cs_m23; }
 static void jouer(Perso *p, int clip) {
@@ -1003,7 +1006,7 @@ static int projeter(float x, float y, float z, int *sx, int *sy) {
 
 static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float cz) {
 	oe[0] = ex; oe[1] = ey; oe[2] = ez; ov[0] = cx; ov[1] = cy; ov[2] = cz;
-	sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity(); sceGumPerspective(fov, 480.0f / 272.0f, 0.3f, 600.0f);
+	sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity(); sceGumPerspective(fov, 480.0f / 272.0f, cine_actif ? plan_proche : 0.3f, 600.0f);
 	sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
 	float hx = 0, hz = 0;
 	if (roulis != 0) { float dx = cx - ex, dz = cz - ez, l = sqrtf(dx * dx + dz * dz) + 1e-4f; hx = -dz / l * sinf(roulis); hz = dx / l * sinf(roulis); }
@@ -1056,7 +1059,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		if (qx * qx + qz * qz > vue_m * vue_m) continue;
 		{   /* hors du champ de vision (cône réel + marge d'un personnage) */
 			float av = qx * dx + qz * dz, lat = fabsf(qx * dz - qz * dx), kk = monde_tan_h * 1.08f + 0.05f;
-			if (av < -1.5f || lat - av * kk > 1.5f * sqrtf(1 + kk * kk)) continue;
+			if (!(groupe_serre && cine_actif) && (av < -1.5f || lat - av * kk > 1.5f * sqrtf(1 + kk * kk))) continue;
 		}
 		sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
 		ScePspFVector3 t = {p->x, p->y, p->z}; sceGumTranslate(&t); sceGumRotateY(p->a);
@@ -1066,7 +1069,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		const Modele *mo = (d2 > LOD_PERSO * LOD_PERSO && p->m->loin) ? p->m->loin : (d2 < LOD_PROCHE * LOD_PROCHE && p->m->proche) ? p->m->proche : p->m;
 		if (p->m->proche && p->m->proche->moyen) {   /* v1.0 : même modèle à toutes les distances (pas de saut d'apparence à 9 m ni à 16 m) */
 			const Modele *q = p->m->proche;
-			mo = d2 < LOD_PROCHE * LOD_PROCHE ? q : (d2 < LOD_PERSO * LOD_PERSO || !q->moyen->loin) ? q->moyen : q->moyen->loin;
+			mo = d2 < LOD_PROCHE * LOD_PROCHE && !(groupe_serre && cine_actif) ? q : (d2 < LOD_PERSO * LOD_PERSO || !q->moyen->loin) ? q->moyen : q->moyen->loin;
 		}
 		/* v1.1 : au-delà de 18 m, les personnages sont plus lumineux (ils se détachaient mal du décor, surtout sous le ciel couvert) */
 		sceGuAmbient(balade ? 0xff808088 : climat ? climat_ambiante(d2, 0) : d2 > 18 * 18 ? (d2 > 30 * 30 ? 0xffd0d0d0 : 0xffc0c0c0) : 0xff9a9a9a);

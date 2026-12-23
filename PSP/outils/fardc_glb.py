@@ -54,7 +54,7 @@ noeud = {n['name']: i for i, n in enumerate(J['nodes'])}
 
 # --- 1. tenue : on retire casque et gilets (le gilet tactique et le casque sont la marque du M23 dans le jeu)
 for nom in ('Casque', 'Gilet', 'GiletSimple'):
-    J['nodes'][noeud[nom]].pop('mesh', None)
+    if nom in noeud: J['nodes'][noeud[nom]].pop('mesh', None)
 
 # --- 2. camouflage FARDC à la place du camo M23 (même image partagée par Veste, VesteTorse et Pantalon)
 mat_treillis = [m['name'] for m in J['materials']].index('Treillis')
@@ -72,7 +72,7 @@ ibm = acc(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)
 jh = joints.index(noeud['Head'])
 B_tete = np.linalg.inv(ibm[jh])          # repère de liaison de la tête (espace « monde » de liaison)
 # sommets de la tête : peau (Humain) liée surtout à l'os Head
-hum = J['meshes'][J['nodes'][noeud['Humain']]['mesh']]['primitives'][0]['attributes']
+hum = J['meshes'][J['nodes'][noeud['Tete' if 'Tete' in noeud else 'Humain']]['mesh']]['primitives'][0]['attributes']   # m23_v10 : tête à part
 P = acc(hum['POSITION']); JJ = acc(hum['JOINTS_0']).astype(int); WW = acc(hum['WEIGHTS_0'])
 wt = (WW * (JJ == jh)).sum(1)
 T = P[wt > 0.6]

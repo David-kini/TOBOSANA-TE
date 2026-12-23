@@ -1314,7 +1314,10 @@ static const Plan M7_MWAMBA[] = {
 #define M7_FIN_X 78.0f
 #define M7_FIN_Z 72.0f
 /* v1.6 : la fin de Mwamba, sans un mot : il tient seul, Patrick entend les tirs s'arrêter */
-static Perso *m7_f[4]; static float m7_f_cd;
+#define M7_NF 6   /* combattants autour de Mwamba */
+#define M7_INSTANT 0.47f   /* comme MACH_INSTANT et MACH_DUREE (machette.c, inclus plus loin) */
+#define M7_DUREE 1.0f
+static Perso *m7_f[M7_NF]; static float m7_f_cd;
 static void m7_tirs(float cadence, int riposte) {   /* échanges de tirs entre Mwamba et les M23 qui montent */
 	m7_f_cd -= 1 / 60.0f; if (m7_f_cd > 0) return; m7_f_cd = cadence;
 	Perso *g = m7_f[mod_m23m.nb_parties ? (rand() & 1) * 2 : rand() % 4]; if (!g || !m7_reste) return; float x, y, z;
@@ -1326,10 +1329,10 @@ static void m7_f1(float t, float T, int d) {   /* par-dessus son épaule : ils m
 	if (d) {
 		for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->type == T_FARDC && q != m7_reste && q->etat != E_MORT && q->x < 4000) { m8_poser(q, M7_FIN_X, M7_FIN_Z, 0); scr_tenir(q, c_att(q)); } }
 		m7_f_cd = 0.4f; m7_reste->k_invuln = 0; m7_reste->a = -2.0f; scr_tenir(m7_reste, cs_fardc.tir); int n = 0;
-		for (int i = 0; i < nb_persos && n < 4; i++) if (persos[i].type == T_M23 && persos[i].etat != E_MORT && persos[i].x < 4000) m7_f[n++] = &persos[i];
-		while (n < 4) m7_f[n++] = k12_nouveau(T_M23, 0, 0, 0);
-		for (int i = 0; i < 4; i++) if (i & 1) a_la_machette(m7_f[i]); else au_fusil(m7_f[i]);
-		for (int i = 0; i < 4; i++) if (m7_f[i]) { m8_poser(m7_f[i], m7_reste->x - 19 - (i % 2) * 4, m7_reste->z - 14 + i * 4.2f, 1.2f); scr_aller(m7_f[i], m7_reste->x - 9 - (i % 2) * 2.5f, m7_reste->z - 7 + i * 2.4f, 1.6f); m7_f[i]->k_sfin = c_tir(m7_f[i]); }
+		for (int i = 0; i < nb_persos && n < M7_NF; i++) if (persos[i].type == T_M23 && persos[i].etat != E_MORT && persos[i].x < 4000) m7_f[n++] = &persos[i];
+		while (n < M7_NF) m7_f[n++] = k12_nouveau(T_M23, 0, 0, 0);
+		for (int i = 0; i < M7_NF; i++) if (i & 1 || i > 3) a_la_machette(m7_f[i]); else au_fusil(m7_f[i]);
+		for (int i = 0; i < M7_NF; i++) if (m7_f[i]) { m8_poser(m7_f[i], m7_reste->x - 19 - (i % 2) * 4, m7_reste->z - 14 + i * 4.2f, 1.2f); scr_aller(m7_f[i], m7_reste->x - 9 - (i % 2) * 2.5f, m7_reste->z - 7 + i * 2.4f, 1.6f); m7_f[i]->k_sfin = c_tir(m7_f[i]); }
 	}
 	m7_tirs(0.17f, 1); float k = lisse(t / T);
 	cine_cam(m7_reste->x + 2.3f - k * 0.4f, m7_reste->y + 1.95f, m7_reste->z + 0.3f, m7_reste->x - 9, m7_reste->y + 0.9f, m7_reste->z - 3.6f);
@@ -1351,33 +1354,99 @@ static void m7_f2(float t, float T, int d) {   /* loin de là, Patrick s'arrête
 	m7_f_cd -= 1 / 60.0f; if (m7_f_cd <= 0 && t < T - 1.0f) { m7_f_cd = 0.14f + alea() * 0.12f; son_jouer(SON_TIR_LOIN, 0.4f, -0.5f); }   /* puis plus rien */
 	float k = lisse(t / T), av = 4.0f - k * 0.8f; cine_cam_sol(M7_VUE_X + m7_ux * av - m7_uz * 1.0f, 1.55f, M7_VUE_Z + m7_uz * av + m7_ux * 1.0f, M7_VUE_X - m7_ux, 1.2f, M7_VUE_Z - m7_uz);
 }
-static void m7_f3(float t, float T, int d) {   /* plus de balles : les machettes arrivent, il tombe (plan large, sans gros plan ni sang) */
-	static int fait; if (d) { fait = 0; m7_f_cd = 0; }
+/* 23/12, demande de dev : six M23 l'entourent et le frappent, on le voit crier, la caméra se rapproche ; puis il est à terre et on voit le ciel par ses yeux.
+   Pas de sang ni de plaie : le nombre, les coups, les cris et le noir. Sans data/mwamba_fin.mkm ou sans la machette, il tombe en plan large comme avant. */
+static int m7_de_pres(void) { return cl_cri >= 0 && cl_sol >= 0 && mod_m23m.nb_parties; }
+static float m7_ra;   /* direction vers laquelle il est tourné, gardée pendant les trois plans */
+static const float M7_AUTOUR[M7_NF] = {-0.95f, 0.95f, -1.75f, 1.75f, -2.6f, 2.6f};   /* autour de lui ; le devant reste libre pour la caméra */
+static void m7_cercle(float r) {
+	for (int i = 0; i < M7_NF; i++) { Perso *q = m7_f[i]; if (!q) continue;
+		float a = m7_ra + M7_AUTOUR[i]; q->x = q->ox = m7_reste->x + sinf(a) * r; q->z = q->oz = m7_reste->z + cosf(a) * r; q->y = monde_sol(q->x, q->z); q->a = a + PI2 * 2;
+		scr_tenir(q, cs_m23m.tir); q->clip = cs_m23m.tir; q->melange = 0; q->t = 9; }
+}
+/* chaque coup de la liste est porté par deux hommes face à face ; rend 1 à l'instant où il touche */
+static int m7_coups(float t, const float *c, int n) {
+	int touche = 0;
+	for (int k = 0; k < n; k++) {
+		if (EV(c[k] - 0.10f)) son_jouer(SON_SWISH, 0.9f, k & 1 ? 0.35f : -0.35f);
+		if (EV(c[k])) { touche = 1; son_jouer(SON_IMPACT, 0.75f, 0); }
+	}
+	for (int i = 0; i < M7_NF; i++) { Perso *q = m7_f[i]; if (!q) continue;
+		float u = M7_DUREE + 1, dec = i > 3 ? 0.16f : i > 1 ? 0.07f : 0;
+		for (int k = i % 2; k < n; k += 2) { float w = t - dec - c[k] + M7_INSTANT; if (w >= 0) u = w; }
+		q->t = u > M7_DUREE ? M7_DUREE : u; q->melange = 0; }
+	return touche;
+}
+static void m7_f3(float t, float T, int d) {   /* plus de balles : ils lâchent les fusils et courent sur lui */
+	static int fait; if (d) { fait = 0; m7_f_cd = 0; if (!m7_de_pres()) cine_T = 5.2f; }
 	if (!mod_m23m.nb_parties) {   /* sans le modèle à la machette : la fin d'avant */
 		if (t < 1.1f) m7_tirs(0.13f, 1); else if (!fait) { fait = 1; blesser(m7_reste, 999, m7_f[0] ? m7_f[0]->x : 0, m7_f[0] ? m7_f[0]->z : 0); }
 	} else {
 		static const float cle[4] = {0.5f, 0.6f, 1.95f, 2.42f};   /* chargeur vide, ils s'élancent, le bras se lève, le coup */
+		static const float la[M7_NF] = {-1.0f, 1.0f, -2.4f, 2.4f, -0.2f, 0.4f}, re[M7_NF] = {0, 0.4f, 0.5f, 0.9f, 1.9f, 3.2f};   /* place de chacun dans la course */
 		if (t < cle[0]) m7_tirs(0.13f, 0);
 		else if (fait == 0) { fait = 1; son_jouer(SON_VIDE, 0.8f, 0); }
-		if (fait == 1 && t > cle[1]) { fait = 2; for (int i = 1; i < 4; i += 2) if (m7_f[i]) { m8_poser(m7_f[i], m7_reste->x - 8.4f, m7_reste->z - 3.8f + (i == 3 ? 3.4f : 0), 1.2f); scr_aller(m7_f[i], m7_reste->x - 1.3f, m7_reste->z - 0.9f + (i == 3 ? 1.7f : 0), 5.2f); m7_f[i]->k_sfin = cs_m23m.arme; } }
-		if (fait == 2 && t > cle[2]) { fait = 3; for (int i = 1; i < 4; i += 2) if (m7_f[i]) { scr_regarder(m7_f[i], m7_reste->x, m7_reste->z); scr_tenir(m7_f[i], cs_m23m.tir); m7_f[i]->t = 0; } }
-		if (fait == 3 && t > cle[3]) { fait = 4; son_jouer(SON_SWISH, 0.8f, 0); blesser(m7_reste, 999, m7_reste->x - 1, m7_reste->z); m7_reste->sang_t = -9; }
-		if (fait == 4 && t > cle[2] + 0.98f) { fait = 5; for (int i = 1; i < 4; i += 2) scr_tenir(m7_f[i], cs_m23m.arme); }
+		float ux = -0.83f, uz = -0.56f;   /* d'où ils viennent */
+		if (fait == 1 && t > cle[1]) { fait = 2; groupe_serre = 1; for (int i = 0; i < M7_NF; i++) if (m7_f[i]) { a_la_machette(m7_f[i]); float r = 8.6f + re[i], e = 1.45f + re[i] * 0.5f;
+			m8_poser(m7_f[i], m7_reste->x + ux * r - uz * la[i] * 1.6f, m7_reste->z + uz * r + ux * la[i] * 1.6f, 1.2f); scr_aller(m7_f[i], m7_reste->x + ux * e - uz * la[i], m7_reste->z + uz * e + ux * la[i], 5.2f); m7_f[i]->k_sfin = cs_m23m.arme; } }
+		if (fait == 2 && t > cle[2]) { fait = 3; for (int i = 0; i < 4; i++) if (m7_f[i]) { scr_regarder(m7_f[i], m7_reste->x, m7_reste->z); scr_tenir(m7_f[i], cs_m23m.tir); m7_f[i]->t = 0; } }
+		if (fait == 3 && t > cle[3]) { fait = 4; son_jouer(SON_SWISH, 0.8f, 0); son_jouer(SON_IMPACT, 0.7f, 0);
+			if (m7_de_pres()) { son_jouer(SON_CRI2, 0.9f, 0); jouer(m7_reste, cs_fardc.touche); m7_reste->k_sfin = cs_fardc.touche; } else { blesser(m7_reste, 999, m7_reste->x - 1, m7_reste->z); m7_reste->sang_t = -9; } }
 	}
 	float k = lisse(t / T), r = 6.4f - k * 0.7f; cine_cam_sol(m7_reste->x + r * 0.45f, 1.5f, m7_reste->z + r * 0.89f, m7_reste->x - 1.6f, 1.0f, m7_reste->z - 0.7f);
 }
+#define M7_LENT 0.82f   /* mw_cri joué un peu plus lentement que créé (outils/mwamba_glb.py) */
+static void m7_f3b(float t, float T, int d) {   /* à genoux, encerclé : la caméra vient jusqu'à son visage */
+	if (!m7_de_pres()) { cine_T = 0; return; }   /* plan sauté */
+	static const float c[4] = {0.47f / M7_LENT, 1.10f / M7_LENT, 1.75f / M7_LENT, 2.40f / M7_LENT};   /* COUPS_CRI de mwamba_glb.py */
+	if (d) { groupe_serre = 1; m7_ra = 0.47f; m7_reste->a = m7_ra; m7_reste->m = &mod_mwamba; scr_tenir(m7_reste, cl_cri); m7_reste->clip = cl_cri; m7_reste->melange = 0; m7_cercle(1.4f); }
+	m7_reste->t = t * M7_LENT; m7_reste->melange = 0;
+	int h = m7_coups(t, c, 4); static float sec; if (d) sec = 0; if (h) sec = 1; else sec *= 0.9f;
+	if (EV(0.50f)) son_jouer(SON_CRI0, 1, 0);
+	if (EV(2.18f)) son_jouer(SON_CRI1, 1, 0);
+	float k = lisse(t / (T - 0.4f)), r = 3.3f - 2.2f * k, dx = sinf(m7_ra), dz = cosf(m7_ra), l = 0.35f * (1 - k);
+	fov = 55 - 14 * k;
+	cine_cam(m7_reste->x + dx * r + dz * l, m7_reste->y + 1.5f - 0.42f * k + sinf(t * 47) * 0.03f * sec, m7_reste->z + dz * r - dx * l, m7_reste->x + dx * 0.15f + dz * sinf(t * 39) * 0.03f * sec, m7_reste->y + 0.95f + 0.2f * k, m7_reste->z + dz * 0.15f);
+	cine_noir = lisse((t - T + 0.18f) / 0.18f);
+}
+static void m7_f3c(float t, float T, int d) {   /* à terre, par ses yeux : eux au-dessus, puis seulement le ciel */
+	if (!m7_de_pres()) { cine_T = 0; return; }
+	static const float c[3] = {0.47f, 1.35f, 2.30f};   /* COUPS_SOL de mwamba_glb.py */
+	static float sec; static int partis;
+	if (d) { sec = 0; partis = 0; groupe_serre = 1; m7_reste->a = m7_ra; m7_reste->m = &mod_mwamba; scr_tenir(m7_reste, cl_sol); m7_reste->clip = cl_sol; m7_reste->melange = 0; m7_cercle(1.25f); }
+	m7_reste->t = t < 5.8f ? t : 5.8f; m7_reste->melange = 0;   /* mw_sol dure 6 s : il ne bouge plus ensuite */
+	if (!partis) { if (m7_coups(t, c, 3)) sec = 1; }
+	if (EV(0.55f)) son_jouer(SON_CRI2, 0.8f, 0);
+	if (!partis && t > 3.3f) { partis = 1; for (int i = 0; i < M7_NF; i++) if (m7_f[i]) { float a = m7_ra + M7_AUTOUR[i]; scr_aller(m7_f[i], m7_reste->x + sinf(a) * 14, m7_reste->z + cosf(a) * 14, 1.7f); } }
+	static const float b[] = {0.25f, 0.95f, 1.65f, 2.4f, 3.2f, 4.1f, 5.1f, 6.3f};   /* le cœur ralentit */
+	for (int i = 0; i < 8; i++) if (EV(b[i])) son_jouer(SON_COEUR, i > 5 ? 0.6f : 0.9f, 0);
+	sec *= 0.93f;
+	float dx = sinf(m7_ra), dz = cosf(m7_ra), k = lisse((t - 3.2f) / 2.5f), s = sinf(t * 1.3f) * 0.05f + sinf(t * 33) * 0.05f * sec;
+	float av = 0.55f - 0.25f * k, la = 0.10f * sinf(t * 0.8f) + 0.22f * k + sinf(t * 29) * 0.06f * sec;   /* le regard : un peu vers ses pieds, puis droit vers le haut, la tête roule */
+	fov = 74; roulis = s; plan_proche = 0.2f;
+	float x = m7_reste->x - dx * 0.68f, z = m7_reste->z - dz * 0.68f, y = m7_reste->y + 0.38f + sinf(t * 2.1f) * 0.008f;
+	cine_cam(x, y, z, x + dx * av + dz * la, y + 1, z + dz * av - dx * la);
+	float n = 1 - lisse(t / 0.35f), f = lisse((t - T + 1.9f) / 1.7f), cl = t > 4.4f && t < 4.8f ? sinf((t - 4.4f) / 0.4f * PI2 * 2) : 0;   /* il ouvre les yeux, un battement de paupières, puis le noir */
+	if (sec * 0.45f > n) n = sec * 0.45f; if (cl > n) n = cl; cine_noir = f > n ? f : n;
+}
 static void m7_f4(float t, float T, int d) {   /* de dos, face aux collines ; la caméra s'élève */
-	if (d) scr_tenir(patrick, cs_patrick.arme);
+	if (d) {
+		scr_tenir(patrick, cs_patrick.arme); fov = 55; roulis = 0; plan_proche = 0.3f; groupe_serre = 0;
+		if (m7_reste->etat != E_MORT) { m7_reste->m = fardc_ok ? &mod_fardc : &mod_m23; m7_reste->clip = m7_reste->clip_ant = cs_fardc.arme; blesser(m7_reste, 999, m7_reste->x - 1, m7_reste->z); }
+		if (mod_m23m.nb_parties) m7_reste->sang_t = -9;
+	}
 	float k = lisse(t / T), av = -7.0f - k * 1.5f; cine_cam_sol(M7_VUE_X + m7_ux * av + m7_uz * 0.8f, 1.9f + k * 2.6f, M7_VUE_Z + m7_uz * av - m7_ux * 0.8f, M7_VUE_X + m7_ux * 6, 1.4f - k * 0.7f, M7_VUE_Z + m7_uz * 6);
-	cine_noir = lisse((t - T + 1.4f) / 1.4f);
+	cine_noir = lisse((t - T + 1.4f) / 1.4f); if (m7_de_pres() && t < 0.9f) cine_noir = 1 - lisse(t / 0.9f);
 }
 static void m7_f_fin(void) { k12_noir_fin = 1; k12_terminer(); }
-static const Plan M7_FINALE[] = { {-1, 3.4f, m7_f1}, {-1, 3.8f, m7_f2}, {-1, 5.2f, m7_f3}, {-1, 4.4f, m7_f4} };
+static const Plan M7_FINALE[] = { {-1, 3.4f, m7_f1}, {-1, 3.8f, m7_f2}, {-1, 3.0f, m7_f3}, {-1, 3.6f, m7_f3b}, {-1, 7.4f, m7_f3c}, {-1, 4.4f, m7_f4} };
+#define M7_NB_PLANS ((int)(sizeof M7_FINALE / sizeof M7_FINALE[0]))
 #define M7_FORET_X (-38.0f)
 #define M7_FORET_Z (-18.0f)
 #define M7_COL_X 30.0f
 #define M7_COL_Z 22.0f
 static void m7_peupler(int e) {
+	if (!mod_mwamba.nb_parties && modele_charger(&mod_mwamba, "data/mwamba_fin.mkm") == 0) { cl_cri = modele_clip(&mod_mwamba, "mw_cri"); cl_sol = modele_clip(&mod_mwamba, "mw_sol"); }
 	armer(30, 210, 2); k12_riviere = 1; m7_reste = 0; m7_combat = 0; m7_nl = 0;
 	float sx = e == 0 ? -104 : e == 1 ? -88 : -20, sz = e == 0 ? -128 : e == 1 ? -52 : -5;
 	patrick->x = sx; patrick->z = sz; patrick->a = e == 2 ? 0.8f : 0.1f;
@@ -1450,7 +1519,7 @@ static void m7_maj(float dt) {
 		}
 		if (m7_combat >= 500) {
 			for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->type == T_M23 && q->etat != E_MORT && m7_reste && q->x < M7_COL_X - 5) q->k_vise = m7_reste; }
-			if (zone(M7_FIN_X, M7_FIN_Z, 14)) { if (m7_reste && m7_combat < 600) { m7_combat = 600; cine_lancer(M7_FINALE, 4, m7_f_fin); return; } if (!cine_actif && !k12_fini) k12_terminer(); }
+			if (zone(M7_FIN_X, M7_FIN_Z, 14)) { if (m7_reste && m7_combat < 600) { m7_combat = 600; cine_lancer(M7_FINALE, M7_NB_PLANS, m7_f_fin); return; } if (!cine_actif && !k12_fini) k12_terminer(); }
 		}
 	}
 }

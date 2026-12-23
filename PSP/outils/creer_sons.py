@@ -156,6 +156,8 @@ def moteur(nom, vitesse, sourd, gain):   # v1.6 : boucle de moteur réelle (doma
 
 sons = [tir_reel(), tir_reel(loin=True), recharge(), impact(), vide(), touche(), vent()] + voix_lignes + pas_reels + [mitrailleuse(0.0, 0.75), mitrailleuse(0.80, 1.0, 0.02), swish(), boum()] + voix_patrick('tir') + voix_patrick('bas') + voix_patrick('cherche') + [voix('Mabila est libre.', 'fr', 35, 150, filtre='proche', variante='m2')]   # Patrick, victoire de la mission 02
 sons += [moteur('moteur_diesel_domasx2', 0.8, 900, 0.8), moteur('moteur_moto_domasx2', 1.5, 2200, 0.7)]   # v1.6 : camion / 4x4, moto
+from sons_mwamba import sons_mwamba
+sons += sons_mwamba()   # 23/12 : cris et battement de cœur (fin de la mission 7)
 sortie = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'sons.bin')
 with open(sortie, 'wb') as f:
     f.write(b'SON1' + struct.pack('<I', len(sons)))

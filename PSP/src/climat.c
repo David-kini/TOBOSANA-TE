@@ -53,7 +53,7 @@ static u32 mel(u32 a, u32 b, float k) {   /* deux couleurs de même ordre d'octe
 #define NH 256
 #define ELEV_MAX 72.0f   /* haut de la texture de nuages (outils/nuages.py) */
 typedef struct { float u, v; u32 c; float x, y, z; } S;
-static const float EL[ANN] = {-3, 1.5f, 6, 12, 20, 31, 45, 62, 80};
+static const float EL[ANN] = {-3, 1.5f, 6, 12, 20, 31, 45, 62, 90};   /* 90 : le dôme est fermé (à 80, un rond gris apparaissait quand on regarde droit en l'air) */
 static S fond[ANN * (SECT + 1)] __attribute__((aligned(16))), nues[ANN * (SECT + 1)] __attribute__((aligned(16)));
 static u16 idx[NIDX] __attribute__((aligned(16)));
 static u32 palette[256] __attribute__((aligned(16)));

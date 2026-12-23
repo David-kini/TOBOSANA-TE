@@ -22,3 +22,5 @@ Les tirs, rechargements et impacts restent synthétisés (aucun enregistrement r
 **Répliques « aucun ennemi en vue »** (voix_patrick/cherche_1..5.wav) : cherche_1.wav = « Bo bima awa, maboma na bino, bilongi mabe » (lingala), fichier fourni par dev, source et licence à confirmer.
 
 **Moteurs (v1.6)** : moteur_diesel_domasx2.wav et moteur_moto_domasx2.wav = « racing car engine sound loops » (loop_0 et loop_2) de domasx2, OpenGameArt.org, CC0, https://opengameart.org/content/racing-car-engine-sound-loops. Ralenti (camion, 4x4) ou accéléré (moto) et assourdi par outils/creer_sons.py.
+
+**Cris de Mwamba (23/12, fin de la mission 7)** : cri_haeldb_9.wav, cri_haeldb_2.wav, cri_haeldb_5.wav = « Male Grunt/Yelling sounds » (3yell9, 3yell2, 3yell5) de HaelDB, OpenGameArt.org, CC0, https://opengameart.org/content/male-gruntyelling-sounds. Coupés par outils/sons_mwamba.py. Le battement de cœur est synthétisé par le même script.
