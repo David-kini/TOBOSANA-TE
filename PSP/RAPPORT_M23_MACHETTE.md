@@ -45,3 +45,4 @@ Enlever `data/m23_machette*.mkm` : tous les M23 reprennent leur fusil et la fin 
 - Sang : gouttes fines, saccades de moins en moins fortes, traces au sol (64 au plus), flaque.
 - Seulement les combattants du M23 (tous adultes) : ni habitants, ni enfants, ni soldats alliés, ni personnages sur un véhicule. Les dégâts de la machette n'ont pas changé.
 - Code : `src/coupe.c` (réglages en haut, `COUPE_ACTIVE` à 0 pour tout retirer) et `modele_couper` dans `src/perso.c`. Aucun modèle ajouté.
+- Essais (émulateur) : mission 1 menée au bout ; mission 2, sept M23 à la fois attaqués à la machette pendant 20 s : 54 à 60 images par seconde. Non essayé : téléphone, partie jouée à la main.

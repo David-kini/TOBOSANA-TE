@@ -55,7 +55,9 @@ static Bout *detacher(const Perso *p, int buste) {   /* p : le personnage juste 
 }
 static void couper_main(Perso *q, const Perso *av, float dx, float dz) {   /* dx, dz : direction du coup */
 	Bout *m = detacher(av, 0); q->k_coupe |= C_MAIN; q->k_saigne = 0;
-	m->vx = dx * 1.1f + dz * 0.9f; m->vz = dz * 1.1f - dx * 0.9f; m->vy = 2.2f; m->vinc = 5.0f; m->but = 1.2f;
+	m->vx = dx * 1.1f + dz * 0.9f; m->vz = dz * 1.1f - dx * 0.9f; m->vy = 2.2f; m->vinc = 5.0f;
+	float M[12]; const float ly = av->k_mach ? 0.37f : 0.07f, lz = av->k_mach ? 0.93f : 1.0f;   /* direction de l'arme dans son os (1) : elle finit à plat, pas plantée debout */
+	modele_os(m->m, m->clip, m->ct, m->clip, m->ct, 0, 1, M); m->but = atan2f(M[5] * ly + M[6] * lz, M[9] * ly + M[10] * lz); while (m->but < 0) m->but += PI;
 	gicler(m->x, m->y, m->z, dx, dz, 40, 2.2f); son_jouer(SON_CRI2, 0.9f, 0);
 }
 static void couper_corps(Perso *q, const Perso *av, float dx, float dz) {
