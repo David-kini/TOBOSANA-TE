@@ -12,11 +12,11 @@ Demande de dev : d'autres ennemis, armés de machettes, viennent frapper de prè
 ## Mort de Mwamba (deuxième demande du 23/12)
 Demande de dev : au moins cinq M23 le frappent, on le voit crier, la caméra se rapproche ; à terre, il regarde le ciel, à la première personne.
 1. Son chargeur se vide, six M23 lâchent leur fusil et courent sur lui, machette levée (3 s).
-2. À genoux, encerclé : ils frappent chacun leur tour, il se protège et crie ; la caméra vient jusqu'à son visage (3,6 s).
-3. Par ses yeux, couché : ses mains levées, les six hommes au-dessus qui frappent, puis ils s'en vont ; il ne reste que le ciel, le cœur ralentit, ses yeux se ferment (7,4 s).
+2. À genoux, encerclé : d'abord les coups, puis il crie, deux fois, puis il pleure (larmes, sanglots, mains qui retombent) ; la caméra vient jusqu'à son visage ; un dernier coup le met à terre (7,3 s). Ordre demandé par dev à 13 h 57.
+3. Par ses yeux, couché : ses mains levées, les six hommes au-dessus qui frappent, puis ils s'en vont ; il pleure encore, seul ; il ne reste que le ciel, le cœur ralentit, ses yeux se ferment (7,4 s).
 4. Retour sur Patrick, de dos, face aux collines (comme avant). START passe toujours la scène.
 
-Fichiers : `data/mwamba_fin.mkm` (10 385 triangles, bouche fendue et os de mâchoire), quatre sons à la fin de `data/sons.bin` ; reconstruction : `outils/mwamba_fin.sh`. Sans `mwamba_fin.mkm`, il tombe en plan large. Le haut du ciel est maintenant fermé (`src/climat.c`) : un rond gris se voyait en regardant droit en l'air.
+Fichiers : `data/mwamba_fin.mkm` (10 385 triangles, bouche fendue et os de mâchoire), sept sons à la fin de `data/sons.bin` ; reconstruction : `outils/mwamba_fin.sh`. Sans `mwamba_fin.mkm`, il tombe en plan large. Le haut du ciel est maintenant fermé (`src/climat.c`) : un rond gris se voyait en regardant droit en l'air.
 
 ## Choix de mise en scène
 La brutalité passe par la course, le nombre et le bruit. Ni sang ni plaie à l'écran ; seul Mwamba est vu de près. Aucun enfant n'est pris pour cible par une machette.
@@ -36,4 +36,5 @@ Enlever `data/m23_machette*.mkm` : tous les M23 reprennent leur fusil et la fin 
 - Mémoire : 1,6 Mo de plus.
 - Non essayé : téléphone, vraie PSP, partie jouée à la main (le pilote automatique vise trop bien pour juger la difficulté).
 
-- Mort de Mwamba : mission 7 menée jusqu’à son écran de fin par le pilote automatique (59 images par seconde pendant la scène), START essayé pendant le cri et pendant la vue du ciel, repli sans `mwamba_fin.mkm` essayé. Cris choisis par mesure du signal, pas à l’oreille.
+- Mort de Mwamba : mission 7 menée jusqu’à son écran de fin par le pilote automatique (59 images par seconde pendant la scène), START essayé pendant le cri et pendant la vue du ciel, repli sans `mwamba_fin.mkm` essayé. Cris choisis par mesure du signal, pas à l’oreille. Les pleurs sont refaits par calcul à partir de sa voix (aucun enregistrement libre trouvé), donc provisoires.
+- Audios de dev : poser un .wav 16 bits dans `outils/sons_libres/mwamba_dev/` (noms en tête de `outils/sons_mwamba.py`), puis lancer `outils/sons_mwamba.py`.
