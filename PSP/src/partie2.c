@@ -36,7 +36,7 @@ static Perso *p2_soldat(int nom, float x, float z, int rang) { Perso *q = k12_fa
 static float p2_danger_t;
 static void p2_danger(float dt, float x, float z, float r) {   /* un tireur qui approche des familles tire sur elles */
 	p2_danger_t -= dt; if (p2_danger_t > 0) return; p2_danger_t = 3.2f;
-	Perso *g = m23_proche(x, z, r, 0, 0), *v[24]; int k = 0; if (!g) return;
+	Perso *g = m23_proche(x, z, r, 0, 0), *v[24]; int k = 0; if (!g || g->k_mach) return;
 	for (int i = 0; i < nb_persos && k < 24; i++) { Perso *q = &persos[i]; if (q->k_prot && q->etat != E_MORT && q->x < 4000 && !q->k_invuln) v[k++] = q; }
 	if (!k) return;
 	Perso *c = v[rand() % k]; float bx, by, bz; bouche(g, &bx, &by, &bz); ajouter_trace(bx, by, bz, c->x, c->y + 0.9f, c->z, 0xa040a0ff);
@@ -72,7 +72,7 @@ static const Plan M9_B[] = {{-1, 3.0f, p2_plan}, {R_M9_B1, 3.8f, p2_plan}, {R_M9
 static const P2Cam M9_B_CAM[] = {P2_TRAV(0, {29, 1.6f, 23, 44, 1.6f, 18}, {33, 1.7f, 22, 44, 1.4f, 18}), P2_DUO(99, 0), P2_TRAV(0, {34, 1.6f, 25, 42, 1.3f, 20.5f}, {35, 1.6f, 24, 42, 1.3f, 20.5f}), P2_DUO(0, 99), P2_DUO(99, 0)};
 static void m9_recherche(void) {   /* étape 1 : trois cachettes, chacune surveillée */
 	static const float g[6][2] = {{26, 70}, {8, 72}, {14, -22}, {-6, -16}, {-40, 38}, {-58, 14}};
-	for (int i = 0; i < 6; i++) k12_m23(g[i][0], g[i][1], alea() * 6, 0);
+	for (int i = 0; i < 6; i++) { Perso *q = k12_m23(g[i][0], g[i][1], alea() * 6, 0); if (i % 3 == 2) a_la_machette(q); }
 	for (int i = 0; i < 3; i++) { m9_cache[i] = k12_civil((int)M9_CACHES[i][2], M9_CACHES[i][0], M9_CACHES[i][1], alea() * 6, 1); if (m9_cache[i]) scr_tenir(m9_cache[i], c_peur(m9_cache[i])); feu_ajouter(M9_CACHES[i][0] + (i == 2 ? 4.0f : i ? 0.5f : 4.0f), monde_sol(M9_CACHES[i][0], M9_CACHES[i][1]) + 1.2f, M9_CACHES[i][1] - (i == 1 ? 4.5f : 1.0f), 1.0f, 2.2f); }
 	k12_objectif(R_M9_OBJ3); k12_minuteur = 160;
 	Perso *l = k12_nomme(N_LUBUAKU), *m = k12_nomme(N_MAKWALA); if (l) p2_tenir(N_LUBUAKU, 35, 12, -2.0f); if (m) p2_tenir(N_MAKWALA, 35, 25, -1.0f);
@@ -97,7 +97,7 @@ static void m9_peupler(int e) {
 	p2_soldat(N_MAKWALA, patrick->x - 2, patrick->z - 1.5f, 1); p2_soldat(N_JOEL, patrick->x + 1.5f, patrick->z - 2.5f, 2); p2_soldat(N_LUBUAKU, patrick->x + 0.5f, patrick->z + 2.5f, 3);
 	if (e == 0) {
 		static const float g[9][2] = {{10, 16}, {22, 21}, {17, 37}, {6, 38}, {36, 28}, {33, 6}, {38, 18}, {-14, 12}, {-24, 14}};
-		for (int i = 0; i < 9; i++) k12_m23(g[i][0], g[i][1], i == 6 ? -PI2 : -2.4f + alea(), 0);
+		for (int i = 0; i < 9; i++) { Perso *q = k12_m23(g[i][0], g[i][1], i == 6 ? -PI2 : -2.4f + alea(), 0); if (i % 4 == 2) a_la_machette(q); }
 		p2_obj(R_M9_OBJ1, 26, 20, 14); return;
 	}
 	p2_civils(7, M9_GENS, 1); m9_eglise(); for (int i = 0; i < p2_nc; i++) if (p2_civ[i]) m8_poser(p2_civ[i], p2_civ[i]->bx, p2_civ[i]->bz, 3.4f), m9_eglise();

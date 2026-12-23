@@ -60,12 +60,13 @@ typedef struct Perso_ {
 	int k_mont; float k_mx, k_mz, k_ma;   /* monté sur l'engin k_mont - 1 (0 = à pied), position et orientation sur le plateau */
 	struct Perso_ *k_vise;  /* M23 : cible imposée (leurre) */
 	float k_ct; int k_ci;   /* M23 / FARDC : minuterie et indice de la cible choisie (-1 = Patrick) */
+	int k_mach; float k_coup, k_pause;   /* 23/12 : M23 à la machette (machette.c) ; temps dans le coup en cours (0 = aucun), pause avant le suivant */
 } Perso;
 
 static Modele mod_patrick, mod_m23, mod_civ[6], mod_civ_hd[6]; static int nb_mod_civ;   /* v1.4 : indice 4 = fillette (fille.mkm ou, à défaut, garçon) */
 static Modele mod_fardc; static int fardc_ok;   /* v1.4 : soldat FARDC (fardc.mkm ; à défaut le modèle M23) */
 static Modele mod_patrick_hd, mod_m23_hd, mod_m23_v10, mod_patrick_v10;   /* versions détaillées de près (v0.8) */
-static ClipsSoldat cs_patrick, cs_m23, cs_fardc; static ClipsCivil cc[6];
+static ClipsSoldat cs_patrick, cs_m23, cs_m23m, cs_fardc; static ClipsCivil cc[6];
 #define MAX_PERSOS 48
 static Perso persos[MAX_PERSOS]; static int nb_persos;
 static Perso *patrick;
@@ -80,6 +81,9 @@ static void clips_civil(const Modele *m, ClipsCivil *c) {
 	c->course = modele_clip(m, "Course"); c->peur = modele_clip(m, "Peur"); c->chute = modele_clip(m, "Chute_face");
 }
 
+static Modele mod_m23m;   /* 23/12 : combattant du M23 à la machette (facultatif : nb_parties = 0 s'il manque) */
+static void a_la_machette(Perso *p); static void au_fusil(Perso *p);
+static const ClipsSoldat *cs_ennemi(const Perso *p) { return p->k_mach ? &cs_m23m : &cs_m23; }
 static void jouer(Perso *p, int clip) {
 	if (p->clip == clip) return;
 	p->clip_ant = p->clip; p->t_ant = p->t; p->melange = 1.0f;
@@ -323,13 +327,13 @@ static void blesser(Perso *p, int degats, float depuis_x, float depuis_z) {
 	p->pv -= degats;
 	if (p->pv <= 0) {
 		p->pv = 0; p->etat = E_MORT; p->sang_t = 0;
-		if (p->type == T_M23) { jouer(p, cs_m23.mort); m23_restants--; }
+		if (p->type == T_M23) { jouer(p, cs_ennemi(p)->mort); m23_restants--; }
 		else if (p->type == T_CIVIL) jouer(p, cc[(int)p->vit].chute);
 		else jouer(p, cs_patrick.mort);
 		p->melange = 0.3f;
 		return;
 	}
-	if (p->type == T_M23) { p->touche = 0.45f; if (p->k_mont) return; p->etat = E_ALERTE; p->a = angle_vers(depuis_x - p->x, depuis_z - p->z); }
+	if (p->type == T_M23) { p->touche = p->k_mach ? 0.3f : 0.45f; p->k_coup = 0; if (p->k_mont) return; p->etat = E_ALERTE; p->a = angle_vers(depuis_x - p->x, depuis_z - p->z); }
 }
 
 
@@ -783,7 +787,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	/* ramasser les munitions sur les M23 tombés */
 	for (int i = 0; i < nb_persos; i++) {
 		Perso *q = &persos[i];
-		if (q->type == T_M23 && q->etat == E_MORT && q->rafale >= 0) {
+		if (q->type == T_M23 && q->etat == E_MORT && q->rafale >= 0 && !q->k_mach) {
 			float dx = q->x - p->x, dz = q->z - p->z;
 			if (dx * dx + dz * dz < 2.5f) { reserve += 60; q->rafale = -1; annoncer("+60 munitions", 1.5f); }
 		}
@@ -837,10 +841,13 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	if (p->pv <= 0 && p->etat != E_MORT) { p->etat = E_MORT; jouer(p, cs_patrick.mort); }
 }
 
+#include "machette.c"   /* 23/12 : combattants à la machette */
+
 static void maj_m23(Perso *p, float dt) {
 	p->t += dt;
 	if (p->etat == E_MORT) return;
-	if (p->touche > 0) { p->touche -= dt; jouer(p, cs_m23.touche); return; }
+	if (p->touche > 0) { p->touche -= dt; jouer(p, cs_ennemi(p)->touche); return; }
+	if (p->k_mach && p->etat != E_CALME) { maj_machette(p, dt); return; }
 	/* v1.4 : cible = Patrick, ou le soldat FARDC le plus proche s'il est plus près (ou une cible imposée : leurre) */
 	Perso *c = patrick;
 	if (p->etat != E_CALME) {
@@ -867,7 +874,7 @@ static void maj_m23(Perso *p, float dt) {
 		tourner_vers(p, p->bx, 0.8f, dt);
 		float cv = (dx * sinf(p->a) + dz * cosf(p->a)) / (d + 0.01f);
 		if (!p->k_sourd && vue && (d < 12 || (d < 38 && cv > 0.3f))) { p->etat = E_ALERTE; alerter(p->x, p->z, 30); }
-		jouer(p, cs_m23.arme);
+		jouer(p, cs_ennemi(p)->arme);
 		return;
 	}
 	if (c->etat == E_MORT) { jouer(p, cs_m23.arme); return; }
@@ -1124,7 +1131,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 			SommetC *v = sceGuGetMemory(24 * nf * sizeof(SommetC)); int k = 0;
 			for (int i = 0; i < nb_persos; i++) {
 				Perso *q = &persos[i]; if (q->etat != E_MORT || q->type == T_PATRICK || q->x > 4000) continue;
-				float r = 0.25f + (q->sang_t > 4.0f ? 4.0f : q->sang_t) * 0.17f, cx = q->x + sinf(q->a) * 0.3f, cz = q->z + cosf(q->a) * 0.3f, cy = monde_sol(cx, cz) + 0.07f;
+				float r = q->sang_t < 0 ? 0 : 0.25f + (q->sang_t > 4.0f ? 4.0f : q->sang_t) * 0.17f, cx = q->x + sinf(q->a) * 0.3f, cz = q->z + cosf(q->a) * 0.3f, cy = monde_sol(cx, cz) + 0.07f;
 				for (int j = 0; j < 8; j++) {
 					v[k++] = (SommetC){0xc808085a, cx, cy, cz};
 					v[k++] = (SommetC){0xc808085a, cx + cs8[j + 1] * r, cy, cz + sn8[j + 1] * r * 0.8f};
@@ -1843,6 +1850,10 @@ int main(void) {
 		Modele *q = mod_m23_v10.nb_parties ? &mod_m23_v10 : &mod_m23_hd; if (q->nb_clips == mod_m23.nb_clips) mod_m23.proche = q; }
 	if (ok && !(mod_m23.proche == &mod_m23_v10 && lod_v10(&mod_m23_v10, "data/m23_v10_moyen.mkm", "data/m23_v10_loin.mkm")))
 		modele_charger_loin(&mod_m23, "data/m23_loin.mkm");   /* LOD : facultatif (anciens dossiers data/) */
+	/* 23/12 : M23 à la machette (outils/m23_machette.sh) ; fichier absent = tous les M23 gardent leur fusil */
+	if (ok && modele_charger(&mod_m23m, "data/m23_machette.mkm") == 0) {
+		if (lod_v10(&mod_m23m, "data/m23_machette_moyen.mkm", "data/m23_machette_loin.mkm")) mod_m23m.proche = &mod_m23m;
+		clips_machette(&mod_m23m, &cs_m23m); }
 	/* v1.6 : patrick_v12 / fardc_v12 = col refait (outils/personnages_v12.sh) ; les versions précédentes restent la solution de repli */
 	/* v1.7 : patrick_v13 = nouveau personnage (outils/personnages_v13.sh) */
 	int p13 = ok && modele_charger(&mod_patrick_v10, "data/patrick_v13.mkm") == 0;

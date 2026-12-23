@@ -85,11 +85,11 @@ static void fil_point(int k, float *x, float *z) {   /* k mètres (environ) derr
 }
 
 /* ------------------------------------------------------------------ clips selon le type */
-static int c_att(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].attente : p->type == T_PATRICK ? cs_patrick.arme : p->type == T_FARDC ? cs_fardc.arme : cs_m23.arme; }
-static int c_mar(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].marche : p->type == T_PATRICK ? cs_patrick.marche : p->type == T_FARDC ? cs_fardc.marche : cs_m23.marche; }
-static int c_cou(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].course : p->type == T_PATRICK ? cs_patrick.course : p->type == T_FARDC ? cs_fardc.course : cs_m23.course; }
+static int c_att(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].attente : p->type == T_PATRICK ? cs_patrick.arme : p->type == T_FARDC ? cs_fardc.arme : cs_ennemi(p)->arme; }
+static int c_mar(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].marche : p->type == T_PATRICK ? cs_patrick.marche : p->type == T_FARDC ? cs_fardc.marche : cs_ennemi(p)->marche; }
+static int c_cou(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].course : p->type == T_PATRICK ? cs_patrick.course : p->type == T_FARDC ? cs_fardc.course : cs_ennemi(p)->course; }
 static int c_peur(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].peur : c_att(p); }
-static inline int c_tir(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].peur : p->type == T_PATRICK ? cs_patrick.tir : p->type == T_FARDC ? cs_fardc.tir : cs_m23.tir; }
+static inline int c_tir(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].peur : p->type == T_PATRICK ? cs_patrick.tir : p->type == T_FARDC ? cs_fardc.tir : cs_ennemi(p)->tir; }
 static inline int c_pan(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].panique : c_cou(p); }
 
 /* ------------------------------------------------------------------ personnages : création, retrait */
@@ -724,7 +724,8 @@ static void retirer_m23_loin(float x, float z, float r) {   /* les M23 restés p
 	for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->type != T_M23 || q->etat == E_MORT) continue; float dx = q->x - x, dz = q->z - z; if (dx * dx + dz * dz < r * r && dist_p(q) > 35) k12_retirer(q); }
 }
 static void vague(const float (*e)[2], int ne, int n, float disp) {
-	for (int k = 0; k < n; k++) { const float *p = e[k % ne]; k12_m23(p[0] + (alea() - 0.5f) * disp, p[1] + (alea() - 0.5f) * disp, angle_vers(patrick->x - p[0], patrick->z - p[1]), 1); }
+	for (int k = 0; k < n; k++) { const float *p = e[k % ne]; Perso *q = k12_m23(p[0] + (alea() - 0.5f) * disp, p[1] + (alea() - 0.5f) * disp, angle_vers(patrick->x - p[0], patrick->z - p[1]), 1);
+		if (k % 3 == 1) a_la_machette(q); }   /* 23/12 : dans chaque vague, un combattant sur trois vient au contact */
 }
 static void armer(int mun, int res, int gren) { arme = arme_voulue = 0; munitions = mun; reserve = res; grenades = gren; k12_sans_ak = 0; }
 /* les enfants que Patrick connaît : Merveille (fillette), Junior (garçon), Grâce (fillette) */
@@ -750,6 +751,20 @@ static void habitants_refugies(int adultes) {
 	for (int i = 0; i < nb_persos; i++) if (persos[i].k_nom >= N_MERVEILLE && persos[i].k_nom <= N_GRACE) { refuge(&persos[i], k++); persos[i].x = persos[i].bx; persos[i].z = persos[i].bz; }
 }
 
+/* 23/12 : l'homme resté en arrière est rattrapé par trois combattants à la machette, quand Patrick est déjà loin (on ne le voit que si on se retourne) */
+static void assaut_machette(Perso *r) {
+	if (!r || r->etat == E_MORT || !r->k_invuln || !mod_m23m.nb_parties) return;
+	r->k_invuln = 0; r->pv = 25;
+	float a = angle_vers(r->x - patrick->x, r->z - patrick->z);
+	for (int i = 0; i < 3; i++) { float b = a + (i - 1) * 0.5f; Perso *q = k12_m23(r->x + sinf(b) * 15, r->z + cosf(b) * 15, b + PI, 1); if (q) { a_la_machette(q); q->k_vise = r; } }
+}
+
+/* il quitte la scène quand Patrick est loin ; si on l'attaque, on laisse la scène se finir (jusqu'à 80 m) */
+static int reste_fini(const Perso *r, float loin) {
+	float d = dist_p(r); if (d <= loin) return 0;
+	return r->k_invuln || d > 80 || (r->etat == E_MORT && r->sang_t > 1.5f);
+}
+
 /* ---------------------------------------------------------------- mission 01 : la première résistance (Kivunda) */
 static Perso *m1_pillard;
 static void m1_peupler(int e) {
@@ -764,7 +779,7 @@ static void m1_peupler(int e) {
 		k12_objectif(R_M1_OBJ1); k12_dire_ensuite(R_M1_P1);
 	} else {
 		armer(30, 90, 0);
-		k12_m23(-4, -12, PI2 * 2, 1); k12_m23(-24, -8, PI2 * 2, 1); k12_m23(-2, 18, PI2 * 2, 1); k12_m23(-20, 20, PI2 * 2, 1);
+		k12_m23(-4, -12, PI2 * 2, 1); k12_m23(-24, -8, PI2 * 2, 1); a_la_machette(k12_m23(-2, 18, PI2 * 2, 1)); k12_m23(-20, 20, PI2 * 2, 1);
 		k12_objectif(R_M1_OBJ3);
 	}
 }
@@ -778,7 +793,7 @@ static void m1_maj(float dt) {
 			k12_ak_pose = 0; armer(30, 90, 0); son_jouer(SON_RECHARGE, 0.9f, 0); annoncer("AK-47 ramassé", 2);
 			k12_point(1); k12_objectif(R_M1_OBJ3);
 			for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_M23 && persos[i].etat != E_MORT) { persos[i].k_sourd = 0; persos[i].etat = E_ALERTE; persos[i].abri = 0; }
-			k12_m23(-2, 18, PI2 * 2, 1); k12_m23(-20, 20, PI2 * 2, 1);
+			a_la_machette(k12_m23(-2, 18, PI2 * 2, 1)); k12_m23(-20, 20, PI2 * 2, 1);
 			k12_dire_ensuite(R_M1_C1); k12_dire_ensuite(R_M1_P2);
 		}
 		return;
@@ -834,7 +849,7 @@ static void m2_maj(float dt) {
 	if (m2_danger <= 0) {
 		m2_danger = 2.5f;
 		Perso *m = m23_proche(REF_X + 3, REF_Z, 13, 0, 0);
-		if (m) {
+		if (m && !m->k_mach) {
 			int n = 0; Perso *v[16]; for (int i = 0; i < nb_persos && n < 16; i++) if (persos[i].k_prot && persos[i].etat != E_MORT) v[n++] = &persos[i];
 			if (n) { Perso *c = v[rand() % n]; float bx, by, bz; bouche(m, &bx, &by, &bz); ajouter_trace(bx, by, bz, c->x, c->y + 1.0f, c->z, 0xa040a0ff); blesser(c, 40, m->x, m->z); impact(c->x, c->y + 1.0f, c->z, 1); k12_trace_son(m->x, m->z, 1); annoncer(T(R_M2_OBJ3), 2.5f); }
 		}
@@ -1214,7 +1229,8 @@ static void m6_maj(float dt) {
 			cine_lancer(M6_CINE, sizeof M6_CINE / sizeof *M6_CINE, m6_cine_fin);
 		}
 	} else if (k12_etape == 2) {
-		if (m6_kal && m6_kal->x < 4000 && dist_p(m6_kal) > 48) { k12_echo(m6_kal->x, m6_kal->z, 14); retirer_m23_loin(m6_kal->x, m6_kal->z, 45); k12_retirer(m6_kal); }
+		if (m6_kal && m6_kal->x < 4000 && dist_p(m6_kal) > 24) assaut_machette(m6_kal);
+		if (m6_kal && m6_kal->x < 4000 && reste_fini(m6_kal, 48)) { if (m6_kal->etat != E_MORT) k12_echo(m6_kal->x, m6_kal->z, 14); retirer_m23_loin(m6_kal->x, m6_kal->z, 45); k12_retirer(m6_kal); }
 		if (zone(FORET_X, FORET_Z, 13)) k12_terminer();
 	}
 }
@@ -1301,7 +1317,7 @@ static const Plan M7_MWAMBA[] = {
 static Perso *m7_f[4]; static float m7_f_cd;
 static void m7_tirs(float cadence, int riposte) {   /* échanges de tirs entre Mwamba et les M23 qui montent */
 	m7_f_cd -= 1 / 60.0f; if (m7_f_cd > 0) return; m7_f_cd = cadence;
-	Perso *g = m7_f[rand() % 4]; if (!g || !m7_reste) return; float x, y, z;
+	Perso *g = m7_f[mod_m23m.nb_parties ? (rand() & 1) * 2 : rand() % 4]; if (!g || !m7_reste) return; float x, y, z;
 	if (!riposte || (rand() & 1)) { bouche(m7_reste, &x, &y, &z); ajouter_trace(x, y, z, g->x + alea() - 0.5f, g->y + 0.8f + alea() * 0.8f, g->z + alea() - 0.5f, 0xa0a0e0ff); }
 	else { bouche(g, &x, &y, &z); ajouter_trace(x, y, z, m7_reste->x + alea() * 1.6f - 0.8f, m7_reste->y + 0.6f + alea() * 1.3f, m7_reste->z + alea() * 1.6f - 0.8f, 0xa040a0ff); }
 	son_jouer(SON_TIR, 0.5f, alea() * 0.6f - 0.3f);
@@ -1312,7 +1328,8 @@ static void m7_f1(float t, float T, int d) {   /* par-dessus son épaule : ils m
 		m7_f_cd = 0.4f; m7_reste->k_invuln = 0; m7_reste->a = -2.0f; scr_tenir(m7_reste, cs_fardc.tir); int n = 0;
 		for (int i = 0; i < nb_persos && n < 4; i++) if (persos[i].type == T_M23 && persos[i].etat != E_MORT && persos[i].x < 4000) m7_f[n++] = &persos[i];
 		while (n < 4) m7_f[n++] = k12_nouveau(T_M23, 0, 0, 0);
-		for (int i = 0; i < 4; i++) if (m7_f[i]) { m8_poser(m7_f[i], m7_reste->x - 19 - (i % 2) * 4, m7_reste->z - 14 + i * 4.2f, 1.2f); scr_aller(m7_f[i], m7_reste->x - 9 - (i % 2) * 2.5f, m7_reste->z - 7 + i * 2.4f, 1.6f); m7_f[i]->k_sfin = cs_m23.tir; }
+		for (int i = 0; i < 4; i++) if (i & 1) a_la_machette(m7_f[i]); else au_fusil(m7_f[i]);
+		for (int i = 0; i < 4; i++) if (m7_f[i]) { m8_poser(m7_f[i], m7_reste->x - 19 - (i % 2) * 4, m7_reste->z - 14 + i * 4.2f, 1.2f); scr_aller(m7_f[i], m7_reste->x - 9 - (i % 2) * 2.5f, m7_reste->z - 7 + i * 2.4f, 1.6f); m7_f[i]->k_sfin = c_tir(m7_f[i]); }
 	}
 	m7_tirs(0.17f, 1); float k = lisse(t / T);
 	cine_cam(m7_reste->x + 2.3f - k * 0.4f, m7_reste->y + 1.95f, m7_reste->z + 0.3f, m7_reste->x - 9, m7_reste->y + 0.9f, m7_reste->z - 3.6f);
@@ -1334,10 +1351,20 @@ static void m7_f2(float t, float T, int d) {   /* loin de là, Patrick s'arrête
 	m7_f_cd -= 1 / 60.0f; if (m7_f_cd <= 0 && t < T - 1.0f) { m7_f_cd = 0.14f + alea() * 0.12f; son_jouer(SON_TIR_LOIN, 0.4f, -0.5f); }   /* puis plus rien */
 	float k = lisse(t / T), av = 4.0f - k * 0.8f; cine_cam_sol(M7_VUE_X + m7_ux * av - m7_uz * 1.0f, 1.55f, M7_VUE_Z + m7_uz * av + m7_ux * 1.0f, M7_VUE_X - m7_ux, 1.2f, M7_VUE_Z - m7_uz);
 }
-static void m7_f3(float t, float T, int d) {   /* il tombe */
+static void m7_f3(float t, float T, int d) {   /* plus de balles : les machettes arrivent, il tombe (plan large, sans gros plan ni sang) */
 	static int fait; if (d) { fait = 0; m7_f_cd = 0; }
-	if (t < 1.1f) m7_tirs(0.13f, 1); else if (!fait) { fait = 1; blesser(m7_reste, 999, m7_f[0] ? m7_f[0]->x : 0, m7_f[0] ? m7_f[0]->z : 0); }
-	float k = lisse(t / T); cine_cam(m7_reste->x - 3.6f + k * 0.5f, m7_reste->y + 0.8f, m7_reste->z - 2.6f + k * 0.3f, m7_reste->x, m7_reste->y + 1.1f - k * 0.7f, m7_reste->z);
+	if (!mod_m23m.nb_parties) {   /* sans le modèle à la machette : la fin d'avant */
+		if (t < 1.1f) m7_tirs(0.13f, 1); else if (!fait) { fait = 1; blesser(m7_reste, 999, m7_f[0] ? m7_f[0]->x : 0, m7_f[0] ? m7_f[0]->z : 0); }
+	} else {
+		static const float cle[4] = {0.5f, 0.6f, 1.95f, 2.42f};   /* chargeur vide, ils s'élancent, le bras se lève, le coup */
+		if (t < cle[0]) m7_tirs(0.13f, 0);
+		else if (fait == 0) { fait = 1; son_jouer(SON_VIDE, 0.8f, 0); }
+		if (fait == 1 && t > cle[1]) { fait = 2; for (int i = 1; i < 4; i += 2) if (m7_f[i]) { m8_poser(m7_f[i], m7_reste->x - 8.4f, m7_reste->z - 3.8f + (i == 3 ? 3.4f : 0), 1.2f); scr_aller(m7_f[i], m7_reste->x - 1.3f, m7_reste->z - 0.9f + (i == 3 ? 1.7f : 0), 5.2f); m7_f[i]->k_sfin = cs_m23m.arme; } }
+		if (fait == 2 && t > cle[2]) { fait = 3; for (int i = 1; i < 4; i += 2) if (m7_f[i]) { scr_regarder(m7_f[i], m7_reste->x, m7_reste->z); scr_tenir(m7_f[i], cs_m23m.tir); m7_f[i]->t = 0; } }
+		if (fait == 3 && t > cle[3]) { fait = 4; son_jouer(SON_SWISH, 0.8f, 0); blesser(m7_reste, 999, m7_reste->x - 1, m7_reste->z); m7_reste->sang_t = -9; }
+		if (fait == 4 && t > cle[2] + 0.98f) { fait = 5; for (int i = 1; i < 4; i += 2) scr_tenir(m7_f[i], cs_m23m.arme); }
+	}
+	float k = lisse(t / T), r = 6.4f - k * 0.7f; cine_cam_sol(m7_reste->x + r * 0.45f, 1.5f, m7_reste->z + r * 0.89f, m7_reste->x - 1.6f, 1.0f, m7_reste->z - 0.7f);
 }
 static void m7_f4(float t, float T, int d) {   /* de dos, face aux collines ; la caméra s'élève */
 	if (d) scr_tenir(patrick, cs_patrick.arme);
@@ -1345,7 +1372,7 @@ static void m7_f4(float t, float T, int d) {   /* de dos, face aux collines ; la
 	cine_noir = lisse((t - T + 1.4f) / 1.4f);
 }
 static void m7_f_fin(void) { k12_noir_fin = 1; k12_terminer(); }
-static const Plan M7_FINALE[] = { {-1, 3.4f, m7_f1}, {-1, 3.8f, m7_f2}, {-1, 3.4f, m7_f3}, {-1, 4.4f, m7_f4} };
+static const Plan M7_FINALE[] = { {-1, 3.4f, m7_f1}, {-1, 3.8f, m7_f2}, {-1, 5.2f, m7_f3}, {-1, 4.4f, m7_f4} };
 #define M7_FORET_X (-38.0f)
 #define M7_FORET_Z (-18.0f)
 #define M7_COL_X 30.0f
@@ -1365,6 +1392,7 @@ static void m7_peupler(int e) {
 static void m7_cine_fin(void) { m7_reprendre(); }
 static void m7_maj(float dt) {
 	if (cine_actif) return;
+	if (m7_reste && m7_reste->k_nom == N_BAHATI && m7_reste->x < 4000 && dist_p(m7_reste) > 24) assaut_machette(m7_reste);
 	/* étape 0 : la rivière */
 	if (k12_etape == 0) {
 		if (!m7_reste && patrick->z > riv_centre(patrick->x) - 18 && m7_combat == 0) {
@@ -1381,8 +1409,8 @@ static void m7_maj(float dt) {
 		return;
 	}
 	/* sacrifice resté en arrière : quand Patrick est loin, il disparaît, on entend les tirs s'éloigner */
-	if (m7_reste && m7_reste->k_nom != N_MWAMBA && m7_reste->x < 4000 && dist_p(m7_reste) > 46) {
-		k12_echo(m7_reste->x, m7_reste->z, 14);
+	if (m7_reste && m7_reste->k_nom != N_MWAMBA && m7_reste->x < 4000 && reste_fini(m7_reste, 46)) {
+		if (m7_reste->etat != E_MORT) k12_echo(m7_reste->x, m7_reste->z, 14);
 		retirer_m23_loin(m7_reste->x, m7_reste->z, 50);
 		for (int i = 0; i < m7_nl; i++) if (m7_leurres[i]->type == T_M23 && m7_leurres[i]->etat != E_MORT) k12_retirer(m7_leurres[i]);
 		int n = m7_reste->k_nom; k12_retirer(m7_reste); m7_reste = 0; m7_nl = 0;
