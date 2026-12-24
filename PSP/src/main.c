@@ -1380,6 +1380,18 @@ static void hud_cadre(int x, int y, int w, int h, u32 bord) {   /* panneau trans
 	hud_rect(x, y, w, h, HUD_PANNEAU);
 	hud_rect(x, y, w, 1, bord); hud_rect(x, y + h - 1, w, 1, bord); hud_rect(x, y, 1, h, bord); hud_rect(x + w - 1, y, 1, h, bord);
 }
+static int radar_place(float x, float z, float R, float *sx, float *sy) {   /* point du monde -> radar (haut = devant) ; 0 s'il est hors portée : alors ramené sur le bord */
+	float dx = x - patrick->x, dz = z - patrick->z, fx = sinf(patrick->a), fz = cosf(patrick->a);
+	*sx = (dx * fz - dz * fx) * -R / 50.0f; *sy = -(dx * fx + dz * fz) * R / 50.0f;
+	float d = sqrtf(*sx * *sx + *sy * *sy); if (d <= R - 4) return 1;
+	*sx *= R / d; *sy *= R / d; return 0;
+}
+static void radar_pointe(float x, float y, float a, int losange, float t, u32 c) {   /* losange (but dans le radar) ou pointe tournée vers l'extérieur */
+	typedef struct { u32 c; float x, y, z; } V; V *v = sceGuGetMemory(6 * sizeof(V)); float ax = sinf(a), ay = -cosf(a);
+	if (losange) { v[0] = (V){c, x, y - t, 0}; v[1] = (V){c, x + t, y, 0}; v[2] = (V){c, x - t, y, 0}; v[3] = (V){c, x, y + t, 0}; v[4] = v[1]; v[5] = v[2]; }
+	else { v[0] = (V){c, x + ax * t, y + ay * t, 0}; v[1] = (V){c, x - ax * t * 0.7f - ay * t, y - ay * t * 0.7f + ax * t, 0}; v[2] = (V){c, x - ax * t * 0.7f + ay * t, y - ay * t * 0.7f - ax * t, 0}; }
+	sceGuDisable(GU_TEXTURE_2D); sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, losange ? 6 : 3, 0, v);
+}
 static void radar(void) {
 	/* radar circulaire (haut = devant) : portée réelle 50 m ; seuls les M23 en ALERTE (détectés par le système de jeu) sont rouges ; les civils sont blancs */
 	float cx = 40, cy = 272 - 40, R = 30;
@@ -1394,17 +1406,22 @@ static void radar(void) {
 		v[0] = (V){0x48ffffff, cx, cy, 0}; v[1] = (V){0x00ffffff, cx - R * 0.5f, cy - R * 0.86f, 0}; v[2] = (V){0x00ffffff, cx + R * 0.5f, cy - R * 0.86f, 0};
 		sceGuDisable(GU_TEXTURE_2D); sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 3, 0, v);
 	}
-	float fx = sinf(patrick->a), fz = cosf(patrick->a);
 	for (int i = 0; i < nb_persos; i++) {
 		Perso *p = &persos[i];
 		if (p == patrick || p->etat == E_MORT) continue;
 		if (p->type == T_M23 && p->etat != E_ALERTE) continue;   /* pas d'ennemi non détecté */
-		float dx = p->x - patrick->x, dz = p->z - patrick->z;
-		float av = dx * fx + dz * fz, dr = -(dx * -fz + dz * fx);
-		float sx = dr / 50.0f * R, sy = -av / 50.0f * R;
-		if (sx * sx + sy * sy > (R - 3) * (R - 3)) continue;
+		float sx, sy; if (!radar_place(p->x, p->z, R, &sx, &sy)) continue;   /* 24/12 : gauche et droite étaient inversées */
 		if (p->type == T_M23) { hud_disque(cx + sx, cy + sy, 2.8f, 0xff3030ff, 0xff3030ff); }
 		else hud_disque(cx + sx, cy + sy, 2.0f, 0xc0e0e0e0, 0xc0e0e0e0);
+	}
+	if (K12(camp.mission) && !cine_actif) {   /* 24/12 : véhicules du M23, puis direction du but (ocre) ou des derniers M23 (rouge) avec la distance */
+		for (int i = 0; i < MAX_ENGINS; i++) { Engin *g = &engins[i]; if (!engin_ennemi(g)) continue; float sx, sy; if (radar_place(g->x, g->z, R, &sx, &sy)) hud_rect((int)(cx + sx) - 3, (int)(cy + sy) - 3, 6, 6, 0xff3030ff); }
+		float bx = k12_but_x, bz = k12_but_z; int but = but_actif();
+		if (but || repere_ennemi(&bx, &bz)) {
+			u32 c = but ? 0xff4cb0e8 : 0xff3030ff; float sx, sy, dx = bx - patrick->x, dz = bz - patrick->z; int dedans = radar_place(bx, bz, R, &sx, &sy);
+			radar_pointe(cx + sx, cy + sy, atan2f(sx, -sy), dedans, 7.5f, 0xe0000000); radar_pointe(cx + sx, cy + sy, atan2f(sx, -sy), dedans, 5.5f, c);
+			char b[24]; sprintf(b, but ? "%d m" : "M23 : %d m", (int)sqrtf(dx * dx + dz * dz)); int w = hud_largeur(b, 1) + 8, x = but ? 40 - w / 2 : 8; hud_rect(x, 182, w, 14, 0xa0000000); hud_texte(x + 4, 183, b, 1, but ? c : 0xff7070ff, 0);
+		}
 	}
 	typedef struct { u32 c; float x, y, z; } V; V *v = sceGuGetMemory(3 * sizeof(V));   /* Patrick : pointe jaune clair */
 	v[0] = (V){0xff80e8ff, cx, cy - 5, 0}; v[1] = (V){0xff80e8ff, cx - 3.2f, cy + 3.5f, 0}; v[2] = (V){0xff80e8ff, cx + 3.2f, cy + 3.5f, 0};

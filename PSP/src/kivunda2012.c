@@ -70,6 +70,7 @@ static float k12_ralenti = 1;               /* dans la rivière */
 static int k12_rail = 0;                    /* Patrick est sur le plateau du camion (engin k12_rail - 1) */
 static float k12_but_x, k12_but_z, k12_but_r;   /* v1.5 : but affiché à l'écran (losange et distance), rayon 0 = aucun */
 static void k12_but(float x, float z, float r) { k12_but_x = x; k12_but_z = z; k12_but_r = r; }
+static int but_actif(void);   /* un but est posé et Patrick n'y est pas encore */
 static int k12_bidon; static float k12_bidon_x, k12_bidon_z;   /* mission 08 : bidon d'eau posé au sol */
 static float k12_noir_fin;                  /* fondu au noir en fin de mission */
 
@@ -403,6 +404,7 @@ static void obus(Engin *e, float tx, float tz) {
 	secousse = secousse < 0.6f ? 0.6f : secousse;
 }
 static int k12_calme(void) { return en_ligne || (K12(camp.mission) && m23_restants <= 0); }   /* v1.5 : aucun ennemi en vie : ni conseils de couvert, ni voix de combat */
+static int engin_ennemi(const Engin *g) { return g->actif && !g->detruit && !g->seul && (g->type == EN_MOTO || g->type == EN_PICKUP || g->type == EN_CHAR); }   /* véhicules du M23 */
 static int moto_vivantes(void) { int n = 0; for (int i = 0; i < MAX_ENGINS; i++) if (engins[i].actif && engins[i].type == EN_MOTO && !engins[i].detruit && !engins[i].seul) n++; return n; }
 static int motos_abattues;
 /* souffle d'une explosion sur les engins légers (grenade de Patrick : appelé par exploser) */
@@ -1968,7 +1970,7 @@ static void k12_test_auto(float dt) {
 	case 7: if (k12_etape == 0) { gx = -88; gz = -40; } else if (k12_etape == 1) { gx = M7_FORET_X; gz = M7_FORET_Z; } else if (m7_combat < 500) { gx = M7_COL_X; gz = M7_COL_Z; } else { gx = M7_FIN_X; gz = M7_FIN_Z; } break;
 	case 8: if (k12_etape == 1) { bouger = 0; for (int i = 0; i < MAX_ENGINS; i++) if (engins[i].actif && engins[i].type == EN_MOTO && !engins[i].detruit && k12_tp > 9 + i * 3) engins[i].pv = 0; } else if (k12_but_r > 0) { gx = k12_but_x; gz = k12_but_z; } else bouger = 0; break;
 	default:   /* missions 09 à 13 : va au but affiché ; les véhicules tombent après un délai */
-		if (k12_but_r > 0) { gx = k12_but_x; gz = k12_but_z; } else bouger = 0;
+		if (k12_but_r > 0 && (k12_but_r < 20 || but_actif())) { gx = k12_but_x; gz = k12_but_z; } else bouger = 0;
 		for (int i = 0; i < MAX_ENGINS; i++) if (engins[i].actif && !engins[i].detruit && !engins[i].seul && (engins[i].type == EN_MOTO || engins[i].type == EN_PICKUP)) { float ax = engins[i].x - patrick->x, az = engins[i].z - patrick->z; if (ax * ax + az * az < 45 * 45 && engins[i].t > 9 + i) engins[i].pv = 0; }
 		if (bouger && (fabsf(gx - patrick->x) + fabsf(gz - patrick->z) > 1.5f)) auto_chemin(&gx, &gz);
 		{ static float bx, bz, bt; bt += dt; if (bt > 1.5f) { if (fabsf(bx - patrick->x) + fabsf(bz - patrick->z) < 0.6f && bouger) { patrick->x = gx; patrick->z = gz; } bx = patrick->x; bz = patrick->z; bt = 0; } }
@@ -1987,6 +1989,41 @@ static void k12_test_auto(float dt) {
 	}
 }
 #endif
+/* 24/12, dev : « mettre dans le radar un truc qui indique où aller ». But des missions 01 à 08, recalculé à chaque image d'après l'état du scénario
+   (les missions 09 à 13 posent le leur par p2_obj). Un grand rayon = une position à tenir : le repère ne sert que si Patrick s'en éloigne. */
+static void reperes_maj(void) {
+	switch (camp.mission) {
+	case 1:
+		if (k12_etape == 0 && k12_ak_pose) k12_but(k12_ak_x, k12_ak_z, 1.5f);
+		else if (k12_etape == 0 && m1_pillard && m1_pillard->etat != E_MORT) k12_but(m1_pillard->x, m1_pillard->z, 1.5f);
+		else k12_but_r = 0;
+		break;
+	case 2: k12_but(-48, 22, k12_etape == 0 ? 9 : 24); break;                 /* l'école, puis les familles à défendre */
+	case 3: case 4: k12_but(-42, 27, 24); break;                              /* rester près de l'école */
+	case 6: if (k12_etape == 2) k12_but(FORET_X, FORET_Z, 13); else k12_but_r = 0; break;
+	case 7:
+		if (k12_etape == 0) k12_but(-88, -40, 4);                             /* l'autre rive */
+		else if (k12_etape == 1) k12_but(M7_FORET_X, M7_FORET_Z, 23);
+		else if (m7_combat < 500) k12_but(M7_COL_X, M7_COL_Z, 28);
+		else k12_but(M7_FIN_X, M7_FIN_Z, 13);
+		break;
+	case 8: if (k12_etape == 1 && !cine_actif) k12_but(-72.8f, 75, 24); break;   /* protéger la colonne ; la cinématique du camp pose déjà le but suivant */
+	}
+}
+static int but_actif(void) { return k12_but_r > 0 && !zone(k12_but_x, k12_but_z, k12_but_r); }
+/* pas de but à rejoindre : direction du M23 le plus proche quand il en reste 3 au plus, ou quand aucun n'est visible sur le radar (sinon on tourne en rond) */
+static int repere_ennemi(float *ex, float *ez) {
+	if (but_actif()) return 0;
+	int n = 0, vus = 0; float bd = 1e9f;
+	for (int i = 0; i < nb_persos + MAX_ENGINS; i++) {
+		float x, z; int alerte = 1;
+		if (i < nb_persos) { Perso *q = &persos[i]; if (q->type != T_M23 || q->etat == E_MORT || q->x > 4000 || q->k_vise) continue; x = q->x; z = q->z; alerte = q->etat == E_ALERTE; }
+		else { Engin *g = &engins[i - nb_persos]; if (!engin_ennemi(g)) continue; x = g->x; z = g->z; }
+		float dx = x - patrick->x, dz = z - patrick->z, d = dx * dx + dz * dz; n++; if (alerte && d < 45 * 45) vus++;
+		if (d < bd) { bd = d; *ex = x; *ez = z; }
+	}
+	return n > 0 && (n <= 3 || !vus);
+}
 static void k12_maj(float dt, u32 appuye) {
 	k12_t += dt; k12_tp += dt;
 	fil_maj();
@@ -2011,6 +2048,7 @@ static void k12_maj(float dt, u32 appuye) {
 	case 5: m5_maj(dt); break; case 6: m6_maj(dt); break; case 7: m7_maj(dt); break; case 8: m8_maj(dt); break;
 	case 9: m9_maj(dt); break; case 10: m10_maj(dt); break; case 11: m11_maj(dt); break; case 12: m12_maj(dt); break; case 13: m13_maj(dt); break; case M_DL: dl_maj(dt); break;
 	}
+	reperes_maj();
 	if (k12_rail) maj_rail();
 	if (k12_sans_ak && arme == 0 && bras_m_ok) { arme = arme_voulue = 1; }
 }
@@ -2060,12 +2098,16 @@ static void k12_hud_noms(void) {   /* noms au-dessus des enfants et des soldats 
 		if (p->type == T_FARDC) { hud_rect(sx - 3, sy + 2, 6, 2, (a << 24) | 0x60b080); hud_rect(sx - 1, sy + 4, 2, 2, (a << 24) | 0x60b080); }
 		if (p->k_nom && p->k_nom != N_FARDC && d < 18) hud_texte(sx, sy - 10, k12_noms[p->k_nom], 1, (a << 24) | (p->type == T_FARDC ? 0x90d8b0 : 0xb0e0f0), 1);
 	}
-	if (k12_but_r > 0 && !zone(k12_but_x, k12_but_z, k12_but_r)) {   /* but : losange ocre et distance, collé au bord de l'écran s'il est hors champ */
+	if (but_actif()) {   /* but : losange ocre et distance, collé au bord de l'écran s'il est hors champ */
 		float dx = k12_but_x - patrick->x, dz = k12_but_z - patrick->z, d = sqrtf(dx * dx + dz * dz), ec = ecart_angle(patrick->a, angle_vers(dx, dz)); int sx, sy;
-		if (fabsf(ec) > 0.70f || !projeter(k12_but_x, monde_sol(k12_but_x, k12_but_z) + 3.4f, k12_but_z, &sx, &sy)) { sx = ec > 0 ? 24 : 456; sy = 120; }
-		if (sx < 24) sx = 24; if (sx > 456) sx = 456; if (sy < 62) sy = 62; if (sy > 190) sy = 190; if (sx > 205 && sx < 275 && sy > 104 && sy < 170) sy = 104;   /* jamais sur le viseur */
-		for (int k = 0; k < 5; k++) hud_rect(sx - 4 + k, sy - k, 9 - 2 * k, 1 + 2 * k, 0xd04cb0e8);
-		char b[16]; sprintf(b, "%d m", (int)d); hud_texte(sx, sy + 7, b, 1, 0xe0ffffff, 1);
+		int cote = 0; if (fabsf(ec) > 0.70f || !projeter(k12_but_x, monde_sol(k12_but_x, k12_but_z) + 3.4f, k12_but_z, &sx, &sy)) { cote = ec > 0 ? -1 : 1; sx = 240 + cote * 216; sy = 120; }
+		if (sx < 24) sx = 24; if (sx > 456) sx = 456; if (sy < 70) sy = 70; if (sy > 180) sy = 180; if (sx > 205 && sx < 275 && sy > 100 && sy < 170) sy = 100;   /* jamais sur le viseur */
+		for (int p = 0; p < 2; p++) for (int k = 0; k < (p ? 7 : 9); k++) {   /* contour sombre, puis losange ; hors champ, une pointe montre le côté où tourner */
+			int m = p ? 6 : 8, w = m - k; u32 c = p ? 0xf04cb0e8 : 0x90000000;
+			if (!cote) { hud_rect(sx - w, sy - k, 2 * w + 1, 1, c); if (k) hud_rect(sx - w, sy + k, 2 * w + 1, 1, c); }
+			else { int x0 = cote < 0 ? sx - m + k : sx + m - k; hud_rect(x0, sy - k, 1, 2 * k + 1, c); }
+		}
+		char b[16]; sprintf(b, "%d m", (int)d); hud_texte(sx, sy + 9, b, 1, 0xf0ffffff, 1);
 	}
 	if (k12_ak_pose) {
 		int sx, sy; if (projeter(k12_ak_x, monde_sol(k12_ak_x, k12_ak_z) + 0.4f, k12_ak_z, &sx, &sy) && dist_p(patrick) >= 0) {

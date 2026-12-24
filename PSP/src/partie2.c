@@ -85,7 +85,7 @@ static void m9_defense(void) {
 	chemin_def(1, 12, mo); chemin_def(2, 5, pk);
 	p2_motos(2, 1, 24, (int)chemins[1].l[4]); p2_pickup(2, 0, 7.5f);
 	static const float e[3][2] = {{48, 82}, {30, 66}, {-22, 58}}; vague(e, 3, 4, 5);
-	k12_minuteur = -1; k12_dire_ensuite(R_M9_V2); p2_obj(R_M9_OBJ5, 0, 0, 0); p2_ph(1);
+	k12_minuteur = -1; k12_dire_ensuite(R_M9_V2); p2_obj(R_M9_OBJ5, M9_PX, M9_PZ, 24); p2_ph(1);
 	p2_tenir(N_MAKWALA, 34, 27, 0.2f); p2_tenir(N_LUBUAKU, 37, 9.5f, -1.0f); p2_tenir(N_JOEL, 30, 14, -0.3f);
 }
 static const Plan M9_C[] = {{R_M9_C1, 2.4f, p2_plan}, {R_M9_C2, 3.6f, p2_plan}, {R_M9_C3, 4.4f, p2_plan}, {-1, 3.0f, p2_plan}};
@@ -167,7 +167,7 @@ static void m10_abri(int g) { for (int i = 0; i < 3; i++) { int k = g * 3 + i; p
 static void m10_course(void) { m10_familles(); p2_ph(0); k12_minuteur = 95; k12_objectif(R_M10_OBJ3); static const float e[3][2] = {{0, -128}, {-52, -76}, {52, -72}}; vague(e, 3, 5, 6); p2_tenir(N_MAKWALA, -16, 38, 3.14f); p2_tenir(N_LUBUAKU, -33, 39, 3.6f); }
 static void m10_b_fin(void) { k12_point(1); m10_course(); fil_reset(); fil_maj(); }
 static void m10_defense(int v) {
-	k12_minuteur = -1; p2_obj(R_M10_OBJ4, 0, 0, 0); p2_ph(v ? 3 : 1);
+	k12_minuteur = -1; p2_obj(R_M10_OBJ4, M10_PX, M10_PZ, 24); p2_ph(v ? 3 : 1);
 	p2_tenir(N_MAKWALA, -14, 40, 2.8f); p2_tenir(N_LUBUAKU, -38, 42, 3.6f);
 	if (!v) { static const float e[3][2] = {{0, -34}, {-44, -16}, {-62, 24}}; k12_dire_ensuite(R_M10_V3); vague(e, 3, 5, 5); }
 }
@@ -407,7 +407,7 @@ static void m13_familles(int plage) {
 	else { enfants(-4, 5, 0); for (int i = 0; i < 3; i++) { Perso *q = k12_nomme(N_MERVEILLE + i); if (q) { m8_poser(q, -6 + i * 1.4f, 2.6f, 3.1f); scr_tenir(q, c_att(q)); q->k_prot = 0; } } }
 }
 static void m13_plage(void) {   /* étape 2 : trois départs, un toutes les 32 secondes */
-	m13_depart = 0; k12_minuteur = 32; p2_ph(0); p2_tph = 12; p2_obj(R_M13_OBJ4, 0, 0, 0);
+	m13_depart = 0; k12_minuteur = 32; p2_ph(0); p2_tph = 12; p2_obj(R_M13_OBJ4, M13_BX, M13_BZ, 24);
 	p2_tenir(N_MAKWALA, 128, 62, -1.2f); p2_tenir(N_JOEL, 149, 60, -0.4f); p2_tenir(N_EBEMBE, 138, 66, 3.1f);
 	for (int i = 0; i < p2_nc; i++) p2_abriter(p2_civ[i], 134 + (i % 5) * 1.6f, 72.5f + (i / 5) * 1.6f, 0);
 	for (int i = 0; i < 3; i++) p2_abriter(k12_nomme(N_MERVEILLE + i), 140 + i * 1.3f, 74, 0);
