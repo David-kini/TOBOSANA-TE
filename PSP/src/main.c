@@ -148,7 +148,9 @@ static int cible = -1; static int m23_restants, civils_touches;
 #define CIVILS_MAX_M2 3   /* v1.3 : mission 02 : à la 3e personne civile touchée, la mission est perdue (retour au checkpoint) */
 static int echec_civils;
 static char message[96]; static float message_t;
+#ifdef TEST_VILLE
 static float ville_us, cpu_us, image_us;   /* mesures des essais (TEST_VILLE) */
+#endif
 static int voir_ips; static float ips_lisse = 60;
 static float cam_x, cam_y, cam_z;
 static float oe[3], ov[3];   /* caméra de la dernière image */
