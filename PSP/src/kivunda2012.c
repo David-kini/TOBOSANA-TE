@@ -104,7 +104,7 @@ static Perso *k12_nouveau(int type, float x, float z, float a) {
 	}
 	if (!p && nb_persos < MAX_PERSOS) p = &persos[nb_persos++];
 	if (!p) {   /* plus de place : on réutilise le corps le plus éloigné de Patrick */
-		float dm = 60 * 60;
+		float dm = type == T_M23 ? 60 * 60 : 0;   /* 24/12 : un personnage de l'histoire a toujours sa place (mission 12 : Zobalazo n'apparaissait pas quand 48 places étaient prises) */
 		for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->etat != E_MORT || q == patrick) continue; float dx = q->x - patrick->x, dz = q->z - patrick->z; if (dx * dx + dz * dz > dm) { dm = dx * dx + dz * dz; p = q; } }
 		if (!p) return 0;
 	}
