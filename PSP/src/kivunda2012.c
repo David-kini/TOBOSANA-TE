@@ -1145,8 +1145,17 @@ static void m5_peupler(int e) {
 static void m5_maj(float dt) { maj_rail(); if (!cine_actif && !k12_fini && k12_t > 0.05f) cine_lancer(M5_CINE, sizeof M5_CINE / sizeof *M5_CINE, m5_fin); }
 /* mission 06 : la poursuite à moto, le camion touché, Kalume, la fuite vers la forêt */
 static int m6_motos_lancees; static float m6_spawn;
-#define FORET_X 92.0f
-#define FORET_Z 70.0f
+/* 24/12, dev : « je suis dans la forêt, je vois l'église, mais rien ne se déclenche ». La fin était un cercle de 13 m dans une clairière (92, 70), sans un arbre :
+   n'importe quel endroit de la forêt suffit maintenant. Le repère mène au bois le plus proche, derrière l'église. */
+#define FORET_X 74.0f
+#define FORET_Z 88.0f
+#define CLAIRIERE_X 92.0f   /* l'ancienne fin, toujours acceptée */
+#define CLAIRIERE_Z 70.0f
+static int dans_la_foret(void) {
+	float dx = patrick->x - conv->x, dz = patrick->z - conv->z;
+	if (dx * dx + dz * dz < 30 * 30) return 0;   /* pas au pied du camion : il faut avoir fui */
+	return zone(CLAIRIERE_X, CLAIRIERE_Z, 13) || monde_troncs(patrick->x, patrick->z, 14) >= 6;
+}
 static Perso *m6_kal;
 static void m6_c1(float t, float T, int d) {   /* tout le monde descend ; Kalume ne peut plus courir */
 	if (d) {
@@ -1259,7 +1268,7 @@ static void m6_maj(float dt) {
 		if (cine_actif) return;
 		if (m6_kal && m6_kal->x < 4000 && dist_p(m6_kal) > 24) { if (ami_pret(m6_kal)) { ami_mourir(m6_kal, C_MAIN, SON_KALUME0, SON_KALUME1, -1); return; } if (!m7_de_pres()) assaut_machette(m6_kal); }
 		if (m6_kal && m6_kal->x < 4000 && reste_fini(m6_kal, 48)) { if (m6_kal->etat != E_MORT) k12_echo(m6_kal->x, m6_kal->z, 14); retirer_m23_loin(m6_kal->x, m6_kal->z, 45); k12_retirer(m6_kal); }
-		if (zone(FORET_X, FORET_Z, 13)) k12_terminer();
+		if (dans_la_foret()) k12_terminer();
 	}
 }
 
@@ -1966,7 +1975,11 @@ static void k12_test_auto(float dt) {
 	switch (camp.mission) {
 	case 1: if (k12_etape == 0) { if (k12_ak_pose) { gx = k12_ak_x; gz = k12_ak_z; } else if (m1_pillard) { gx = m1_pillard->x; gz = m1_pillard->z - 1.5f; } } else if (m) { gx = m->x; gz = m->z - 10; } else bouger = 0; break;
 	case 2: if (k12_etape == 0) { gx = -48; gz = 22; } else { gx = -44; gz = 30; } break;
+#ifdef TEST_FUITE_X   /* essai : rejoindre la forêt ailleurs qu'au repère */
+	case 6: gx = TEST_FUITE_X; gz = TEST_FUITE_Z; break;
+#else
 	case 6: gx = FORET_X; gz = FORET_Z; break;
+#endif
 	case 7: if (k12_etape == 0) { gx = -88; gz = -40; } else if (k12_etape == 1) { gx = M7_FORET_X; gz = M7_FORET_Z; } else if (m7_combat < 500) { gx = M7_COL_X; gz = M7_COL_Z; } else { gx = M7_FIN_X; gz = M7_FIN_Z; } break;
 	case 8: if (k12_etape == 1) { bouger = 0; for (int i = 0; i < MAX_ENGINS; i++) if (engins[i].actif && engins[i].type == EN_MOTO && !engins[i].detruit && k12_tp > 9 + i * 3) engins[i].pv = 0; } else if (k12_but_r > 0) { gx = k12_but_x; gz = k12_but_z; } else bouger = 0; break;
 	default:   /* missions 09 à 13 : va au but affiché ; les véhicules tombent après un délai */

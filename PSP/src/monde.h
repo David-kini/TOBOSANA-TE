@@ -27,6 +27,8 @@ void monde_dessiner_horizon(float px, float pz);
 void monde_climat(const Climat *c);   /* teinte les palettes de la carte ; 0 = palettes d'origine */
 /* déplace un cercle (x, z, rayon) hors des murs, véhicules, troncs et bords */
 void monde_pousser(float *x, float *z, float r);
+/* nombre de troncs à moins de r mètres : sert à savoir si l'on est dans la forêt */
+int monde_troncs(float x, float z, float r);
 /* vrai si rien ne bloque la vue de a à b (hauteurs absolues ya, yb) */
 int monde_vue_libre(float ax, float ay, float az, float bx, float by, float bz);
 /* point à l'abri derrière la boîte la plus proche (rayon), à l'opposé de (tx, tz) ; 0 si aucune */

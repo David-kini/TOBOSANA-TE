@@ -32,3 +32,14 @@ Les autres étapes des missions 8 à 13 avaient déjà leur losange. Réglages :
 ## Non vérifié
 - Vrai téléphone. La promenade en ligne et une mission lancée juste après une partie en ligne n'ont pas été rejouées après la réunion.
 - La flèche va en ligne droite : elle ne contourne pas les maisons.
+
+## Suite, 24/12 : la fin de la mission 6
+
+Retour de dev, avec la version sans repères : « je suis dans la forêt, je vois l'église, mais rien ne se déclenche ».
+
+- Cause : la mission ne finissait que dans un cercle de 13 m centré en (92, 70), une clairière derrière l'église, sans un seul arbre. On pouvait parcourir toute la forêt sans le toucher.
+- Correction (`dans_la_foret`, `src/kivunda2012.c`) : la mission finit partout où il y a au moins 6 troncs à moins de 14 m de Patrick, à plus de 30 m du camion. L'ancien cercle reste accepté. Les troncs sont comptés par `monde_troncs` (`src/monde.c`).
+- Le repère mène maintenant à de vrais arbres, le bois le plus proche derrière l'église (74, 88).
+- Essais (émulateur, pilote automatique, Patrick invulnérable, temps x3) : mission entière, puis reprise au camion vers le repère, vers la forêt de l'autre côté de la route, vers la forêt au sud et vers l'ancien cercle. La scène de Kalume passe avant la fin à chaque fois.
+- Pour refaire un essai vers un autre endroit : `-DTEST_FUITE_X=... -DTEST_FUITE_Z=...`.
+- Non vérifié : téléphone.

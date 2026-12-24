@@ -433,6 +433,11 @@ void monde_dessiner_horizon(float px, float pz) {
 	sceGuDepthMask(GU_FALSE); sceGuEnable(GU_FOG); sceGuEnable(GU_CULL_FACE);
 }
 
+int monde_troncs(float x, float z, float r) {
+	int n = 0;
+	for (int i = 0; i < nb_cercles; i++) { float dx = cercles[i].x - x, dz = cercles[i].z - z; if (dx * dx + dz * dz < r * r) n++; }
+	return n;
+}
 static void pousser_une_passe(float *x, float *z, float r, int *bouge);
 /* v1.3 : jusqu'à 3 passes : sortir d'un mur peut pousser dans un autre (bords de la carte, haies de cercles qui se chevauchent), sinon on traversait les haies */
 void monde_pousser(float *x, float *z, float r) {
