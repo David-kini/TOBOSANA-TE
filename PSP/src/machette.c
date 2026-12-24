@@ -59,6 +59,7 @@ static void mach_frapper(Perso *p, Perso *c) {
 	float dp = sqrtf(mach_d2(p, patrick)) + 0.1f, vol = 1 - dp / 40, pan = -((patrick->x - p->x) * rx + (patrick->z - p->z) * rz) / dp;
 	if (vol > 0) son_jouer(SON_SWISH, vol * 0.8f, pan);
 	if (d > MACH_TOUCHE || (dx * sinf(p->a) + dz * cosf(p->a)) / d < 0.5f || fabsf(c->y - p->y) > 1.6f) return;   /* esquivé */
+	if (en_ligne) { def_frapper(p, c); return; }
 	if (c == patrick) {
 		if (patrick->k_invuln || patrick->etat == E_MORT) return;
 		blesser(patrick, MACH_DEGATS, p->x, p->z); dernier_coup = 0; flash_rouge = 0.45f; if (secousse < 0.35f) secousse = 0.35f; son_jouer(SON_TOUCHE, 1, pan);

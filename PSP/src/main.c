@@ -191,7 +191,8 @@ static const Difficulte DIFF[3] = {
 	{"FACILE", "Les ennemis visent moins bien et sont moins nombreux.", "Patrick encaisse plus et récupère vite.", 0.6f, 0.65f, 3.0f, 1.4f, 0.75f, 90, 1},
 	{"NORMAL", "La guerre telle qu'elle a été pensée.", "Il faut se mettre à couvert.", 1.0f, 1.0f, 5.0f, 1.0f, 1.0f, 135, 0},
 	{"DIFFICILE", "Plus d'ennemis, plus résistants, qui visent juste.", "Rester debout à découvert, c'est mourir.", 1.25f, 1.2f, 7.0f, 0.75f, 1.3f, 165, 0}};
-#define DIF (&DIFF[difficulte])
+static int en_ligne;   /* partie en ligne (en_ligne.c) : ni objectif, ni sauvegarde ; les M23 y ont toujours le réglage DIFFICILE, le même pour tous */
+#define DIF (&DIFF[en_ligne ? 2 : difficulte])
 static int explosion_decor;   /* 24/12 : obus d'une cinématique : le bruit et le feu, personne n'est touché */
 static int as_actif; static float as_x, as_z;   /* 24/12 : porte que les assaillants veulent atteindre (postes.c) */
 
@@ -258,12 +259,12 @@ static InfoMission info[NB_MISSIONS + 3] = {   /* la case M_DL est remplie par m
 };
 static int balade, balade_haut; static Campagne camp_avant;   /* quartier d'essai : la campagne est mise de côté puis rendue telle quelle */
 static int dl_en_cours, dl_echec, dl_sauv_avant; static void dl_sortir(void);   /* mission téléchargée : campagne mise de côté dans camp_avant */
-static int en_ligne;   /* partie en ligne (en_ligne.c) : ni objectif, ni ennemi, ni sauvegarde */
 static int mission_ok[NB_MISSIONS + 3] = {0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1};
 static char mkw_charge[224] = "data/kivunda.mkw";   /* fichier de la carte en mémoire : deux missions qui le partagent ne le rechargent pas */
 static float vue_m = VUE;   /* distance d'affichage du climat */
+static int climat_ligne = 11;   /* mission dont la partie en ligne prend le ciel */
 static void regler_climat(int m) {   /* pack 04 : ciel, lumière, visibilité et teintes de la mission */
-	climat_choisir(m == M_LIGNE ? 11 : m); brume_v = climat ? climat_lointain : info[m].brume; vue_m = climat ? climat->vue : VUE;
+	climat_choisir(m == M_LIGNE ? climat_ligne : m); brume_v = climat ? climat_lointain : info[m].brume; vue_m = climat ? climat->vue : VUE;
 }
 static void ville_maisons(int carte);
 static void charger_carte(int mission) {
@@ -562,7 +563,9 @@ static void tir_patrick(int visee) {
 	else { impact(ex, monde_sol(ex, ez) + 0.05f > ey - 1.5f ? monde_sol(ex, ez) + 0.05f : ey, ez, 0); }
 }
 
+static void def_tir(Perso *p, Perso *c); static void def_frapper(Perso *p, Perso *c);   /* defense.c */
 static void tir_m23_sur(Perso *p, Perso *c) {   /* v1.4 : tir sur un soldat FARDC (ou un autre allié) */
+	if (en_ligne) { def_tir(p, c); return; }
 	float bx, by, bz; bouche(p, &bx, &by, &bz);
 	float dx = c->x - p->x, dz = c->z - p->z, d = sqrtf(dx * dx + dz * dz);
 	float chance = 0.3f * (1.0f - d / 60.0f); if (chance < 0.05f) chance = 0.05f;
@@ -573,6 +576,7 @@ static void tir_m23_sur(Perso *p, Perso *c) {   /* v1.4 : tir sur un soldat FARD
 	k12_trace_son(p->x, p->z, 1);
 }
 static void tir_m23(Perso *p) {
+	if (en_ligne) { def_tir(p, patrick); return; }
 	float bx, by, bz; bouche(p, &bx, &by, &bz);
 	alerter(p->x, p->z, 45);
 	if (patrick->k_invuln) {   /* cinématique : les balles passent à côté */
@@ -811,7 +815,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 			Perso *q = &persos[cible];
 			float dx = q->x - p->x, dz = q->z - p->z, d = sqrtf(dx * dx + dz * dz);
 			tourner_vers(p, angle_vers(dx, dz), 2.5f, dt);
-			float tc = atan2f(q->y + 1.2f - (p->y + 1.62f), d);
+			float tc = atan2f(q->y + 1.2f - (en_ligne ? 0.45f * q->acc : 0) - (p->y + (en_ligne ? oeil_h : 1.62f)), d);
 			tangage += (tc - tangage) * (dt * 4 > 1 ? 1 : dt * 4);
 		}
 		float v = visee ? 2.0f : course ? 6.0f : 3.6f;
@@ -932,6 +936,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 #define M23_COURSE 3.9f
 #define M23_AVANCE 3.4f
 #define M23_MARCHE 1.9f
+static int nb_joueurs = 1;   /* en ligne : joueurs de la salle */
 static int m23_tireurs(void) { int n = 0; for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->type == T_M23 && q->etat == E_ALERTE && q->x < 4000 && q->k_tirt > 0 && temps_scene - q->k_tirt < 0.7f && temps_scene >= q->k_tirt) n++; } return n; }
 static int m23_abri_pris(const Perso *p, float x, float z) { for (int i = 0; i < nb_persos; i++) { const Perso *q = &persos[i]; if (q == p || q->type != T_M23 || q->etat == E_MORT || !q->k_couv) continue; float dx = q->bx - x, dz = q->bz - z; if (dx * dx + dz * dz < 1.3f * 1.3f) return 1; } return 0; }
 static int m23_chercher(Perso *p, const Perso *c, float d) {   /* le meilleur abri proche, qui ne le rapproche pas trop et ne le fait pas reculer de loin */
@@ -987,7 +992,7 @@ static void maj_m23(Perso *p, float dt) {
 	p->t += dt;
 	if (p->etat == E_MORT) return;
 	if (p->k_ferme > 0) p->k_ferme -= dt;
-	if (p->etat == E_ALERTE && camp.mission > 0 && k12_m23_vivants() <= 3) m23_egare(p, dt); else egare[p - persos] = 0;
+	if (p->etat == E_ALERTE && camp.mission > 0 && !en_ligne && k12_m23_vivants() <= 3) m23_egare(p, dt); else egare[p - persos] = 0;
 	if (coupe_agonie(p, dt)) return;
 	if (p->touche > 0) { p->touche -= dt; jouer(p, cs_ennemi(p)->touche); return; }
 	if (p->k_retard > 0 && p->etat != E_CALME) {   /* deuxième moitié d'une vague : elle attend, un genou à terre */
@@ -1068,10 +1073,10 @@ static void maj_m23(Perso *p, float dt) {
 		p->tir_cd -= dt;
 		if (p->tir_cd <= 0) {
 			static const int max_tireurs[3] = {2, 3, 4};
-			if (p->rafale <= 0 && c == patrick && m23_tireurs() >= max_tireurs[difficulte]) p->tir_cd = 0.4f + alea() * 0.5f;   /* les autres attendent leur tour */
+			if (p->rafale <= 0 && (en_ligne ? m23_tireurs() >= 3 + nb_joueurs * 2 : c == patrick && m23_tireurs() >= max_tireurs[difficulte])) p->tir_cd = 0.4f + alea() * 0.5f;   /* les autres attendent leur tour */
 			else {
 				if (p->rafale <= 0) p->rafale = 3 + rand() % 2;
-				if (c == patrick) { tir_m23(p); p->k_tirt = temps_scene; } else tir_m23_sur(p, c); p->rafale--;
+				if (c == patrick) { tir_m23(p); p->k_tirt = temps_scene; } else { tir_m23_sur(p, c); if (en_ligne) p->k_tirt = temps_scene; } p->rafale--;
 				p->tir_cd = p->rafale > 0 ? 0.13f : (1.5f + alea() * 1.8f) * DIF->attente;
 				if (p->rafale <= 0) {
 					p->k_cyc++;
@@ -1995,6 +2000,9 @@ static int menu_principal(float t, u32 ap) {
 
 #include "menu_contenu.c"   /* TÉLÉCHARGER DU CONTENU */
 #include "en_ligne.c"       /* JOUER EN LIGNE */
+#ifdef TEST_ARENE
+#include "outil_terrain.c"
+#endif
 
 static void balade_hud(float t) {   /* image nette : léger assombrissement des bords (comme la référence) et une ligne d'aide */
 	hud_debut();
@@ -2234,6 +2242,9 @@ int main(void) {
 		{ static int vu; if (!vu && scene == S_TITRE && temps_scene > 0.5f) { vu = 1; ligne_ouvrir(); } }
 		#endif
 		gu_debut_image(BRUME);
+		#ifdef TEST_ARENE
+		{ static int fait; if (!fait && scene == S_TITRE) { fait = 1; outil_terrain(); } }
+		#endif
 		if (scene == S_CONTENU) {   /* menu de téléchargement : le réseau n'existe que pendant cet écran */
 			int r = ecran_contenu(dt, appuye);
 			if (r) { contenu_fermer(); scene = S_TITRE; temps_scene = 0; menu_sous = 0; if (r == 2) { const char *e = dl_lancer(mc_jouer, mc_neuf); if (e) annonce_menu = e; } }

@@ -3,7 +3,7 @@
 #include <string.h>
 #include "salle.h"
 
-enum { M_QUESTION = 1, M_ANNONCE, M_ENTRER, M_ACCEPTE, M_REFUS, M_ETAT, M_MONDE, M_NOMS, M_PARTIR };
+enum { M_QUESTION = 1, M_ANNONCE, M_ENTRER, M_ACCEPTE, M_REFUS, M_ETAT, M_MONDE, M_NOMS, M_PARTIR, M_M23 };
 #define DEUX_PI 6.2831853f
 #define LIMITE 160.0f          /* demi-côté des cartes, en mètres */
 #define ETAT_OCTETS 9
@@ -44,17 +44,19 @@ static void l_etat(Lec *r, Etat *e) {
 static int meme(Adr a, Adr b) { return a.ip == b.ip && a.port == b.port; }
 
 /* ------------------------------------------------------------------ la salle */
-void salle_creer(Salle *s, uint32_t id, int max, int mode) {
-	memset(s, 0, sizeof *s); s->id = id; s->d.mode = mode; s->max = mode == MODE_DUEL ? 2 : max < 2 ? 2 : max > SALLE_MAX ? SALLE_MAX : max; s->d.gagnant = DUEL_PERSONNE;
+void salle_creer(Salle *s, uint32_t id, int max, int mode, int ville) {
+	memset(s, 0, sizeof *s); s->id = id; s->ville = ville; s->f.hasard = id | 1; for (int k = 0; k < SALLE_MAX; k++) s->f.pv[k] = 100;
+	for (int q = 0; q < DEF_QUARTIERS; q++) s->f.tenue[q] = 100;
+	s->d.mode = mode; s->max = mode == MODE_DUEL ? 2 : max < 2 ? 2 : max > SALLE_MAX ? SALLE_MAX : max; s->d.gagnant = DUEL_PERSONNE;
 }
 int salle_nombre(const Salle *s) { int n = 0; for (int i = 0; i < SALLE_MAX; i++) n += s->j[i].actif; return n; }
 int salle_question(uint8_t *b) { Ecr w = debut(b, M_QUESTION); return w.n; }
 int salle_annonce(const Salle *s, uint8_t *b) {
-	Ecr w = debut(b, M_ANNONCE); e32(&w, s->id); e8(&w, salle_nombre(s)); e8(&w, s->max); e_nom(&w, s->j[0].nom); e8(&w, s->d.mode); return w.n;
+	Ecr w = debut(b, M_ANNONCE); e32(&w, s->id); e8(&w, salle_nombre(s)); e8(&w, s->max); e_nom(&w, s->j[0].nom); e8(&w, s->d.mode); e8(&w, s->ville); return w.n;
 }
 int annonce_lire(const uint8_t *b, int n, Annonce *a) {
 	Lec r; int v, t = entete(&r, b, n, &v); if (t != M_ANNONCE) return 0;
-	a->version = v; a->id = l32(&r); a->nb = l8(&r); a->max = l8(&r); l_nom(&r, a->nom); a->mode = v == SALLE_VERSION ? (int)l8(&r) : 0; return !r.faux;
+	a->version = v; a->id = l32(&r); a->nb = l8(&r); a->max = l8(&r); l_nom(&r, a->nom); a->mode = a->ville = 0; if (v == SALLE_VERSION) { a->mode = l8(&r); a->ville = l8(&r); if (a->mode >= NB_MODES) return 0; } return !r.faux;
 }
 static void envoyer_noms(const Salle *s, Adr a, Envoi f, void *ctx) {
 	uint8_t b[SALLE_PAQUET]; Ecr w = debut(b, M_NOMS); e32(&w, s->id); e8(&w, salle_nombre(s));
@@ -90,14 +92,123 @@ static void duel_tic(Salle *s, uint32_t ms) {
 	default: duel_manche(s, ms);
 	}
 }
+/* une balle du joueur k vers (x, z) : distance, direction et cadence possibles ? */
+static int balle_possible(Salle *s, int k, float x, float z, uint32_t ms) {
+	Joueur *a = &s->j[k]; float dx = x - a->e.x, dz = z - a->e.z, l = sqrtf(dx * dx + dz * dz);
+	if (l > DUEL_PORTEE || (l > 4 && (dx * sinf(a->e.a) + dz * cosf(a->e.a)) / l < 0.6f)) return 0;
+	if (age(ms, a->tir_dispo) > 1000) a->tir_dispo = ms - 1000;   /* une seconde de balles au plus peut arriver d'un coup, après un trou du Wi-Fi */
+	if ((int32_t)(a->tir_dispo + DUEL_CADENCE - ms) > 0) return 0;
+	a->tir_dispo += DUEL_CADENCE; return 1;
+}
 static void duel_touche(Salle *s, int k, int cible, int tete, uint32_t ms) {   /* la balle de k dit avoir touché : possible ? */
 	Duel *d = &s->d; if (d->phase != D_COMBAT || k > 1 || cible != 1 - k || d->pv[k] <= 0 || d->pv[cible] <= 0) return;
-	Joueur *a = &s->j[k], *b = &s->j[cible]; float dx = b->e.x - a->e.x, dz = b->e.z - a->e.z, l = sqrtf(dx * dx + dz * dz);
-	if (l > DUEL_PORTEE || (l > 4 && (dx * sinf(a->e.a) + dz * cosf(a->e.a)) / l < 0.6f)) return;
-	if (age(ms, a->tir_dispo) > 1000) a->tir_dispo = ms - 1000;   /* une seconde de balles au plus peut arriver d'un coup, après un trou du Wi-Fi */
-	if ((int32_t)(a->tir_dispo + DUEL_CADENCE - ms) > 0) return;
-	a->tir_dispo += DUEL_CADENCE;
+	if (!balle_possible(s, k, s->j[cible].e.x, s->j[cible].e.z, ms)) return;
 	d->pv[cible] -= tete ? DUEL_TETE : DUEL_CORPS; if (d->pv[cible] <= 0) { d->pv[cible] = 0; duel_gagner(d, k, ms); }
+}
+/* ---- défense d'une ville */
+const float DEF_LIEU[DEF_QUARTIERS][2] = {{0, 10}, {40, -66}, {118, 10}, {40, 90}, {-80, 12}};   /* Goma : centre, nord, est, sud, ouest (au milieu de rues ou de carrefours) */
+static uint32_t tirage(Defense *f, uint32_t n) { f->hasard = f->hasard * 1664525u + 1013904223u; return (f->hasard >> 12) % n; }
+static float ecart2(float ax, float az, float bx, float bz) { return (ax - bx) * (ax - bx) + (az - bz) * (az - bz); }
+static int joueur_pret(const Salle *s, int k) { return s->j[k].actif && s->j[k].etat_ms && s->j[k].e.pret; }
+static int m23_debout(const Defense *f) { int n = 0; for (int i = 0; i < DEF_PLACES; i++) n += f->m[i].etat == M23_VIVANT || f->m[i].etat == M23_A_PLACER; return n; }
+static int quartiers_tenus(const Defense *f) { int n = 0; for (int q = 0; q < DEF_QUARTIERS; q++) n += f->tenue[q] > 0; return n; }
+static void def_debout(Defense *f, int k, int pv) { f->etat[k] = J_DEBOUT; f->pv[k] = pv; f->soin[k] = f->regain[k] = 0; }
+static void def_preparer(Defense *f, uint32_t ms) {
+	uint32_t h = f->hasard; memset(f, 0, sizeof *f); f->hasard = h; for (int q = 0; q < DEF_QUARTIERS; q++) f->tenue[q] = 100;
+	for (int k = 0; k < SALLE_MAX; k++) f->pv[k] = 100;
+	f->phase = F_PREPARATION; f->fin = ms + DEF_PREPARATION;
+}
+static void def_fin(Defense *f, int phase, uint32_t ms) { f->phase = phase; f->fin = ms + 15000; f->a_venir = 0; f->pris = 0; }
+static void def_vague(Defense *f, int joueurs, uint32_t ms) {
+	f->vague++; f->vague_ms = ms; f->fin = 0; int reste = f->total - f->crees; f->a_venir = f->vague >= DEF_VAGUES ? reste : reste / (DEF_VAGUES - f->vague + 1);
+	for (int k = 0; k < SALLE_MAX; k++) if (f->etat[k] == J_ATTEND) def_debout(f, k, 100);
+	int veut = joueurs + (f->vague > 2), debout = quartiers_tenus(f); if (veut > debout) veut = debout;   /* à partir de la vague 3, un quartier de plus que de joueurs : ils ne peuvent pas tout tenir */
+	f->attaque = 0; for (int n = 0, garde = 0; n < veut && garde < 200; garde++) { int q = tirage(f, DEF_QUARTIERS); if (f->tenue[q] > 0 && !(f->attaque >> q & 1)) { f->attaque |= 1 << q; n++; } }
+}
+static int def_cible(Defense *f, float x, float z, int proche) {   /* quartier à attaquer : tiré au sort parmi ceux de la vague, ou le plus proche encore debout */
+	int q = -1; float dm = 1e9f;
+	if (!proche) for (int e = 0; e < 40; e++) { int k = tirage(f, DEF_QUARTIERS); if (f->tenue[k] > 0 && (f->attaque >> k & 1)) return k; }
+	for (int k = 0; k < DEF_QUARTIERS; k++) if (f->tenue[k] > 0) { float d = ecart2(x, z, DEF_LIEU[k][0], DEF_LIEU[k][1]); if (d < dm) { dm = d; q = k; } }
+	return q < 0 ? 0 : q;
+}
+static void def_tic(Salle *s, uint32_t ms) {   /* toutes les 50 ms */
+	Defense *f = &s->f; const float dt = SALLE_PERIODE / 1000.0f; int n = 0, debout = 0; for (int k = 0; k < SALLE_MAX; k++) n += joueur_pret(s, k);
+	if (f->phase == F_ATTENTE) { if (n >= DEF_MIN) def_preparer(f, ms); return; }
+	if (f->phase == F_PREPARATION) {
+		if (n < DEF_MIN) { f->phase = F_ATTENTE; return; }
+		if ((int32_t)(ms - f->fin) < 0) return;
+		f->phase = F_COMBAT; for (int k = 0; k < SALLE_MAX; k++) { f->comptes[k] = joueur_pret(s, k); f->total += f->comptes[k] * DEF_PAR_JOUEUR; } f->restants = f->total; def_vague(f, n, ms); return;
+	}
+	if (f->phase != F_COMBAT) { if ((int32_t)(ms - f->fin) >= 0) { def_preparer(f, ms); if (n < DEF_MIN) f->phase = F_ATTENTE; } return; }
+	/* joueurs : arrivée ou départ en cours de bataille, secours, retour de la santé */
+	for (int k = 0; k < SALLE_MAX; k++) {
+		int la = joueur_pret(s, k);
+		if (la && !f->comptes[k]) { f->comptes[k] = 1; f->total += DEF_PAR_JOUEUR; f->restants += DEF_PAR_JOUEUR; def_debout(f, k, 100); f->elim[k] = 0; }
+		if (!s->j[k].actif && f->comptes[k]) { f->comptes[k] = 0; int libres = f->total - f->crees - f->a_venir, r = libres < DEF_PAR_JOUEUR ? libres : DEF_PAR_JOUEUR; if (r > 0) { f->total -= r; f->restants -= r; } }
+		if (!la) continue;
+		if (f->etat[k] == J_DEBOUT) {
+			debout++; if (age(ms, f->coup[k]) > 6000 && f->pv[k] < 100) { f->regain[k] += 10 * dt; int g = (int)f->regain[k]; f->regain[k] -= g; f->pv[k] += g; if (f->pv[k] > 100) f->pv[k] = 100; }
+		} else if (f->etat[k] == J_TERRE) {
+			int aide = 0; for (int i = 0; i < SALLE_MAX; i++) if (i != k && joueur_pret(s, i) && f->etat[i] == J_DEBOUT && ecart2(s->j[i].e.x, s->j[i].e.z, s->j[k].e.x, s->j[k].e.z) < 2.6f * 2.6f) aide = 1;
+			if (aide) { f->soin[k] += dt / DEF_SOIN; f->t[k] += SALLE_PERIODE; if (f->soin[k] >= 1) { def_debout(f, k, 50); f->coup[k] = ms; } }   /* pendant les soins, son temps ne coule plus */
+			else { f->soin[k] -= dt / 6; if (f->soin[k] < 0) f->soin[k] = 0; if (age(ms, f->t[k]) > DEF_AGONIE) f->etat[k] = J_ATTEND; }
+		}
+	}
+	if (!debout) { def_fin(f, F_DEFAITE, ms); return; }
+	/* quartiers */
+	f->pris = 0;
+	for (int q = 0; q < DEF_QUARTIERS; q++) if (f->tenue[q] > 0) {
+		int e = 0, a = 0; float qx = DEF_LIEU[q][0], qz = DEF_LIEU[q][1];
+		for (int i = 0; i < DEF_PLACES; i++) if (f->m[i].etat == M23_VIVANT && ecart2(f->m[i].x, f->m[i].z, qx, qz) < DEF_ZONE * DEF_ZONE) e++;
+		for (int k = 0; k < SALLE_MAX; k++) if (joueur_pret(s, k) && f->etat[k] == J_DEBOUT && ecart2(s->j[k].e.x, s->j[k].e.z, qx, qz) < DEF_ZONE * DEF_ZONE) a++;
+		if (e && !a) {   /* un M23 seul : 40 s ; trois ou plus : 20 s */ f->pris |= 1 << q; f->tenue[q] -= (1.2f + 1.2f * (e > 3 ? 3 : e)) * dt; }
+		else if (a && !e && f->tenue[q] < 100) { f->tenue[q] += 4 * dt; if (f->tenue[q] > 100) f->tenue[q] = 100; }
+		if (f->tenue[q] <= 0) { f->tenue[q] = 0; f->pris &= ~(1 << q); f->attaque &= ~(1 << q); for (int i = 0; i < DEF_PLACES; i++) if (f->m[i].etat && f->m[i].cible == q) f->m[i].cible = def_cible(f, f->m[i].x, f->m[i].z, 1); }
+	}
+	if (!quartiers_tenus(f)) { def_fin(f, F_DEFAITE, ms); return; }
+	/* M23 : arrivée l'un après l'autre, puis vague suivante */
+	int vivants = m23_debout(f);
+	if (f->a_venir > 0 && vivants < DEF_VIVANTS && age(ms, f->cree_ms) >= 300) {
+		int p = -1; uint32_t vieux = 6000;
+		for (int i = 0; i < DEF_PLACES; i++) { if (f->m[i].etat == M23_LIBRE) { p = i; break; } if (f->m[i].etat == M23_MORT && age(ms, f->m[i].mort) > vieux) { vieux = age(ms, f->m[i].mort); p = i; } }
+		if (p >= 0) { M23 *m = &f->m[p]; uint8_t g = m->gen + 1; memset(m, 0, sizeof *m); m->gen = g ? g : 1; m->etat = M23_A_PLACER; m->pv = DEF_PV; m->mach = tirage(f, 4) == 0; m->cible = def_cible(f, 0, 0, 0); f->a_venir--; f->crees++; f->cree_ms = ms; vivants++; }
+	}
+	if (!f->a_venir) {
+		if (f->crees >= f->total) { if (!vivants) def_fin(f, F_VICTOIRE, ms); }
+		else if (!f->fin && (vivants <= 2 || age(ms, f->vague_ms) > DEF_LONGUE)) f->fin = ms + DEF_PAUSE ? ms + DEF_PAUSE : 1;
+		else if (f->fin && (int32_t)(ms - f->fin) >= 0) def_vague(f, n, ms);
+	}
+}
+static void def_touche(Salle *s, int k, int i, int gen, int tete, uint32_t ms) {   /* la balle de k dit avoir touché le M23 de la place i */
+	Defense *f = &s->f; if (f->phase != F_COMBAT || f->etat[k] != J_DEBOUT || i >= DEF_PLACES) return;
+	M23 *m = &f->m[i]; if (m->etat != M23_VIVANT || m->gen != gen || !balle_possible(s, k, m->x, m->z, ms)) return;
+	m->pv -= tete ? DEF_PV : DEF_CORPS; if (m->pv <= 0) { m->pv = 0; m->etat = M23_MORT; m->mort = ms; if (f->elim[k] < 255) f->elim[k]++; f->restants--; }
+}
+void salle_m23_poser(Salle *s, int i, const M23 *m) {
+	if (i < 0 || i >= DEF_PLACES) return;
+	M23 *q = &s->f.m[i]; if (q->gen != m->gen || (q->etat != M23_A_PLACER && q->etat != M23_VIVANT)) return;
+	q->etat = M23_VIVANT; q->x = m->x; q->z = m->z; q->a = m->a; q->anim = m->anim; q->acc = m->acc; q->tirs = m->tirs;
+}
+void salle_blesser(Salle *s, int k, int degats, uint32_t ms) {
+	Defense *f = &s->f; if (k < 0 || k >= SALLE_MAX || f->phase != F_COMBAT || !joueur_pret(s, k) || f->etat[k] != J_DEBOUT || degats <= 0) return;
+	f->pv[k] -= degats; f->coup[k] = ms; if (f->pv[k] <= 0) { f->pv[k] = 0; f->etat[k] = J_TERRE; f->t[k] = ms; f->soin[k] = 0; }
+}
+static void def_ecrire(const Salle *s, int k, Ecr *w, uint32_t ms) {
+	const Defense *f = &s->f; int32_t reste = f->fin ? (int32_t)(f->fin - ms) : 0;
+	e8(w, f->phase); e8(w, f->vague); e16(w, f->restants); e8(w, f->pris); e16(w, reste < 0 || f->phase == F_ATTENTE ? 0 : reste / 10); e16(w, s->j[k].touche_vue);
+	for (int q = 0; q < DEF_QUARTIERS; q++) e8(w, (uint32_t)ceilf(f->tenue[q]));
+	for (int i = 0; i < SALLE_MAX; i++) { uint32_t a = age(ms, f->t[i]); e8(w, f->pv[i]); e8(w, f->etat[i]); e8(w, (uint32_t)(f->soin[i] * 100)); e8(w, f->elim[i]); e8(w, f->etat[i] == J_TERRE && a < DEF_AGONIE ? (DEF_AGONIE - a) / 1000 : 0); }
+}
+static int def_ecrire_m23(const Salle *s, uint8_t *b, uint32_t ms) {   /* tous les M23 : 10 octets chacun */
+	Ecr w = debut(b, M_M23); e32(&w, s->id); e32(&w, ms); e16(&w, s->seq); int pn = w.n, n = 0; e8(&w, 0);
+	for (int i = 0; i < DEF_PLACES; i++) {
+		const M23 *m = &s->f.m[i]; if (m->etat < M23_VIVANT) continue;
+		float a = fmodf(m->a, DEUX_PI); if (!(a >= 0)) a += DEUX_PI;
+		if (!(a >= 0 && a <= DEUX_PI)) a = 0;
+		e8(&w, i); e8(&w, m->gen); e16(&w, (uint16_t)(int16_t)(borne(m->x, -LIMITE, LIMITE) * 200)); e16(&w, (uint16_t)(int16_t)(borne(m->z, -LIMITE, LIMITE) * 200)); e8(&w, (uint32_t)(a / DEUX_PI * 255));
+		e8(&w, (m->anim & 7) | (m->acc ? 8 : 0) | (m->mach ? 16 : 0) | (m->etat == M23_MORT ? 32 : 0)); e8(&w, m->tirs); e8(&w, m->cible); n++;
+	}
+	b[pn] = n; return w.n;
 }
 void salle_paquet(Salle *s, Adr de, const uint8_t *b, int n, uint32_t ms, Envoi f, void *ctx) {
 	Lec r; int v, t = entete(&r, b, n, &v); if (!t) return;
@@ -113,7 +224,7 @@ void salle_paquet(Salle *s, Adr de, const uint8_t *b, int n, uint32_t ms, Envoi 
 			Joueur *j = &s->j[k]; memset(j, 0, sizeof *j); j->actif = 1; j->adr = de; j->cle = cle; strcpy(j->nom, nom); nom_unique(s, k);
 		}
 		s->j[k].vu = ms;
-		uint8_t o[SALLE_PAQUET]; Ecr w = debut(o, M_ACCEPTE); e32(&w, s->id); e32(&w, cle); e8(&w, k); e8(&w, s->d.mode); f(ctx, de, o, w.n);
+		uint8_t o[SALLE_PAQUET]; Ecr w = debut(o, M_ACCEPTE); e32(&w, s->id); e32(&w, cle); e8(&w, k); e8(&w, s->d.mode); e8(&w, s->ville); f(ctx, de, o, w.n);
 		for (int i = 0; i < SALLE_MAX; i++) if (s->j[i].actif) envoyer_noms(s, s->j[i].adr, f, ctx);
 		return;
 	}
@@ -123,11 +234,11 @@ void salle_paquet(Salle *s, Adr de, const uint8_t *b, int n, uint32_t ms, Envoi 
 	else if (t == M_ETAT) {
 		uint16_t seq = l16(&r), h = l16(&r); Etat e; l_etat(&r, &e);
 		int manche = l8(&r), nt = l8(&r); Touche tt[TOUCHES_MAX]; if (nt > TOUCHES_MAX) return;
-		for (int i = 0; i < nt; i++) { tt[i].seq = l16(&r); tt[i].cible = l8(&r); tt[i].tete = l8(&r); }
+		for (int i = 0; i < nt; i++) { tt[i].seq = l16(&r); tt[i].cible = l8(&r); tt[i].gen = l8(&r); tt[i].tete = l8(&r); }
 		if (r.faux) return;
 		j->vu = ms; if (j->etat_ms && (int16_t)(seq - j->seq) <= 0) return;   /* arrivé en retard ou en double */
 		j->seq = seq; j->t = h; j->e = e; j->etat_ms = ms ? ms : 1;
-		for (int i = 0; i < nt; i++) if ((int16_t)(tt[i].seq - j->touche_vue) > 0) { j->touche_vue = tt[i].seq; if (manche == s->d.manche) duel_touche(s, k, tt[i].cible, tt[i].tete, ms); }
+		for (int i = 0; i < nt; i++) if ((int16_t)(tt[i].seq - j->touche_vue) > 0) { j->touche_vue = tt[i].seq; if (s->d.mode == MODE_DEFENSE) def_touche(s, k, tt[i].cible, tt[i].gen, tt[i].tete, ms); else if (s->d.mode == MODE_DUEL && manche == s->d.manche) duel_touche(s, k, tt[i].cible, tt[i].tete, ms); }
 	}
 }
 /* âge d'une heure notée ; un message peut avoir été noté une milliseconde APRÈS le « maintenant » de l'appelant : âge 0, surtout pas 49 jours */
@@ -138,6 +249,7 @@ void salle_tic(Salle *s, uint32_t ms, Envoi f, void *ctx) {
 	int parti = 0;
 	for (int i = 0; i < SALLE_MAX; i++) if (s->j[i].actif && age(ms, s->j[i].vu) > SALLE_SILENCE) { s->j[i].actif = 0; parti = 1; }
 	if (s->d.mode == MODE_DUEL) duel_tic(s, ms);
+	uint8_t bm[SALLE_PAQUET]; int nm = 0; if (s->d.mode == MODE_DEFENSE) { def_tic(s, ms); nm = def_ecrire_m23(s, bm, ms); }
 	for (int d = 0; d < SALLE_MAX; d++) {
 		Joueur *q = &s->j[d]; if (!q->actif) continue;
 		uint8_t b[SALLE_PAQUET]; Ecr w = debut(b, M_MONDE); int garde = age(ms, q->etat_ms) > 255 ? 255 : (int)age(ms, q->etat_ms), n = 0;
@@ -153,7 +265,8 @@ void salle_tic(Salle *s, uint32_t ms, Envoi f, void *ctx) {
 			e8(&w, u->phase); e8(&w, u->manche); e8(&w, u->gagnant); e16(&w, u->phase == D_ATTENTE || reste < 0 ? 0 : reste > 90000 ? 9000 : reste / 10); e16(&w, q->touche_vue);
 			for (int i = 0; i < 2; i++) { e8(&w, u->pv[i]); e8(&w, u->score[i]); }
 		}
-		f(ctx, q->adr, b, w.n);
+		if (nm) def_ecrire(s, d, &w, ms);
+		f(ctx, q->adr, b, w.n); if (nm) f(ctx, q->adr, bm, nm);
 		if (parti || s->seq % 20 == d) envoyer_noms(s, q->adr, f, ctx);   /* répété chaque seconde : un message perdu se rattrape */
 	}
 }
@@ -167,6 +280,7 @@ void client_entrer(Client *c, Adr serveur, uint32_t salle, uint32_t cle, const c
 	memset(c, 0, sizeof *c); c->phase = CL_DEMANDE; c->serveur = serveur; c->salle = salle; c->cle = cle; c->vu = ms; c->prochain = ms; c->ping = -1;
 	strncpy(c->nom, nom, SALLE_NOM - 1);
 }
+static void touches_vues(Client *c, uint16_t vue) { int g = 0; for (int i = 0; i < c->nt; i++) if ((int16_t)(c->t[i].seq - vue) > 0) c->t[g++] = c->t[i]; c->nt = g; }   /* la salle les a reçues : plus la peine de les répéter */
 static void finir(Client *c, int raison) { c->phase = CL_FINI; c->fin = raison; }
 void client_paquet(Client *c, Adr de, const uint8_t *b, int n, uint32_t ms) {
 	if ((c->phase != CL_DEMANDE && c->phase != CL_DEDANS) || !meme(de, c->serveur)) return;
@@ -174,8 +288,8 @@ void client_paquet(Client *c, Adr de, const uint8_t *b, int n, uint32_t ms) {
 	if (t == M_REFUS) { int q = l8(&r); if (!r.faux) finir(c, q >= FIN_PLEINE && q <= FIN_FERMEE ? q : FIN_FERMEE); return; }
 	if (v != SALLE_VERSION) return;
 	if (t == M_ACCEPTE) {
-		uint32_t cle = l32(&r); int k = l8(&r), mode = l8(&r); if (r.faux || cle != c->cle || k >= SALLE_MAX) return;
-		c->moi = k; if (c->phase == CL_DEMANDE) { c->d.mode = mode == MODE_DUEL ? MODE_DUEL : MODE_PROMENADE; c->d.gagnant = DUEL_PERSONNE; c->d.pv[0] = c->d.pv[1] = 100; } c->vu = ms; if (c->phase == CL_DEMANDE) { c->phase = CL_DEDANS; c->prochain = ms; }
+		uint32_t cle = l32(&r); int k = l8(&r), mode = l8(&r), ville = l8(&r); if (r.faux || cle != c->cle || k >= SALLE_MAX || mode >= NB_MODES) return;
+		c->moi = k; if (c->phase == CL_DEMANDE) { c->d.mode = mode; c->ville = ville; for (int i = 0; i < SALLE_MAX; i++) c->f.pv[i] = 100; for (int q = 0; q < DEF_QUARTIERS; q++) c->f.tenue[q] = 100; c->d.gagnant = DUEL_PERSONNE; c->d.pv[0] = c->d.pv[1] = 100; } c->vu = ms; if (c->phase == CL_DEMANDE) { c->phase = CL_DEDANS; c->prochain = ms; }
 		return;
 	}
 	if (c->phase != CL_DEDANS) return;
@@ -206,8 +320,29 @@ void client_paquet(Client *c, Adr de, const uint8_t *b, int n, uint32_t ms) {
 			for (int i = 0; i < 2; i++) { u.pv[i] = l8(&r); u.score[i] = l8(&r); }
 			if (r.faux || u.phase > D_FIN_MATCH || u.pv[0] > 100 || u.pv[1] > 100) return;
 			if (u.manche != c->d.manche) c->nt = 0;
-			c->d = u; int g = 0; for (int i = 0; i < c->nt; i++) if ((int16_t)(c->t[i].seq - vue) > 0) c->t[g++] = c->t[i];
-			c->nt = g;
+			c->d = u; touches_vues(c, vue);
+		} else if (c->d.mode == MODE_DEFENSE) {
+			DefVue u; memset(&u, 0, sizeof u); u.phase = l8(&r); u.vague = l8(&r); u.restants = l16(&r); u.pris = l8(&r); { uint32_t t10 = l16(&r); u.fin = t10 ? ms + t10 * 10 : 0; } uint16_t vue = l16(&r);
+			for (int q = 0; q < DEF_QUARTIERS; q++) { u.tenue[q] = l8(&r); if (u.tenue[q] > 100) return; }
+			for (int i = 0; i < SALLE_MAX; i++) { u.pv[i] = l8(&r); u.etat[i] = l8(&r); u.soin[i] = l8(&r); u.elim[i] = l8(&r); u.delai[i] = l8(&r); if (u.pv[i] > 100 || u.etat[i] > J_ATTEND) return; }
+			if (r.faux || u.phase > F_DEFAITE) return;
+			c->f = u; touches_vues(c, vue);
+		}
+	} else if (t == M_M23 && c->d.mode == MODE_DEFENSE) {
+		uint32_t heure = l32(&r); uint16_t seq = l16(&r); int nb = l8(&r); if (r.faux || (c->a_m && (int16_t)(seq - c->m_seq) <= 0)) return;
+		M23 l[DEF_PLACES]; memset(l, 0, sizeof l);
+		for (int j = 0; j < nb; j++) {
+			uint32_t i = l8(&r); if (i >= DEF_PLACES) return;
+			M23 *m = &l[i]; m->gen = l8(&r); m->x = borne((int16_t)l16(&r) / 200.0f, -LIMITE, LIMITE); m->z = borne((int16_t)l16(&r) / 200.0f, -LIMITE, LIMITE); m->a = l8(&r) * DEUX_PI / 255;
+			uint32_t d = l8(&r); m->anim = d & 7; m->acc = d >> 3 & 1; m->mach = d >> 4 & 1; m->etat = d >> 5 & 1 ? M23_MORT : M23_VIVANT; m->tirs = l8(&r); m->cible = l8(&r);
+		}
+		if (r.faux) return;
+		c->a_m = 1; c->m_seq = seq; c->vu = ms;
+		for (int i = 0; i < DEF_PLACES; i++) {
+			Piste *p = &c->mp[i]; if (!l[i].etat || l[i].gen != c->m[i].gen) p->n = 0;
+			c->m[i] = l[i]; if (!l[i].etat) continue;
+			if (p->n == M23_HISTO) { memmove(p->h, p->h + 1, sizeof(Instant) * (M23_HISTO - 1)); p->n--; }
+			Etat q = {.x = l[i].x, .z = l[i].z, .a = l[i].a, .anim = l[i].anim, .accroupi = l[i].acc, .tirs = l[i].tirs, .pret = 1}; p->h[p->n++] = (Instant){heure, q};
 		}
 	}
 }
@@ -219,7 +354,7 @@ void client_tic(Client *c, uint32_t ms, Envoi f, void *ctx) {
 	if (c->phase == CL_DEMANDE) { w = debut(b, M_ENTRER); e32(&w, c->salle); e32(&w, c->cle); e_nom(&w, c->nom); c->prochain = ms + 400; }
 	else {
 		w = debut(b, M_ETAT); e32(&w, c->salle); e32(&w, c->cle); e16(&w, ++c->seq); e16(&w, ms); e_etat(&w, &c->e);
-		e8(&w, c->d.manche); e8(&w, c->nt); for (int i = 0; i < c->nt; i++) { e16(&w, c->t[i].seq); e8(&w, c->t[i].cible); e8(&w, c->t[i].tete); }
+		e8(&w, c->d.manche); e8(&w, c->nt); for (int i = 0; i < c->nt; i++) { e16(&w, c->t[i].seq); e8(&w, c->t[i].cible); e8(&w, c->t[i].gen); e8(&w, c->t[i].tete); }
 		c->prochain = (int32_t)(ms - c->prochain) > SALLE_PERIODE ? ms + SALLE_PERIODE : c->prochain + SALLE_PERIODE;
 	}
 	f(ctx, c->serveur, b, w.n);
@@ -229,20 +364,25 @@ void client_partir(Client *c, Envoi f, void *ctx) {
 	c->phase = CL_REPOS;
 }
 static float vers(float a, float b, float k) { float d = fmodf(b - a + 3 * DEUX_PI / 2, DEUX_PI) - DEUX_PI / 2; return a + d * k; }
-int client_lire(const Client *c, int k, uint32_t ms, Etat *e) {
-	const Autre *o = &c->j[k]; if (c->phase != CL_DEDANS || k == c->moi || !o->actif || !o->n) return 0;
-	uint32_t t = ms + c->decalage - SALLE_RETARD; const Instant *h = o->h; int n = o->n;
-	if (n == 1 || (int32_t)(t - h[0].t) <= 0) { *e = h[0].e; return e->pret; }
+static void piste_lire(const Instant *h, int n, uint32_t t, Etat *e) {   /* position à l'heure t, entre deux messages reçus */
+	if (n == 1 || (int32_t)(t - h[0].t) <= 0) { *e = h[0].e; return; }
 	int i = 0; while (i < n - 2 && (int32_t)(t - h[i + 1].t) > 0) i++;
 	uint32_t ecart = h[i + 1].t - h[i].t; float u = ecart ? (float)(int32_t)(t - h[i].t) / ecart : 1;
 	const Etat *a = &h[i].e, *b = &h[i + 1].e;
 	float max = 1 + (ecart ? 150.0f / ecart : 0); if (u > max) u = max;   /* message en retard : il continue tout droit 0,15 s au plus, puis s'arrête */
-	*e = *b; float dx = b->x - a->x, dz = b->z - a->z; if (dx * dx + dz * dz > 25) return e->pret;   /* apparu ailleurs : pas de glissade */
+	*e = *b; float dx = b->x - a->x, dz = b->z - a->z; if (dx * dx + dz * dz > 25) return;   /* apparu ailleurs : pas de glissade */
 	e->x = a->x + dx * u; e->z = a->z + dz * u; float ur = u > 1 ? 1 : u; e->a = vers(a->a, b->a, ur); e->regard = a->regard + (b->regard - a->regard) * ur;
-	return e->pret;
 }
-void client_touche(Client *c, int cible, int tete) {
-	if (c->phase != CL_DEDANS || c->d.phase != D_COMBAT) return;
+int client_lire(const Client *c, int k, uint32_t ms, Etat *e) {
+	const Autre *o = &c->j[k]; if (c->phase != CL_DEDANS || k == c->moi || !o->actif || !o->n) return 0;
+	piste_lire(o->h, o->n, ms + c->decalage - SALLE_RETARD, e); return e->pret;
+}
+int client_lire_m23(const Client *c, int i, uint32_t ms, M23 *m) {
+	*m = c->m[i]; if (!m->etat || !c->mp[i].n) return 0;
+	Etat e; piste_lire(c->mp[i].h, c->mp[i].n, ms + c->decalage - SALLE_RETARD, &e); m->x = e.x; m->z = e.z; m->a = e.a; m->anim = e.anim; m->acc = e.accroupi; m->tirs = e.tirs; return 1;
+}
+void client_touche(Client *c, int cible, int gen, int tete) {
+	if (c->phase != CL_DEDANS || (c->d.mode == MODE_DEFENSE ? c->f.phase != F_COMBAT : c->d.phase != D_COMBAT)) return;
 	if (c->nt == TOUCHES_MAX) { memmove(c->t, c->t + 1, sizeof(Touche) * (TOUCHES_MAX - 1)); c->nt--; }
-	c->t[c->nt++] = (Touche){++c->touche_seq, cible, tete != 0};
+	c->t[c->nt++] = (Touche){++c->touche_seq, cible, gen, tete != 0};
 }

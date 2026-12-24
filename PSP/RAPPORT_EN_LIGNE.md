@@ -47,5 +47,28 @@ La version 2 du réseau ne parle pas à la version 1 : les deux téléphones doi
 - Le duel sur deux vrais téléphones, avec de vrais joueurs : équilibre des dégâts, durée, sensation de visée.
 - Un match complet en 5 manches gagnantes n'a été joué que dans l'essai des règles, pas à l'écran.
 
+# Étape 3 : défense de Goma et choix de la ville (24/12/2026, soir)
+
+La version 3 du réseau ne parle pas aux précédentes : tous les téléphones doivent installer le même zip.
+
+## Choix de la ville
+En créant un duel ou une promenade, on choisit parmi 7 lieux : Goma, Kivunda, Mabila, Mabila en ruines, camps de déplacés, Pinga, rive du lac. La salle montre la ville aux autres. Chaque ville a un cercle de duel de 30 m et 5 paires de départs opposés, calculés sur la carte (`-DTEST_ARENE` puis `terrains.py`, qui écrit `src/villes_en_ligne.h`).
+
+## Défense
+- 2 à 4 joueurs, même Wi-Fi ; la bataille commence dès le deuxième joueur, après 20 s. On peut arriver en cours de route.
+- 20 M23 par joueur, en 5 vagues, 16 debout en même temps au plus, un quart à la machette, réglage DIFFICILE pour tous.
+- 5 quartiers : centre, nord, est, sud, ouest. Des M23 dans un quartier sans joueur le font tomber en 20 à 40 s ; un quartier tombé est perdu et ses M23 vont au plus proche. Vagues 1 et 2 : autant de quartiers attaqués que de joueurs ; ensuite un de plus.
+- 100 points de santé, qui reviennent après 6 s sans blessure. À zéro, le joueur est à terre 30 s : un ami le relève en restant 3 s près de lui ; sinon il revient à la vague suivante. Tous à terre ou tous les quartiers tombés : défaite. Tous les M23 éliminés : victoire.
+- Chaque quartier a des sacs, des caisses, un muret et une boîte de munitions (recharge si la réserve est sous 120).
+- `src/salle.c` décide de tout sauf des déplacements ; `src/defense.c` fait vivre les M23 chez le créateur (chemins dans `data/goma_voies.bin`) et les montre chez les autres. Réglages en tête de `salle.h`.
+
+## Vérifié (émulateur, pilotes automatiques)
+- Règles sur un faux réseau, avec pertes : victoire, défaite, chute des quartiers, relever, retour, arrivée et départ en pleine bataille, tricheries refusées.
+- Une bataille entière à 2 : victoire en vague 5 avec un seul quartier debout, 4 minutes et demie. 4 joueurs contre 80 M23, deux premières vagues : 60 i/s, 0 % de pertes.
+- Duel dans les 6 nouvelles villes. Défense ouverte puis quittée, puis mission 1 lancée : affichage de campagne normal.
+
+## Pas vérifié
+- Vrais téléphones, vrais joueurs : difficulté et chaleur du téléphone créateur, qui calcule tous les M23. Bataille entière à 4. Sons à l'oreille.
+
 ## Ensuite
 Salles par Internet, publiques ou privées avec un code en majuscules et chiffres : il faut un petit annuaire pour que les téléphones se trouvent, et certains réseaux mobiles peuvent bloquer la liaison directe.

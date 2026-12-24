@@ -11,14 +11,19 @@ typedef struct {
 	char ip[16], nom[SALLE_NOM];
 	int nl; Annonce l[LAN_LISTE];           /* salles vues sur ce Wi-Fi */
 	struct { int la, visible; char nom[SALLE_NOM]; Etat e; } j[SALLE_MAX];
+	int ville; DefVue f; M23 m[DEF_PLACES];   /* défense : m = tous les M23, tels que ce téléphone les montre */
 	Duel d; float reste;                    /* duel : phase, santés, score ; secondes avant la fin de la phase */
 	float ping; int pertes;                 /* ms (-1 : pas encore mesuré), % */
 } LanVue;
 int  lan_ouvrir(void);
 void lan_fermer(void);
 void lan_nommer(const char *nom);               /* nom choisi par le joueur ; vide = celui de la PSP */
-void lan_creer(int mode);                       /* MODE_PROMENADE ou MODE_DUEL */
-void lan_touche(int cible, int tete);
+void lan_creer(int mode, int ville);
+void lan_touche(int cible, int gen, int tete);
+/* défense, sur le téléphone qui a créé la salle : son jeu fait vivre les M23 */
+void lan_m23_lire(M23 *m, int n);               /* état exact dans la salle */
+void lan_m23_poser(const M23 *m, int n);
+void lan_blesser(int k, int degats);
 void lan_entrer(const Annonce *a);
 void lan_quitter(void);                         /* quitte la salle, le Wi-Fi reste ouvert */
 void lan_position(const Etat *e);

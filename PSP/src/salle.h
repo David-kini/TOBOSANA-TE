@@ -5,7 +5,7 @@
    aujourd'hui la salle tourne sur le téléphone de celui qui la crée ; plus tard le même fichier pourra tourner sur une machine louée.
    Celui qui crée la salle est aussi un client, relié à elle sans passer par le Wi-Fi (adresse 0).
    Description des messages : PSP/RAPPORT_EN_LIGNE.md. */
-#define SALLE_VERSION 2        /* deux jeux de versions différentes ne jouent pas ensemble */
+#define SALLE_VERSION 3        /* deux jeux de versions différentes ne jouent pas ensemble */
 #define SALLE_PORT 27312
 #define SALLE_MAX 4            /* joueurs par salle */
 #define SALLE_NOM 16
@@ -22,7 +22,7 @@ typedef struct { float x, z, a, regard, vit; uint8_t anim, accroupi, recharge, p
 
 /* duel : 1 contre 1, même arme, même santé, 5 manches gagnantes. La salle seule décide de la santé, des morts et du score ;
    un téléphone annonce « ma balle a touché », la salle vérifie que c'est possible (vivants, cadence, distance, direction). */
-enum { MODE_PROMENADE, MODE_DUEL };
+enum { MODE_PROMENADE, MODE_DUEL, MODE_DEFENSE, NB_MODES };
 enum { D_ATTENTE, D_PREPARATION, D_COMBAT, D_FIN_MANCHE, D_FIN_MATCH };
 #ifndef DUEL_MANCHES
 #define DUEL_MANCHES 5
@@ -34,26 +34,59 @@ enum { D_ATTENTE, D_PREPARATION, D_COMBAT, D_FIN_MANCHE, D_FIN_MATCH };
 #define DUEL_DUREE 90000       /* ms : à la fin, le moins blessé gagne la manche ; à égalité elle est rejouée */
 #define DUEL_PERSONNE 255
 typedef struct { int mode, phase, manche, gagnant; uint32_t fin; int pv[SALLE_MAX], score[SALLE_MAX]; } Duel;   /* fin : heure de fin de la phase */
-typedef struct { uint16_t seq; uint8_t cible, tete; } Touche;
+typedef struct { uint16_t seq; uint8_t cible, gen, tete; } Touche;   /* cible : joueur (duel) ou place du M23 (défense) ; gen : quel M23 occupait cette place */
 #define TOUCHES_MAX 6
+
+/* défense d'une ville : 2 joueurs au moins, 20 M23 par joueur en 5 vagues, 5 quartiers. La salle décide des vagues, des quartiers, de la santé, des chutes et de la fin ;
+   le jeu du créateur, qui a la carte, fait marcher et tirer les M23 (defense.c) et rend compte à la salle. */
+enum { F_ATTENTE, F_PREPARATION, F_COMBAT, F_VICTOIRE, F_DEFAITE };
+enum { J_DEBOUT, J_TERRE, J_ATTEND };              /* à terre : un ami peut le relever ; attend : il revient à la vague suivante */
+enum { M23_LIBRE, M23_A_PLACER, M23_VIVANT, M23_MORT };
+#define DEF_MIN 2
+#define DEF_QUARTIERS 5
+#ifndef DEF_PAR_JOUEUR
+#define DEF_PAR_JOUEUR 20
+#endif
+#define DEF_VAGUES 5
+#define DEF_PLACES 20          /* M23 connus en même temps, corps au sol compris */
+#define DEF_VIVANTS 16         /* M23 debout en même temps, au plus */
+#define DEF_PV 135
+#define DEF_CORPS 34           /* 4 balles au corps, 1 à la tête */
+#define DEF_PREPARATION 20000
+#define DEF_PAUSE 9000         /* ms entre deux vagues */
+#define DEF_LONGUE 80000       /* ms : la vague suivante arrive même si la précédente n'est pas finie */
+#define DEF_AGONIE 30000       /* ms à terre avant de devoir attendre la vague suivante */
+#define DEF_SOIN 3.0f          /* s près d'un ami à terre pour le relever */
+#define DEF_ZONE 15.0f         /* m : rayon d'un quartier autour de son drapeau */
+extern const float DEF_LIEU[DEF_QUARTIERS][2];
+typedef struct { uint8_t etat, gen, cible, mach, anim, acc, tirs; int pv; float x, z, a; uint32_t mort; } M23;   /* cible : quartier attaqué */
+typedef struct {
+	int phase, vague, total, crees, restants, a_venir, comptes[SALLE_MAX], attaque, pris; uint32_t fin, vague_ms, cree_ms, hasard;   /* attaque, pris : un bit par quartier visé par la vague / en train de tomber */
+	float tenue[DEF_QUARTIERS], soin[SALLE_MAX], regain[SALLE_MAX]; int pv[SALLE_MAX], etat[SALLE_MAX], elim[SALLE_MAX]; uint32_t t[SALLE_MAX], coup[SALLE_MAX];
+	M23 m[DEF_PLACES];
+} Defense;
 
 
 typedef struct { int actif; Adr adr; uint32_t cle, vu, etat_ms; uint16_t seq, t; char nom[SALLE_NOM]; Etat e; uint16_t touche_vue; uint32_t tir_dispo; } Joueur;
-typedef struct { uint32_t id, tic; uint16_t seq; int max; Joueur j[SALLE_MAX]; Duel d; } Salle;
+typedef struct { uint32_t id, tic; uint16_t seq; int max, ville; Joueur j[SALLE_MAX]; Duel d; Defense f; } Salle;
 
 enum { CL_REPOS, CL_DEMANDE, CL_DEDANS, CL_FINI };
 enum { FIN_AUCUNE, FIN_PLEINE, FIN_VERSION, FIN_SANS_REPONSE, FIN_PERDUE, FIN_FERMEE };
 typedef struct { uint32_t t; Etat e; } Instant;
 typedef struct { int actif, n; char nom[SALLE_NOM]; Instant h[SALLE_HISTO]; } Autre;
+#define M23_HISTO 5
+typedef struct { int n; Instant h[M23_HISTO]; } Piste;
+typedef struct { int phase, vague, restants, pris; uint32_t fin; int tenue[DEF_QUARTIERS], pv[SALLE_MAX], etat[SALLE_MAX], soin[SALLE_MAX], elim[SALLE_MAX], delai[SALLE_MAX]; } DefVue;   /* délai : secondes avant de ne plus pouvoir être relevé */
 typedef struct {
-	int phase, fin, moi, essais; Adr serveur; uint32_t salle, cle, vu, prochain; char nom[SALLE_NOM];
+	int phase, fin, moi, ville; Adr serveur; uint32_t salle, cle, vu, prochain; char nom[SALLE_NOM];
 	uint16_t seq, seq_recu; int a_seq, decale; uint32_t decalage;       /* heure de la salle - heure du téléphone */
 	Etat e; Autre j[SALLE_MAX]; float ping; uint32_t recus, perdus;
+	DefVue f; M23 m[DEF_PLACES]; Piste mp[DEF_PLACES]; uint16_t m_seq; int a_m;   /* défense */
 	Duel d; Touche t[TOUCHES_MAX]; int nt; uint16_t touche_seq;         /* touches annoncées, renvoyées jusqu'à la réponse de la salle */
 } Client;
-typedef struct { Adr adr; uint32_t id, vu; int nb, max, version, mode; char nom[SALLE_NOM]; } Annonce;
+typedef struct { Adr adr; uint32_t id, vu; int nb, max, version, mode, ville; char nom[SALLE_NOM]; } Annonce;
 
-void salle_creer(Salle *s, uint32_t id, int max, int mode);        /* duel : toujours 2 joueurs */
+void salle_creer(Salle *s, uint32_t id, int max, int mode, int ville);        /* duel : toujours 2 joueurs ; ville : numéro choisi par le créateur, transmis tel quel */
 int  salle_nombre(const Salle *s);
 void salle_paquet(Salle *s, Adr de, const uint8_t *b, int n, uint32_t ms, Envoi f, void *ctx);
 void salle_tic(Salle *s, uint32_t ms, Envoi f, void *ctx);            /* à appeler souvent : garde son rythme toute seule */
@@ -67,5 +100,10 @@ void client_paquet(Client *c, Adr de, const uint8_t *b, int n, uint32_t ms);
 void client_tic(Client *c, uint32_t ms, Envoi f, void *ctx);
 void client_partir(Client *c, Envoi f, void *ctx);
 int  client_lire(const Client *c, int j, uint32_t ms, Etat *e);       /* état d'un autre joueur, adouci ; 0 s'il n'y a rien à montrer */
-void client_touche(Client *c, int cible, int tete);                    /* ma balle a touché ce joueur */
+void client_touche(Client *c, int cible, int gen, int tete);           /* ma balle a touché ce joueur, ou ce M23 */
+int  client_lire_m23(const Client *c, int i, uint32_t ms, M23 *m);    /* M23 de la place i, adouci ; 0 si la place est vide */
+
+/* défense : appelées par le jeu du créateur de la salle */
+void salle_m23_poser(Salle *s, int i, const M23 *m);                  /* position et gestes du M23 ; un M23 à placer devient vivant */
+void salle_blesser(Salle *s, int k, int degats, uint32_t ms);         /* un M23 a touché le joueur k */
 #endif
