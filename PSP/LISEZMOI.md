@@ -13,7 +13,7 @@ lumière du soleil « cuite », brouillard). Seule petite texture : la police 8x
 3. Dans PPSSPP : onglet *Jeux* → aller jusqu'au dossier `MAKILA` → toucher `EBOOT.PBP`.
 
 Commandes (vue 1re personne) : stick = avancer / pas de côté ; Carré / Rond = tourner ; Triangle / X = regarder haut / bas ;
-Haut = courir ; Bas = reculer / recharger ; L = viser (verrouille un ennemi ; appui bref = la visée reste active jusqu'au prochain appui, appui maintenu = tant qu'on tient) ; R = tirer ; SELECT = vue 1re / 3e personne ; START = pause.
+Stick à fond = courir ; croix bas = s'accroupir ; croix haut = changer d'arme ; croix gauche / droite = fiche des armes ; SELECT = recharger ; L = viser (verrouille un ennemi ; appui bref = la visée reste active jusqu'au prochain appui, appui maintenu = tant qu'on tient) ; R = tirer ; L + SELECT = vue 1re / 3e personne ; START = pause.
 
 Se mettre à couvert (v0.5) : rien à appuyer, il suffit de se coller à un obstacle.
 - Derrière une voiture, un étal ou un muret : Patrick s'accroupit (« À COUVERT »). L ou R : il se relève pour tirer, puis se recache.

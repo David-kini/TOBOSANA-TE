@@ -9,6 +9,7 @@
 #include "monde.h"
 #include "climat.h"
 #include "gu_base.h"
+static float sol_terrain(float x, float z);   /* le terrain seul ; monde_sol ajoute le plancher des maisons ouvertes */
 
 static int nm, n; static float x0, z0, pas; static float *haut;
 static Morceau *morceaux;
@@ -90,7 +91,7 @@ static void sol_pres(float px, float pz) {
 	float bx = floorf(px * 2) * 0.5f - 4, bz = floorf(pz * 2) * 0.5f - 4;
 	for (int j = 0; j < 17; j++) for (int i = 0; i < 17; i++) {
 		SommetT *o = &v[j * 17 + i];
-		o->x = bx + i * 0.5f; o->z = bz + j * 0.5f; o->y = monde_sol(o->x, o->z) + 0.015f;
+		o->x = bx + i * 0.5f; o->z = bz + j * 0.5f; o->y = sol_terrain(o->x, o->z) + 0.015f;
 		o->u = o->x / 2.5f; o->v = o->z / 2.5f; o->c = couleur_sol(o->x, o->z);
 	}
 	if (v4) {   /* deux grains : terre, puis herbe (mêmes cellules que le sol du morceau) */
@@ -116,6 +117,10 @@ static int nb_boites; static Boite *boites;
 #define BOITES_EXTRA 16
 static int nb_boites_carte;   /* v1.5 : au-delà, obstacles posés par une mission (épaves, véhicules garés) */
 static int nb_cercles; static Cercle *cercles;
+/* 24/12 : cercles rangés par x : une collision ne regarde que ceux de la bonne bande (la foule fait beaucoup plus d'appels) */
+static float cercle_rmax;
+static int cercle_ordre(const void *a, const void *b) { float d = ((const Cercle *)a)->x - ((const Cercle *)b)->x; return d < 0 ? -1 : d > 0; }
+static void cercles_ranger(void) { qsort(cercles, nb_cercles, sizeof(Cercle), cercle_ordre); cercle_rmax = 0; for (int i = 0; i < nb_cercles; i++) if (cercles[i].r > cercle_rmax) cercle_rmax = cercles[i].r; }
 int monde_nb_points; PointCarte *monde_points;
 float monde_demi;
 
@@ -173,7 +178,7 @@ int monde_charger(const char *chemin) {
 	}
 	fread(&u, 4, 1, f); nb_hor = u; horizon = memalign(16, sizeof(SommetC) * nb_hor); fread(horizon, sizeof(SommetC), nb_hor, f);
 	fread(&u, 4, 1, f); nb_boites = u; nb_boites_carte = nb_boites; boites = malloc(sizeof(Boite) * (nb_boites + BOITES_EXTRA)); fread(boites, sizeof(Boite), nb_boites, f);
-	fread(&u, 4, 1, f); nb_cercles = u; cercles = malloc(sizeof(Cercle) * nb_cercles); fread(cercles, sizeof(Cercle), nb_cercles, f);
+	fread(&u, 4, 1, f); nb_cercles = u; cercles = malloc(sizeof(Cercle) * nb_cercles); fread(cercles, sizeof(Cercle), nb_cercles, f); cercles_ranger();
 	fread(&u, 4, 1, f); monde_nb_points = u; monde_points = malloc(sizeof(PointCarte) * u); fread(monde_points, sizeof(PointCarte), u, f);
 	fclose(f);
 	/* sol fin (2 m) des morceaux proches : les grands triangles qui touchent la caméra sont écartés par la PSP (trous) */
@@ -238,8 +243,10 @@ void monde_ruine(float k) {
 	sceKernelDcacheWritebackAll();
 }
 void monde_ruine_reset(void) { if (!nb_ruine) return; for (int i = 0; i < nb_ruine; i++) { SommetT *v = ruine[i].v; v->x = ruine[i].x; v->y = ruine[i].y; v->z = ruine[i].z; v->c = ruine[i].c; } sceKernelDcacheWritebackAll(); ruine_vider(); }
+static void maisons_oublier(void);
 void monde_liberer(void) {
 	if (!morceaux) return;
+	maisons_oublier();
 	ruine_vider();
 	for (int m = 0; m < nm; m++) {
 		Morceau *mo = &morceaux[m];
@@ -256,7 +263,8 @@ void monde_liberer(void) {
 	free(index_fin); index_fin = 0; nb_boites_carte = 0; nb_hor = nb_boites = nb_cercles = monde_nb_points = 0; nm = 0;
 }
 
-float monde_sol(float x, float z) {
+static float maisons_plancher(float x, float z);   /* maisons.c : 0,11 m dans une maison ouverte */
+static float sol_terrain(float x, float z) {
 	float fx = (x - x0) / pas, fz = (z - z0) / pas;
 	int i = (int)fx, j = (int)fz;
 	if (i < 0) i = 0; if (j < 0) j = 0; if (i > n - 2) i = n - 2; if (j > n - 2) j = n - 2;
@@ -266,6 +274,8 @@ float monde_sol(float x, float z) {
 	if (u + v <= 1) return h00 + (h10 - h00) * u + (h01 - h00) * v;
 	return h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v);
 }
+
+float monde_sol(float x, float z) { return sol_terrain(x, z) + maisons_plancher(x, z); }
 
 /* vent (pack 02) : un seul cisaillement par morceau et par matériau de plantes, sans toucher aux sommets ; pied fixe, cime qui bouge de 1 à 2 % de sa hauteur */
 static void vent_matrice(float sol, float force, const Morceau *m) {   /* m : sommets compacts, replacés autour du centre du morceau */
@@ -448,7 +458,9 @@ static void pousser_une_passe(float *x, float *z, float r, int *bouge) {
 		}
 		*x = b->cx + lx * b->c + lz * b->s; *z = b->cz - lx * b->s + lz * b->c;
 	}
-	for (int k = 0; k < nb_cercles; k++) {
+	float marge = cercle_rmax + r + 0.5f; int debut = 0, fin = nb_cercles;
+	while (debut < fin) { int mi = (debut + fin) / 2; if (cercles[mi].x < *x - marge) debut = mi + 1; else fin = mi; }
+	for (int k = debut; k < nb_cercles && cercles[k].x < *x + marge; k++) {
 		Cercle *c = &cercles[k];
 		float ex = *x - c->x, ez = *z - c->z, rr = c->r + r;
 		if (fabsf(ex) > rr || fabsf(ez) > rr) continue;
@@ -597,3 +609,4 @@ void monde_boite_ajouter(float cx, float cz, float hx, float hz, float a, float 
 void monde_boites_reset(void) { nb_boites = nb_boites_carte; }
 
 int monde_boite(int k, Boite *b) { if (k < 0 || k >= nb_boites) return nb_boites; *b = boites[k]; return nb_boites; }
+#include "maisons.c"

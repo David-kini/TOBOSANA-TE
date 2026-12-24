@@ -19,10 +19,12 @@ Téléchargement : https://github.com/David-kini/TOBOSANA-TE/raw/psp/PSP/telecha
 - **Écrans** : titre (affiche plein écran), intro, jeu, pause, mort, victoire. Icône et fond du menu PSP = l'affiche de dev (logos Sony rognés).
 
 ## Commandes
-- Stick : avancer et pas de côté. Carré / rond : tourner. Triangle / croix : regarder haut/bas.
-- Haut : courir. Bas : recharger. R : tirer (AK en rafale, coup de machette, lancer de grenade).
+- Stick : avancer et pas de côté ; poussé à fond vers l'avant 0,4 s : courir. Carré / rond : tourner. Triangle / croix (X) : regarder haut/bas.
+- Croix directionnelle (24/12, demande de dev) : bas = s'accroupir / se relever, haut = changer d'arme, gauche / droite = fiche des armes (`src/armurerie.c`). SELECT : recharger. R : tirer (AK en rafale, coup de machette, lancer de grenade).
 - L : viser (se relever du couvert), appui bref = activer / désactiver, appui maintenu = tant qu'on tient ; visée par arme dans `src/visee.c` ; L + SELECT : bascule 1re/3e personne.
-- SELECT : changer d'arme (AK → machette → grenade). START : menu pause. Menus : haut/bas, Croix, Rond. Compteurs de performance : START, SELECT, START.
+- START : menu pause. Menus : haut/bas, Croix, Rond. Compteurs de performance : START, SELECT, START.
+- Difficulté facile / normal / difficile : à chaque nouvelle partie, dans les options, dans le choix du niveau (table `DIFF` de `src/main.c`).
+- Ville : foule, blessés, bataille autour (`src/ville.c`), maisons ouvertes (`src/maisons.c`). Voir RAPPORT_VILLE_GUERRE.md.
 - Couvert automatique derrière un obstacle bas (accroupi) ; se pencher près d'un coin avec L.
 
 ## Son

@@ -105,7 +105,7 @@ static Perso *k12_nouveau(int type, float x, float z, float a) {
 	memset(p, 0, sizeof *p);
 	p->type = type; p->x = p->ox = p->bx = x; p->z = p->oz = p->bz = z; p->a = a; monde_pousser(&p->x, &p->z, 0.4f); p->y = monde_sol(p->x, p->z);
 	p->t = alea() * 3.0f; p->k_ci = -2;
-	if (type == T_M23) { tenue_tirer(p); p->m = m23_modele(p, 0); p->pv = 100; p->clip = cs_m23.arme; m23_restants++; nb_m23_total++; }
+	if (type == T_M23) { tenue_tirer(p); p->m = m23_modele(p, 0); p->pv = DIF->pv; p->clip = cs_m23.arme; m23_restants++; nb_m23_total++; }
 	else if (type == T_FARDC) { p->m = fardc_ok ? &mod_fardc : &mod_m23; p->pv = 100; p->clip = cs_fardc.arme; }
 	p->clip_ant = p->clip;
 	return p;
@@ -727,7 +727,7 @@ static void retirer_m23_loin(float x, float z, float r) {   /* les M23 restés p
 /* 24/12, dev : « plus d'hommes » : chaque vague compte la moitié de combattants en plus */
 static int plus_nombreux(int n) { int m = n + (n + 1) / 2, libre = M23_MAX - k12_m23_vivants(); if (m > libre) m = libre; return m > n ? m : n; }
 static void vague(const float (*e)[2], int ne, int n, float disp) {
-	n = plus_nombreux(n);
+	n = (int)(plus_nombreux(n) * DIF->vagues + 0.5f); { int libre = M23_MAX - k12_m23_vivants(); if (n > libre) n = libre > 2 ? libre : 2; }
 	for (int k = 0; k < n; k++) { const float *p = e[k % ne]; Perso *q = k12_m23(p[0] + (alea() - 0.5f) * disp, p[1] + (alea() - 0.5f) * disp, angle_vers(patrick->x - p[0], patrick->z - p[1]), 1);
 		if (k % 3 == 1) a_la_machette(q); }   /* 23/12 : dans chaque vague, un combattant sur trois vient au contact */
 }
@@ -1908,6 +1908,7 @@ static void k12_peupler(void) {
 	case 5: m5_peupler(k12_etape); break; case 6: m6_peupler(k12_etape); break; case 7: m7_peupler(k12_etape); break; case 8: m8_peupler(k12_etape); break;
 	case 9: m9_peupler(k12_etape); break; case 10: m10_peupler(k12_etape); break; case 11: m11_peupler(k12_etape); break; case 12: m12_peupler(k12_etape); break; case 13: m13_peupler(k12_etape); break;
 	}
+	k12_prot_max += DIF->pertes;
 	monde_pousser(&patrick->x, &patrick->z, 0.5f); patrick->y = monde_sol(patrick->x, patrick->z); patrick->ox = patrick->x; patrick->oz = patrick->z;
 	fil_reset(); fil_maj();
 	for (int i = 0; i < nb_persos; i++) if (persos[i].etat == E_SUIT || persos[i].k_suit) { /* déjà derrière lui */ }
@@ -2113,8 +2114,8 @@ static void ecran_mission_k12(int m, float t) {
 		hud_tape(40, 120, T(R_M1_ECRAN4), (t - 3.6f) * v, 1, 0xffd0d0d0, 0);
 		if (t > 6.0f) {
 			hud_texte(240, 160, "COMMANDES", 1, 0xff6894b0, 1);
-			const char *c[] = {"Stick : avancer, pas de côté   Carré / Rond : tourner", "Triangle / X : regarder haut / bas   Haut : courir",
-				"L : viser (bref : garder)   R : tirer / frapper   Bas : recharger", "SELECT : changer d'arme   START : pause"};
+			const char *c[] = {"Stick : avancer, à fond : courir   Carré / Rond : tourner", "Triangle / X : regarder haut / bas   SELECT : recharger",
+				"L : viser (bref : garder)   R : tirer / frapper   START : pause", "Croix : haut = arme, bas = s'accroupir, gauche / droite = fiches"};
 			for (int i = 0; i < 4; i++) hud_texte(240, 176 + i * 14, c[i], 1, 0xffe0e0e0, 1);
 		}
 	} else {

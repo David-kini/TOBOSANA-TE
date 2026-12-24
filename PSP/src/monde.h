@@ -37,6 +37,14 @@ void monde_boites_reset(void);
 int  monde_ruine_preparer(float cx, float cz);   /* v1.6 : retient la maison (boîte) qui contient ce point ; renvoie le nombre de sommets, 0 si rien */
 void monde_ruine(float k);                       /* 0 = debout, 1 = tas de décombres */
 void monde_ruine_reset(void);                    /* remet la maison debout */
+/* 24/12 : maisons où l'on entre (maisons.c). Repère de la maison : porte sur la face +z ; xd = centre de la porte, xf et xf2 = fenêtres de façade et du fond. */
+typedef struct { float cx, cz, c, s, hx, hz, h, y0, xd, xf, xf2; int habitee; } Maison;
+int monde_maisons_ouvrir(int n_max, const float (*exclus)[2], int nb_ex);   /* une fois, juste après monde_charger */
+int monde_nb_maisons(void); const Maison *monde_maison(int i);
+int monde_maison_ici(float x, float z, float marge);
+void monde_maison_porte(int i, float devant, float *x, float *z);
+void monde_maison_point(int i, float u, float v, float *x, float *z);
+int monde_maison_passage(float x, float z, float *tx, float *tz);
 int monde_boite(int k, Boite *b);   /* copie la boîte k ; renvoie le nombre de boîtes */
 /* ombres rondes sous les personnages : debut, une par personnage, fin */
 void monde_ombres_debut(void);
