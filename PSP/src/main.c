@@ -1948,7 +1948,7 @@ int main(void) {
 		Modele *b = &mod_civ[nb_mod_civ], *q = &mod_civ_hd[nb_mod_civ];
 		int v10 = modele_charger(q, civ_v10[i]) == 0;
 		if ((v10 || modele_charger(q, civ_hd[i]) == 0) && q->nb_clips == b->nb_clips) b->proche = q; else v10 = 0;
-		if (!(v10 && lod_v10(q, civ_moy[i], civ_vl[i]))) modele_charger_loin(b, civ_loin[i]);
+		if (!(v10 && lod_v10(q, civ_moy[i], civ_vl[i]))) modele_charger_loin(b, civ_loin[i]); else modele_alleger(b);
 		clips_civil(b, &cc[nb_mod_civ]); nb_mod_civ++; }
 	if (nb_mod_civ == 4 && modele_charger(&mod_civ[4], "data/fille.mkm") == 0) {   /* v1.4 : fillette (Merveille, Grâce) ; à défaut, le garçon */
 		modele_charger_loin(&mod_civ[4], "data/fille_loin.mkm"); clips_civil(&mod_civ[4], &cc[4]); nb_mod_civ = 5; }
@@ -2401,7 +2401,7 @@ int main(void) {
 			if (scene == S_VICTOIRE && temps_scene > 1.0f) {
 				int fin = camp.mission >= NB_MISSIONS, dl = camp.mission == M_DL, suite = fin ? dl_suivante() : -1;   /* dernière mission du jeu ou mission téléchargée */
 				char tm[32]; if (dl && dl_num >= DL_HORS_HISTOIRE) strcpy(tm, "MISSION TERMINÉE"); else sprintf(tm, "MISSION %02d TERMINÉE", dl ? dl_num : camp.mission);
-				hud_rect(0, 70, 480, fin ? 134 : 120, 0xb0000000); hud_texte(240, 76, tm, 2, ORANGE, 1);
+				hud_rect(0, 70, 480, fin ? 148 : 120, 0xb0000000); hud_texte(240, 76, tm, 2, ORANGE, 1);
 				hud_texte(240, 104, info[camp.mission].libere, 2, 0xff6ea08a, 1);
 				if (dl) hud_texte(240, 134, k12_prot_morts ? "Des habitants sont tombés..." : "Patrick tient bon.", 1, 0xffffffff, 1);
 				else if (K12(camp.mission)) hud_texte(240, 134, camp.mission == 8 ? "La suite : Mabila, quelques mois plus tard." : camp.mission == 4 ? "Patrick reprend connaissance sur la route." : camp.mission == 6 ? "Kalume est resté sur la route." : camp.mission == 7 ? "Bahati. Tshibangu. Mwamba." : camp.mission == 13 ? "La suite : 2013. Patrick s'engage." : k12_prot_morts ? "Des habitants sont tombés..." : civils_touches ? "Des habitants ont été touchés..." : "Patrick tient bon.", 1, 0xffffffff, 1);

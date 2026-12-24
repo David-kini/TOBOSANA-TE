@@ -68,6 +68,19 @@ int modele_charger_loin(Modele *base, const char *chemin) {
 	return 0;
 }
 
+/* 24/12 : modèle d'origine dont la version récente est complète (proche, moyenne, éloignée) : il n'est jamais dessiné.
+   Sa copie en mémoire est rendue et il utilise les animations de la version dessinée ; son fichier reste dans data/. */
+void modele_alleger(Modele *m) {
+	const Modele *q = m->proche; if (!q || !q->moyen || !q->moyen->loin || q->nb_os != m->nb_os || q->nb_clips != m->nb_clips) return;
+	for (int i = 0; i < m->nb_clips; i++) if (strncmp(m->clips[i].nom, q->clips[i].nom, 16)) return;
+	for (int i = 0; i < m->nb_clips; i++) free(m->clips[i].m);
+	free(m->clips); m->clips = q->clips;
+	for (int i = 0; i < m->nb_parties; i++) { free(m->p[i].s); free(m->p[i].index); }
+	free(m->p); m->p = 0; m->nb_parties = 0;
+	for (int i = 0; i < m->nb_tex; i++) { free(m->tex[i].clut); for (int k = 0; k < m->tex[i].niv; k++) free(m->tex[i].px[k]); }
+	free(m->tex); m->tex = 0; m->nb_tex = 0;
+}
+
 static int tex_identique(const TexPerso *a, const TexPerso *b) {
 	if (a->w != b->w || a->niv != b->niv || memcmp(a->clut, b->clut, 1024)) return 0;
 	for (int l = 0; l < a->niv; l++) if (memcmp(a->px[l], b->px[l], (a->w >> l) * (a->w >> l))) return 0;
