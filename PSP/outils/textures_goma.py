@@ -70,7 +70,8 @@ def facade():
     for y0 in (0, T // 2): c[y0:y0 + 7] *= .72; c[y0 + 7:y0 + 13] = np.minimum(c[y0 + 7:y0 + 13] * 1.06, 255)
     return _fin(c, 256, 256, 'facade')
 
-def ouvertures():
+ENSEIGNES_GOMA = (('e_alim', 'ALIMENTATION', (178, 46, 38), (246, 230, 180)), ('e_pharma', 'PHARMACIE', (232, 232, 222), (30, 120, 66)), ('e_coiffure', 'COIFFURE', (40, 92, 150), (250, 240, 210)), ('e_quinc', 'QUINCAILLERIE', (222, 178, 52), (54, 38, 28)))
+def ouvertures(enseignes=ENSEIGNES_GOMA):
     r = np.random.default_rng(3); im = Image.new('RGB', (256 * K, 256 * K), (120, 116, 108)); d = ImageDraw.Draw(im)
     def cadre(n): x0, y0, x1, y1 = (q * K for q in CASES[n]); return x0, y0, x1 - 1, y1 - 1
     def deg(x0, y0, x1, y1, a, b):
@@ -123,7 +124,7 @@ def ouvertures():
     rect(x0, y1 - 10, x1, y1, (90, 60, 48))
     # enseignes
     F = lambda t: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', t)
-    for n, t, fond, enc in (('e_alim', 'ALIMENTATION', (178, 46, 38), (246, 230, 180)), ('e_pharma', 'PHARMACIE', (232, 232, 222), (30, 120, 66)), ('e_coiffure', 'COIFFURE', (40, 92, 150), (250, 240, 210)), ('e_quinc', 'QUINCAILLERIE', (222, 178, 52), (54, 38, 28))):
+    for n, t, fond, enc in enseignes:
         x0, y0, x1, y1 = cadre(n); rect(x0, y0, x1, y1, tuple(int(v * .55) for v in fond)); rect(x0 + 8, y0 + 8, x1 - 8, y1 - 8, fond); s = 90
         while F(s).getlength(t) > x1 - x0 - 50: s -= 2
         d.text(((x0 + x1) / 2, (y0 + y1) / 2), t, font=F(s), fill=enc, anchor='mm')

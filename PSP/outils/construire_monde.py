@@ -25,7 +25,7 @@ RUINES = os.environ.get('MAKILA_RUINES') == '1' and ZONE == 'mabila'   # Mabila 
 NOM_SORTIE = ZONE + ('_ruines' if RUINES else '')
 PLAN = sys.argv[1] if len(sys.argv) > 1 else ('/home/user/tobosana-te/PLANS/zone_kivunda_plan.json' if ZONE == 'kivunda' else os.path.join(RACINE, 'monde', 'plan_%s.json' % NOM_SORTIE))
 TERR = os.path.join(RACINE, 'monde', '%s_terrain.json' % ZONE)
-SORTIE = os.path.join(RACINE, 'data', '%s.mkw' % NOM_SORTIE)
+SORTIE = os.environ.get('MAKILA_SORTIE') or os.path.join(RACINE, 'data', '%s.mkw' % NOM_SORTIE)
 
 plan = json.load(open(PLAN))
 T = json.load(open(TERR))
@@ -38,7 +38,8 @@ SOLS = np.array(T['sols'], np.float32).reshape(N, N, 5)
 N_S, PAS_S = N, PAS          # grille de la carte des sols (4 m)
 NB_TEX_MAX = 24              # comme MAX_TEX dans src/monde.c
 # packs 01 à 03 (maisons, végétation, sols modélisés) dans les vraies cartes, voir decor_integration.py ; MAKILA_ANCIEN=1 : la carte d'avant
-PACKS = ZONE in ('kivunda', 'camps', 'fuite') and os.environ.get('MAKILA_ANCIEN') != '1'
+VILLES = ZONE in ('sud_kivu', 'mabila', 'pinga', 'camps') and os.environ.get('MAKILA_VILLES') != 'ancien'   # 25/12 : villes au niveau de Kivunda et de Goma (decor_villes.py)
+PACKS = (ZONE in ('kivunda', 'camps', 'fuite') or VILLES) and os.environ.get('MAKILA_ANCIEN') != '1'
 SOLS03 = PACKS or ZONE.startswith('pack03')
 if PACKS:                    # sol à 2 m, exactement sur les triangles de la grille de 4 m
     _h = np.zeros((2 * N - 1, 2 * N - 1), np.float32); _h[::2, ::2] = H; _h[1::2, ::2] = (H[:-1] + H[1:]) / 2; _h[::2, 1::2] = (H[:, :-1] + H[:, 1:]) / 2; _h[1::2, 1::2] = (H[1:, :-1] + H[:-1, 1:]) / 2
@@ -1652,6 +1653,8 @@ def tracer_rues_x():
     return [(nom, [proche(*dep)] + wp, larg) for nom, dep, wp, larg in RUES_X]
 if PACKS:
     exec(open(os.path.join(RACINE, 'outils', 'decor_integration.py')).read())
+if VILLES and PACKS:   # rive du lac, Mabila, Pinga, camps : façades, cases, tentes et couleurs du sol (25/12)
+    exec(open(os.path.join(RACINE, 'outils', 'decor_villes.py')).read())
 GOMA = ZONE == 'goma' and os.environ.get('MAKILA_ANCIEN') != '1' and os.environ.get('MAKILA_GOMA') != 'ancien'
 POUSSIERE = (150, 78, 50)
 if GOMA:   # façades, fenêtres, tôles et rues peintes (24/12)
@@ -2267,7 +2270,7 @@ for mj in range(nm):
 # grands triangles découpés : la PSP écarte un triangle entier quand un de ses sommets sort trop de l'écran
 # (garde-bande), ce qui arrive aux murs et carrosseries quand la caméra est tout près -> « maison transparente »
 DECOUPE_M = float(os.environ.get('DECOUPE_M', '2.5'))
-DECOUPE_MATS = {0} | {MAT_ID[n] for n in ('enduit', 'brique', 'bois', 'tole', 'tole_rouille', 'chaume', 'tuile') + (('ouvertures',) if GOMA else ()) if n in MAT_ID}   # bâtiments, véhicules (pas feuillage ni ombres)
+DECOUPE_MATS = {0} | {MAT_ID[n] for n in ('enduit', 'brique', 'bois', 'tole', 'tole_rouille', 'chaume', 'tuile') + (('ouvertures',) if GOMA else ('ouvertures', 'pise', 'bache') if VILLES and PACKS else ()) if n in MAT_ID}   # bâtiments, véhicules (pas feuillage ni ombres)
 def _milieu(s1, s2):
     p1, c1, m1, uv1 = s1; p2, c2, m2, uv2 = s2
     c = 0
