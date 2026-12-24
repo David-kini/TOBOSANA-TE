@@ -60,6 +60,7 @@ typedef struct Perso_ {
 	int k_mont; float k_mx, k_mz, k_ma;   /* monté sur l'engin k_mont - 1 (0 = à pied), position et orientation sur le plateau */
 	struct Perso_ *k_vise;  /* M23 : cible imposée (leurre) */
 	float k_ct; int k_ci;   /* M23 / FARDC : minuterie et indice de la cible choisie (-1 = Patrick) */
+	int k_tenue;   /* 24/12 : tenue du combattant M23 (tenues.c) */
 	int k_mach; float k_coup, k_pause;   /* 23/12 : M23 à la machette (machette.c) ; temps dans le coup en cours (0 = aucun), pause avant le suivant */
 	int k_coupe; float k_saigne;   /* 23/12 : coupé par la machette de Patrick (coupe.c) : bit 0 main, bit 1 corps ; temps depuis la coupe */
 } Perso;
@@ -87,6 +88,7 @@ static Modele mod_mwamba; static int cl_cri = -1, cl_sol = -1;   /* 23/12 : Mwam
 static float plan_proche = 0.3f;   /* distance minimale visible ; plus courte quand on voit par les yeux de Mwamba (ses mains) */
 static int cine_seuls;   /* scène où seuls les personnages filmés bougent : le reste de la carte attend */
 static int groupe_serre;   /* cinématique avec six combattants tout près : modèle moyen pour chacun, et aucun n'est écarté du champ */
+#include "tenues.c"   /* 24/12 : singlet, torse nu, chapeau : plusieurs allures de M23 */
 static void a_la_machette(Perso *p); static void au_fusil(Perso *p);
 static const ClipsSoldat *cs_ennemi(const Perso *p) { return p->k_mach ? &cs_m23m : &cs_m23; }
 static void jouer(Perso *p, int clip) {
@@ -261,7 +263,7 @@ static void nouvelle_partie(void) {
 		p->y = monde_sol(p->x, p->z);
 		p->t = alea() * 3.0f;
 		if (pt->type == PT_DEPART) { p->type = T_PATRICK; p->m = &mod_patrick; p->pv = 100; p->clip = cs_patrick.arme; p->a = 0; patrick = p; }
-		else if (pt->type == PT_M23) { p->type = T_M23; p->m = &mod_m23; p->pv = 100; p->clip = cs_m23.arme; m23_restants++; }
+		else if (pt->type == PT_M23) { p->type = T_M23; tenue_tirer(p); p->m = m23_modele(p, 0); p->pv = 100; p->clip = cs_m23.arme; m23_restants++; }
 		else { p->type = T_CIVIL; p->m = &mod_civ[ic % nb_mod_civ]; p->vit = ic % nb_mod_civ; ic++; p->pv = 40; p->clip = cc[(int)p->vit].attente; }
 		p->clip_ant = p->clip;
 	}
@@ -1875,14 +1877,19 @@ int main(void) {
 		clips_civil(b, &cc[nb_mod_civ]); nb_mod_civ++; }
 	if (nb_mod_civ == 4 && modele_charger(&mod_civ[4], "data/fille.mkm") == 0) {   /* v1.4 : fillette (Merveille, Grâce) ; à défaut, le garçon */
 		modele_charger_loin(&mod_civ[4], "data/fille_loin.mkm"); clips_civil(&mod_civ[4], &cc[4]); nb_mod_civ = 5; }
+	int m23m = ok && modele_charger(&mod_m23m, "data/m23_machette.mkm") == 0;
+	if (m23m) tenues_charger();
+	if (nb_tenues) { mod_m23.proche = &tenues[0][0][0]; clips_machette(&mod_m23m, &cs_m23m); }   /* les anciens modèles ne servent alors plus qu'à leurs animations */
+	if (!nb_tenues) {
 	if (ok && (modele_charger(&mod_m23_v10, "data/m23_v10.mkm") == 0 || modele_charger(&mod_m23_hd, "data/m23_hd.mkm") == 0)) {
 		Modele *q = mod_m23_v10.nb_parties ? &mod_m23_v10 : &mod_m23_hd; if (q->nb_clips == mod_m23.nb_clips) mod_m23.proche = q; }
 	if (ok && !(mod_m23.proche == &mod_m23_v10 && lod_v10(&mod_m23_v10, "data/m23_v10_moyen.mkm", "data/m23_v10_loin.mkm")))
 		modele_charger_loin(&mod_m23, "data/m23_loin.mkm");   /* LOD : facultatif (anciens dossiers data/) */
 	/* 23/12 : M23 à la machette (outils/m23_machette.sh) ; fichier absent = tous les M23 gardent leur fusil */
-	if (ok && modele_charger(&mod_m23m, "data/m23_machette.mkm") == 0) {
+	if (m23m) {
 		if (lod_v10(&mod_m23m, "data/m23_machette_moyen.mkm", "data/m23_machette_loin.mkm")) mod_m23m.proche = &mod_m23m;
 		clips_machette(&mod_m23m, &cs_m23m); }
+	}
 	/* v1.6 : patrick_v12 / fardc_v12 = col refait (outils/personnages_v12.sh) ; les versions précédentes restent la solution de repli */
 	/* v1.7 : patrick_v13 = nouveau personnage (outils/personnages_v13.sh) */
 	int p13 = ok && modele_charger(&mod_patrick_v10, "data/patrick_v13.mkm") == 0;
@@ -1909,12 +1916,12 @@ int main(void) {
 	tourelle_ok = modele_charger(&mod_tourelle, "data/char_tourelle_v3.mkm") == 0 || modele_charger(&mod_tourelle, "data/char_tourelle_camoufle.mkm") == 0 || modele_charger(&mod_tourelle, "data/char_tourelle.mkm") == 0;
 	camion_ok = modele_charger(&mod_camion, "data/camion_fardc2.mkm") == 0 || modele_charger(&mod_camion, "data/camion_fardc.mkm") == 0; if (camion_ok) clip_cam_r = modele_clip(&mod_camion, "Rouler");
 	/* v1.5 : Honda de l'APK et véhicules militaires libres (outils/vehicules_libres.sh) */
-	honda_ok = modele_charger(&mod_honda, "data/honda.mkm") == 0 && modele_charger(&mod_pilote, "data/pilote_m23.mkm") == 0;
+	honda_ok = modele_charger(&mod_honda, "data/honda.mkm") == 0 && ((nb_tenues && modele_charger(&mod_pilote, "data/pilote_m23_sable.mkm") == 0) || modele_charger(&mod_pilote, "data/pilote_m23.mkm") == 0);
 	if (honda_ok) { modele_charger_loin(&mod_honda, "data/honda_loin.mkm"); clip_h_r = modele_clip(&mod_honda, "Rouler"); clip_h_c = modele_clip(&mod_honda, "Chute"); clip_p_r = modele_clip(&mod_pilote, "Rouler"); clip_p_c = modele_clip(&mod_pilote, "Chute"); }
 	jeep_ok = modele_charger(&mod_jeep, "data/jeep_fardc.mkm") == 0; if (jeep_ok) clip_j_r = modele_clip(&mod_jeep, "Rouler");
 	pickup_ok = modele_charger(&mod_pickup, "data/pickup_m23.mkm") == 0 && modele_charger(&mod_mitr, "data/mitrailleuse.mkm") == 0; if (pickup_ok) clip_pk_r = modele_clip(&mod_pickup, "Rouler");
 	barque_ok = modele_charger(&mod_barque, "data/barque.mkm") == 0;   /* v1.6 : mission 13 */
-	moto_ok = !honda_ok && modele_charger(&mod_moto, "data/moto_m23.mkm") == 0; if (moto_ok) { clip_moto_r = modele_clip(&mod_moto, "Rouler"); int c = modele_clip(&mod_moto, "Chute"); clip_moto_c = (c != clip_moto_r) ? c : -1; }
+	moto_ok = !honda_ok && ((nb_tenues && modele_charger(&mod_moto, "data/moto_m23_sable.mkm") == 0) || modele_charger(&mod_moto, "data/moto_m23.mkm") == 0); if (moto_ok) { clip_moto_r = modele_clip(&mod_moto, "Rouler"); int c = modele_clip(&mod_moto, "Chute"); clip_moto_c = (c != clip_moto_r) ? c : -1; }
 	/* v0.8 : AK en textures 256 px si présent, sinon l'ancien bras.mkm (128 px) */
 	/* v1.7 : bras_v13 / bras_machette_v13 / bras_grenade_v13 = manches et mains du nouveau Patrick */
 	if (modele_charger(&mod_bras, "data/bras_v13.mkm") == 0 || modele_charger(&mod_bras, "data/bras_hd.mkm") == 0 || (visees[0].type = VISEE_SIMPLE, modele_charger(&mod_bras, "data/bras.mkm")) == 0) {   /* le vieux fusil de bras.mkm a une autre ligne de mire : réticule d'avant */ bras_ok = 1; clips_soldat(&mod_bras, &cs_bras); }

@@ -34,7 +34,7 @@ int modele_charger(Modele *m, const char *chemin) {
 	m->p = calloc(m->nb_parties, sizeof(PartiePeau));
 	for (int i = 0; i < m->nb_parties; i++) {
 		PartiePeau *p = &m->p[i];
-		fread(p->os, 1, 8, f); fread(&p->nb_os, 2, 4, f);
+		fread(p->os, 1, 8, f); fread(&p->nb_os, 2, 4, f); p->arme = p->nb_os >> 8; p->nb_os &= 255;
 		if (!m3) p->tex = -1;
 		int tv = m3 ? sizeof(SommetPeauT) : sizeof(SommetPeau);
 		p->s = memalign(16, tv * p->nb_sommets);
@@ -86,6 +86,19 @@ Modele *modele_charger_lod(const Modele *ref, const char *chemin) {
 	return l;
 }
 
+int modele_charger_tenue(Modele *m, const char *chemin, const Modele *clips, const Modele *const *autres, int n) {
+	if (modele_charger(m, chemin)) { memset(m, 0, sizeof *m); return -1; }
+	for (int i = 0; i < m->nb_clips; i++) free(m->clips[i].m);
+	free(m->clips); int os = m->nb_os; m->clips = clips->clips; m->nb_clips = clips->nb_clips;
+	if (os != clips->nb_os) { m->nb_parties = 0; return -2; }
+	for (int i = 0; i < m->nb_tex; i++) for (int k = 0; k < n; k++) { int j = 0;
+		for (; j < autres[k]->nb_tex; j++) if (tex_identique(&m->tex[i], &autres[k]->tex[j])) {
+			free(m->tex[i].clut); for (int l = 0; l < m->tex[i].niv; l++) free(m->tex[i].px[l]);
+			m->tex[i] = autres[k]->tex[j]; break; }
+		if (j < autres[k]->nb_tex) break; }
+	return 0;
+}
+
 int modele_clip(const Modele *m, const char *nom) {
 	for (int i = 0; i < m->nb_clips; i++) if (!strncmp(m->clips[i].nom, nom, 15)) return i;
 	return 0;
@@ -135,6 +148,7 @@ void modele_dessiner_melange(const Modele *m, int ca, float ta, int cb, float tb
 	}
 	for (int i = 0; i < m->nb_parties; i++) {
 		const PartiePeau *p = &m->p[i];
+		if (p->arme && p->arme != m->arme) continue;
 		if (nb_coupes) { int vu = 0; for (int j = 0; j < p->nb_os; j++) { int c = 0; while (c < nb_coupes && !(coupes[c].caches >> p->os[j] & 1)) c++; if (c == nb_coupes) vu = 1; } if (!vu) continue; }   /* morceau entièrement caché */
 		perso_stat_tris += p->nb_index / 3; perso_stat_appels++;
 		for (int j = 0; j < 8; j++) {

@@ -105,7 +105,7 @@ static Perso *k12_nouveau(int type, float x, float z, float a) {
 	memset(p, 0, sizeof *p);
 	p->type = type; p->x = p->ox = p->bx = x; p->z = p->oz = p->bz = z; p->a = a; monde_pousser(&p->x, &p->z, 0.4f); p->y = monde_sol(p->x, p->z);
 	p->t = alea() * 3.0f; p->k_ci = -2;
-	if (type == T_M23) { p->m = &mod_m23; p->pv = 100; p->clip = cs_m23.arme; m23_restants++; nb_m23_total++; }
+	if (type == T_M23) { tenue_tirer(p); p->m = m23_modele(p, 0); p->pv = 100; p->clip = cs_m23.arme; m23_restants++; nb_m23_total++; }
 	else if (type == T_FARDC) { p->m = fardc_ok ? &mod_fardc : &mod_m23; p->pv = 100; p->clip = cs_fardc.arme; }
 	p->clip_ant = p->clip;
 	return p;
@@ -723,7 +723,11 @@ static void k12_terminer(void) { k12_fini = 1; }
 static void retirer_m23_loin(float x, float z, float r) {   /* les M23 restés près d'un soldat sacrifié disparaissent avec lui */
 	for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->type != T_M23 || q->etat == E_MORT) continue; float dx = q->x - x, dz = q->z - z; if (dx * dx + dz * dz < r * r && dist_p(q) > 35) k12_retirer(q); }
 }
+#define M23_MAX 16   /* combattants vivants en même temps, au plus (fluidité) */
+/* 24/12, dev : « plus d'hommes » : chaque vague compte la moitié de combattants en plus */
+static int plus_nombreux(int n) { int m = n + (n + 1) / 2, libre = M23_MAX - k12_m23_vivants(); if (m > libre) m = libre; return m > n ? m : n; }
 static void vague(const float (*e)[2], int ne, int n, float disp) {
+	n = plus_nombreux(n);
 	for (int k = 0; k < n; k++) { const float *p = e[k % ne]; Perso *q = k12_m23(p[0] + (alea() - 0.5f) * disp, p[1] + (alea() - 0.5f) * disp, angle_vers(patrick->x - p[0], patrick->z - p[1]), 1);
 		if (k % 3 == 1) a_la_machette(q); }   /* 23/12 : dans chaque vague, un combattant sur trois vient au contact */
 }
@@ -951,7 +955,7 @@ static void m3_peupler(int e) {
 	static const float ch[3][2] = {{-12, -110}, {-12, -40}, {-12, 22}};
 	chemin_def(1, 3, ch);
 	m3_char = k12_engin(EN_CHAR, -12, -110, 0); if (m3_char) { m3_char->chemin = 1; m3_char->v = 3.0f; }
-	for (int i = 0; i < 4; i++) k12_m23(-16 + (i & 1) * 8, -100 + i * 3, 0, 1);
+	for (int i = 0; i < 6; i++) k12_m23(-16 + (i & 1) * 8, -100 + i * 3, 0, 1);
 	k12_m23(14, 22, -PI2, 1); k12_m23(18, 40, -PI2, 1);
 	m3_tir = 6; k12_minuteur = 45; k12_objectif(R_M3_OBJ1);
 #ifdef TEST_M3VUE   /* test : Patrick face au char qui arrive */
@@ -1178,7 +1182,7 @@ static void m6_cine_fin(void) {
 		else if (p->type == T_FARDC) { p->etat = E_ALERTE; p->k_suit = 4 + p->k_nom; }
 	}
 	float x, z, a; chemin_pos(0, conv->s - 70, &x, &z, &a);
-	for (int k = 0; k < 5; k++) k12_m23(x + (alea() - 0.5f) * 8, z + (alea() - 0.5f) * 8, a, 1);
+	for (int k = 0; k < 8; k++) k12_m23(x + (alea() - 0.5f) * 8, z + (alea() - 0.5f) * 8, a, 1);
 	k12_objectif(R_M6_OBJ3); k12_point(2);
 }
 static const Plan M6_CINE[] = {
@@ -1197,7 +1201,7 @@ static void m6_peupler(int e) {
 		soldats_2012(x + 2, z + 1, 1);
 		m6_kal = k12_nomme(N_KALUME);
 		if (m6_kal) { engin_local(conv, -0.6f, -4.6f, &m6_kal->x, &m6_kal->z); m6_kal->k_suit = 0; m6_kal->ox = m6_kal->x; m6_kal->oz = m6_kal->z; m6_kal->bx = conv->a + 3.14f; }
-		{ float x2, z2, a2; chemin_pos(0, conv->s - 70, &x2, &z2, &a2); for (int k = 0; k < 5; k++) k12_m23(x2 + (alea() - 0.5f) * 8, z2 + (alea() - 0.5f) * 8, a2, 1); }
+		{ float x2, z2, a2; chemin_pos(0, conv->s - 70, &x2, &z2, &a2); for (int k = 0; k < 8; k++) k12_m23(x2 + (alea() - 0.5f) * 8, z2 + (alea() - 0.5f) * 8, a2, 1); }
 		k12_etape = 2; k12_objectif(R_M6_OBJ3); return;
 	}
 	{ float x, z, a; chemin_pos(0, conv->s, &x, &z, &a); conv->x = x; conv->z = z; conv->a = a; }

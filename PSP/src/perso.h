@@ -5,7 +5,7 @@
    (parties de 8 os au plus, GU_WEIGHTS), animations précalculées (matrices 3x4 par os et par image). */
 typedef struct { u8 w[8]; u32 c; float nx, ny, nz; float x, y, z; } SommetPeau;   /* 36 octets */
 typedef struct { u8 w[8]; float u, v; u32 c; float nx, ny, nz; float x, y, z; } SommetPeauT;   /* 44 octets, avec texture */
-typedef struct { u8 os[8]; u16 nb_os, nb_sommets, nb_index; s16 tex; void *s; u16 *index; } PartiePeau;
+typedef struct { u8 os[8]; u16 nb_os, nb_sommets, nb_index; s16 tex; void *s; u16 *index; u16 arme; } PartiePeau;   /* arme : 0 toujours visible, 1 fusil, 2 machette */
 typedef struct { int w, niv; u32 *clut; u8 *px[4]; } TexPerso;
 typedef struct { char nom[16]; u16 nb, ips, boucle, _r; float *m; } Clip;           /* m : nb x nb_os x 12 */
 typedef struct Modele_ {
@@ -14,6 +14,7 @@ typedef struct Modele_ {
 	int nb_tex, m3; TexPerso *tex;
 	struct Modele_ *loin;   /* version allégée (LOD) : même squelette, animations et textures partagées ; 0 si aucune */
 	struct Modele_ *proche; /* version détaillée de près (v0.8) : fichier complet à part (ses propres animations) ; 0 si aucune */
+	int arme;               /* 24/12 : arme montrée quand le fichier contient les deux (glb_vers_psp.py --armes) */
 	struct Modele_ *moyen;  /* v1.0 : version moyenne d'un modèle _v10 (9-16 m) ; son ->loin = version éloignée (> 16 m) */
 } Modele;
 
@@ -23,6 +24,8 @@ int modele_charger_loin(Modele *base, const char *chemin);
 /* v1.0 : version allégée (_v10_moyen / _v10_loin) d'un modèle _v10 : animations partagées avec ref,
    textures partagées quand elles sont identiques (sinon gardées) ; 0 si absente ou incompatible */
 Modele *modele_charger_lod(const Modele *ref, const char *chemin);
+/* 24/12 : tenue du M23, géométrie seule : les animations viennent de clips ; textures partagées avec autres[0..n-1] quand elles sont identiques */
+int modele_charger_tenue(Modele *m, const char *chemin, const Modele *clips, const Modele *const *autres, int n);
 int modele_clip(const Modele *m, const char *nom);
 float clip_duree(const Modele *m, int clip);
 /* dessine la pose (clip, temps en s) avec la matrice modèle déjà réglée par sceGum */

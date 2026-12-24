@@ -28,6 +28,7 @@ ap.add_argument('--carrure', action='store_true', help='v1.6 : ramène le haut d
 ap.add_argument('--col-large', type=float, default=0.09, help='v1.6 : demi-largeur (m) de la zone de veste tenue au buste')
 ap.add_argument('--epaules', type=float, default=0.0, help='v1.6 : part (0..1) dont les clavicules levées redescendent vers le repos ; les bras sont recalculés pour que les mains gardent leur place sur l\'arme')
 ap.add_argument('--influences', type=int, default=2, help='os par sommet (2 par défaut ; 4 = épaules, coudes et bassin plus souples, même format et même coût dans le jeu)')
+ap.add_argument('--armes', action='store_true', help='24/12 : fusil et machette dans le même fichier ; numéro d\'arme (1 fusil, 2 machette) dans l\'octet haut de nb_os de chaque partie')
 ap.add_argument('--vue-fps', action='store_true', help='mains + fusil seulement, animations centrées sur la tête (vue 1re personne)')
 ap.add_argument('--tex-psp', type=int, default=0, help='taille des petites textures PSP (0 = couleurs de sommets seulement, format MKM2)')
 ap.add_argument('--tex-natif', action='store_true', help='--tex-psp est un maximum : les petites images ne sont pas agrandies')
@@ -165,7 +166,7 @@ def tex_de(cle, pil):
     return tex_cache[cle]
 
 G0 = globals_for(REST)
-verts = []; index = []; parties = []; INFL = {}   # --influences > 2 : sommet -> [(os, poids), ...]
+verts = []; index = []; parties = []; ARME = {}; INFL = {}   # --influences > 2 : sommet -> [(os, poids), ...]
 for ni, n in enumerate(nodes):
     if 'mesh' not in n or n['name'] in CACHER:
         continue
@@ -232,7 +233,7 @@ for ni, n in enumerate(nodes):
         for k in range(len(P)):
             c = (C[k] * 255).astype(int)
             abgr = (255 << 24) | (int(c[2]) << 16) | (int(c[1]) << 8) | int(c[0])
-            verts.append((P[k][0], P[k][1], P[k][2], N[k][0], N[k][1], N[k][2], abgr, int(j0[k]), int(j1[k]), int(round(float(w0[k]) * 65535)), float(UV[k][0]), float(UV[k][1]), tid))
+            verts.append((P[k][0], P[k][1], P[k][2], N[k][0], N[k][1], N[k][2], abgr, int(j0[k]), int(j1[k]), int(round(float(w0[k]) * 65535)), float(UV[k][0]), float(UV[k][1]), tid)); ARME[len(verts) - 1] = {'Fusil': 1, 'Machette': 2}.get(n['name'], 0) if a.armes else 0
         debut = len(index)
         index.extend((I + base).tolist())
         parties.append((debut, len(I), -1, 0xffffffff))
@@ -285,15 +286,15 @@ while restant:
     os_p = set(); dedans = []; dehors = []
     for t in restant:
         o = os_du_tri(t)
-        if not dedans: tex_p = verts[t[0]][12]
-        if verts[t[0]][12] == tex_p and len(os_p | o) <= NB_OS_PARTIE:
+        if not dedans: tex_p = verts[t[0]][12]; arme_p = ARME.get(t[0], 0)
+        if verts[t[0]][12] == tex_p and ARME.get(t[0], 0) == arme_p and len(os_p | o) <= NB_OS_PARTIE:
             os_p |= o; dedans.append(t)
         else:
             dehors.append(t)
-    parts.append((sorted(os_p), dedans, tex_p))
+    parts.append((sorted(os_p), dedans, tex_p, arme_p))
     restant = dehors
 out_parts = []
-for os_p, ptris, tex_p in parts:
+for os_p, ptris, tex_p, arme_p in parts:
     loc = {o: i for i, o in enumerate(os_p)}
     remap = {}; pv = []; pi = []
     for t in ptris:
@@ -311,7 +312,7 @@ for os_p, ptris, tex_p in parts:
                 remap[k] = len(pv)
                 pv.append((wb, v[6], v[3:6], v[0:3], v[10:12]))
             pi.append(remap[k])
-    out_parts.append((os_p, pv, pi, tex_p))
+    out_parts.append((os_p, pv, pi, tex_p, arme_p))
 print('parties', len(out_parts), 'sommets', sum(len(p[1]) for p in out_parts), 'triangles', len(index) // 3)
 
 def mat_quat(m):
@@ -409,9 +410,9 @@ with open(a.sortie, 'wb') as o:
         for t, niveaux, clut in TEXP:
             o.write(struct.pack('<4H', t, t, len(niveaux), 0) + struct.pack('<256I', *clut))
             for lv in niveaux: o.write(lv.tobytes())
-    for os_p, pv, pi, tex_p in out_parts:
+    for os_p, pv, pi, tex_p, arme_p in out_parts:
         ids = list(os_p) + [0] * (8 - len(os_p))
-        o.write(struct.pack('<8B3H', *ids, len(os_p), len(pv), len(pi)))
+        o.write(struct.pack('<8B3H', *ids, len(os_p) | arme_p << 8, len(pv), len(pi)))
         o.write(struct.pack('<h', tex_p if m3 else -1))
         for wb, c, nn, pp, uv in pv:
             if m3: o.write(struct.pack('<8B2fI6f', *wb, uv[0], uv[1], c, *nn, *pp))
