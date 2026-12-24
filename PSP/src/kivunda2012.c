@@ -402,7 +402,7 @@ static void obus(Engin *e, float tx, float tz) {
 	ennemi_explose = 1; exploser(tx, ty, tz); ennemi_explose = 0;
 	secousse = secousse < 0.6f ? 0.6f : secousse;
 }
-static int k12_calme(void) { return K12(camp.mission) && m23_restants <= 0; }   /* v1.5 : aucun ennemi en vie : ni conseils de couvert, ni voix de combat */
+static int k12_calme(void) { return en_ligne || (K12(camp.mission) && m23_restants <= 0); }   /* v1.5 : aucun ennemi en vie : ni conseils de couvert, ni voix de combat */
 static int moto_vivantes(void) { int n = 0; for (int i = 0; i < MAX_ENGINS; i++) if (engins[i].actif && engins[i].type == EN_MOTO && !engins[i].detruit && !engins[i].seul) n++; return n; }
 static int motos_abattues;
 /* souffle d'une explosion sur les engins légers (grenade de Patrick : appelé par exploser) */
