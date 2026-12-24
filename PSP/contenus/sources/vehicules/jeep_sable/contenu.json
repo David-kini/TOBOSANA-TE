@@ -1,0 +1,8 @@
+{
+ "id": "jeep_sable", "type": "vehicule", "version": "1.0", "jeu_min": "1.8", "ordre": 200,
+ "nom": {"fr": "4x4 des FARDC, couleur sable", "ln": "4x4 ya FARDC, langi ya zelo"},
+ "description": {"fr": "Le 4x4 des FARDC en camouflage sable. Il remplace l'ancien quand vous l'activez ; le modèle d'origine reste dans le jeu.", "ln": "4x4 ya FARDC na langi ya zelo. Ezwaka esika ya kala soki opelisi yango."},
+ "acces": "gratuit", "image": "vignette.png",
+ "fichiers": [{"nom": "jeep_fardc.mkm"}], "remplace": [{"base": "data/jeep_fardc.mkm", "fichier": "jeep_fardc.mkm"}],
+ "licences": ["4x4 : artie31 (CC0), recoloré (outils/repeindre_mkm.py)"]
+}

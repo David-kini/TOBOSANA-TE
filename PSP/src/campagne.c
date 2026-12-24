@@ -6,12 +6,11 @@
    Limite : ce sont des fichiers simples dans le dossier SAVEDATA ; il n'y a pas de PARAM.SFO signé, le menu de la PSP n'affiche donc pas cette sauvegarde. */
 #include <pspkernel.h>
 #include <string.h>
+#include <stdio.h>
 #include <math.h>
 #include "campagne.h"
 #define DOSSIER "ms0:/PSP/SAVEDATA/MAKILA00000"
-#define F_BIN DOSSIER "/DATA.BIN"
-#define F_NEW DOSSIER "/DATA.NEW"
-#define F_OLD DOSSIER "/DATA.OLD"
+static char f_bin[64] = DOSSIER "/DATA.BIN", f_new[64] = DOSSIER "/DATA.NEW", f_old[64] = DOSSIER "/DATA.OLD"; static int telechargee;   /* telechargee : fichier d'une mission téléchargée (mission 14) */
 #define VERSION_SAUV 2   /* v1.4 : 13 missions ; octet 19 (ancien octet de bourrage) = poids fort de « terminees » (était 0) ; la version 1 est encore lue et convertie */
 #define TAILLE 48
 
@@ -51,7 +50,7 @@ static int depuis_octets(Campagne *c, const u8 *b, int n) {
 		if (t.mission == 1) { t.cp = 0; t.morts = 0; }   /* l'ancienne mission 1 n'existe plus sous cette forme : reprise au début */
 	}
 	/* valeurs plausibles : un fichier dont la somme est juste mais le contenu absurde est refusé aussi */
-	if (t.etat > CAMP_MISSION_TERMINEE || t.mission < 1 || t.mission > 13 || t.etat_mission > MISSION_TERMINEE || t.cp >= NB_CHECKPOINTS || t.arme > 2 || t.grenades > 9 ||
+	if (t.etat > CAMP_MISSION_TERMINEE || (telechargee ? t.mission != 14 : t.mission < 1 || t.mission > 13) || t.etat_mission > MISSION_TERMINEE || t.cp >= NB_CHECKPOINTS || t.arme > 2 || t.grenades > 9 ||
 	    t.pv < 1 || t.pv > 100 || t.munitions < 0 || t.munitions > 30 || t.reserve < 0 || t.reserve > 999 || !(fabsf(t.x) < 5000) || !(fabsf(t.z) < 5000)) return SAUV_SOMME;
 	*c = t; return SAUV_OK;
 }
@@ -67,6 +66,11 @@ static int essayer(const char *nom, Campagne *c) {
 	return r != SAUV_OK ? r : depuis_octets(c, b, n);
 }
 
+void camp_emplacement(const char *nom) {
+	telechargee = nom != 0; if (!nom) nom = "DATA";
+	sprintf(f_bin, DOSSIER "/%.12s.BIN", nom); sprintf(f_new, DOSSIER "/%.12s.NEW", nom); sprintf(f_old, DOSSIER "/%.12s.OLD", nom);
+}
+u32 camp_somme(const char *t, int n) { return crc32((const u8 *)t, n); }
 void camp_nouvelle(Campagne *c, u32 id, u16 terminees) {
 	memset(c, 0, sizeof *c); c->id = id; c->etat = CAMP_NOUVELLE; c->mission = 1; c->etat_mission = MISSION_NON_COMMENCEE; c->terminees = terminees;
 	c->pv = 100; c->munitions = 30; c->reserve = 150; c->grenades = 4;
@@ -74,22 +78,22 @@ void camp_nouvelle(Campagne *c, u32 id, u16 terminees) {
 int camp_sauver(const Campagne *c) {
 	u8 b[TAILLE + 16]; int n = vers_octets(c, b);
 	sceIoMkdir("ms0:/PSP", 0777); sceIoMkdir("ms0:/PSP/SAVEDATA", 0777); sceIoMkdir(DOSSIER, 0777);
-	sceIoRemove(F_NEW);
-	SceUID f = sceIoOpen(F_NEW, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+	sceIoRemove(f_new);
+	SceUID f = sceIoOpen(f_new, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
 	if (f < 0) return SAUV_ERREUR_ECRITURE;
 	int w = sceIoWrite(f, b, n); sceIoClose(f);
-	if (w != n) { sceIoRemove(F_NEW); return SAUV_ERREUR_ECRITURE; }
-	Campagne verif; if (essayer(F_NEW, &verif) != SAUV_OK) { sceIoRemove(F_NEW); return SAUV_ERREUR_ECRITURE; }   /* relecture complète + somme */
-	SceUID t = sceIoOpen(F_BIN, PSP_O_RDONLY, 0);
-	if (t >= 0) { sceIoClose(t); sceIoRemove(F_OLD); if (sceIoRename(F_BIN, F_OLD) < 0) { sceIoRemove(F_NEW); return SAUV_ERREUR_ECRITURE; } }
-	if (sceIoRename(F_NEW, F_BIN) < 0) { sceIoRename(F_OLD, F_BIN); return SAUV_ERREUR_ECRITURE; }
-	sceIoRemove(F_OLD);
+	if (w != n) { sceIoRemove(f_new); return SAUV_ERREUR_ECRITURE; }
+	Campagne verif; if (essayer(f_new, &verif) != SAUV_OK) { sceIoRemove(f_new); return SAUV_ERREUR_ECRITURE; }   /* relecture complète + somme */
+	SceUID t = sceIoOpen(f_bin, PSP_O_RDONLY, 0);
+	if (t >= 0) { sceIoClose(t); sceIoRemove(f_old); if (sceIoRename(f_bin, f_old) < 0) { sceIoRemove(f_new); return SAUV_ERREUR_ECRITURE; } }
+	if (sceIoRename(f_new, f_bin) < 0) { sceIoRename(f_old, f_bin); return SAUV_ERREUR_ECRITURE; }
+	sceIoRemove(f_old);
 	return SAUV_OK;
 }
 int camp_charger(Campagne *c) {
-	int r = essayer(F_BIN, c);
+	int r = essayer(f_bin, c);
 	if (r == SAUV_OK) return r;
-	int r2 = essayer(F_OLD, c);      /* coupure possible entre les deux renommages : l'ancienne sauvegarde est encore là */
+	int r2 = essayer(f_old, c);      /* coupure possible entre les deux renommages : l'ancienne sauvegarde est encore là */
 	if (r2 == SAUV_OK) return r2;
 	return r == SAUV_ABSENTE ? r2 : r;
 }

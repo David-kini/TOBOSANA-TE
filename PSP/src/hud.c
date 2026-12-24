@@ -152,3 +152,24 @@ void hud_image(int slot, int x, int y, int w, int h, int a) {
 	sceGuDrawArray(GU_SPRITES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 2, 0, v);
 	sceGuDisable(GU_TEXTURE_2D);
 }
+
+/* ---- vignette du menu de téléchargement : 'VIGN', 256 couleurs ABGR, 128 x 64 octets */
+static u8 vign_px[128 * 64] __attribute__((aligned(16))); static u32 vign_clut[256] __attribute__((aligned(16)));
+int hud_vignette_charger(const char *chemin) {
+	FILE *f = fopen(chemin, "rb"); if (!f) return -1;
+	char tag[4]; static u8 tmp[128 * 64] __attribute__((aligned(16)));
+	int ok = fread(tag, 1, 4, f) == 4 && !memcmp(tag, "VIGN", 4) && fread(vign_clut, 4, 256, f) == 256 && fread(tmp, 1, sizeof tmp, f) == sizeof tmp; fclose(f); if (!ok) return -2;
+	gu_swizzle8(vign_px, tmp, 128, 64); sceKernelDcacheWritebackRange(vign_clut, sizeof vign_clut); sceKernelDcacheWritebackRange(vign_px, sizeof vign_px);
+	return 0;
+}
+void hud_vignette(int x, int y, int w, int h) {
+	sceGuEnable(GU_TEXTURE_2D);
+	sceGuClutMode(GU_PSM_8888, 0, 0xff, 0); sceGuClutLoad(256 / 8, vign_clut);
+	sceGuTexMode(GU_PSM_T8, 0, 0, 1); sceGuTexImage(0, 128, 64, 128, vign_px); sceGuTexFlush();
+	sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB); sceGuTexFilter(GU_LINEAR, GU_LINEAR); sceGuTexWrap(GU_CLAMP, GU_CLAMP);
+	sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0, 0);
+	SommetT *v = sceGuGetMemory(2 * sizeof(SommetT));
+	v[0] = (SommetT){0, 0, 0xffffffff, x, y, 0}; v[1] = (SommetT){128, 64, 0xffffffff, x + w, y + h, 0};
+	sceGuDrawArray(GU_SPRITES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 2, 0, v);
+	sceGuDisable(GU_TEXTURE_2D);
+}

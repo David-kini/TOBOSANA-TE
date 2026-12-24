@@ -22,4 +22,7 @@ void camp_nouvelle(Campagne *c, u32 id, u16 terminees);        /* campagne neuve
 int camp_sauver(const Campagne *c);                           /* écrit de façon sûre ; renvoie SAUV_OK ou une erreur */
 int camp_charger(Campagne *c);                                /* lit et vérifie ; renvoie SAUV_OK ou la raison de l'échec */
 const char *camp_message(int code);
+/* missions téléchargées : chacune a son fichier (nom sans extension) ; 0 = la campagne (DATA) */
+void camp_emplacement(const char *nom);
+u32 camp_somme(const char *t, int n);   /* CRC-32 */
 #endif

@@ -9,7 +9,8 @@
 #define FOULE_VUE_MIN 4    /* quand l'image ralentit, les plus lointains ne sont plus dessinés, jusqu'à ce nombre */
 /* par mission : habitants autour de Patrick, intensité de la bataille (0 à 3), maisons ouvertes sur la carte */
 typedef struct { int foule, guerre, maisons; } Ville;
-static const Ville villes[NB_MISSIONS + 1] = {{0, 0, 0}, {22, 1, 16}, {20, 3, 16}, {16, 2, 16}, {20, 2, 16}, {0, 0, 0}, {0, 1, 0}, {0, 0, 5}, {0, 1, 0}, {16, 2, 4}, {20, 1, 0}, {28, 3, 18}, {8, 1, 5}, {22, 2, 12}};
+static const Ville villes[M_DL + 1] =   /* la dernière case (mission téléchargée) reste à zéro : ses habitants sont décrits dans sa mission.dat */
+	 {{0, 0, 0}, {22, 1, 16}, {20, 3, 16}, {16, 2, 16}, {20, 2, 16}, {0, 0, 0}, {0, 1, 0}, {0, 0, 5}, {0, 1, 0}, {16, 2, 4}, {20, 1, 0}, {28, 3, 18}, {8, 1, 5}, {22, 2, 12}};
 enum { H_LIBRE, H_VIE, H_FUITE, H_CACHE, H_BLESSE, H_MORT };
 typedef struct { Perso p; int etat, chef, rang, maison, passe; float bx, bz, dir, dir_t, cote, danger_t, dx, dz, attente, soin, reste; } Hab;
 static Hab foule[FOULE_MAX]; static int secourus, ville_feux, nb_panaches; static float panaches[5][3], conseil_t; static float ville_t, foule_cd, victime_cd, obus_cd, poste_cd;
@@ -25,7 +26,7 @@ static void foule_regler(float dt) {
 }
 #ifdef TEST_MESURE   /* mesurer séparément : -DTEST_MESURE={foule,guerre,maisons} */
 #define villes villes_test
-static const Ville villes_test[NB_MISSIONS + 1] = {[TEST_MISSION] = TEST_MESURE};
+static const Ville villes_test[M_DL + 1] = {[TEST_MISSION] = TEST_MESURE};
 #endif
 static int guerre_niveau(void) { return K12(camp.mission) && !balade ? villes[camp.mission].guerre : 0; }
 static float jusqu_a(float ax, float az, float bx, float bz) { return sqrtf((ax - bx) * (ax - bx) + (az - bz) * (az - bz)); }

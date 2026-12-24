@@ -5,6 +5,7 @@
 #include <malloc.h>
 #include <pspgu.h>
 #include "perso.h"
+#include "contenu.h"
 #include "gu_base.h"
 #include <pspkernel.h>
 int perso_stat_tris, perso_stat_appels;
@@ -12,7 +13,7 @@ static const TexPerso *tex_chargee;   /* évite de recharger la même texture en
 void perso_tex_oublier(void) { tex_chargee = 0; }
 
 int modele_charger(Modele *m, const char *chemin) {
-	FILE *f = fopen(chemin, "rb");
+	FILE *f = fopen(contenu_chemin(chemin), "rb");   /* pack de remplacement installé et activé, sinon le fichier du jeu */
 	if (!f) return -1;
 	char tag[4]; u32 h[4];
 	fread(tag, 1, 4, f); fread(h, 4, 4, f);
@@ -178,7 +179,11 @@ static void acc_os(int os, float *A) {
 	memcpy(A, B, sizeof B);
 }
 
+/* 24/12 : chaque os est calculé une seule fois par personnage dessiné (un même os sert à plusieurs morceaux du corps) */
+#define OS_MAX 96
+static float os_fait[OS_MAX][12]; static u8 os_ok[OS_MAX];
 void modele_dessiner_melange(const Modele *m, int ca, float ta, int cb, float tb, float k) {
+	int garder = m->nb_os <= OS_MAX; if (garder) memset(os_ok, 0, m->nb_os);
 	float A[12], P[2][3]; int acc = acc_k > 0.01f && m->nb_os >= 54; if (acc) acc_preparer(m, ca, ta, cb, tb, k);
 	for (int c = 0; c < nb_coupes; c++) {   /* point de coupe dans la pose en cours */
 		os_melange(m, ca, ta, cb, tb, k, coupes[c].os, A); const float *r = coupes[c].p;
@@ -193,7 +198,12 @@ void modele_dessiner_melange(const Modele *m, int ca, float ta, int cb, float tb
 			{
 				int c = 0; while (c < nb_coupes && !(coupes[c].caches >> p->os[j] & 1)) c++;
 				if (c < nb_coupes) { memset(A, 0, sizeof A); A[3] = P[c][0]; A[7] = P[c][1]; A[11] = P[c][2]; }
-				else { os_melange(m, ca, ta, cb, tb, k, p->os[j], A); if (acc) acc_os(p->os[j], A); }
+				else {
+					int o = p->os[j];
+					if (garder && os_ok[o]) { charger_os(j, os_fait[o]); continue; }
+					os_melange(m, ca, ta, cb, tb, k, o, A); if (acc) acc_os(o, A);
+					if (garder) { memcpy(os_fait[o], A, sizeof A); os_ok[o] = 1; }
+				}
 			}
 			charger_os(j, A);
 		}

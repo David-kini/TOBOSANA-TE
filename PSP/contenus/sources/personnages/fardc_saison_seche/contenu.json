@@ -1,0 +1,8 @@
+{
+ "id": "fardc_saison_seche", "type": "personnage", "version": "1.0", "jeu_min": "1.8", "ordre": 210,
+ "nom": {"fr": "FARDC, tenue de saison sèche", "ln": "FARDC, bilamba ya elanga"},
+ "description": {"fr": "Une tenue plus claire pour les soldats des FARDC. Elle remplace l'autre quand vous l'activez ; le modèle d'origine reste dans le jeu.", "ln": "Bilamba ya pete mpo na basoda ya FARDC. Ezwaka esika ya kala soki opelisi yango."},
+ "acces": "gratuit", "image": "vignette.png",
+ "fichiers": [{"nom": "fardc_v12.mkm"}], "remplace": [{"base": "data/fardc_v12.mkm", "fichier": "fardc_v12.mkm"}],
+ "licences": ["Modèle des soldats FARDC du jeu (voir CREDITS), recoloré ; licence d'origine à confirmer avant publication"]
+}
