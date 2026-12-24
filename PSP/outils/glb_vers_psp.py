@@ -29,6 +29,7 @@ ap.add_argument('--col-large', type=float, default=0.09, help='v1.6 : demi-large
 ap.add_argument('--epaules', type=float, default=0.0, help='v1.6 : part (0..1) dont les clavicules levées redescendent vers le repos ; les bras sont recalculés pour que les mains gardent leur place sur l\'arme')
 ap.add_argument('--influences', type=int, default=2, help='os par sommet (2 par défaut ; 4 = épaules, coudes et bassin plus souples, même format et même coût dans le jeu)')
 ap.add_argument('--armes', action='store_true', help='24/12 : fusil et machette dans le même fichier ; numéro d\'arme (1 fusil, 2 machette) dans l\'octet haut de nb_os de chaque partie')
+ap.add_argument('--sans-doigts', action='store_true', help='24/12 : version éloignée : doigts, orteils et mâchoire suivent la main, le pied et la tête (deux fois moins de parties à animer)')
 ap.add_argument('--vue-fps', action='store_true', help='mains + fusil seulement, animations centrées sur la tête (vue 1re personne)')
 ap.add_argument('--tex-psp', type=int, default=0, help='taille des petites textures PSP (0 = couleurs de sommets seulement, format MKM2)')
 ap.add_argument('--tex-natif', action='store_true', help='--tex-psp est un maximum : les petites images ne sont pas agrandies')
@@ -179,6 +180,14 @@ for ni, n in enumerate(nodes):
             P[:, 1] = np.where(P[:, 1] > haut, haut + (P[:, 1] - haut) * 0.2, P[:, 1])
         if 'JOINTS_0' in at and 'skin' in n:
             JJ = acc(at['JOINTS_0']).astype(int); WW = acc(at['WEIGHTS_0'])
+            if a.sans_doigts:
+                nj = [nodes[q]['name'] for q in joints]; vers = np.arange(len(nj))
+                for k_, q_ in enumerate(nj):
+                    cote = 'Left' if q_.startswith('Left') else 'Right' if q_.startswith('Right') else ''
+                    if cote and any(d_ in q_ for d_ in ('Index', 'Little', 'Middle', 'Ring', 'Thumb')): vers[k_] = nj.index(cote + 'Hand')
+                    elif cote and 'Toe' in q_: vers[k_] = nj.index(cote + 'Foot')
+                JJ = vers[JJ]; WF = np.zeros((len(JJ), len(nj)), np.float32); np.add.at(WF, (np.arange(len(JJ))[:, None], JJ), WW)
+                JJ = np.argsort(-WF, axis=1)[:, :4]; WW = np.take_along_axis(WF, JJ, 1)
             ordre = np.argsort(-WW, axis=1)
             j0 = np.take_along_axis(JJ, ordre[:, :1], 1)[:, 0]; j1 = np.take_along_axis(JJ, ordre[:, 1:2], 1)[:, 0]
             w0 = np.take_along_axis(WW, ordre[:, :1], 1)[:, 0]; w1 = np.take_along_axis(WW, ordre[:, 1:2], 1)[:, 0]

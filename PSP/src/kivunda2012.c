@@ -93,9 +93,15 @@ static inline int c_tir(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p-
 static inline int c_pan(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].panique : c_cou(p); }
 
 /* ------------------------------------------------------------------ personnages : création, retrait */
+#define CORPS_MAX 10
 static Perso *k12_nouveau(int type, float x, float z, float a) {
 	Perso *p = 0;
 	for (int i = 0; i < nb_persos; i++) if (persos[i].etat == E_MORT && persos[i].x > 4000 && &persos[i] != patrick) { p = &persos[i]; break; }   /* place libérée */
+	if (!p && type == T_M23) {   /* 24/12 : au plus CORPS_MAX combattants morts au sol : le plus ancien laisse sa place (chaque corps coûte autant qu'un vivant) */
+		int n = 0; Perso *v = 0;
+		for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->type != T_M23 || q->etat != E_MORT || q->k_mont || q->x > 4000) continue; n++; float dx = q->x - patrick->x, dz = q->z - patrick->z; if (dx * dx + dz * dz > 10 * 10 && (!v || q->sang_t > v->sang_t)) v = q; }
+		if (n >= CORPS_MAX) p = v;
+	}
 	if (!p && nb_persos < MAX_PERSOS) p = &persos[nb_persos++];
 	if (!p) {   /* plus de place : on réutilise le corps le plus éloigné de Patrick */
 		float dm = 60 * 60;
