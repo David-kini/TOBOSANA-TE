@@ -14,7 +14,7 @@ static int fiche_maj(u32 ap) {   /* renvoie 1 quand on la ferme */
 static void fiche_dessiner(void) {
 	typedef struct { const char *nom, *genre, *l[3]; float v[4]; const char *t[4]; } Fiche;
 	static const Fiche F[3] = {
-		{"AK-47", "Fusil d'assaut", {"Vise (L) pour doubler ta précision.", "Accroupi, tu tires encore plus juste.", "Le bruit alerte les ennemis à 65 m."}, {0.34f, 1.0f, 1.0f, 0.88f}, {"34 par balle", "9 balles par seconde", "70 m", "88 % en visant, 60 % sans"}},
+		{"AK-47", "Fusil d'assaut", {"Vise (L) pour toucher plus souvent.", "Accroupi, tu tires encore plus juste.", "Le bruit alerte les ennemis à 65 m."}, {0.34f, 1.0f, 1.0f, 0.88f}, {"34 par balle", "9 balles par seconde", "70 m", "88 % en visant, 60 % sans"}},
 		{"MACHETTE", "Arme blanche", {"Silencieuse, jamais à court.", "Deux coups suffisent.", "Il faut être tout près."}, {0.70f, 0.17f, 0.05f, 1.0f}, {"70 par coup", "1,5 coup par seconde", "2,3 m", "Touche tout ce qui est devant"}},
 		{"GRENADE", "Explosif", {"Explose 2,4 s après le lancer.", "Dangereuse aussi pour toi à 6 m.", "Jamais près des habitants."}, {1.0f, 0.12f, 0.35f, 0.5f}, {"160 au centre", "1 par seconde", "Lancer 20 m, souffle 7 m", "Zone"}}};
 	static const char *C[4] = {"Dégâts", "Cadence", "Portée", "Précision"}; const Fiche *f = &F[fiche_arme]; int ok = arme_possedee(fiche_arme); char b[64];
@@ -25,7 +25,7 @@ static void fiche_dessiner(void) {
 		int y = 70 + i * 25; hud_texte(24, y, C[i], 1, 0xffd8d8d8, 0); hud_texte(238, y, f->t[i], 1, 0xffb8b8b8, 2);
 		hud_rect(24, y + 15, 214, 4, 0x50ffffff); hud_rect(24, y + 15, (int)(214 * f->v[i]), 4, 0xff4cc8e8);
 	}
-	if (fiche_arme == 0) sprintf(b, "Munitions : %d dans le chargeur, %d en réserve", munitions, reserve); else if (fiche_arme == 1) strcpy(b, "Pas de munitions"); else sprintf(b, "Il t'en reste %d", grenades);
+	if (fiche_arme == 0) sprintf(b, "Munitions : %d chargées, %d en réserve", munitions, reserve); else if (fiche_arme == 1) strcpy(b, "Pas de munitions"); else sprintf(b, "Il t'en reste %d", grenades);
 	if (!ok) strcpy(b, fiche_arme == 0 ? "Tu n'as pas encore de fusil" : "Tu n'en as plus");
 	hud_texte(24, 174, b, 1, ok ? 0xffffffff : 0xff6070ff, 0);
 	for (int i = 0; i < 3; i++) hud_texte(24, 192 + i * 13, f->l[i], 1, 0xffb0b0b0, 0);
