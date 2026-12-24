@@ -16,11 +16,11 @@ static void clips_machette(const Modele *m, ClipsSoldat *c) {
 }
 static void a_la_machette(Perso *p) {
 	if (!p || !mod_m23m.nb_parties || p->k_mont) return;
-	p->k_mach = 1; p->m = &mod_m23m; p->clip = p->clip_ant = cs_m23m.arme; p->melange = 0;
+	p->k_mach = 1; p->m = m23_modele(p, 1); p->clip = p->clip_ant = cs_m23m.arme; p->melange = 0;
 }
 static void au_fusil(Perso *p) {
 	if (!p || !p->k_mach) return;
-	p->k_mach = 0; p->m = &mod_m23; p->clip = p->clip_ant = cs_m23.arme; p->melange = 0;
+	p->k_mach = 0; p->m = m23_modele(p, 0); p->clip = p->clip_ant = cs_m23.arme; p->melange = 0;
 }
 static int mach_peut_viser(const Perso *q) {
 	if (q->etat == E_MORT || q->x > 4000 || q->k_invuln || q->k_mont) return 0;

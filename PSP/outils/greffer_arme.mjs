@@ -1,5 +1,6 @@
 // Greffe une autre arme (machette, grenade…) à la place du fusil intégré du soldat v9, pour la vue 1re personne PSP
 // (même principe que greffer_ak.mjs ; placement identique au jeu Godot : character_animator.gd, GRIP_POINT et _fit_blade()).
+// GARDER=1 (24/12) : le fusil reste, l'autre arme est ajoutée à côté dans un nœud « Machette » (glb_vers_psp.py --armes : le jeu montre l'une ou l'autre)
 // node greffer_arme.mjs soldat.glb arme.glb sortie.glb machette|direct [ratio]
 //   machette : base de Basis.looking_at((0, 0.35, 0.94), RIGHT) + GRIP_POINT (la lame part vers l'avant et un peu vers le haut)
 //   machette_fps : idem mais lame orientée vers l'avant (valeurs calculées avec la pose de la main du clip debout_machette)
@@ -38,7 +39,8 @@ mergeDocuments(soldat, arme);
 const root = soldat.getRoot();
 const fusil = root.listNodes().find(n => n.getName() === 'Fusil' && n.getMesh() && n.getMesh().getName() !== 'ARME_greffee');
 const nouveau = root.listMeshes().find(m => m.getName() === 'ARME_greffee');
-fusil.setMesh(nouveau);
+if (process.env.GARDER) fusil.getParentNode().addChild(soldat.createNode('Machette').setMesh(nouveau).setTranslation(fusil.getTranslation()).setRotation(fusil.getRotation()).setScale(fusil.getScale()));
+else fusil.setMesh(nouveau);
 const scenes = root.listScenes();
 for (const s of scenes.slice(1)) { for (const c of s.listChildren()) c.dispose(); s.dispose(); }
 root.setDefaultScene(scenes[0]);
