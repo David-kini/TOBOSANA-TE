@@ -160,7 +160,7 @@ static u16 dl_terminees(void) { return dl_en_cours ? camp_avant.terminees : camp
 static int dl_statut(int k) { return contenu_statut(k, dl_terminees(), dl_finie); }
 static int dl_jouable(int k) { return contenus[k].type == CT_MISSION && contenus[k].installe > 0 && !contenus[k].abime; }
 static int dl_suivante(void) {   /* première mission installée pas encore terminée, dans l'ordre de l'histoire ; -1 si aucune */
-	for (int i = 0; i < nb_contenus; i++) if (contenus[i].ordre < DL_HORS_HISTOIRE && dl_jouable(i) && !dl_finie(contenus[i].id)) return i;
+	for (int i = 0; i < nb_contenus; i++) if (contenus[i].ordre < DL_HORS_HISTOIRE && dl_jouable(i) && !dl_finie(contenus[i].id) && !(dl_en_cours && !strcmp(contenus[i].id, dl_id))) return i;   /* pas celle qu'on vient de finir */
 	return -1;
 }
 static int dl_a_telecharger(void) {   /* le dernier catalogue reçu montre-t-il une mission accessible et pas installée ? */
@@ -169,12 +169,13 @@ static int dl_a_telecharger(void) {   /* le dernier catalogue reçu montre-t-il 
 }
 /* prépare la mission k (textes, carte) et met la campagne de côté ; 0 si elle est jouable, sinon un message */
 static const char *dl_entrer(int k) {
-	static Manifeste m; static char msg[80]; if (!contenu_manifeste(k, &m)) return "Installation incomplète : choisissez Vérifier.";
+	static Manifeste m; static char msg[80]; if (!contenu_manifeste(k, &m)) return "Un fichier manque : choisissez Réparer.";
 	if (m.jeu_min > JEU_VERSION) return "Cette mission demande une version plus récente du jeu.";
-	const char *c = contenu_fichier(k, m.entree); if (!c) return "Installation incomplète : choisissez Vérifier.";
+	if (contenus[k].abime || (contenus[k].taille < 1 << 19 && contenu_verifier(k) == CTE_EMPREINTE)) return "Un fichier est abîmé : choisissez Réparer.";   /* la carte, trop longue à relire, est contrôlée par monde_charger */
+	const char *c = contenu_fichier(k, m.entree); if (!c) return "Un fichier manque : choisissez Réparer.";
 	if (!dl_lire(c)) { sprintf(msg, "Mission illisible (ligne %d).", dl_ligne_err); return msg; }
 	if (!(c = contenu_fichier(k, dl.carte_nom))) return "La carte de cette mission n'est pas installée.";
-	strcpy(dl_carte, c); FILE *f = fopen(dl_carte, "rb"); if (!f) return "Un fichier manque : choisissez Vérifier."; fclose(f);
+	strcpy(dl_carte, c); FILE *f = fopen(dl_carte, "rb"); if (!f) return "Un fichier manque : choisissez Réparer."; fclose(f);
 	dl_feux[0] = 0; if (dl.feux_nom[0] && (c = contenu_fichier(k, dl.feux_nom))) strcpy(dl_feux, c);
 	memset(dl_voix, 0, sizeof dl_voix);   /* voix facultatives : fr_00.raw, ln_00.raw... (numéro de la réplique dans mission.dat) */
 	for (int i = 0; i < m.nf; i++) { int n, ln = !strncmp(m.f[i].nom, "ln_", 3); if ((ln || !strncmp(m.f[i].nom, "fr_", 3)) && sscanf(m.f[i].nom + 3, "%d.raw", &n) == 1 && n >= 0 && n < DL_REPLIQUES) strcpy(dl_voix[n][ln], m.f[i].f.sha); }

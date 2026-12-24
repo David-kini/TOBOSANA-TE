@@ -40,7 +40,8 @@ extern Contenu *contenus; extern int nb_contenus;
 extern char contenu_date[16];          /* date du dernier catalogue reçu */
 extern int contenu_securite;           /* 1 : le démarrage précédent n'a pas abouti, les packs de remplacement ont été coupés */
 /* suivi, lu par le menu à chaque image */
-extern volatile int ct_phase, ct_erreur, ct_statut; extern volatile u32 ct_fait, ct_total, ct_vitesse; extern volatile u32 ct_manque;   /* ct_manque : octets libres qui manquent (CTE_ESPACE) */
+extern volatile int ct_phase, ct_erreur, ct_statut, ct_hors;   /* ct_hors : raison pour laquelle le dernier catalogue n'a pas pu être lu, 0 sinon */
+ extern volatile u32 ct_fait, ct_total, ct_vitesse; extern volatile u32 ct_manque;   /* ct_manque : octets libres qui manquent (CTE_ESPACE) */
 extern char ct_nom_dep[64];            /* CTE_DEPENDANCE, CTE_UTILISE : contenu concerné */
 
 void contenu_init(void);               /* au lancement, avant de charger les modèles */

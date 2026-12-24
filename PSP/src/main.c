@@ -1729,8 +1729,8 @@ static int menu_principal(float t, u32 ap) {
 	hud_rect(312, 122, 168, 128, (u32)(a * 6 / 10) << 24 | 0x101010);   /* panneau translucide étroit : le titre MAKILA reste lisible */
 	hud_rect(312, 122, 168, 2, ORANGE);
 	liste_menu(326, 128, 17, items, act, 7, menu_sel, 0);
-	if (valide) { char b[56]; if (camp.etat_mission == MISSION_TERMINEE) sprintf(b, "Mission %02d terminée", camp.mission); else sprintf(b, "Mission %02d : point %d/3", camp.mission, camp.cp); hud_texte(396, 253, b, 1, 0xffffffff, 1); }
-	else if (sauv_etat != SAUV_ABSENTE) hud_texte(396, 253, "Sauvegarde invalide", 1, 0xff4c54b0, 1);
+	if (valide) { char b[56]; if (camp.etat_mission == MISSION_TERMINEE) sprintf(b, "Mission %02d terminée", camp.mission); else sprintf(b, "Mission %02d : point %d/3", camp.mission, camp.cp); hud_texte(318, 107, b, 1, 0xffffffff, 0); }   /* au-dessus du panneau : il a une ligne de plus qu'avant */
+	else if (sauv_etat != SAUV_ABSENTE) hud_texte(318, 107, "Sauvegarde invalide", 1, 0xff4c54b0, 0);
 	int r = 0;
 	if (menu_sous == 5) {   /* liste des niveaux jouables : déjà terminés, en cours, ou le suivant */
 		fond_sombre(0xd8);
@@ -1746,7 +1746,7 @@ static int menu_principal(float t, u32 ap) {
 		menu_sous_sel = dispo[cur];
 		int first = cur > 5 ? cur - 5 : 0;
 		for (int i = first; i < nd && i < first + 8; i++) {
-			int m = dispo[i]; char b[80]; if (m == 0) strcpy(b, "Quartier d'essai (promenade libre)"); else if (m >= 100) { Contenu *c = &contenus[m - 100]; char no[8] = "+"; if (c->ordre < DL_HORS_HISTOIRE) sprintf(no, "%02d", c->ordre); snprintf(b, sizeof b, "%s  %.50s%s", no, c->nom[langue ? 1 : 0], dl_finie(c->id) ? "   (terminée)" : ""); } else sprintf(b, "%02d  %s%s", m, info[m].objectif, ((camp.terminees >> (m - 1)) & 1) ? "   (terminée)" : "");
+			int m = dispo[i]; char b[80]; if (m == 0) strcpy(b, "Quartier d'essai (promenade libre)"); else if (m >= 100) { Contenu *c = &contenus[m - 100]; char no[12] = "+"; if (c->ordre < DL_HORS_HISTOIRE) sprintf(no, "%02d", c->ordre); snprintf(b, sizeof b, "%s  %.50s%s", no, c->nom[langue ? 1 : 0], dl_finie(c->id) ? "   (terminée)" : ""); } else sprintf(b, "%02d  %s%s", m, info[m].objectif, ((camp.terminees >> (m - 1)) & 1) ? "   (terminée)" : "");
 			int y = 48 + (i - first) * 22;
 			if (i == cur) hud_rect(40, y - 3, 400, 18, 0x80000000 | 0x4c54b0);
 			hud_texte(52, y, b, 1, i == cur ? 0xffffffff : 0xffc0c0c0, 0);

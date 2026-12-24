@@ -4,7 +4,9 @@
      telech/catalogue.json          dernier catalogue reçu (consultable hors ligne)
      telech/manifestes/ID@V.json    manifeste de chaque version installée
      telech/objets/SHA256           fichiers vérifiés, nommés par leur empreinte : communs à plusieurs contenus et versions
-     telech/temp/                   ID.json = téléchargement commencé ; SHA.part = morceau reçu ; SHA.ok = fichier complet et vérifié
+                                    SHA.part = morceau reçu ; SHA.ok = fichier complet et vérifié, pas encore installé
+                                    (même dossier exprès : sceIoRename ne sait pas changer un fichier de dossier)
+     telech/temp/                   ID.json = téléchargement commencé
      telech/images/SHA              vignettes
    Un seul fil écrit sur la carte pendant un téléchargement ; le menu n'appelle les fonctions qui modifient l'installation que si contenu_occupe() vaut 0. */
 #include <pspkernel.h>
@@ -25,7 +27,7 @@
 #define ESSAIS 4
 
 Contenu *contenus; int nb_contenus; char contenu_date[16]; int contenu_securite;
-volatile int ct_phase, ct_erreur, ct_statut; volatile u32 ct_fait, ct_total, ct_vitesse, ct_manque; char ct_nom_dep[64];
+volatile int ct_phase, ct_erreur, ct_statut, ct_hors; volatile u32 ct_fait, ct_total, ct_vitesse, ct_manque; char ct_nom_dep[64];
 static char racine[96] = "telech";   /* chemin absolu, fixé par contenu_init */
 static char serveurs[2][128]; static int nb_serveurs;
 
@@ -184,18 +186,36 @@ static int reconstruire_un(const char *nom) {   /* liste perdue : on la refait �
 }
 /* fichiers utiles : ceux des versions installées et des versions précédentes gardées */
 static char (*utiles)[65]; static int nb_utiles;
-static int inutile_objet(const char *nom) { for (int i = 0; i < nb_utiles; i++) if (!strcmp(utiles[i], nom)) return 0; return 1; }
+static char (*attendus)[65]; static int nb_attendus;   /* fichiers des téléchargements commencés : leurs .part et .ok sont gardés pour la reprise */
+static int noter_attente(const char *nom) {
+	char c[224]; static Manifeste m; char *t = lire_texte(chem(c, "temp", nom, ""), TAILLE_JSON); int ok = t && lire_manifeste(t, &m); free(t);
+	if (ok) for (int i = 0; i < m.nf && nb_attendus < CT_MAX * CT_FICH; i++) strcpy(attendus[nb_attendus++], m.f[i].f.sha);
+	return !ok;   /* illisible : on le supprime, le téléchargement repartira */
+}
+static int inutile_objet(const char *nom) {
+	if (strchr(nom, '.')) { for (int i = 0; i < nb_attendus; i++) if (!strncmp(attendus[i], nom, 64)) return 0; return 1; }
+	for (int i = 0; i < nb_utiles; i++) if (!strcmp(utiles[i], nom)) return 0;
+	return 1;
+}
 static int inutile_manifeste(const char *nom) { char id[48]; int v; const char *a = strchr(nom, '@'); if (!a || a - nom > 31) return 1; memcpy(id, nom, a - nom); id[a - nom] = 0; v = atoi(a + 1); Installe *i = inst_de(id); return !i || (v != i->version && v != i->precedent); }
 static void nettoyer(void) {
 	if (!inst_ok) return;
-	utiles = malloc(CT_MAX * 2 * CT_FICH * 65); static Manifeste m; if (!utiles) return; nb_utiles = 0; int sur = 1;
+	utiles = malloc(CT_MAX * 2 * CT_FICH * 65); attendus = malloc(CT_MAX * CT_FICH * 65); static Manifeste m; nb_utiles = nb_attendus = 0; int sur = 1;
+	if (!utiles || !attendus) { free(utiles); free(attendus); utiles = attendus = 0; return; }
+	balayer("temp", noter_attente);
 	for (int i = 0; i < nb_inst; i++) for (int k = 0; k < 2; k++) { int v = k ? inst[i].precedent : inst[i].version; if (!v) continue; if (!manifeste_disque(inst[i].id, v, &m)) { if (!k) sur = 0; continue; } for (int q = 0; q < m.nf; q++) strcpy(utiles[nb_utiles++], m.f[q].f.sha); }
 	if (sur) { balayer("objets", inutile_objet); balayer("manifestes", inutile_manifeste); }   /* un manifeste illisible : dans le doute, on ne supprime rien */
-	free(utiles); utiles = 0;
+	free(utiles); free(attendus); utiles = attendus = 0;
+}
+static int complet(const char *id, int v, int prof) {   /* tous les fichiers sont là, dépendances comprises (taille seulement : l'empreinte est relue par « Vérifier ») */
+	Manifeste *m = malloc(sizeof *m); if (!m) return 1;
+	int ok = manifeste_disque(id, v, m) && fichiers_presents(m);
+	for (int i = 0; ok && prof < 4 && i < m->nb_dep; i++) { Installe *s = inst_de(m->dep[i].id); ok = s && s->version >= m->dep[i].min && complet(s->id, s->version, prof + 1); }
+	free(m); return ok;
 }
 static void etat_local(Contenu *l, int n) {   /* reporte l'état de la carte sur la liste affichée */
 	char c[224];
-	for (int i = 0; i < n; i++) { Installe *s = inst_de(l[i].id); l[i].installe = s ? s->version : 0; l[i].precedent = s ? s->precedent : 0; l[i].active = s ? s->active : 0; l[i].en_attente = taille_de(chem(c, "temp", l[i].id, ".json")) > 0; }
+	for (int i = 0; i < n; i++) { Installe *s = inst_de(l[i].id); l[i].installe = s ? s->version : 0; l[i].precedent = s ? s->precedent : 0; l[i].active = s ? s->active : 0; l[i].en_attente = taille_de(chem(c, "temp", l[i].id, ".json")) > 0; l[i].abime = s && !complet(s->id, s->version, 0); }
 }
 static int completer(Contenu *l, int n) {   /* contenus installés que le catalogue ne montre plus : toujours jouables */
 	static Manifeste m;
@@ -301,7 +321,7 @@ static int vers_fichier(void *x, u32 pos, const u8 *b, int n) {
 	return 0;
 }
 static int prendre_fichier(const FichierWeb *w) {
-	char part[224], ok[224], obj[224]; chem(part, "temp", w->sha, ".part"); chem(ok, "temp", w->sha, ".ok"); chem(obj, "objets", w->sha, "");
+	char part[224], ok[224], obj[224]; chem(part, "objets", w->sha, ".part"); chem(ok, "objets", w->sha, ".ok"); chem(obj, "objets", w->sha, "");
 	if (taille_de(ok) == (long)w->taille || taille_de(obj) == (long)w->taille) { ct_fait += w->taille; return RES_OK; }
 	int r = CTE_CONFIG, faux = 0;
 	for (int essai = 0; essai < ESSAIS; essai++) {
@@ -338,10 +358,12 @@ static int preparer(const char *id, int min, int prof) {
 	Contenu *c = &contenus[k];
 	if (!c->actif) { if (prof) { copie(ct_nom_dep, c->nom[0], 64); return CTE_DEPENDANCE; } return CTE_RETIRE; }
 	if (c->jeu_min > JEU_VERSION) return CTE_INCOMPATIBLE;
-	char *t; int r = prendre_texte(c->manifeste.url, &t, TAILLE_JSON, &c->manifeste); if (r) return r;
+	char *t, x[224], h[65]; int r = RES_OK;
+	if ((t = lire_texte(chem(x, "temp", id, ".json"), TAILLE_JSON))) { sha_de(t, strlen(t), h); if (strcmp(h, c->manifeste.sha)) { free(t); t = 0; } }   /* déjà reçu lors d'un essai précédent */
+	if (!t && (r = prendre_texte(c->manifeste.url, &t, TAILLE_JSON, &c->manifeste))) return r;
 	r = lire_manifeste(t, man_plan) && !strcmp(man_plan->id, id) && man_plan->version == c->version ? RES_OK : CTE_MANIFESTE;
 	if (!r && man_plan->jeu_min > JEU_VERSION) r = CTE_INCOMPATIBLE;
-	char x[224]; if (!r && ecrire(chem(x, "temp", id, ".json"), t, strlen(t))) r = CTE_ECRITURE;
+	if (!r && ecrire(chem(x, "temp", id, ".json"), t, strlen(t))) r = CTE_ECRITURE;
 	free(t); if (r) return r;
 	Dependance d[CT_DEP]; int nd = man_plan->nb_dep; memcpy(d, man_plan->dep, sizeof d);   /* man_plan est réutilisé par l'appel suivant */
 	for (int i = 0; i < nd; i++) if ((r = preparer(d[i].id, d[i].min, prof + 1))) return r;
@@ -351,7 +373,7 @@ static int preparer(const char *id, int min, int prof) {
 static int installer(const Manifeste *m) {   /* tous les fichiers sont vérifiés : rangement, puis la liste, d'un seul coup */
 	char a[224], b[224], n[48];
 	for (int i = 0; i < m->nf; i++) {
-		const FichierWeb *w = &m->f[i].f; chem(a, "temp", w->sha, ".ok"); chem(b, "objets", w->sha, "");
+		const FichierWeb *w = &m->f[i].f; chem(a, "objets", w->sha, ".ok"); chem(b, "objets", w->sha, "");
 		if (taille_de(a) == (long)w->taille) { sceIoRemove(b); if (sceIoRename(a, b) < 0) return CTE_ECRITURE; }
 		if (taille_de(b) != (long)w->taille) return CTE_ECRITURE;
 	}
@@ -371,11 +393,17 @@ static int parts_de(const char *id, int effacer) {   /* effacer les fichiers tem
 		sceIoRemove(chem(c, "temp", id, ".json"));
 		for (int i = 0; i < m->nf; i++) {
 			int partage = 0; for (int k = 0; k < nb_contenus && !partage; k++) if (contenus[k].en_attente && strcmp(contenus[k].id, id) && manifeste_attente(contenus[k].id, o)) for (int q = 0; q < o->nf; q++) partage |= !strcmp(o->f[q].f.sha, m->f[i].f.sha);
-			if (!partage) { sceIoRemove(chem(c, "temp", m->f[i].f.sha, ".part")); sceIoRemove(chem(c, "temp", m->f[i].f.sha, ".ok")); }
+			if (!partage) { sceIoRemove(chem(c, "objets", m->f[i].f.sha, ".part")); sceIoRemove(chem(c, "objets", m->f[i].f.sha, ".ok")); }
 		}
 		for (int i = 0; i < m->nb_dep; i++) parts_de(m->dep[i].id, effacer);
 	} else sceIoRemove(chem(c, "temp", id, ".json"));
 	free(m); free(o); return 0;
+}
+static int commence(const char *id, int prof) {   /* au moins un morceau reçu ? */
+	Manifeste *m = malloc(sizeof *m); char f[224]; int oui = 0; if (!m || prof > 4 || !manifeste_attente(id, m)) { free(m); return 0; }
+	for (int i = 0; !oui && i < m->nf; i++) oui = taille_de(chem(f, "objets", m->f[i].f.sha, ".part")) > 0 || taille_de(chem(f, "objets", m->f[i].f.sha, ".ok")) > 0;
+	for (int i = 0; !oui && i < m->nb_dep; i++) oui = commence(m->dep[i].id, prof + 1);
+	free(m); return oui;
 }
 static int faire_telechargement(const char *id) {
 	ct_phase = PH_ANALYSE; ct_fait = ct_total = ct_vitesse = 0; nb_plan = 0;
@@ -386,8 +414,8 @@ static int faire_telechargement(const char *id) {
 		if (!manifeste_attente(plan[p], man_plan)) return CTE_MANIFESTE;
 		for (int i = 0; i < man_plan->nf; i++) {
 			const FichierWeb *w = &man_plan->f[i].f; total += w->taille; int vu = 0; for (int q = 0; q < ns; q++) vu |= !strcmp(sha[q], w->sha); if (vu) continue; if (ns < CT_FICH * 6) strcpy(sha[ns++], w->sha);
-			if (taille_de(chem(c, "objets", w->sha, "")) == (long)w->taille || taille_de(chem(c, "temp", w->sha, ".ok")) == (long)w->taille) continue;
-			long d = taille_de(chem(c, "temp", w->sha, ".part")); besoin += w->taille - (d > 0 && d < (long)w->taille ? d : 0);
+			if (taille_de(chem(c, "objets", w->sha, "")) == (long)w->taille || taille_de(chem(c, "objets", w->sha, ".ok")) == (long)w->taille) continue;
+			long d = taille_de(chem(c, "objets", w->sha, ".part")); besoin += w->taille - (d > 0 && d < (long)w->taille ? d : 0);
 		}
 	}
 	u32 libre = contenu_libre_ko();
@@ -400,6 +428,12 @@ static int faire_telechargement(const char *id) {
 	ct_phase = PH_INSTALLE;   /* à partir d'ici, plus de réseau : quelques renommages */
 	for (int p = 0; p < nb_plan; p++) { if (!manifeste_attente(plan[p], man_plan)) return CTE_MANIFESTE; if ((r = installer(man_plan))) return r; }
 	nettoyer(); return RES_OK;
+}
+static int tout_recu(const char *id, int prof) {   /* tout est sur la carte et vérifié : il ne reste qu'à installer, sans Internet */
+	Manifeste *m = malloc(sizeof *m); char f[224]; int ok = m && prof < 5 && manifeste_attente(id, m), k = contenu_trouver(id); if (ok && (k < 0 || contenus[k].version != m->version)) ok = 0;
+	for (int i = 0; ok && i < m->nf; i++) ok = taille_de(chem(f, "objets", m->f[i].f.sha, ".ok")) == (long)m->f[i].f.taille || taille_de(chem(f, "objets", m->f[i].f.sha, "")) == (long)m->f[i].f.taille;
+	for (int i = 0; ok && i < m->nb_dep; i++) { Installe *s = inst_de(m->dep[i].id); if (!s || s->version < m->dep[i].min) ok = tout_recu(m->dep[i].id, prof + 1); }
+	free(m); return ok;
 }
 static int faire_catalogue(void) {
 	ct_phase = PH_CATALOGUE; char *t, c[224]; int r = prendre_texte("catalog/catalog.json", &t, TAILLE_JSON, 0); if (r) return r;
@@ -421,19 +455,19 @@ static int boucle(SceSize a, void *p) {
 		if (q == CMD_RIEN) { if (relie && nb_neufs < 0) une_image(); sceKernelDelayThread(50000); continue; }
 		cmd = CMD_RIEN; ct_erreur = 0; ct_statut = 0; effacer_apres = 0; int r = RES_OK;
 		if (!nb_serveurs) r = CTE_CONFIG; else if (!dossiers()) r = CTE_ECRITURE;
-		else { ct_phase = PH_CONNEXION; r = reseau_ouvrir(); relie = !r; }
+		else if (q != CMD_TELECHARGER || !tout_recu(cmd_id, 0)) { ct_phase = PH_CONNEXION; r = reseau_ouvrir(); relie = !r; }
 		if (!r) r = q == CMD_CATALOGUE ? faire_catalogue() : faire_telechargement(cmd_id);
-		if (r == RES_ANNULE && effacer_apres) parts_de(cmd_id, 1);
+		if (q == CMD_TELECHARGER && r && ((r == RES_ANNULE && effacer_apres) || !commence(cmd_id, 0))) parts_de(cmd_id, 1);   /* rien reçu : le contenu redevient simplement « disponible » */
 		if (q == CMD_TELECHARGER) etat_local(contenus, nb_contenus);   /* entiers seulement : lisible par le menu à tout moment */
-		if (q == CMD_TELECHARGER && !r) { int k = contenu_trouver(cmd_id); if (k >= 0) contenus[k].abime = 0; }
-		ct_erreur = r == RES_ANNULE ? 0 : r; ct_phase = r == RES_ANNULE ? PH_ANNULE : r ? PH_ECHEC : q == CMD_CATALOGUE ? PH_REPOS : PH_FINI; ct_vitesse = 0; reseau_annuler = 0; occupe = 0;
+		ct_erreur = r == RES_ANNULE ? 0 : r; ct_phase = r == RES_ANNULE ? PH_ANNULE : r ? PH_ECHEC : q == CMD_CATALOGUE ? PH_REPOS : PH_FINI; ct_vitesse = 0; if (q == CMD_CATALOGUE) ct_hors = ct_erreur; else if (relie) ct_hors = 0;
+		reseau_annuler = 0; occupe = 0;
 	}
 	reseau_fermer(); sceKernelExitDeleteThread(0); return 0;
 }
 void contenu_ouvrir(void) {
 	if (fil >= 0 || !contenus) return;
 	neufs = calloc(CT_MAX, sizeof(Contenu)); man_plan = malloc(sizeof(Manifeste)); if (!neufs || !man_plan) { free(neufs); free(man_plan); neufs = 0; man_plan = 0; return; }
-	nb_neufs = -1; cmd = CMD_RIEN; occupe = 0; reseau_annuler = 0; ct_phase = PH_REPOS; ct_erreur = 0;
+	nb_neufs = -1; cmd = CMD_RIEN; occupe = 0; reseau_annuler = 0; ct_phase = PH_REPOS; ct_erreur = ct_hors = 0;
 	fil = sceKernelCreateThread("telechargement", boucle, 0x30, 0x20000, THREAD_ATTR_USER, 0);   /* moins prioritaire que le jeu : l'affichage reste fluide */
 	if (fil >= 0) sceKernelStartThread(fil, 0, 0);
 }
@@ -466,10 +500,8 @@ int contenu_statut(int k, int terminees, int (*finie)(const char *id)) {
 	if (c->installe && c->installe >= c->version) return ST_INSTALLE;
 	if (!c->actif) return c->installe ? ST_INSTALLE : ST_RETIRE;
 	if (c->jeu_min > JEU_VERSION) return c->installe ? ST_INSTALLE : ST_INCOMPATIBLE;
-	if (c->en_attente) {   /* tout est reçu et vérifié, il ne reste qu'à installer ? */
-		static Manifeste m; char f[224]; int tout = manifeste_attente(c->id, &m); for (int i = 0; tout && i < m.nf; i++) tout = taille_de(chem(f, "temp", m.f[i].f.sha, ".ok")) == (long)m.f[i].f.taille || taille_de(chem(f, "objets", m.f[i].f.sha, "")) == (long)m.f[i].f.taille;
-		return tout ? ST_TELECHARGE : ST_INTERROMPU;
-	}
+	if (c->en_attente) return tout_recu(c->id, 0) ? ST_TELECHARGE : ST_INTERROMPU;
+
 	if (c->installe) return ST_MISE_A_JOUR;
 	if (c->acces == CT_PROGRESSION && ((c->cond_missions > 0 && c->cond_missions <= 13 && (terminees & ((1 << c->cond_missions) - 1)) != (1 << c->cond_missions) - 1) || (c->cond_fin[0] && !(finie && finie(c->cond_fin))))) return ST_VERROUILLE;
 	return ST_DISPONIBLE;
