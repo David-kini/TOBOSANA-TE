@@ -24,7 +24,7 @@ Défauts trouvés et corrigés : un joueur pouvait être mis dehors pour un mess
 
 ## Pas vérifié
 - Deux vrais téléphones, un vrai Wi-Fi, un partage de connexion, une vraie PSP.
-- La fluidité exacte : les émulateurs d'essai ne tiennent pas tous le temps réel. Des sauts allant jusqu'à 1 m ont été mesurés avec 3 émulateurs à la fois, 0,25 m au plus avec 2.
+- La fluidité exacte : les émulateurs d'essai ne tiennent pas tous le temps réel. Des sauts allant jusqu'à 1 m ont été mesurés avec 3 émulateurs à la fois, 0,4 m au plus avec 2.
 - Réseau très mauvais (15 % de pertes, 60 ms de variation) : sauts jusqu'à 0,4 m dans l'essai ; à améliorer avant Internet.
 
 ## Ensuite
