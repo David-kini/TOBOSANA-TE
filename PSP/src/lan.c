@@ -96,13 +96,15 @@ static int boucle(SceSize n, void *p) {
 	sceKernelExitThread(0); return 0;
 }
 
+void lan_nommer(const char *nom) {
+	char s[64] = ""; strncpy(s, nom, sizeof s - 1); if (!s[0]) sceUtilityGetSystemParamString(PSP_SYSTEMPARAM_ID_STRING_NICKNAME, s, sizeof s - 1);
+	int k = 0; for (int i = 0; s[i] && k < SALLE_NOM - 1; i++) if (s[i] >= 32 && s[i] < 127) mon_nom[k++] = s[i];
+	mon_nom[k] = 0; if (!k) strcpy(mon_nom, "Joueur");
+}
 int lan_ouvrir(void) {
 	if (fil >= 0) return 0;
 	if (verrou < 0) verrou = sceKernelCreateSema("lan", 0, 1, 1, 0);
 	memset(&client, 0, sizeof client); hote = 0; nl = 0; mon_ip = 0; ip_txt[0] = 0; erreur = 0; fin_fil = 0; balaye = 0; cherche_ms = ms() - 1000; reseau_annuler = 0;
-	char s[64] = ""; sceUtilityGetSystemParamString(PSP_SYSTEMPARAM_ID_STRING_NICKNAME, s, sizeof s - 1);
-	int k = 0; for (int i = 0; s[i] && k < SALLE_NOM - 1; i++) if (s[i] >= 32 && s[i] < 127) mon_nom[k++] = s[i];
-	mon_nom[k] = 0; if (!k) strcpy(mon_nom, "Joueur");
 	etat = LAN_OUVERTURE;
 	fil = sceKernelCreateThread("en_ligne", boucle, 0x18, 0x10000, THREAD_ATTR_USER, 0);   /* plus prioritaire que le jeu : il ne fait que de courts travaux */
 	if (fil < 0) { etat = LAN_ERREUR; erreur = RES_MODULES; return -1; }
@@ -112,8 +114,8 @@ void lan_fermer(void) {
 	if (fil < 0) { etat = LAN_ARRET; return; }
 	fin_fil = 1; reseau_annuler = 1; sceKernelWaitThreadEnd(fil, 0); sceKernelDeleteThread(fil); fil = -1; reseau_annuler = 0; etat = LAN_ARRET;
 }
-void lan_creer(void) {
-	prendre(); hote = 1; balaye = 0; cherche_ms = ms() - 1000; salle_creer(&salle, hasard(), SALLE_MAX);
+void lan_creer(int mode) {
+	prendre(); hote = 1; balaye = 0; cherche_ms = ms() - 1000; salle_creer(&salle, hasard(), SALLE_MAX, mode);
 	client_entrer(&client, (Adr){0, 0}, salle.id, hasard(), mon_nom, ms()); client_tic(&client, ms(), vers_salle, 0); rendre();
 }
 void lan_entrer(const Annonce *a) { prendre(); hote = 0; client_entrer(&client, a->adr, a->id, hasard(), mon_nom, ms()); rendre(); }
@@ -121,12 +123,13 @@ void lan_quitter(void) {
 	prendre(); client_partir(&client, vers_salle, 0); if (hote) salle_fermer(&salle, vers_client, 0);
 	hote = 0; nl = 0; balaye = 0; cherche_ms = ms() - 1000; rendre();
 }
+void lan_touche(int cible, int tete) { prendre(); client_touche(&client, cible, tete); rendre(); }
 void lan_position(const Etat *e) { prendre(); client.e = *e; rendre(); }
 void lan_lire(LanVue *v) {
 	memset(v, 0, sizeof *v); v->etat = etat; v->erreur = erreur; if (verrou < 0) return;
 	prendre(); u32 t = ms();
 	v->hote = hote; v->phase = client.phase; v->fin = client.fin; v->moi = client.moi; strcpy(v->ip, ip_txt); strcpy(v->nom, mon_nom);
-	v->nl = nl; memcpy(v->l, liste, sizeof liste); v->ping = client.ping; u32 tot = client.recus + client.perdus; v->pertes = tot ? (int)(client.perdus * 100 / tot) : 0;
+	v->nl = nl; memcpy(v->l, liste, sizeof liste); v->ping = client.ping; v->d = client.d; v->reste = (int32_t)(client.d.fin - t) > 0 ? (client.d.fin - t) / 1000.0f : 0; u32 tot = client.recus + client.perdus; v->pertes = tot ? (int)(client.perdus * 100 / tot) : 0;
 	if (client.phase == CL_DEDANS) for (int k = 0; k < SALLE_MAX; k++) if (client.j[k].actif) {
 		v->nb++; v->j[k].la = 1; strcpy(v->j[k].nom, client.j[k].nom); v->j[k].visible = client_lire(&client, k, t, &v->j[k].e);
 	}
