@@ -365,6 +365,7 @@ if os.environ.get('PATRICK'):   # civil : ni casque, ni gilet, ni ceinturon tact
     for nm in ('Casque', 'Gilet', 'GiletSimple', 'Ceinturon'):
         if sc.objects.get(nm): bpy.data.objects.remove(sc.objects[nm])
 # 7. allègement par pièce (budget en triangles) : visage et mains d'abord
+if TENUE in ('singlet', 'torse'): bpy.data.objects.remove(casque)   # tête nue : la demi-sphère d'origine n'est pas exportée (elle flottait au-dessus de la tête)
 BUDGET = {'Tete': 1900, 'Humain': 2900, 'Singlet': 800, 'Pantalon': 1500, 'Rangers': 800, 'Fusil': 1000} if TENUE else {'Tete': 2400, 'Humain': 1500, 'Veste': 1900, 'VesteTorse': 400, 'Pantalon': 1600, 'Rangers': 1000, 'Gilet': 1100, 'Fusil': 1300}
 for nom, cible in BUDGET.items():
     o = sc.objects.get(nom)
