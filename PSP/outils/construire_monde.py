@@ -841,11 +841,11 @@ def eglise_dedans(g, P, w, d, tz, sol_y):
     g.quad(P(-a, h, zt - ep), P(a, h, zt - ep), P(a, h, zt + 0.14), P(-a, h, zt + 0.14), (150, 140, 120), True, mat='enduit')
     g.quad(P(-a, h, zp), P(a, h, zp), P(a, h, d / 2 + 0.12), P(-a, h, d / 2 + 0.12), (150, 140, 120), True, mat='enduit')
     # bancs, autel, croix
-    bancs = [(s, 7.6 - 2.3 * k) for k in range(6) for s in (-1, 1)]
+    bancs = [(s, 7.2 - 3.0 * k) for k in range(5) for s in (-1, 1)]
     for s, z in bancs:
-        x0, x1 = (1.25, 6.3) if s > 0 else (-6.3, -1.25)
-        boite(g, P, x0, x1, 0.42, 0.48, z - 0.02, z + 0.40, (156, 100, 56), bas=True, mat='enduit')
-        boite(g, P, x0, x1, 0.55, 0.92, z + 0.40, z + 0.46, (140, 86, 46), bas=True, mat='enduit')
+        x0, x1 = (1.45, 5.45) if s > 0 else (-5.45, -1.45)
+        boite(g, P, x0, x1, 0.42, 0.48, z - 0.02, z + 0.40, (190, 100, 40), bas=True, mat='enduit')
+        boite(g, P, x0, x1, 0.55, 0.92, z + 0.40, z + 0.46, (168, 84, 32), bas=True, mat='enduit')
         for x in (x0 + 0.1, (x0 + x1) / 2, x1 - 0.1): boite(g, P, x - 0.04, x + 0.04, sol_y, 0.92, z, z + 0.44, (104, 64, 34), haut=False, mat='enduit')
     boite(g, P, -4.2, 4.2, sol_y - 0.05, 0.22, zf, zf + 3.4, (170, 160, 142), mat='enduit')                      # marche du choeur
     boite(g, P, -1.3, 1.3, 0.22, 1.15, zf + 1.5, zf + 2.3, (150, 94, 52), mat='enduit'); boite(g, P, -1.4, 1.4, 1.15, 1.2, zf + 1.42, zf + 2.38, (240, 236, 226), mat='enduit')
@@ -859,7 +859,7 @@ def eglise_dedans(g, P, w, d, tz, sol_y):
     for s in (-1, 1):
         c += [(s * (w / 2 - ep / 2), 0, ep / 2, d / 2, H8), (s * (a + w / 2) / 2, d / 2 - ep / 2 + 0.05, (w / 2 - a) / 2, ep / 2 + 0.05, H8),
               (s * (xt + 0.15), (d / 2 + zt) / 2, 0.15, (zt - d / 2) / 2, H8), (s * (a + 2.2) / 2, zt - ep / 2, (2.2 - a) / 2, ep / 2, H8)]
-    c += [(s * 3.77, z + 0.2, 2.53, 0.26, 0.92) for s, z in bancs]
+    c += [(s * 3.45, z + 0.2, 2.03, 0.26, 0.92) for s, z in bancs]
     c += [(0, zf + 1.9, 1.4, 0.5, 1.2)]
     return c
 

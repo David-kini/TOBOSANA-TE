@@ -12,7 +12,7 @@
     4. R_INTRO_05   "lokoso ya bato"                 : « convoitises » ; « lokoso » assez clair ?
     5. R_INTRO_11   "basoda bazali moke, bakoki lisusu te" : « l'armée est débordée ».
     6. R_M3_OBJ2    "ebende na yango"                : « blindage » rendu par « son fer ».
-    7. R_M4_K7      "Mbeta moko ya crosse"            : « coup de crosse ».
+    7. R_M4_K7 à K9, R_M5_K2, R_M5_K5 (24/12) : obus, souffle, « coup à la tête », « repose-toi ».
     8. R_M7_OBJ3 / R_M8_ECRAN "ngomba / esika ya bosangani" : « regroupement ».
     9. R_S1_5       "botika te kombo na ngai ebunga"  : « ne laissez pas mon nom disparaître ».
    10. R_M8_K8      "Armée ezali na posa ..."         : « Armée » ou « mampinga » / « basoda » ?
@@ -84,18 +84,18 @@ static const Replique REPLIQUES_LN[NB_REPLIQUES] = {
 	{"Patrick", "Bolingi natika bango awa ?"},
 	{"Sergent Makwala", "Patrick, soki totikali, moto moko te akobima na bomoi !"},
 	{"Patrick", "Bongo bokende ! Ngai, natikali elongo na bango !"},
-	{"Joel", "Sergent, akoyoka biso te..."},
-	{"Sergent Makwala", "Limbisa ngai, ndeko na ngai."},
-	{0, "Mbeta moko ya crosse. Nyonso ekomi molili."},
-	{"Sergent Makwala", "Bozwa bana ! Bana mike liboso !"},
+	{"Joel", "Bombe ! Bolala na mabele !"},
+	{"Sergent Makwala", "Patrick ! Lala na mabele !"},
+	{0, "Mopepe ya bombe ebwaki ye. Moto na ye ebeti libanga."},
+	{"Sergent Makwala", "Azali kopema ! Bomema ye na kaminio, totikaka ye te !"},
 	{"Joel", "Merveille, Junior, Grâce... bomata, noki !"},
 	/* Mission 5 */
 	{0, "Misio 5 : Kolamuka"},
 	{"Patrick", "Nazali wapi ? Nini esalemi ?"},
-	{"Joel", "Ozali elongo na biso. Tosengelaki kotika esika na biso."},
+	{"Joel", "Malembe, ndeko. Bombe moko ekweaki pembeni na yo."},
 	{"Patrick", "Bato ya mboka ? Bana ?"},
 	{"Joel", "Bana bazali elongo na biso. Merveille alali pembeni na yo."},
-	{"Joel", "Pema. Ozoki."},
+	{"Joel", "Ozwaki mbeta na moto. Zala kimia, pema."},
 	{"Patrick", "Mpe basusu ?"},
 	{0, "Joel akitisi miso. Ayanoli te."},
 	{"Kalume", "Bamoto ! Sima na biso ! M23 !"},
@@ -282,7 +282,7 @@ static const Replique REPLIQUES_LN[NB_REPLIQUES] = {
 	{"Sergent Makwala", "Yaka. Lokola civil lisusu te. Lokola moko na biso."},
 	{0, "Na mpokwa wana, mabwato misato ekatisaki lac. Patrick atikalaki na libongo."},
 	/* 24/12 : la fuite au volant (mission 6), hommes relevés */
-	{0, "Kima na motuka na nzela ya zamba"},
+	{0, "Landa bakaminio, tika te bakanga yo"},
 	{0, "Kima na makolo sima ya ndako-nzambe, na zamba"},
 	{"Sergent Makwala", "Shofere akufi ! Patrick, zwa volant !"},
 	{"Patrick", "Bino nyonso bomata ! Bosimba makasi !"},
@@ -309,5 +309,9 @@ static const Replique REPLIQUES_LN[NB_REPLIQUES] = {
 	{"Patrick", "Bazali kokende... Bazali kokende !"},
 	{"Mobali", "Olongi, mwana na ngai. Kasi bakozonga."},
 	{"Patrick", "Boye totikala awa te. Bifelo ya eteyelo ezali makasi koleka."},
+	{"Sergent Makwala", "Tikala sima ya bakaminio mibale ! Bana liboso !"},
+	{"Joel", "Kaminio na bango ezali koya ! Bengana yango na nzela !"},
+	{"Joel", "Bakangi nzela ! Leka na loboko ya mwasi !"},
+	{"Sergent Makwala", "Bakaminio mibale mosusu eleki. Sikoyo biso !"},
 };
 #endif

@@ -68,6 +68,7 @@ enum {
 	R_F6_OBJ1, R_F6_OBJ2, R_F6_1, R_F6_2, R_F6_3, R_F6_4, R_F6_5, R_F6_6, R_F6_7, R_F_MERCI,
 	/* 24/12 : mission 01, les familles et la porte de l'église */
 	R_E_OBJ1, R_E_OBJ2, R_E_OBJ3, R_E_1, R_E_2, R_E_3, R_E_4, R_E_5, R_E_6, R_E_7, R_E_8, R_E_9, R_E_10, R_E_11, R_E_12, R_E_13, R_E_14,
+	R_F6_8, R_F6_9, R_F6_10, R_F6_11,   /* 24/12 : le convoi (mission 06) */
 	NB_REPLIQUES
 };
 
@@ -133,18 +134,18 @@ static const Replique REPLIQUES_FR[NB_REPLIQUES] = {
 	{"Patrick", "Vous voulez que je les abandonne ici ?"},
 	{"Sergent Makwala", "Patrick, si nous restons, personne ne sortira vivant !"},
 	{"Patrick", "Alors partez ! Moi, je reste avec eux !"},
-	{"Joel", "Sergent, il ne nous écoutera pas..."},
-	{"Sergent Makwala", "Pardonne-moi, mon frère."},
-	{0, "Un coup de crosse. Tout devient noir."},
-	{"Sergent Makwala", "Prenez les enfants ! Les petits d'abord !"},
+	{"Joel", "Obus ! Couchez-vous !"},
+	{"Sergent Makwala", "Patrick ! À terre !"},
+	{0, "Le souffle le jette au sol. Sa tête heurte la pierre."},
+	{"Sergent Makwala", "Il respire ! Portez-le au camion, on ne le laisse pas !"},
 	{"Joel", "Merveille, Junior, Grâce... montez, vite !"},
 	/* Mission 5 */
 	{0, "Mission 5 : Le réveil"},
 	{"Patrick", "Où suis-je ? Qu'est-ce qui s'est passé ?"},
-	{"Joel", "Tu es avec nous. Nous avons dû quitter la position."},
+	{"Joel", "Doucement, mon frère. Un obus est tombé près de toi."},
 	{"Patrick", "Les habitants ? Les enfants ?"},
 	{"Joel", "Les enfants sont avec nous. Merveille dort contre toi."},
-	{"Joel", "Repose-toi. Tu es blessé."},
+	{"Joel", "Tu as reçu un coup à la tête. Reste tranquille, repose-toi."},
 	{"Patrick", "Et les autres ?"},
 	{0, "Joel baisse les yeux. Il ne répond pas."},
 	{"Kalume", "Motos ! Derrière nous ! M23 !"},
@@ -331,7 +332,7 @@ static const Replique REPLIQUES_FR[NB_REPLIQUES] = {
 	{"Sergent Makwala", "Viens. Plus comme un civil. Comme l'un des nôtres."},
 	{0, "Ce soir-là, trois barques ont traversé le lac. Patrick est resté sur la rive."},
 	/* 24/12 : la fuite au volant (mission 6), hommes relevés */
-	{0, "Fuis au volant sur la route de la forêt"},
+	{0, "Suis le convoi, ne te laisse pas arrêter"},
 	{0, "Fuis à pied derrière l'église, vers la forêt"},
 	{"Sergent Makwala", "Le chauffeur est mort ! Patrick, prends le volant !"},
 	{"Patrick", "Montez tous ! Accrochez-vous !"},
@@ -358,5 +359,9 @@ static const Replique REPLIQUES_FR[NB_REPLIQUES] = {
 	{"Patrick", "Ils s'en vont... Ils s'en vont !"},
 	{"Habitant", "Tu as tenu, mon fils. Mais ils reviendront."},
 	{"Patrick", "Alors on ne reste pas ici. Les murs de l'école sont plus épais."},
+	{"Sergent Makwala", "Reste derrière les deux autres camions ! Les enfants d'abord !"},
+	{"Joel", "Leur camion remonte ! Pousse-le hors de la route !"},
+	{"Joel", "Ils barrent la route ! Passe à gauche !"},
+	{"Sergent Makwala", "Les deux autres camions sont passés. À nous, maintenant !"},
 };
 #endif

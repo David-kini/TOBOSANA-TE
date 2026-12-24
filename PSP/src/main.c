@@ -66,6 +66,7 @@ typedef struct Perso_ {
 	int k_tenue;   /* 24/12 : tenue du combattant M23 (tenues.c) */
 	int k_mach; float k_coup, k_pause;   /* 23/12 : M23 à la machette (machette.c) ; temps dans le coup en cours (0 = aucun), pause avant le suivant */
 	float acc, taille;   /* 24/12 : accroupi (0 à 1) ; taille (0 = normale) */
+	float k_h, k_l; int k_pote;   /* 24/12, enfants : hauteur et largeur du corps (0 = normales) ; numéro de l'écolier du groupe */
 	float k_loin, k_ferme, k_at; int k_assaut, k_ap;   /* 24/12, M23 : distance à laquelle il reste (diminue avec le temps), pause entre deux réactions aux balles ; assaillant : temps avant la prochaine pause, phase */
 	int k_heros;            /* 24/12 : il se sacrifie : il vise juste et ne tombe pas avant sa scène */
 	float k_terre, k_degats, k_soin, k_repit; int k_chutes;   /* soldat allié : à terre depuis (s), coups encaissés, soins de Patrick, temps depuis la dernière balle, nombre de chutes */
@@ -191,6 +192,7 @@ static const Difficulte DIFF[3] = {
 	{"NORMAL", "La guerre telle qu'elle a été pensée.", "Il faut se mettre à couvert.", 1.0f, 1.0f, 5.0f, 1.0f, 1.0f, 135, 0},
 	{"DIFFICILE", "Plus d'ennemis, plus résistants, qui visent juste.", "Rester debout à découvert, c'est mourir.", 1.25f, 1.2f, 7.0f, 0.75f, 1.3f, 165, 0}};
 #define DIF (&DIFF[difficulte])
+static int explosion_decor;   /* 24/12 : obus d'une cinématique : le bruit et le feu, personne n'est touché */
 static int as_actif; static float as_x, as_z;   /* 24/12 : porte que les assaillants veulent atteindre (postes.c) */
 
 #include "visee.c"
@@ -487,6 +489,7 @@ static void tacher(float x, float z, float r);
 static void couper_membre(Perso *q, const Perso *av, int quoi, float dx, float dz);
 static void couper_corps(Perso *q, const Perso *av, float dx, float dz);
 static const float *couper_tete(Perso *q, const Perso *av, float dx, float dz);
+#include "enfants.c"   /* 24/12 : tenues et corps des enfants */
 #include "kivunda2012.c"
 
 static void ligne_tir(int visee);   /* en_ligne.c */
@@ -708,7 +711,7 @@ static void exploser(float x, float y, float z) {
 	if (dp < 30) { float s = 1.0f - dp / 30.0f; if (s > secousse) secousse = s; }
 	for (int i = 0; i < nb_persos; i++) {
 		Perso *q = &persos[i];
-		if (q->etat == E_MORT) continue;
+		if (q->etat == E_MORT || explosion_decor) continue;
 		float dx = q->x - x, dz = q->z - z, d = sqrtf(dx * dx + dz * dz + 0.25f);
 		float R = q == patrick ? 6.0f : 7.0f;
 		if (d > R) continue;
@@ -1227,7 +1230,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		if (p == patrick && k12_volant) continue;   /* dans la cabine */
 		if (cine_seuls && cine_actif && p->type == T_FARDC && !ami_dans_scene(p)) continue;   /* la caméra d'une scène de mort ne traverse pas un compagnon */
 		if (p == patrick && vue_fps && !(balade && balade_haut) && p->etat != E_MORT && !cine_actif) continue;
-		if (p == patrick && cine_actif && K12(camp.mission) && camp.mission == 5) continue;   /* mission 05 : la caméra est son regard */
+		if (p == patrick && cine_actif && K12(camp.mission) && camp.mission == 5 && !m5_dehors) continue;   /* mission 05 : la caméra est son regard */
 		if (p->x > 4000) continue;   /* v1.4 : personnage retiré de la scène */
 		float qx = p->x - ex, qz = p->z - ez;
 		if (qx * qx + qz * qz > vue_m * vue_m) continue;
@@ -1238,6 +1241,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
 		ScePspFVector3 t = {p->x, p->y, p->z}; sceGumTranslate(&t); sceGumRotateY(p->a);
 		if (p->taille > 0) { ScePspFVector3 ta = {p->taille, p->taille, p->taille}; sceGumScale(&ta); }
+		if (p->k_h > 0) { ScePspFVector3 ta = {p->k_l, p->k_h, p->k_l}; sceGumScale(&ta); }
 		sceGumUpdateMatrix();
 		/* LOD : au-delà de 14 m, version allégée (même squelette, mêmes animations) ; pas de mélange au-delà de 30 m */
 		float d2 = qx * qx + qz * qz;
@@ -2108,6 +2112,7 @@ int main(void) {
 		clips_civil(b, &cc[nb_mod_civ]); nb_mod_civ++; }
 	if (nb_mod_civ == 4 && modele_charger(&mod_civ[4], "data/fille.mkm") == 0) {   /* v1.4 : fillette (Merveille, Grâce) ; à défaut, le garçon */
 		modele_charger_loin(&mod_civ[4], "data/fille_loin.mkm"); clips_civil(&mod_civ[4], &cc[4]); nb_mod_civ = 5; }
+	enfants_charger();
 	int m23m = ok && modele_charger(&mod_m23m, "data/m23_machette.mkm") == 0;
 	if (m23m) tenues_charger();
 	if (nb_tenues) { mod_m23.proche = &tenues[0][0][0]; clips_machette(&mod_m23m, &cs_m23m); }   /* les anciens modèles ne servent alors plus qu'à leurs animations */

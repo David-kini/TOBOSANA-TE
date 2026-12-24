@@ -55,6 +55,7 @@ static Hab *hab_creer(int modele, float x, float z, int chef, int rang) {
 	if (modele >= nb_mod_civ) modele = 0;
 	memset(h, 0, sizeof *h); Perso *p = &h->p; p->type = T_CIVIL; p->m = &mod_civ[modele]; p->vit = modele; p->pv = 40; p->x = p->ox = x; p->z = p->oz = z; monde_pousser(&p->x, &p->z, 0.32f); p->y = monde_sol(p->x, p->z);
 	p->a = alea() * 6.28f; p->t = alea() * 4; p->clip = p->clip_ant = cc[modele].attente; p->taille = est_enfant(p) ? 0.86f + alea() * 0.24f : 0.95f + alea() * 0.10f;
+	enfant_varier(p, modele); if (p->k_h > 0) p->taille = 0.97f + alea() * 0.06f;
 	h->etat = H_VIE; h->chef = chef; h->rang = rang; h->maison = -1; h->bx = p->x; h->bz = p->z; h->cote = alea() < 0.5f ? 1 : -1; h->danger_t = 99; h->attente = alea() * 3;
 	return h;
 }

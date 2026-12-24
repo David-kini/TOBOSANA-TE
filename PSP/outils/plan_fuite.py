@@ -10,18 +10,19 @@ def bruit(x, z, f, g):
     xf, zf = x * f, z * f; i, j = math.floor(xf), math.floor(zf); u, v = xf - i, zf - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v)
     return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v
 
-# --- la route : quatre longueurs sinueuses reliées par trois grands virages (demi-tours de 26 m de rayon), puis la montée vers l'église
-XB, ZL, RV = 106.0, (-130.0, -78.0, -26.0, 26.0), 26.0
+# --- la route : six longueurs sinueuses reliées par cinq grands virages (demi-tours), puis la montée vers l'église
+# (24/12, dev : « fais en sorte que la poursuite dure » ; avant : quatre longueurs, 1 152 m)
+XB, ZL, RV = 112.0, (-139.0, -106.0, -73.0, -40.0, -7.0, 26.0), 16.5
 def longueur(k, x0, x1):
     pts = []; n = int(abs(x1 - x0) / 3)
     for i in range(n + 1):
         x = x0 + (x1 - x0) * i / n; bord = S(XB - abs(x), 0, 30) if k else S(XB - x, 0, 30)
-        pts.append((x, ZL[k] + bord * (7.5 * math.sin(x / 19.0 + k * 1.9) + 2.5 * math.sin(x / 8.5 + k))))
+        pts.append((x, ZL[k] + bord * (5.2 * math.sin(x / 19.0 + k * .5) + 1.6 * math.sin(x / 8.5 + k))))
     return pts
 def virage(k, cote):
     zc = (ZL[k] + ZL[k + 1]) / 2
     return [(cote * (XB + RV * math.sin(a * math.pi / 16)), zc - RV * math.cos(a * math.pi / 16)) for a in range(1, 16)]
-brut = longueur(0, -146, XB) + virage(0, 1) + longueur(1, XB, -XB) + virage(1, -1) + longueur(2, -XB, XB) + virage(2, 1) + longueur(3, XB, -24) + [(-34, 30), (-46, 37), (-57, 48), (-64, 60), (-67, 72)]
+brut = longueur(0, -146, XB) + virage(0, 1) + longueur(1, XB, -XB) + virage(1, -1) + longueur(2, -XB, XB) + virage(2, 1) + longueur(3, XB, -XB) + virage(3, -1) + longueur(4, -XB, XB) + virage(4, 1) + longueur(5, XB, -24) + [(-34, 30), (-46, 37), (-57, 48), (-64, 60), (-67, 72)]
 def pas_egal(l, p):
     out = [l[0]]; reste = p
     for (ax, az), (bx, bz) in zip(l, l[1:]):
