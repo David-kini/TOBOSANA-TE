@@ -6,6 +6,7 @@
    Règle gardée : aucun enfant n'est jamais touché, ni visé. Une balle qui passe près d'un enfant le fait fuir, c'est tout. */
 #define FOULE_MAX 28
 #define FOULE_VUE 14       /* habitants dessinés en même temps, au plus (fluidité) */
+#define FOULE_VUE_MIN 4    /* quand l'image ralentit, les plus lointains ne sont plus dessinés, jusqu'à ce nombre */
 /* par mission : habitants autour de Patrick, intensité de la bataille (0 à 3), maisons ouvertes sur la carte */
 typedef struct { int foule, guerre, maisons; } Ville;
 static const Ville villes[NB_MISSIONS + 1] = {{0, 0, 0}, {22, 1, 16}, {20, 3, 16}, {16, 2, 16}, {20, 2, 16}, {0, 0, 0}, {0, 1, 0}, {0, 0, 5}, {0, 1, 0}, {16, 2, 4}, {20, 1, 0}, {28, 3, 18}, {8, 1, 5}, {22, 2, 12}};
@@ -16,6 +17,16 @@ typedef struct { float x, y, z, a, cd; int n; } Poste; static Poste postes[3];
 static struct { int h, n; float cd, x, z; } rafale_v;   /* rafale en cours sur un habitant adulte */
 
 static int est_enfant(const Perso *p) { return (int)p->vit == 2 || (int)p->vit == 4; }
+static int foule_vue = FOULE_VUE; static float vue_cd, vue_essai = 5;   /* nombre dessiné, réglé en continu sur les images par seconde */
+static void foule_regler(float dt) {
+	if ((vue_cd -= dt) > 0) return;
+	if (ips_lisse < 55) { if (foule_vue > FOULE_VUE_MIN) { foule_vue -= foule_vue > 9 ? 2 : 1; vue_essai = vue_essai < 20 ? vue_essai + 2 : 20; } vue_cd = 0.7f; }
+	else if (ips_lisse > 58.5f && foule_vue < FOULE_VUE) { foule_vue++; vue_cd = vue_essai; }
+}
+#ifdef TEST_MESURE   /* mesurer séparément : -DTEST_MESURE={foule,guerre,maisons} */
+#define villes villes_test
+static const Ville villes_test[NB_MISSIONS + 1] = {[TEST_MISSION] = TEST_MESURE};
+#endif
 static int guerre_niveau(void) { return K12(camp.mission) && !balade ? villes[camp.mission].guerre : 0; }
 static float jusqu_a(float ax, float az, float bx, float bz) { return sqrtf((ax - bx) * (ax - bx) + (az - bz) * (az - bz)); }
 static int sol_libre(float x, float z, float r) {
@@ -23,7 +34,7 @@ static int sol_libre(float x, float z, float r) {
 	float a = x, b = z; monde_pousser(&a, &b, r); return fabsf(a - x) + fabsf(b - z) < 0.12f;
 }
 static void ville_reset(void) {
-	memset(foule, 0, sizeof foule); memset(postes, 0, sizeof postes); rafale_v.n = 0; ville_t = 0; foule_cd = 0; victime_cd = 6; obus_cd = 7; poste_cd = 2; secourus = 0; ville_feux = 0; nb_panaches = 0; conseil_t = 0;
+	memset(foule, 0, sizeof foule); memset(postes, 0, sizeof postes); rafale_v.n = 0; ville_t = 0; foule_cd = 0; victime_cd = 6; obus_cd = 7; poste_cd = 2; secourus = 0; ville_feux = 0; nb_panaches = 0; conseil_t = 0; foule_vue = FOULE_VUE; vue_cd = 2; vue_essai = 5;
 }
 /* maisons ouvertes : choisies au chargement de la carte ; ni celle de la mission 03, ni celles qui brûlent */
 static void ville_maisons(int carte) {
@@ -264,7 +275,7 @@ static void guerre_maj(float dt) {
 	}
 }
 static void ville_maj(float dt) {
-	int voulu = K12(camp.mission) && !balade ? villes[camp.mission].foule : 0; ville_t += dt; foule_cd -= dt; if (conseil_t > 0) conseil_t -= dt;
+	int voulu = K12(camp.mission) && !balade ? villes[camp.mission].foule : 0; ville_t += dt; foule_cd -= dt; foule_regler(dt); if (conseil_t > 0) conseil_t -= dt;
 	if (voulu && foule_cd <= 0) {
 		int debut = ville_t < 0.6f; foule_cd = debut ? 0 : 0.35f;
 		for (int i = 0; i < FOULE_MAX; i++) { Hab *h = &foule[i]; if (!h->etat) continue; float dx = h->p.x - patrick->x, dz = h->p.z - patrick->z, d = sqrtf(dx * dx + dz * dz); if (d > (h->etat >= H_BLESSE ? 80 : dx * sinf(patrick->a) + dz * cosf(patrick->a) < 0 ? 36 : 66)) h->etat = H_LIBRE; }   /* le quartier reste peuplé là où il va */
@@ -280,7 +291,7 @@ static void ville_maj(float dt) {
 #ifdef TEST_VILLE   /* test : état de la foule dans ms0:/ville.txt */
 	{ static float t; static int une; t += dt; if (t > 2) { t = 0; FILE *f = fopen("ms0:/ville.txt", "a"); if (f) { if (!une) { une = 1; for (int i = 0; i < monde_nb_maisons(); i++) { const Maison *m = monde_maison(i); fprintf(f, "maison %d (%.1f, %.1f) %.1f x %.1f, %s\n", i, m->cx, m->cz, m->hx * 2, m->hz * 2, m->habitee ? "meublee" : "vide"); } }
 		int n[6] = {0}, e = 0; for (int i = 0; i < FOULE_MAX; i++) { n[foule[i].etat]++; if (foule[i].etat && est_enfant(&foule[i].p)) e++; } Perso *l[FOULE_VUE]; float ux = sinf(patrick->a), uz = cosf(patrick->a);
-		fprintf(f, "t %.0f vie %d fuite %d caches %d blesses %d morts %d dont enfants %d, a l'ecran %d, secourus %d, feux %d, decor %d/%d persos %d/%d ips %.0f\n", ville_t, n[1], n[2], n[3], n[4], n[5], e, ville_visibles(l, patrick->x, patrick->z, ux, uz), secourus, ville_feux, monde_stat_tris, monde_stat_appels, perso_stat_tris, perso_stat_appels, ips_lisse); fclose(f); } } }
+		fprintf(f, "t %.0f vie %d fuite %d caches %d blesses %d morts %d dont enfants %d, a l'ecran %d/%d, secourus %d, feux %d, decor %d/%d persos %d/%d ville %.0f us, processeur %.0f us, avec dessin %.0f us, ips %.0f\n", ville_t, n[1], n[2], n[3], n[4], n[5], e, ville_visibles(l, patrick->x, patrick->z, ux, uz), foule_vue, secourus, ville_feux, monde_stat_tris, monde_stat_appels, perso_stat_tris, perso_stat_appels, ville_us, cpu_us, image_us, ips_lisse); fclose(f); } } }
 #endif
 #ifdef TEST_SECOURS   /* test : un adulte blessé à 4 m devant Patrick, qui s'approche ensuite */
 	{ static int p; static Hab *h; if (ville_t > 2 && !p) { p = 1; for (int i = 0; i < FOULE_MAX; i++) if (foule[i].etat == H_FUITE || foule[i].etat == H_VIE) if (!est_enfant(&foule[i].p)) h = &foule[i]; if (h) { h->p.x = patrick->x + sinf(patrick->a) * 4; h->p.z = patrick->z + cosf(patrick->a) * 4; h->p.y = monde_sol(h->p.x, h->p.z); h->p.a = patrick->a + PI; hab_tomber(h, 0); } }
@@ -301,7 +312,11 @@ static int ville_visibles(Perso **l, float ex, float ez, float dx, float dz) {
 		Hab *h = &foule[i]; if (!h->etat) continue; float qx = h->p.x - ex, qz = h->p.z - ez, d = qx * qx + qz * qz, av = qx * dx + qz * dz;
 		if (d > 72 * 72 || av < -1.5f || fabsf(qx * dz - qz * dx) > av * (monde_tan_h * 1.08f + 0.05f) + 2.5f) continue;
 		if (cine_actif && d < (jusqu_a(ex, ez, ov[0], ov[2]) < 2 ? 36 : 25)) continue;   /* personne ne passe devant la caméra d'une scène */
-		int k; if (n < FOULE_VUE) k = n++; else if (d < d2[FOULE_VUE - 1]) k = FOULE_VUE - 1; else continue;
+		if (cine_actif && d < 16 * 16) {   /* ni au milieu de ceux qui parlent */
+			int gene = 0; for (int j = 0; j < nb_persos && !gene; j++) { float ax = persos[j].x - h->p.x, az = persos[j].z - h->p.z; gene = ax * ax + az * az < 2.5f * 2.5f; }
+			if (gene) continue;
+		}
+		int k; if (n < foule_vue) k = n++; else if (n && d < d2[n - 1]) k = n - 1; else continue;
 		while (k > 0 && d2[k - 1] > d) { d2[k] = d2[k - 1]; l[k] = l[k - 1]; k--; }
 		d2[k] = d; l[k] = &h->p;
 	}

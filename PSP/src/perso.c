@@ -107,6 +107,9 @@ int modele_clip(const Modele *m, const char *nom) {
 
 float clip_duree(const Modele *m, int clip) { return (float)m->clips[clip].nb / m->clips[clip].ips; }
 
+/* 24/12 : de loin, pas d'interpolation entre deux images (le processeur est la limite quand il y a foule) */
+static int pose_simple;
+void modele_simple(int oui) { pose_simple = oui; }
 /* matrice de l'os j interpolée entre deux images du clip */
 static void pose_os(const Modele *m, int clip, float t, int j, float *out) {
 	const Clip *c = &m->clips[clip];
@@ -119,6 +122,7 @@ static void pose_os(const Modele *m, int clip, float t, int j, float *out) {
 		f0 %= c->nb; f1 = (f0 + 1) % c->nb;
 		if (!c->boucle && f1 < f0) f1 = f0;
 	}
+	if (pose_simple) { memcpy(out, c->m + ((u < 0.5f ? f0 : f1) * m->nb_os + j) * 12, 48); return; }
 	const float *a = c->m + (f0 * m->nb_os + j) * 12, *b = c->m + (f1 * m->nb_os + j) * 12;
 	for (int k = 0; k < 12; k++) out[k] = a[k] + (b[k] - a[k]) * u;
 }
@@ -185,12 +189,12 @@ void modele_dessiner_melange(const Modele *m, int ca, float ta, int cb, float tb
 		if (p->arme && p->arme != m->arme) continue;
 		if (nb_coupes) { int vu = 0; for (int j = 0; j < p->nb_os; j++) { int c = 0; while (c < nb_coupes && !(coupes[c].caches >> p->os[j] & 1)) c++; if (c == nb_coupes) vu = 1; } if (!vu) continue; }   /* morceau entièrement caché */
 		perso_stat_tris += p->nb_index / 3; perso_stat_appels++;
-		for (int j = 0; j < 8; j++) {
-			if (j < p->nb_os) {
+		for (int j = 0; j < p->nb_os; j++) {   /* 24/12 : les places sans os gardent leur matrice (poids nul) */
+			{
 				int c = 0; while (c < nb_coupes && !(coupes[c].caches >> p->os[j] & 1)) c++;
 				if (c < nb_coupes) { memset(A, 0, sizeof A); A[3] = P[c][0]; A[7] = P[c][1]; A[11] = P[c][2]; }
 				else { os_melange(m, ca, ta, cb, tb, k, p->os[j], A); if (acc) acc_os(p->os[j], A); }
-			} else memset(A, 0, sizeof A);
+			}
 			charger_os(j, A);
 		}
 		if (p->tex >= 0 && p->tex < m->nb_tex) {

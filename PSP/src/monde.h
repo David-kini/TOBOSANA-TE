@@ -49,7 +49,7 @@ int monde_boite(int k, Boite *b);   /* copie la boîte k ; renvoie le nombre de 
 /* ombres rondes sous les personnages : debut, une par personnage, fin */
 void monde_ombres_debut(void);
 void monde_ombre(float x, float z, float r, float force);
-void monde_ombre_corps(float x, float z, float dx, float dz);
+void monde_ombre_loin(int oui); void monde_ombre_corps(float x, float z, float dx, float dz);
 void monde_ombre_perso(float x, float z, float hauteur, float pente, float k);   /* pente : longueur d'ombre par mètre de hauteur ; k : force (0 à 1) */
 void monde_ombre_engin(float x, float z, float a, float demi_l, float demi_w, float hauteur, float k);
 float monde_fondu(float d2, float debut, float fin);   /* 1 avant debut, 0 après fin (mètres) */

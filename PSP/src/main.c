@@ -148,6 +148,7 @@ static int cible = -1; static int m23_restants, civils_touches;
 #define CIVILS_MAX_M2 3   /* v1.3 : mission 02 : à la 3e personne civile touchée, la mission est perdue (retour au checkpoint) */
 static int echec_civils;
 static char message[96]; static float message_t;
+static float ville_us, cpu_us, image_us;   /* mesures des essais (TEST_VILLE) */
 static int voir_ips; static float ips_lisse = 60;
 static float cam_x, cam_y, cam_z;
 static float oe[3], ov[3];   /* caméra de la dernière image */
@@ -1090,11 +1091,13 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		Perso *p = vus[i];
 		float qx = p->x - ex, qz = p->z - ez;
 		if (qx * qx + qz * qz > 45 * 45) continue;
-		if (qx * dx + qz * dz < -2) continue;
+		if (qx * dx + qz * dz < -2 || fabsf(qx * dz - qz * dx) > (qx * dx + qz * dz) * (monde_tan_h * 1.08f + 0.05f) + 4) continue;   /* 24/12 : rien pour ceux qu'on ne voit pas */
 		if (p == patrick && vue_fps && !cine_actif && k12_rail) continue;
+		monde_ombre_loin(qx * qx + qz * qz > 12 * 12);
 		if (p->etat == E_MORT) monde_ombre_corps(p->x + sinf(p->a) * 0.6f, p->z + cosf(p->a) * 0.6f, sinf(p->a), cosf(p->a));
 		else monde_ombre_perso(p->x, p->z, p->type == T_CIVIL ? 1.6f : 1.8f, climat ? 0.75f : 0.62f, climat ? monde_fondu(qx * qx + qz * qz, 33, 45) : 1);
 	}
+	monde_ombre_loin(0);
 	k12_ombres_engins(ex, ez);
 	monde_ombres_fin();
 	/* personnages */
@@ -1131,12 +1134,13 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		if (d2 < 12 * 12) sceGuDisable(GU_CULL_FACE); else sceGuEnable(GU_CULL_FACE);   /* v1.5 : de près, recto-verso (cols, manches et bottes laissaient voir des trous) */
 		Coupe cp[2]; modele_couper(cp, coupe_du_perso(p, cp));
 		modele_accroupir(p->etat == E_MORT || p->k_mont ? 0 : p->acc);
-		if (p->melange > 0 && d2 < 30 * 30) {   /* v0.9 : transition adoucie (courbe en S, 0,28 s) au lieu d'un fondu linéaire de 0,2 s */
+		modele_simple(d2 > (p->taille > 0 ? 13 * 13 : 22 * 22) && !cine_actif);
+		if (p->melange > 0 && d2 < (p->taille > 0 ? 13 * 13 : 30 * 30)) {   /* v0.9 : transition adoucie (courbe en S, 0,28 s) au lieu d'un fondu linéaire de 0,2 s */
 			float k = p->melange > 1 ? 1 : p->melange; k = k * k * (3 - 2 * k);
 			modele_dessiner_melange(mo, p->clip, p->t, p->clip_ant, p->t_ant, k);
 		}
 		else modele_dessiner(mo, p->clip, p->t);
-		modele_couper(0, 0); modele_accroupir(0);
+		modele_couper(0, 0); modele_accroupir(0); modele_simple(0);
 	}
 	coupe_dessiner(ex, ez);
 	sceGuEnable(GU_CULL_FACE);
@@ -2026,6 +2030,9 @@ int main(void) {
 	u32 avant = 0; SceCtrlData pad; u64 t0; sceRtcGetCurrentTick(&t0);
 	while (running() && !quitter) {
 		u64 t1; sceRtcGetCurrentTick(&t1);
+#ifdef TEST_VILLE
+		{ extern unsigned long long gu_t_cpu, gu_t_image; cpu_us += ((float)(gu_t_cpu - t0) - cpu_us) * 0.05f; image_us += ((float)(gu_t_image - t0) - image_us) * 0.05f; }
+#endif
 		float dt = (t1 - t0) / 1000000.0f; t0 = t1;
 		if (dt > 0.05f) dt = 0.05f; if (dt <= 0) dt = 1 / 60.0f;
 		ips_lisse += (1.0f / dt - ips_lisse) * 0.05f;
@@ -2204,7 +2211,13 @@ int main(void) {
 					if (patrick->melange > 0) { patrick->melange -= dt * 3.6f; patrick->t_ant += dt; }
 					for (int i = 0; i < MAX_TRACES; i++) traces[i].vie -= dt;
 					for (int i = 0; i < nb_persos; i++) if (persos[i].etat == E_MORT) persos[i].sang_t += dt;
-					maj_grenades(dt); ville_maj(dt);
+					maj_grenades(dt);
+#ifdef TEST_VILLE
+					{ u64 a, b; sceRtcGetCurrentTick(&a); ville_maj(dt); sceRtcGetCurrentTick(&b); ville_us += ((float)(b - a) - ville_us) * 0.05f; }
+#else
+					ville_maj(dt);
+#endif
+
 					feu_maj(dt, patrick->x, patrick->z);
 #ifdef TEST_PX   /* test : après 1 s, Patrick est placé en (TEST_PX, TEST_PZ) regardant TEST_PA (radians) */
 					{ static float tp; static int fait; tp += dt; if (!fait && tp > 1.0f) { fait = 1; patrick->x = patrick->ox = TEST_PX; patrick->z = patrick->oz = TEST_PZ; patrick->y = monde_sol(TEST_PX, TEST_PZ); patrick->a = TEST_PA; } }

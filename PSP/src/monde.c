@@ -538,14 +538,18 @@ void monde_ombre(float x, float z, float r, float force) {
 }
 /* ombre d'un personnage (v0.8) : contact doux sous les pieds + ombre allongée à l'opposé du soleil du matin,
    comme celle cuite des maisons et des arbres. Texture gaussienne (dernier matériau « ombre » de la carte). */
+static int ombre_loin;   /* 24/12 : de loin, le sol n'est lu qu'aux quatre coins de l'ombre (32 lectures par personnage avant) */
+void monde_ombre_loin(int oui) { ombre_loin = oui; }
 static void ombre_ell(float x, float z, float ax, float az, float la, float lw, float force) {
 	SommetT *v = sceGuGetMemory(16 * sizeof(SommetT));
 	u32 c = ((u32)(force * 255) & 255) << 24;
+	float q[4]; if (ombre_loin) for (int i = 0; i < 4; i++) { float s = (i & 1 ? 1 : -1) * la, t = (i & 2 ? 1 : -1) * lw; q[i] = monde_sol(x + ax * s - az * t, z + az * s + ax * t) + 0.05f; }
 	for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
 		SommetT *o = &v[j * 4 + i];
 		o->u = i / 3.0f; o->v = j / 3.0f; o->c = c;
 		float s = (o->u * 2 - 1) * la, t = (o->v * 2 - 1) * lw;
-		o->x = x + ax * s - az * t; o->z = z + az * s + ax * t; o->y = monde_sol(o->x, o->z) + 0.05f;
+		o->x = x + ax * s - az * t; o->z = z + az * s + ax * t; 
+		o->y = ombre_loin ? (q[0] + (q[1] - q[0]) * o->u) * (1 - o->v) + (q[2] + (q[3] - q[2]) * o->u) * o->v : monde_sol(o->x, o->z) + 0.05f;
 	}
 	static u16 __attribute__((aligned(16))) idx[54]; static int pret;
 	if (!pret) { int k = 0; for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) { int a = j * 4 + i; idx[k++] = a; idx[k++] = a + 5; idx[k++] = a + 4; idx[k++] = a; idx[k++] = a + 1; idx[k++] = a + 5; } pret = 1; sceKernelDcacheWritebackRange(idx, sizeof idx); }

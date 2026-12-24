@@ -68,9 +68,17 @@ void gu_debut_image(unsigned int ciel) {
 	sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
 }
 
+#ifdef TEST_VILLE
+#include <psprtc.h>
+unsigned long long gu_t_cpu, gu_t_image;
+#endif
 void gu_fin_image(void) {
+#ifdef TEST_VILLE   /* mesure des essais : heure de fin du processeur, puis du dessin */
+	sceGuFinish(); sceRtcGetCurrentTick(&gu_t_cpu); sceGuSync(0, 0); sceRtcGetCurrentTick(&gu_t_image);
+#else
 	sceGuFinish();
 	sceGuSync(0, 0);
+#endif
 	sceDisplayWaitVblankStart();
 	sceGuSwapBuffers();
 }
