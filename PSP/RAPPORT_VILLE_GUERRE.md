@@ -49,7 +49,7 @@ Tous dans l'émulateur PPSSPP, au pilote automatique (Patrick invulnérable, vit
 - Cinématiques : la foule ne passe plus à moins de 2,5 m de ceux qui parlent.
 
 ## Connu
-- Fin de la mission 13 (plage) : 30 à 50 images par seconde. Mesuré pareil sans la foule (36) : le ralentissement était déjà là.
+- Fin de la mission 13 (plage) : 30 à 50 images par seconde dans cette version. Corrigé dans la version réunie (`RAPPORT_VERSION_REUNIE.md`), où la mission 7 est aussi jouée jusqu'au bout.
 
 ## Non vérifié
 - Fluidité et mémoire sur téléphone. Équilibre réel des trois difficultés avec un vrai joueur. Rendu des sons à l'oreille.

@@ -2068,7 +2068,7 @@ int main(void) {
 		temps_scene += dt;
 		if (appuye & PSP_CTRL_SELECT) { if (scene == S_JEU) { if (pad.Buttons & PSP_CTRL_LTRIGGER) vue_fps ^= 1; } else voir_ips ^= 1; }   /* seul : recharger (maj_patrick) */
 		if (dl_echec) { dl_echec = 0; scene = S_TITRE; temps_scene = 0; annonce_menu = "La carte de cette mission est illisible : choisissez Vérifier."; }
-		if (dl_en_cours && scene == S_TITRE) dl_sortir();   /* unique sortie d'une mission téléchargée : la campagne est rendue telle quelle */
+		if (dl_en_cours && scene == S_TITRE) { dl_sortir(); menu_sel = sauv_etat == SAUV_OK ? 1 : 0; }   /* unique sortie d'une mission téléchargée : la campagne est rendue telle quelle */
 		gu_debut_image(BRUME);
 		if (scene == S_CONTENU) {   /* menu de téléchargement : le réseau n'existe que pendant cet écran */
 			int r = ecran_contenu(dt, appuye);
