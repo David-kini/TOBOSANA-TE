@@ -213,9 +213,22 @@ static int complet(const char *id, int v, int prof) {   /* tous les fichiers son
 	for (int i = 0; ok && prof < 4 && i < m->nb_dep; i++) { Installe *s = inst_de(m->dep[i].id); ok = s && s->version >= m->dep[i].min && complet(s->id, s->version, prof + 1); }
 	free(m); return ok;
 }
+static int manifeste_attente(const char *id, Manifeste *m);
+static int tout_recu(const char *id, int prof, const Contenu *l, int n) {   /* tout est sur la carte et vérifié : il ne reste qu'à installer, sans Internet */
+	Manifeste *m = malloc(sizeof *m); char f[224]; int ok = m && prof < 5 && manifeste_attente(id, m), k = 0; while (k < n && strcmp(l[k].id, id)) k++; if (ok && (k == n || l[k].version != m->version)) ok = 0;
+	for (int i = 0; ok && i < m->nf; i++) ok = taille_de(chem(f, "objets", m->f[i].f.sha, ".ok")) == (long)m->f[i].f.taille || taille_de(chem(f, "objets", m->f[i].f.sha, "")) == (long)m->f[i].f.taille;
+	for (int i = 0; ok && i < m->nb_dep; i++) { Installe *s = inst_de(m->dep[i].id); if (!s || s->version < m->dep[i].min) ok = tout_recu(m->dep[i].id, prof + 1, l, n); }
+	free(m); return ok;
+}
+static u32 deja_recu(const char *id) {   /* octets de ce contenu déjà sur la carte */
+	Manifeste *m = malloc(sizeof *m); char c[224]; u32 t = 0;
+	if (m && manifeste_attente(id, m)) for (int i = 0; i < m->nf; i++) { const FichierWeb *w = &m->f[i].f; long d = taille_de(chem(c, "objets", w->sha, "")); if (d < 0) d = taille_de(chem(c, "objets", w->sha, ".ok")); if (d < 0) d = taille_de(chem(c, "objets", w->sha, ".part")); if (d > 0 && d <= (long)w->taille) t += d; }
+	free(m); return t;
+}
 static void etat_local(Contenu *l, int n) {   /* reporte l'état de la carte sur la liste affichée */
 	char c[224];
-	for (int i = 0; i < n; i++) { Installe *s = inst_de(l[i].id); l[i].installe = s ? s->version : 0; l[i].precedent = s ? s->precedent : 0; l[i].active = s ? s->active : 0; l[i].en_attente = taille_de(chem(c, "temp", l[i].id, ".json")) > 0; l[i].abime = s && !complet(s->id, s->version, 0); }
+	for (int i = 0; i < n; i++) { Installe *s = inst_de(l[i].id); l[i].installe = s ? s->version : 0; l[i].precedent = s ? s->precedent : 0; l[i].active = s ? s->active : 0; l[i].en_attente = taille_de(chem(c, "temp", l[i].id, ".json")) > 0; l[i].abime = s && !complet(s->id, s->version, 0); l[i].recu = l[i].en_attente ? deja_recu(l[i].id) : 0; }
+	for (int i = 0; i < n; i++) if (l[i].en_attente && tout_recu(l[i].id, 0, l, n)) l[i].en_attente = 2;   /* calculé ici, pas à chaque image : la carte mémoire est lente */
 }
 static int completer(Contenu *l, int n) {   /* contenus installés que le catalogue ne montre plus : toujours jouables */
 	static Manifeste m;
@@ -429,12 +442,6 @@ static int faire_telechargement(const char *id) {
 	for (int p = 0; p < nb_plan; p++) { if (!manifeste_attente(plan[p], man_plan)) return CTE_MANIFESTE; if ((r = installer(man_plan))) return r; }
 	nettoyer(); return RES_OK;
 }
-static int tout_recu(const char *id, int prof) {   /* tout est sur la carte et vérifié : il ne reste qu'à installer, sans Internet */
-	Manifeste *m = malloc(sizeof *m); char f[224]; int ok = m && prof < 5 && manifeste_attente(id, m), k = contenu_trouver(id); if (ok && (k < 0 || contenus[k].version != m->version)) ok = 0;
-	for (int i = 0; ok && i < m->nf; i++) ok = taille_de(chem(f, "objets", m->f[i].f.sha, ".ok")) == (long)m->f[i].f.taille || taille_de(chem(f, "objets", m->f[i].f.sha, "")) == (long)m->f[i].f.taille;
-	for (int i = 0; ok && i < m->nb_dep; i++) { Installe *s = inst_de(m->dep[i].id); if (!s || s->version < m->dep[i].min) ok = tout_recu(m->dep[i].id, prof + 1); }
-	free(m); return ok;
-}
 static int faire_catalogue(void) {
 	ct_phase = PH_CATALOGUE; char *t, c[224]; int r = prendre_texte("catalog/catalog.json", &t, TAILLE_JSON, 0); if (r) return r;
 	int n = lire_catalogue(t, neufs, neufs_date); if (n < 0) { free(t); return CTE_CATALOGUE; }
@@ -455,7 +462,7 @@ static int boucle(SceSize a, void *p) {
 		if (q == CMD_RIEN) { if (relie && nb_neufs < 0) une_image(); sceKernelDelayThread(50000); continue; }
 		cmd = CMD_RIEN; ct_erreur = 0; ct_statut = 0; effacer_apres = 0; int r = RES_OK;
 		if (!nb_serveurs) r = CTE_CONFIG; else if (!dossiers()) r = CTE_ECRITURE;
-		else if (q != CMD_TELECHARGER || !tout_recu(cmd_id, 0)) { ct_phase = PH_CONNEXION; r = reseau_ouvrir(); relie = !r; }
+		else if (q != CMD_TELECHARGER || !tout_recu(cmd_id, 0, contenus, nb_contenus)) { ct_phase = PH_CONNEXION; r = reseau_ouvrir(); relie = !r; }
 		if (!r) r = q == CMD_CATALOGUE ? faire_catalogue() : faire_telechargement(cmd_id);
 		if (q == CMD_TELECHARGER && r && ((r == RES_ANNULE && effacer_apres) || !commence(cmd_id, 0))) parts_de(cmd_id, 1);   /* rien reçu : le contenu redevient simplement « disponible » */
 		if (q == CMD_TELECHARGER) etat_local(contenus, nb_contenus);   /* entiers seulement : lisible par le menu à tout moment */
@@ -490,7 +497,7 @@ void contenu_oublier(int k) { if (occupe) return; parts_de(contenus[k].id, 1); e
 /* ------------------------------------------------------------------ état et gestion */
 static u32 reste_de(int k, int min, int prof) {
 	if (k < 0 || prof > 4) return 0; Contenu *c = &contenus[k]; if (prof && c->installe && c->installe >= min) return 0;
-	u32 t = c->taille; for (int i = 0; i < c->nb_dep; i++) t += reste_de(contenu_trouver(c->dep[i].id), c->dep[i].min, prof + 1); return t;
+	u32 t = c->taille - (c->recu < c->taille ? c->recu : c->taille); for (int i = 0; i < c->nb_dep; i++) t += reste_de(contenu_trouver(c->dep[i].id), c->dep[i].min, prof + 1); return t;
 }
 u32 contenu_reste(int k) { return reste_de(k, 0, 0); }
 int contenu_statut(int k, int terminees, int (*finie)(const char *id)) {
@@ -500,7 +507,7 @@ int contenu_statut(int k, int terminees, int (*finie)(const char *id)) {
 	if (c->installe && c->installe >= c->version) return ST_INSTALLE;
 	if (!c->actif) return c->installe ? ST_INSTALLE : ST_RETIRE;
 	if (c->jeu_min > JEU_VERSION) return c->installe ? ST_INSTALLE : ST_INCOMPATIBLE;
-	if (c->en_attente) return tout_recu(c->id, 0) ? ST_TELECHARGE : ST_INTERROMPU;
+	if (c->en_attente) return c->en_attente == 2 ? ST_TELECHARGE : ST_INTERROMPU;
 
 	if (c->installe) return ST_MISE_A_JOUR;
 	if (c->acces == CT_PROGRESSION && ((c->cond_missions > 0 && c->cond_missions <= 13 && (terminees & ((1 << c->cond_missions) - 1)) != (1 << c->cond_missions) - 1) || (c->cond_fin[0] && !(finie && finie(c->cond_fin))))) return ST_VERROUILLE;

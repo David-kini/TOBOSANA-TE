@@ -27,7 +27,7 @@
 
 PSP_MODULE_INFO("MAKILA", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
-PSP_HEAP_SIZE_KB(-3072);   /* mémoire laissée hors du tas : modules réseau de la PSP et piles des fils (menu de téléchargement) */
+PSP_HEAP_SIZE_KB(-2048);   /* mémoire laissée hors du tas : modules réseau de la PSP et piles des fils (menu de téléchargement) */
 
 #define CIEL 0xffa09890          /* ABGR : ciel couvert (v1.1 : pluie qui menace) */
 static unsigned int brume_v = 0xffa69e96;   /* ABGR (150,158,166) : égal à BRUME de construire_monde.py ; Mabila : fumée brune (104,96,92) */
@@ -1944,6 +1944,7 @@ int main(void) {
 	for (int mi = 2; mi <= NB_MISSIONS; mi++) { FILE *fm = fopen(info[mi].mkw, "rb"); if (fm) fclose(fm); else mission_ok[mi] = 0; }   /* une mission n'est proposée que si sa carte est livrée */
 	nouvelle_partie();
 	contenu_demarrage_ok(); dl_rafraichir();
+	if (contenu_securite) annonce_menu = langue ? "Biloko oyo epelaki ekangami : lisano ebandaki malamu te." : "Modèles téléchargés désactivés : le dernier lancement a échoué.";
 	{   /* v1.2 : sauvegarde éventuelle (jamais simulée : CONTINUER n'est actif que si le fichier est valide) */
 		Campagne c; sauv_etat = camp_charger(&c);
 		if (sauv_etat == SAUV_OK) camp = c; else camp_nouvelle(&camp, 0, 0);

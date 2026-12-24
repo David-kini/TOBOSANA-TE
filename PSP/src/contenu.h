@@ -22,7 +22,7 @@ typedef struct {
 	int acces, cond_missions; char cond_fin[32];   /* débloqué après les missions 1 à cond_missions, et après la mission téléchargée cond_fin */
 	int actif; char raison[2][96];      /* 0 : retiré temporairement par le serveur */
 	int en_ligne;                       /* présent dans le dernier catalogue */
-	int installe, precedent, active, en_attente;   /* état local : versions (0 = aucune), remplacement appliqué, téléchargement commencé */
+	int installe, precedent, active, en_attente; u32 recu;   /* état local : versions (0 = aucune), remplacement appliqué, téléchargement commencé (2 : tout reçu), octets déjà reçus */
 	int abime;                          /* un fichier manque ou est faux (contenu_verifier) */
 } Contenu;
 typedef struct { char nom[48]; FichierWeb f; } FichierPack;

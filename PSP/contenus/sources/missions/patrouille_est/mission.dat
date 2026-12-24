@@ -4,9 +4,9 @@ climat beau
 lieu QUARTIER EST
 titre Patrouille au quartier est | Patrouille na quartier ya Este
 fin Le quartier est tenu | Quartier ebatelami
-depart 0 40 3.14
+depart 11 48 3.14
 arme 30 150 3
-allie 3 43 suivre Lubuaku
+allie 14 51 suivre Lubuaku
 
 etape eliminer
 objectif Reprends les maisons | Zwa bandako
@@ -14,7 +14,7 @@ dit Lubuaku : Trois devant les maisons. Peut-être plus. | Misato liboso ya band
 m23 -4 4
 m23 9 6
 m23 20 2 machette
-m23 -20 14
+m23 -20 4
 
 etape tenir 60
 objectif Tiens le quartier | Batela quartier
