@@ -22,4 +22,9 @@ Demande de dev (24/12, 1 h 26) : plus d'hommes du M23, certains en singlet avec 
 - Revenir en arrière : enlever `data/m23_t_*.mkm`, les anciens M23 reviennent. Aucun ancien modèle n'est supprimé du dépôt.
 
 ## Essais (émulateur, pilote automatique)
-ESSAIS
+- Les 13 missions, chacune lancée depuis son début avec Patrick invulnérable, vont jusqu'à leur écran de fin. Le pilote joue en accéléré.
+- 58 à 60 images par seconde en jeu. Exceptions, sur une fenêtre de 5 s chacune : 24, 32, 44 et 19 dans les missions 9, 10, 11 et 12 ; mission 13 : 37 au début, puis 45 à 53 dans quatre fenêtres vers la fin, à très peu de triangles. Cause non recherchée (chargement supposé).
+- Mission 4 : 31 à 45 images par seconde avant l'allègement des modèles éloignés et la limite de corps, 58 à 59 après.
+- Les quatre allures vues de près, de loin, de dos et en course, au fusil et à la machette, à côté d'un FARDC.
+- Zip de 87 Mo : intégrité et démarrage jusqu'à l'introduction. Les missions ont été essayées avec le dossier de données complet ; le zip n'a en moins que d'anciens modèles de secours.
+- Pas fait : téléphone, vraie PSP, partie à la main, écoute des sons.
