@@ -49,14 +49,36 @@ static void lu_2(float t, float T, int d) {   /* de face : une balle le touche, 
 	float k = lisse(t / T), a = m7_ra + PI + (lu_var == 1 ? -0.35f : 0.3f), r = 5.6f - 1.5f * k; fov = 50;
 	cine_cam_sol(m7_reste->x + sinf(a) * r, 1.15f + 0.2f * k, m7_reste->z + cosf(a) * r, m7_reste->x, lu_var == 0 ? 0.85f : 1.2f, m7_reste->z);
 }
+static float lu_depuis;   /* temps écoulé depuis la scène du combat : il se bat encore un bon moment avant de tomber */
 static void lu_fin(void) {
+	lu_depuis = 0;
 	for (int i = 0; i < LU_N; i++) { if (lu_g[i] && lu_g[i]->etat != E_MORT) { lu_g[i]->etat = E_ALERTE; lu_g[i]->abri = 0; lu_g[i]->k_vise = m7_reste; } lu_g[i] = 0; }
 	lu_ranger(0); cine_seuls = 0; fov = 55; lu_fait = 1; m7_reste->acc = 0;
 	m7_reste->etat = E_ALERTE; m7_reste->ox = m7_reste->x; m7_reste->oz = m7_reste->z; m7_reste->bx = m7_reste->a; m7_reste->k_suit = 0; m7_reste->k_heros = 1;
 	if (lu_suite) lu_suite();
 }
-static const Plan LUTTE[2] = { {-1, 3.0f, lu_1}, {-1, 2.7f, lu_2} };
-static void ami_lutter(Perso *r, int var, void (*suite)(void)) { m7_reste = r; lu_var = var; lu_suite = suite; cine_lancer(LUTTE, 2, lu_fin); cine_noir = 1; }
+/* 24/12, dev : « on montre que nous on vient de fuir et l'ami reste » : le groupe court vers la caméra, lui reste derrière et tire */
+static void lu_0(float t, float T, int d) {
+	static float ux, uz, cx, cz, lat; Perso *r = m7_reste;
+	if (d) {
+		ux = patrick->x - r->x; uz = patrick->z - r->z; float l = sqrtf(ux * ux + uz * uz) + 0.01f; ux /= l; uz /= l; cine_seuls = 0; lat = 1.6f; float mieux = -1;
+		for (int k = 0; k < 6; k++) { float q = (k & 1 ? -1 : 1) * (1.4f + (k >> 1) * 1.6f), x = patrick->x + ux * 8.5f - uz * q, z = patrick->z + uz * 8.5f + ux * q, y = monde_sol(x, z) + 1.9f, n = 0;
+			for (int e = 1; e <= 6; e++) n += monde_vue_libre(x, y, z, r->x + (patrick->x - r->x) * e / 6, r->y + 1.3f + (patrick->y - r->y) * e / 6, r->z + (patrick->z - r->z) * e / 6) + 2 * !monde_tronc_proche(x, z, 1.2f, &cx, &cz); if (n > mieux) { mieux = n; lat = q; } }
+		cx = patrick->x + ux * 8.5f - uz * lat; cz = patrick->z + uz * 8.5f + ux * lat;
+		scr_aller(patrick, patrick->x + ux * 7.5f, patrick->z + uz * 7.5f, 3.6f); patrick->k_sfin = cs_patrick.course;
+		r->k_invuln = 1; r->k_terre = 0; r->a = angle_vers(-ux, -uz); scr_tenir(r, cs_fardc.tir);
+	}
+	if (t > T + 0.5f) return;
+#ifdef TEST_AUTO
+	if (d || EV(1.5f)) { FILE *f = fopen("ms0:/lu.txt", "a"); if (f) { fprintf(f, "t=%.1f r=%.1f,%.1f,%.1f p=%.1f,%.1f cam=%.1f,%.1f lat=%.1f\n", t, r->x, r->y, r->z, patrick->x, patrick->z, cx, cz, lat); fclose(f); } }
+#endif
+	if (((int)(t * 8) & 3) != 3 && (int)(t * 8) != (int)(cine_prec * 8)) { float bx, by, bz; bouche(r, &bx, &by, &bz); ajouter_trace(bx, by, bz, r->x - ux * 24 + (alea() - 0.5f) * 5, r->y + 0.8f, r->z - uz * 24 + (alea() - 0.5f) * 5, 0xa060c0a0); k12_trace_son(r->x, r->z, 1); }
+	/* d'abord le groupe qui court, puis la caméra va le chercher de loin */
+	float k = lisse((t - 1.1f) / 1.2f), dr = sqrtf((r->x - cx) * (r->x - cx) + (r->z - cz) * (r->z - cz)), loin = 2 * atanf(2.6f / dr) * 57.3f, mx = r->x + (patrick->x - r->x) * 0.35f, mz = r->z + (patrick->z - r->z) * 0.35f;
+	if (loin > 40) loin = 40; fov = 46 + (loin - 46) * k; cine_cam(cx, monde_sol(cx, cz) + 1.9f, cz, mx + (r->x - mx) * k, monde_sol(r->x, r->z) + 1.15f, mz + (r->z - mz) * k); cine_noir = 1 - lisse(t / 0.25f);
+}
+static const Plan LUTTE[3] = { {-1, 3.8f, lu_0}, {-1, 3.0f, lu_1}, {-1, 2.7f, lu_2} };
+static void ami_lutter(Perso *r, int var, void (*suite)(void)) { m7_reste = r; lu_var = var; lu_suite = suite; cine_lancer(LUTTE, 3, lu_fin); cine_noir = 1; }
 
 /* ================================================================ Patrick au volant */
 #define VO_L 3.3f            /* demi-largeur de la route */

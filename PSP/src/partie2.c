@@ -79,7 +79,8 @@ static void m9_recherche(void) {   /* étape 1 : trois cachettes, chacune survei
 	Perso *j = k12_nomme(N_JOEL); if (j) { j->etat = E_ALERTE; j->k_suit = 4; } fil_reset(); fil_maj();
 }
 static void m9_eglise(void) { for (int i = 0; i < p2_nc; i++) p2_abriter(p2_civ[i], 43.5f + (i % 4) * 1.6f, 7.2f - (i / 4) * 1.5f, 3.4f); }   /* le long du mur nord de l'église */
-static void m9_b_fin(void) { k12_point(1); m9_eglise(); m9_recherche(); }
+static void m9_poste(void);
+static void m9_b_fin(void) { k12_point(1); m9_eglise(); m9_recherche(); m9_poste(); }
 static void m9_defense(void) {
 	static const float mo[12][2] = {{78, 157}, {60, 125}, {45, 98}, {28, 76}, {20, 52}, {34, 40}, {36, 6}, {28, 0}, {12, 2}, {-12, 8}, {-8, 38}, {20, 52}}, pk[5][2] = {{80, 157}, {62, 128}, {46, 98}, {28, 74}, {15, 50}};
 	chemin_def(1, 12, mo); chemin_def(2, 5, pk);
@@ -90,6 +91,9 @@ static void m9_defense(void) {
 }
 static const Plan M9_C[] = {{R_M9_C1, 2.4f, p2_plan}, {R_M9_C2, 3.6f, p2_plan}, {R_M9_C3, 4.4f, p2_plan}, {-1, 3.0f, p2_plan}};
 static const P2Cam M9_C_CAM[] = {P2_DUO(99, 0), P2_DUO(0, 99), P2_DUO(N_MAKWALA, 0), P2_TRAV(2, {30, 2.5f, 26, 40, 1.5f, 16}, {14, 10, 36, 44, 1.5f, 14})};
+static void m9_poste(void) {
+	static const float ent[3][2] = {{48, 82}, {30, 66}, {-22, 58}}, rt[13][2] = {{78, 157}, {60, 125}, {45, 98}, {28, 76}, {20, 52}, {34, 40}, {36, 6}, {28, 0}, {12, 2}, {-12, 8}, {-8, 38}, {20, 52}, {15, 50}}; poste_autour(34, 21, ent, 3, rt, 13);
+}
 static void m9_peupler(int e) {
 	armer(30, 180, 3); k12_prot_max = 4; memset(m9_cache, 0, sizeof m9_cache); p2_nc = 0; p2_ph(0); p2_danger_t = 5;
 	if (e == 0) { patrick->x = -58; patrick->z = -50; } else { patrick->x = 34; patrick->z = 18; }
@@ -102,9 +106,11 @@ static void m9_peupler(int e) {
 	}
 	p2_civils(7, M9_GENS, 1); m9_eglise(); for (int i = 0; i < p2_nc; i++) if (p2_civ[i]) m8_poser(p2_civ[i], p2_civ[i]->bx, p2_civ[i]->bz, 3.4f), m9_eglise();
 	if (e == 1) m9_recherche(); else m9_defense();
+	m9_poste();
 }
 static void m9_maj(float dt) {
 	if (cine_actif) return;
+	poste_caisse(dt);
 	p2_tph += dt;
 	if (k12_etape == 0) {
 		if (p2_phase == 0) { p2_ph(1); p2_poser(k12_nomme(N_LUBUAKU), patrick->x + 1.8f, patrick->z + 2.0f, patrick->x, patrick->z); p2_poser(k12_nomme(N_MAKWALA), patrick->x - 0.6f, patrick->z + 2.6f, patrick->x, patrick->z); p2_poser(k12_nomme(N_JOEL), patrick->x - 2.4f, patrick->z + 1.0f, patrick->x, patrick->z); P2_CINE(M9_A, m9_a_fin); return; }
@@ -179,6 +185,7 @@ static void m10_peupler(int e) {
 	enfants(-28, 58, 0); for (int i = 0; i < 3; i++) { Perso *q = k12_nomme(N_MERVEILLE + i); if (q) { q->k_prot = 0; p2_abriter(q, -24 - i * 1.3f, 56.5f, 3.14f); m8_poser(q, q->bx, q->bz, 3.14f); q->bx = q->x; q->bz = q->z; } }
 	p2_soldat(N_EBEMBE, -24.4f, 43, 0); p2_soldat(N_MAKWALA, -17, 41, 0); p2_soldat(N_LUBUAKU, -12, 36, 0);
 	if (e == 0) { static const float gens[6][3] = {{-34, 41, 0}, {-36, 43.5f, 1}, {-20, 35, 3}, {-6, 30, 0}, {2, 40, 1}, {24, 43, 3}}; for (int i = 0; i < 6; i++) k12_civil((int)gens[i][2], gens[i][0], gens[i][1], alea() * 6, 0); p2_obj(R_M10_OBJ1, M10_CX, M10_CZ, 2); return; }
+	{ static const float ent[3][2] = {{0, -10}, {-62, 24}, {34, 14}}; poste_autour(M10_PX + 2, M10_PZ - 5, ent, 3, 0, 0); }
 	if (e == 1) { m10_course(); return; }
 	m10_familles(); for (int g = 0; g < 3; g++) m10_abri(g);
 	for (int i = 0; i < p2_nc; i++) if (p2_civ[i]) { m8_poser(p2_civ[i], p2_civ[i]->bx, p2_civ[i]->bz, 3.14f); m10_abri(i / 3); }
@@ -186,6 +193,7 @@ static void m10_peupler(int e) {
 }
 static void m10_maj(float dt) {
 	if (cine_actif) return;
+	poste_caisse(dt);
 	p2_tph += dt;
 	if (k12_etape == 0) {
 		if (p2_phase == 0) { p2_ph(1); p2_poser(patrick, -21.5f, 42, -24, 43); p2_poser(k12_nomme(N_EBEMBE), -24, 43, -21.5f, 42); p2_poser(k12_nomme(N_GRACE), -19.8f, 43.4f, -21.5f, 42); P2_CINE(M10_A, m10_a_fin); return; }
@@ -406,6 +414,7 @@ static void m13_familles(int plage) {
 	if (plage) { enfants(139, 75, 0); for (int i = 0; i < 3; i++) { Perso *q = k12_nomme(N_MERVEILLE + i); if (q) { m8_poser(q, 140 + i * 1.3f, 74, 0); p2_abriter(q, q->x, q->z, 0); q->k_prot = 0; } } }
 	else { enfants(-4, 5, 0); for (int i = 0; i < 3; i++) { Perso *q = k12_nomme(N_MERVEILLE + i); if (q) { m8_poser(q, -6 + i * 1.4f, 2.6f, 3.1f); scr_tenir(q, c_att(q)); q->k_prot = 0; } } }
 }
+static void m13_poste(void) { static const float ent[3][2] = {{98, 24}, {118, 26}, {150, 20}}, rt[4][2] = {{122, 22}, {98, 24}, {76, 34}, {92, 54}}; poste_autour(M13_BX, M13_BZ - 4, ent, 3, rt, 4); }
 static void m13_plage(void) {   /* étape 2 : trois départs, un toutes les 32 secondes */
 	m13_depart = 0; k12_minuteur = 32; p2_ph(0); p2_tph = 12; p2_obj(R_M13_OBJ4, M13_BX, M13_BZ, 24);
 	p2_tenir(N_MAKWALA, 128, 62, -1.2f); p2_tenir(N_JOEL, 149, 60, -0.4f); p2_tenir(N_EBEMBE, 138, 66, 3.1f);
@@ -428,6 +437,7 @@ static void m13_peupler(int e) {
 	p2_soldat(N_MAKWALA, patrick->x - 2, patrick->z - 1.6f, 1); p2_soldat(N_JOEL, patrick->x - 3, patrick->z + 1.6f, 2); p2_soldat(N_EBEMBE, patrick->x - 4, patrick->z, 3);
 	if (e == 0) { static const float g[4][2] = {{-84, -58}, {-78, -50}, {-66, -57}, {-60, -51}}; for (int i = 0; i < 4; i++) k12_m23(g[i][0], g[i][1], -PI2, 0); p2_obj(R_M13_OBJ1, -92, -55, 10); }
 	else if (e == 1) m13_familles(0), p2_obj(R_M13_OBJ2, M13_MX, M13_MZ, 5); else { m13_familles(1); m13_plage(); }
+	m13_poste();
 }
 static void m13_maj(float dt) {
 	if (cine_actif && k12_etape == 3 && cine_i == 5 && p2_phase == 9) {   /* dernier plan : les enfants sont à bord, la troisième barque s'en va */
@@ -436,7 +446,7 @@ static void m13_maj(float dt) {
 		p2_poser(patrick, 131.5f, 77.6f, 127.5f, 100); p2_poser(k12_nomme(N_MAKWALA), 133.4f, 76.0f, 127.5f, 100);
 	}
 	if (cine_actif) { for (int k = 0; k < 3; k++) if (m13_barque[k] && m13_barque[k]->chemin >= 0 && m13_barque[k]->v < 1.7f) m13_barque[k]->v += dt * 0.5f; return; }
-	p2_tph += dt;
+	p2_tph += dt; poste_caisse(dt);
 	if (k12_etape == 0) {
 		if (p2_phase == 0) { p2_ph(1); p2_poser(patrick, -120, -55, -117.4f, -54.4f); p2_poser(k12_nomme(N_EBEMBE), -117.4f, -54.2f, -120, -55); p2_poser(k12_nomme(N_MAKWALA), -118.2f, -57.4f, -120, -55); p2_poser(k12_nomme(N_JOEL), -122.6f, -53.6f, -110, -55); P2_CINE(M13_A, m13_a_fin); return; }
 		static const float front[3] = {-60, -18, 8};

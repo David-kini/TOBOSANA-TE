@@ -14,5 +14,5 @@ include $(PSPSDK)/lib/build.mak
 # tout recompiler quand une structure change
 $(OBJS): contenu.h reseau.h lan.h salle.h feu.h campagne.h perso.h monde.h climat.h hud.h son.h gu_base.h
 reseau.o: racines_ca.h
-monde.o: maisons.c
-main.o: en_ligne.c menu_contenu.c mission_dl.c ville.c armurerie.c visee.c machette.c kivunda2012.c mission6.c route_fuite.h partie2.c scenario_textes.h scenario_textes_ln.h
+monde.o: maisons.c abris.c
+main.o: en_ligne.c menu_contenu.c mission_dl.c ville.c armurerie.c visee.c machette.c kivunda2012.c mission6.c postes.c route_fuite.h partie2.c scenario_textes.h scenario_textes_ln.h

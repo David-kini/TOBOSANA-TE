@@ -751,10 +751,15 @@ static void retirer_m23_loin(float x, float z, float r) {   /* les M23 restés p
 #define M23_MAX 16   /* combattants vivants en même temps, au plus (fluidité) */
 /* 24/12, dev : « plus d'hommes » : chaque vague compte la moitié de combattants en plus */
 static int plus_nombreux(int n) { int m = n + (n + 1) / 2, libre = M23_MAX - k12_m23_vivants(); if (m > libre) m = libre; return m > n ? m : n; }
+static int vague_mach = 3;   /* un combattant sur « vague_mach » vient à la machette */
+static Perso *vague_p[M23_MAX]; static int vague_n;   /* les combattants de la dernière vague */
 static void vague(const float (*e)[2], int ne, int n, float disp) {
+	vague_n = 0;
 	n = (int)(plus_nombreux(n) * DIF->vagues + 0.5f); { int libre = M23_MAX - k12_m23_vivants(); if (n > libre) n = libre > 2 ? libre : 2; }
 	for (int k = 0; k < n; k++) { const float *p = e[k % ne]; Perso *q = k12_m23(p[0] + (alea() - 0.5f) * disp, p[1] + (alea() - 0.5f) * disp, angle_vers(patrick->x - p[0], patrick->z - p[1]), 1);
-		if (k % 3 == 1) a_la_machette(q); if (q && k >= (n + 1) / 2) q->k_retard = 5 + alea() * 6; }   /* 23/12 : dans chaque vague, un combattant sur trois vient au contact */
+		if (q) { vague_p[vague_n++] = q; q->k_loin = 20; if (k % 6 == 5) q->pv += q->pv / 2; }   /* 24/12 : il se bat d'abord de loin ; un sur six est plus dur que les autres */
+		if (k % vague_mach == 1 && q) { a_la_machette(q); q->pv = DIF->pv * 7 / 10; }   /* il court vers nous : moins de balles pour l'arrêter */
+		if (q && k >= (n + 1) / 2) q->k_retard = 5 + alea() * 6; }   /* 23/12 : dans chaque vague, un combattant sur trois vient au contact */
 }
 static void armer(int mun, int res, int gren) { arme = arme_voulue = 0; munitions = mun; reserve = res; grenades = gren; k12_sans_ak = 0; }
 /* les enfants que Patrick connaît : Merveille (fillette), Junior (garçon), Grâce (fillette) */
@@ -794,96 +799,10 @@ static int reste_fini(const Perso *r, float loin) {
 	return r->k_invuln || d > 80 || (r->etat == E_MORT && r->sang_t > 1.5f);
 }
 
-/* ---------------------------------------------------------------- mission 01 : la première résistance (Kivunda) */
-static Perso *m1_pillard;
-static void m1_peupler(int e) {
-	patrick->x = -13; patrick->z = -68; patrick->a = 0;
-	static const float civ[6][3] = {{-39, -55, 0}, {-22, -72, 1}, {-26, -82, 3}, {-6, -83, 0}, {-30, -62, 1}, {-4, -60, 2}};
-	for (int i = 0; i < 6; i++) { Perso *c = k12_civil((int)civ[i][2], civ[i][0], civ[i][1], alea() * 6, 0); if (c) { c->etat = e ? E_CALME : E_PEUR; c->k_prot = 0; } }
-	m1_pillard = 0;
-	if (e == 0) {
-		k12_sans_ak = 1; munitions = 0; reserve = 0; grenades = 0; arme = arme_voulue = bras_m_ok ? 1 : 0;
-		m1_pillard = k12_m23(-15, -51, 0.3f, 0); if (m1_pillard) m1_pillard->k_sourd = 1;   /* il fouille une maison, dos tourné */
-		Perso *a = k12_m23(-4, -12, PI2 * 2, 0), *b = k12_m23(-24, -8, PI2 * 2, 0); if (a) a->k_sourd = 1; if (b) b->k_sourd = 1;
-		k12_objectif(R_M1_OBJ1); k12_dire_ensuite(R_M1_P1);
-	} else {
-		armer(30, 90, 0);
-		k12_m23(-4, -12, PI2 * 2, 1); k12_m23(-24, -8, PI2 * 2, 1); a_la_machette(k12_m23(-2, 18, PI2 * 2, 1)); k12_m23(-20, 20, PI2 * 2, 1);
-		k12_objectif(R_M1_OBJ3);
-	}
-}
-static void m1_maj(float dt) {
-	if (k12_etape == 0) {
-		if (m1_pillard && m1_pillard->etat == E_MORT && !k12_ak_pose && k12_sans_ak) {   /* le pillard est tombé : son fusil est au sol */
-			k12_ak_pose = 1; k12_ak_x = m1_pillard->x + 0.8f; k12_ak_z = m1_pillard->z + 0.3f; m1_pillard->rafale = -1; k12_objectif(R_M1_OBJ2);
-		}
-		if (m1_pillard && m1_pillard->etat == E_ALERTE && k12_sans_ak) m1_pillard->k_sourd = 0;
-		if (k12_ak_pose && zone(k12_ak_x, k12_ak_z, 1.8f)) {
-			k12_ak_pose = 0; armer(30, 90, 0); son_jouer(SON_RECHARGE, 0.9f, 0); annoncer("AK-47 ramassé", 2);
-			k12_point(1); k12_objectif(R_M1_OBJ3);
-			for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_M23 && persos[i].etat != E_MORT) { persos[i].k_sourd = 0; persos[i].etat = E_ALERTE; persos[i].abri = 0; }
-			a_la_machette(k12_m23(-2, 18, PI2 * 2, 1)); k12_m23(-20, 20, PI2 * 2, 1);
-			k12_dire_ensuite(R_M1_C1); k12_dire_ensuite(R_M1_P2);
-		}
-		return;
-	}
-	if (k12_etape == 1 && k12_m23_vivants() == 0) {
-		k12_etape = 2; k12_tp = 0;
-		int r = 1; for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_CIVIL && persos[i].etat != E_MORT) k12_suivre(&persos[i], r++);
-		k12_dire_ensuite(R_M1_C2); k12_dire_ensuite(R_M1_P3);
-	}
-	if (k12_etape == 2 && k12_tp > 3 && k12_nfile == 0 && k12_ligne < 0) k12_terminer();
-}
-
-/* ---------------------------------------------------------------- mission 02 : protéger les habitants (Kivunda, vers l'école) */
-static const float M2_ENTREES[4][2] = {{8, 30}, {-6, -4}, {-14, 62}, {10, 52}};
-static int m2_vague, m2_en_cours; static float m2_danger;
-static void m2_peupler(int e) {
-	armer(30, 120, 2); m2_vague = 0; m2_danger = 0; m2_en_cours = 0;
-	if (e == 0) {
-		patrick->x = -10; patrick->z = -22; patrick->a = -0.4f;
-		static const int mods[6] = {0, 1, 3, 0, 1, 3};
-		for (int i = 0; i < 6; i++) { Perso *c = k12_civil(mods[i], -12 + (i % 3) * 1.4f, -27 - (i / 3) * 1.5f, 0, 1); k12_suivre(c, 4 + i); }
-		enfants(-10, -25, 1);
-		k12_m23(-30, 12, PI2 * 2, 0); k12_m23(-18, 24, PI2 * 2, 0); k12_m23(-42, 6, PI2, 0);
-		k12_objectif(R_M2_OBJ1); k12_dire_ensuite(R_M2_C1); k12_dire_ensuite(R_M2_P1); k12_dire_ensuite(R_M2_ENF1);
-	} else {
-		patrick->x = -40; patrick->z = 24; patrick->a = PI2;
-		habitants_refugies(6);
-		m2_vague = e - 1;
-		k12_objectif(e >= 2 ? R_M2_OBJ3 : R_M2_OBJ2);
-	}
-}
-static void m2_maj(float dt) {
-	if (k12_etape == 0) {
-		if (zone(-48, 22, 9)) {
-			int k = 0; for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_CIVIL && persos[i].etat != E_MORT && persos[i].k_prot) refuge(&persos[i], k++);
-			k12_point(1); k12_objectif(R_M2_OBJ2); k12_dire_ensuite(R_M2_P2);
-		}
-		return;
-	}
-	/* vagues : 4, 5 puis 6 combattants depuis l'est ; la suivante 5 s après la précédente */
-	if (m2_en_cours) {
-		if (k12_m23_vivants() == 0) { m2_en_cours = 0; if (m2_vague < 3) k12_point(1 + m2_vague); else k12_tp = 0; }
-	} else if (k12_m23_vivants() == 0) {
-		if (m2_vague >= 3) { if (k12_tp > 2.5f) k12_terminer(); }
-		else if (k12_tp > (m2_vague == 0 ? 4 : 5)) {
-			m2_vague++; vague(M2_ENTREES, 4, 3 + m2_vague, 5); m2_en_cours = 1;
-			if (m2_vague == 1) k12_dire_ensuite(R_M2_P3); else k12_dire_ensuite(R_M2_VAGUE);
-			if (m2_vague >= 2) k12_objectif(R_M2_OBJ3);
-		}
-	}
-	/* un combattant qui atteint les familles tire sur elles */
-	m2_danger -= dt;
-	if (m2_danger <= 0) {
-		m2_danger = 2.5f;
-		Perso *m = m23_proche(REF_X + 3, REF_Z, 13, 0, 0);
-		if (m && !m->k_mach) {
-			int n = 0; Perso *v[16]; for (int i = 0; i < nb_persos && n < 16; i++) if (persos[i].k_prot && persos[i].etat != E_MORT) v[n++] = &persos[i];
-			if (n) { Perso *c = v[rand() % n]; float bx, by, bz; bouche(m, &bx, &by, &bz); ajouter_trace(bx, by, bz, c->x, c->y + 1.0f, c->z, 0xa040a0ff); blesser(c, 40, m->x, m->z); impact(c->x, c->y + 1.0f, c->z, 1); k12_trace_son(m->x, m->z, 1); annoncer(T(R_M2_OBJ3), 2.5f); }
-		}
-	}
-}
+/* ---------------------------------------------------------------- missions 01 et 02 : les postes à tenir */
+static void m8_poser(Perso *p, float x, float z, float a); static void m4_sur(const Perso *a, const Perso *b);
+static int sol_libre(float x, float z, float r);   /* ville.c */
+#include "postes.c"
 
 /* ---------------------------------------------------------------- mission 03 : le char et la maison */
 #define MAISON_X (-24.4f)
@@ -976,7 +895,7 @@ static const Plan M3_CINE[] = {
 static void m3_peupler(int e) {
 	armer(30, 150, 2);
 	patrick->x = -42; patrick->z = 28; patrick->a = PI2 + 0.1f;
-	habitants_refugies(6);
+	habitants_refugies(6); ABRIS(ECOLE_NOUS); poste_abris(ECOLE_EUX + 1, 2);
 	static const float ch[3][2] = {{-12, -110}, {-12, -40}, {-12, 22}};
 	chemin_def(1, 3, ch);
 	m3_char = k12_engin(EN_CHAR, -12, -110, 0); if (m3_char) { m3_char->chemin = 1; m3_char->v = 3.0f; }
@@ -990,6 +909,7 @@ static void m3_peupler(int e) {
 }
 static void m3_maj(float dt) {
 	if (!m3_char || cine_actif) return;
+	poste_caisse(dt);
 	if (k12_etape == 0) {
 		k12_minuteur -= dt;
 		/* la tourelle suit Patrick ; tir toutes les 5 à 7 s, l'obus tombe à 4-7 m de lui (rester à couvert) */
@@ -1066,7 +986,7 @@ static const Plan M4_CINE[] = {
 static void m4_peupler(int e) {
 	armer(30, 180, 3);
 	patrick->x = -40; patrick->z = 26; patrick->a = PI2;
-	habitants_refugies(6);
+	habitants_refugies(6); ABRIS(ECOLE_NOUS); ABRIS(ECOLE_EUX);
 	m4_mak = k12_fardc(-44, 20, PI2, N_MAKWALA, 1); m4_joel = k12_fardc(-46, 31, PI2, N_JOEL, 1);
 	static const float pos[4][2] = {{-38, 14}, {-34, 44}, {-30, 21}, {-42, 50}};
 	for (int i = 0; i < 4; i++) k12_fardc(pos[i][0], pos[i][1], PI2, N_FARDC, 0);
@@ -1081,6 +1001,7 @@ static void m4_peupler(int e) {
 }
 static void m4_maj(float dt) {
 	if (cine_actif || k12_etape >= 2) return;
+	poste_caisse(dt);
 	k12_minuteur -= dt; m4_spawn -= dt;
 	if (m4_spawn <= 0) { m4_spawn = 6; if (k12_m23_vivants() < 6) vague(M4_ENTREES + (rand() & 3), 1, 2, 4); }
 	if (k12_etape == 0 && k12_minuteur <= 30) { k12_point(1); k12_objectif(R_M4_OBJ2); }
@@ -1493,17 +1414,20 @@ static void m7_peupler(int e) {
 		if ((e >= 1 && noms[i] == N_BAHATI) || (e >= 2 && noms[i] == N_TSHIBANGU)) continue;
 		Perso *f = k12_fardc(sx + (i % 3 - 1) * 1.8f, sz - 5 - (i / 3) * 1.8f, 0.1f, noms[i], 1); if (f) f->k_suit = 4 + noms[i];
 	}
+	{ static const float ent[3][2] = {{-14, -16}, {70, 0}, {74, 26}}; poste_autour(M7_COL_X, M7_COL_Z, ent, 3, 0, 0); }   /* la dernière colline */
+	{ static const AbriPlan rive[] = {{AB_TRONC, -103.5f, -97, 3.0f}, {AB_TRONC, -92, -97.5f, 3.3f}}; if (e == 0) ABRIS(rive); }   /* troncs couchés devant la rivière : Bahati et nous face à la forêt */
 	k12_objectif(e == 0 ? R_M7_OBJ1 : e == 1 ? R_M7_OBJ2 : R_M7_OBJ3);
 }
 static void m7_cine_fin(void) { m7_reprendre(); lu_fait = 0; if (m7_reste) m7_reste->k_heros = 1; }
 static void m7_maj(float dt) {
 	if (cine_actif) return;
 	/* 24/12, dev : il reste ; nous fuyons ; quelques mètres plus loin, on le voit se battre ; les M23 tirent toujours sur Patrick ; plus loin encore, sa mort */
+	lu_depuis += dt; poste_caisse(dt);
 	if (m7_reste && m7_reste->x < 4000 && m7_de_pres() && m7_combat < 600) {
 		int n = m7_reste->k_nom; float d = dist_p(m7_reste);
 		if (!lu_fait && d > (n == N_TSHIBANGU ? 20 : 13) && ami_pret(m7_reste)) { ami_lutter(m7_reste, n == N_BAHATI ? 1 : n == N_TSHIBANGU ? 2 : 3, 0); return; }
-		if (lu_fait && n == N_BAHATI && d > 36 && ami_pret(m7_reste)) { ami_mourir(m7_reste, C_TETE, SON_BAHATI0, SON_BAHATI1, R_S2_6); return; }
-		if (lu_fait && n == N_TSHIBANGU && d > 42 && ami_pret(m7_reste)) { m7_nl = 0; ami_mourir(m7_reste, C_MAIN | C_CORPS, SON_TSHIBANGU0, SON_TSHIBANGU1, R_S3_6); return; }
+		if (lu_fait && n == N_BAHATI && ((lu_depuis > 15 && d > 34) || d > 78) && ami_pret(m7_reste)) { ami_mourir(m7_reste, C_TETE, SON_BAHATI0, SON_BAHATI1, R_S2_6); return; }
+		if (lu_fait && n == N_TSHIBANGU && ((lu_depuis > 13 && d > 38) || d > 78) && ami_pret(m7_reste)) { m7_nl = 0; ami_mourir(m7_reste, C_MAIN | C_CORPS, SON_TSHIBANGU0, SON_TSHIBANGU1, R_S3_6); return; }
 	} else if (m7_reste && m7_reste->k_nom == N_BAHATI && m7_reste->x < 4000 && dist_p(m7_reste) > 24) assaut_machette(m7_reste);
 	/* étape 0 : la rivière */
 	if (k12_etape == 0) {
@@ -1830,7 +1754,7 @@ static void m8_maj(float dt) {
 static void hud_tape(int x, int y, const char *t, float n, int ech, u32 c, int align);
 #include "mission_dl.c"   /* missions téléchargées */
 static void k12_peupler(void) {
-	memset(engins, 0, sizeof engins); monde_boites_reset(); feu_vider_extra(); k12_prot_max = 3; k12_but_r = 0; k12_bidon = 0; k12_lac = 0;
+	memset(engins, 0, sizeof engins); monde_boites_reset(); feu_vider_extra(); k12_prot_max = 3; k12_but_r = 0; k12_bidon = 0; k12_lac = 0; postes_reset();
 	k12_fini = k12_echec_prot = 0; k12_prot_morts = 0; k12_obj = -1; k12_minuteur = -1; k12_t = 0; k12_tp = 0; k12_sans_ak = 0; k12_ak_pose = 0;
 	k12_echo_t = 0; k12_nfile = 0; k12_ligne = -1; k12_enchainer = 0; k12_rail = 0; k12_volant = 0; k12_riviere = 0; k12_ralenti = 1; k12_noir_fin = 0; k12_fin_partie = 0;
 	cine_actif = 0; cine_noir = 0; fov = 55; son_voix_stop(); rail_lz = -2.2f;
@@ -1877,8 +1801,13 @@ static void k12_test_auto(float dt) {
 	float gx = patrick->x, gz = patrick->z; int bouger = 1;
 	Perso *m = m23_proche(patrick->x, patrick->z, 60, 0, 0);
 	switch (camp.mission) {
-	case 1: if (k12_etape == 0) { if (k12_ak_pose) { gx = k12_ak_x; gz = k12_ak_z; } else if (m1_pillard) { gx = m1_pillard->x; gz = m1_pillard->z - 1.5f; } } else if (m) { gx = m->x; gz = m->z - 10; } else bouger = 0; break;
-	case 2: if (k12_etape == 0) { gx = -48; gz = 22; } else { gx = -44; gz = 30; } break;
+	case 1: if (k12_etape == 0) { if (k12_ak_pose) { gx = k12_ak_x; gz = k12_ak_z; } else if (m1_pillard) { gx = m1_pillard->x; gz = m1_pillard->z - 1.5f; } }
+		else if (k12_etape == 1) { gx = -9; gz = -55; } else if (k12_etape == 2 && k12_obj != R_E_OBJ2) { gx = -8.5f; gz = 5.5f; } else { gx = EG_X; gz = 70.8f; }
+#ifdef TEST_TIREUR
+		if (k12_etape >= 3) { gx = -13.6f; gz = 66.6f; }
+#endif
+		if (k12_etape == 2 && fabsf(gx - patrick->x) + fabsf(gz - patrick->z) > 1.5f) auto_chemin(&gx, &gz); break;
+	case 2: if (k12_etape == 0) { gx = -48; gz = 22; } else { gx = -43; gz = 31; } if (fabsf(gx - patrick->x) + fabsf(gz - patrick->z) > 1.5f) auto_chemin(&gx, &gz); break;
 #ifdef TEST_FUITE_X   /* essai : rejoindre la forêt ailleurs qu'au repère */
 	case 6: gx = TEST_FUITE_X; gz = TEST_FUITE_Z; break;
 #else
@@ -1899,6 +1828,12 @@ static void k12_test_auto(float dt) {
 		monde_pousser(&patrick->x, &patrick->z, 0.4f); patrick->y = monde_sol(patrick->x, patrick->z) - (k12_ralenti < 1 ? 0.35f : 0);
 		jouer(patrick, c_cou(patrick));
 	}
+	else if (m) patrick->a += ecart_angle(patrick->a, angle_vers(m->x - patrick->x, m->z - patrick->z)) * (dt * 4 > 1 ? 1 : dt * 4);
+#ifdef TEST_TIREUR   /* essai d'équilibre : un joueur moyen, 3 balles par seconde, 45 % au but, il recharge, il s'accroupit entre deux rafales */
+	{ static float ch, rec, rep; static int n, fin; if (rec > 0) { rec -= dt; accroupi = 1; return; } rep -= dt; accroupi = rep < 0; if (rep < -1.5f) rep = 2.5f; if (accroupi) return;
+	  if ((ch -= dt) > 0) return; ch = 0.33f; float bx, by, bz; bouche(patrick, &bx, &by, &bz); Perso *v = m23_proche(patrick->x, patrick->z, 60, 1, patrick->y + 1.5f); if (!v || k12_sans_ak) { if (m && m == m1_pillard && dist_p(m) < 3) blesser(m, 999, patrick->x, patrick->z); return; }
+	  float d = dist_p(v); if (alea() < 0.62f - d / 130) blesser(v, 34, patrick->x, patrick->z); ajouter_trace(bx, by, bz, v->x, v->y + 1.2f, v->z, 0xa0a0e0ff); fin++; if (++n >= 30) { n = 0; rec = 2.6f; FILE *f = fopen("ms0:/tireur.txt", "a"); if (f) { fprintf(f, "t=%.0f balles=%d pv=%d porte=%.0f vivants=%d etape=%d\n", k12_t, fin, patrick->pv, postes_porte, k12_m23_vivants(), k12_etape); fclose(f); } } return; }
+#endif
 	auto_cd -= dt;
 	if (auto_cd <= 0 && m && (camp.mission != 1 || !k12_sans_ak || m == m1_pillard) && !(camp.mission == 1 && k12_sans_ak && dist_p(m) > 3)) {
 		auto_cd = 2.5f; float bx, by, bz; bouche(patrick, &bx, &by, &bz);
@@ -1913,10 +1848,12 @@ static void reperes_maj(void) {
 	case 1:
 		if (k12_etape == 0 && k12_ak_pose) k12_but(k12_ak_x, k12_ak_z, 1.5f);
 		else if (k12_etape == 0 && m1_pillard && m1_pillard->etat != E_MORT) k12_but(m1_pillard->x, m1_pillard->z, 1.5f);
+		else if (k12_etape == 2) { if (k12_obj == R_E_OBJ2) k12_but(EG_X, 70.5f, 4.2f); else k12_but(-9, 8, 9); }   /* le carrefour, puis l'église */
+		else if (k12_etape >= 3 && k12_etape <= 5) k12_but(EG_X, EG_Z, 12);
 		else k12_but_r = 0;
 		break;
-	case 2: k12_but(-48, 22, k12_etape == 0 ? 9 : 24); break;                 /* l'école, puis les familles à défendre */
-	case 3: case 4: k12_but(-42, 27, 24); break;                              /* rester près de l'école */
+	case 2: if (k12_etape == 0) k12_but(-48, 22, 9); else k12_but(-43, 32, 16); break;                 /* l'école, puis les familles à défendre */
+	case 3: case 4: k12_but(-43, 31, 20); break;                              /* rester près de l'école */
 	case 6: if (k12_etape == 3) k12_but(FORET_X, FORET_Z, 13); else k12_but_r = 0; break;
 	case 7:
 		if (k12_etape == 0) k12_but(-88, -40, 4);                             /* l'autre rive */

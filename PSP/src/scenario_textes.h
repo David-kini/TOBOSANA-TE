@@ -66,6 +66,8 @@ enum {
 	R_M13_OBJ3, R_M13_B1, R_M13_B2, R_M13_OBJ4, R_M13_V2, R_M13_V3, R_M13_C1, R_M13_C2, R_M13_C3, R_M13_C4,
 	R_M13_C5, R_M13_C6,
 	R_F6_OBJ1, R_F6_OBJ2, R_F6_1, R_F6_2, R_F6_3, R_F6_4, R_F6_5, R_F6_6, R_F6_7, R_F_MERCI,
+	/* 24/12 : mission 01, les familles et la porte de l'église */
+	R_E_OBJ1, R_E_OBJ2, R_E_OBJ3, R_E_1, R_E_2, R_E_3, R_E_4, R_E_5, R_E_6, R_E_7, R_E_8, R_E_9, R_E_10, R_E_11, R_E_12, R_E_13, R_E_14,
 	NB_REPLIQUES
 };
 
@@ -339,5 +341,22 @@ static const Replique REPLIQUES_FR[NB_REPLIQUES] = {
 	{"Sergent Makwala", "Le pneu ! Accroche-toi !"},
 	{"Sergent Makwala", "Tout le monde dehors ! Derrière l'église, vite !"},
 	{"Soldat FARDC", "Merci, frère. Je peux encore me battre."},
+	{0, "Tiens le carrefour pendant que les familles fuient"},
+	{0, "Tout le monde est passé : cours à l'église"},
+	{0, "Tiens la porte de l'église"},
+	{"Habitante", "Ils reviennent par le marché ! Où est-ce qu'on va ?"},
+	{"Patrick", "À l'église, tous ! Passez derrière moi, je les retiens !"},
+	{"Patrick", "Courez ! Ne regardez pas en arrière !"},
+	{"Habitant", "On est tous passés, Patrick ! Viens !"},
+	{"Habitant", "Tout le monde est là. Les enfants sont derrière les bancs."},
+	{"Habitant", "Ferme la porte, Patrick, et viens prier avec nous."},
+	{"Patrick", "Si je ferme, je ne les verrai pas venir. Restez au fond."},
+	{"Patrick", "Personne n'entre. Personne."},
+	{"Patrick", "Ils montent du marché. Je reste derrière les sacs."},
+	{"Habitante", "Ils sont encore plus nombreux !"},
+	{"Patrick", "Encore un effort. Ils ne passeront pas cette porte !"},
+	{"Patrick", "Ils s'en vont... Ils s'en vont !"},
+	{"Habitant", "Tu as tenu, mon fils. Mais ils reviendront."},
+	{"Patrick", "Alors on ne reste pas ici. Les murs de l'école sont plus épais."},
 };
 #endif

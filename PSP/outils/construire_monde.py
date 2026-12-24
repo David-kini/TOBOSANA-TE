@@ -760,9 +760,113 @@ def maison(g, o, y0):
     return h + 1.5
 
 
-def eglise_v10(g, P, w, d, hb, tz):
+# 24/12 (demande de dev : « on entre tous dans l'église, moi je suis dans la porte ») : église ouverte, vraie porte et vrai intérieur
+EGLISES_OUVERTES = ('Église de Kivunda',)
+EG_PORTE, EG_HAUT = 1.05, 3.0      # demi-largeur et hauteur du passage
+boites_ouvertes = []; boites_eglise = []                 # collisions ajoutées à la toute fin de la liste (l'ordre des autres ne change pas)
+def boite_percee(z_mur):
+    """comme boite(), mais les faces avant et arrière qui traversent le passage (z > z_mur) sont percées"""
+    def f(g, P, x0, x1, y0, y1, z0, z1, col, haut=True, bas=False, cols=None, mat='?'):
+        if not (x0 < -EG_PORTE and x1 > EG_PORTE and z1 > z_mur and y0 < EG_HAUT): return boite(g, P, x0, x1, y0, y1, z0, z1, col, haut, bas, cols, mat)
+        ca = cols or {}; a, h = EG_PORTE, EG_HAUT
+        def face(z, avant, c):
+            for (u0, u1, v0, v1) in ((x0, -a, y0, y1), (a, x1, y0, y1), (-a, a, max(h, y0), y1), (-a, a, y0, min(0.0, y1))):
+                if v1 - v0 < 1e-3: continue
+                if avant: g.quad(P(u0, v0, z), P(u1, v0, z), P(u1, v1, z), P(u0, v1, z), c, mat=mat)
+                else: g.quad(P(u1, v0, z), P(u0, v0, z), P(u0, v1, z), P(u1, v1, z), c, mat=mat)
+        face(z1, True, ca.get('av', col))
+        if z0 > z_mur - 1.5: pass      # l'arrière du clocher est dans la nef : inutile
+        else: g.quad(P(x1, y0, z0), P(x0, y0, z0), P(x0, y1, z0), P(x1, y1, z0), ca.get('ar', col), mat=mat)
+        g.quad(P(x1, y0, z1), P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), ca.get('dr', col), mat=mat)
+        g.quad(P(x0, y0, z0), P(x0, y0, z1), P(x0, y1, z1), P(x0, y1, z0), ca.get('ga', col), mat=mat)
+        if haut and y1 > h: g.quad(P(x0, y1, z1), P(x1, y1, z1), P(x1, y1, z0), P(x0, y1, z0), ca.get('ha', col), mat=mat)
+        elif haut:
+            for (u0, u1) in ((x0, -a), (a, x1)): g.quad(P(u0, y1, z1), P(u1, y1, z1), P(u1, y1, z0), P(u0, y1, z0), ca.get('ha', col), mat=mat)
+    return f
+
+def eglise_dedans(g, P, w, d, tz, sol_y):
+    """intérieur : murs clairs, charpente, bancs, autel, grande croix, vantaux ouverts ; vu de près seulement (lod 1)"""
+    anc = g.lod; g.lod = 1
+    mur = (232, 220, 196); bas_ = (150, 96, 66); ep = 0.30; xi = w / 2 - ep; zf = -d / 2 + ep; zp = d / 2 - ep; zt = tz + 2.2; xt = 1.9; a, h = EG_PORTE, EG_HAUT; ciment = (176, 158, 132)
+    def mur_x(x, z0, z1, y0, y1, c, vers):   # mur parallèle à z, vu du côté « vers »
+        n = max(1, int(round((z1 - z0) / 3.0)))
+        for k in range(n):
+            q0, q1 = z0 + (z1 - z0) * k / n, z0 + (z1 - z0) * (k + 1) / n
+            if vers > 0: g.quad(P(x, y0, q1), P(x, y0, q0), P(x, y1, q0), P(x, y1, q1), c, mat='enduit')
+            else: g.quad(P(x, y0, q0), P(x, y0, q1), P(x, y1, q1), P(x, y1, q0), c, mat='enduit')
+    def mur_z(z, x0, x1, y0, y1, c, vers):
+        if vers > 0: g.quad(P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z), c, mat='enduit')
+        else: g.quad(P(x1, y0, z), P(x0, y0, z), P(x0, y1, z), P(x1, y1, z), c, mat='enduit')
+    # sol de ciment, du seuil à l'autel
+    def dalle(x0, x1, z0, z1, y, c):
+        nx, nz = max(1, int(round((x1 - x0) / 3))), max(1, int(round((z1 - z0) / 3)))
+        for i in range(nx):
+            for j in range(nz):
+                u0, u1 = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx; v0, v1 = z0 + (z1 - z0) * j / nz, z0 + (z1 - z0) * (j + 1) / nz
+                g.quad(P(u0, y, v1), P(u1, y, v1), P(u1, y, v0), P(u0, y, v0), c, mat='enduit')
+    dalle(-xi, xi, zf, zp, sol_y, ciment); dalle(-xt, xt, zp, zt + 0.15, sol_y, ciment)
+    dalle(-a - 0.5, a + 0.5, zt + 0.15, zt + 1.3, sol_y - 0.02, (140, 134, 122))   # seuil
+    # nef
+    for s in (-1, 1):
+        mur_x(s * xi, zf, zp, 0.0, 1.2, bas_, -s); mur_x(s * xi, zf, zp, 1.2, 8.0, mur, -s)
+        for (u0, u1) in ((a, xi),):
+            x0, x1 = (u0, u1) if s > 0 else (-u1, -u0)
+            mur_z(zp, x0, x1, 0.0, 8.0, mur, -1)
+        x = s * xi                                  # fenêtres : le jour entre
+        for k in range(4):
+            z = -d / 2 + d * (k + 1) / 5; q = x - s * 0.03
+            for (z0, z1, y0, y1, c, dq) in ((z - 0.72, z + 0.72, 2.38, 6.12, (120, 104, 84), 0), (z - 0.6, z + 0.6, 2.5, 6.0, (236, 242, 250), s * 0.03)):
+                qq = q - dq; g.quad(P(qq, y0, z0), P(qq, y0, z1), P(qq, y1, z1), P(qq, y1, z0), c, True, mat=None)
+    mur_z(zp, -a, a, h, 8.0, mur, -1)
+    mur_z(zf, -xi, 0, 0.0, 8.0, (214, 196, 160), 1); mur_z(zf, 0, xi, 0.0, 8.0, (214, 196, 160), 1)
+    f = 8.0 + 5.0 * (1 - 0.0) - 0.25                # sous la toiture
+    n = 5
+    for k in range(n):
+        q0, q1 = zf + (zp - zf) * k / n, zf + (zp - zf) * (k + 1) / n
+        g.quad(P(-xi, 8.0, q0), P(0, f, q0), P(0, f, q1), P(-xi, 8.0, q1), (120, 84, 54), True, mat='bois')
+        g.quad(P(0, f, q0), P(xi, 8.0, q0), P(xi, 8.0, q1), P(0, f, q1), (120, 84, 54), True, mat='bois')
+        if k: boite(g, P, -xi, xi, 7.85, 8.1, q0 - 0.12, q0 + 0.12, (112, 72, 42), bas=True, mat='enduit')    # entraits
+    g.tri(P(-xi, 8, zf), P(xi, 8, zf), P(0, f, zf), (214, 196, 160), mat='enduit'); g.tri(P(xi, 8, zp), P(-xi, 8, zp), P(0, f, zp), mur, mat='enduit')
+    # dessous du clocher : le passage
+    for s in (-1, 1):
+        mur_x(s * xt, zp, zt - ep, 0.0, 3.6, mur, -s)
+        x0, x1 = (a, xt) if s > 0 else (-xt, -a)
+        mur_z(zt - ep, x0, x1, 0.0, 3.6, mur, -1)
+        mur_x(s * a, zt - ep, zt + 0.14, 0.0, h, (196, 186, 166), -s); mur_x(s * a, zp, d / 2 + 0.12, 0.0, h, (196, 186, 166), -s)
+        # vantaux ouverts, rabattus contre les murs
+        x = s * (xt - 0.10); boite(g, P, min(x, x + s * 0.06), max(x, x + s * 0.06), 0.05, 2.95, zt - ep - 1.05, zt - ep - 0.03, PORTE, mat='bois')
+        for yy in (0.6, 1.5, 2.4): boite(g, P, min(x - s * 0.02, x), max(x - s * 0.02, x), yy, yy + 0.12, zt - ep - 1.03, zt - ep - 0.05, (70, 48, 32), mat='bois')
+    mur_z(zt - ep, -a, a, h, 3.6, mur, -1)
+    g.quad(P(-xt, 3.6, zp), P(xt, 3.6, zp), P(xt, 3.6, zt - ep), P(-xt, 3.6, zt - ep), (150, 120, 88), True, mat='bois')
+    g.quad(P(-a, h, zt - ep), P(a, h, zt - ep), P(a, h, zt + 0.14), P(-a, h, zt + 0.14), (150, 140, 120), True, mat='enduit')
+    g.quad(P(-a, h, zp), P(a, h, zp), P(a, h, d / 2 + 0.12), P(-a, h, d / 2 + 0.12), (150, 140, 120), True, mat='enduit')
+    # bancs, autel, croix
+    bancs = [(s, 7.6 - 2.3 * k) for k in range(6) for s in (-1, 1)]
+    for s, z in bancs:
+        x0, x1 = (1.25, 6.3) if s > 0 else (-6.3, -1.25)
+        boite(g, P, x0, x1, 0.42, 0.48, z - 0.02, z + 0.40, (156, 100, 56), bas=True, mat='enduit')
+        boite(g, P, x0, x1, 0.55, 0.92, z + 0.40, z + 0.46, (140, 86, 46), bas=True, mat='enduit')
+        for x in (x0 + 0.1, (x0 + x1) / 2, x1 - 0.1): boite(g, P, x - 0.04, x + 0.04, sol_y, 0.92, z, z + 0.44, (104, 64, 34), haut=False, mat='enduit')
+    boite(g, P, -4.2, 4.2, sol_y - 0.05, 0.22, zf, zf + 3.4, (170, 160, 142), mat='enduit')                      # marche du choeur
+    boite(g, P, -1.3, 1.3, 0.22, 1.15, zf + 1.5, zf + 2.3, (150, 94, 52), mat='enduit'); boite(g, P, -1.4, 1.4, 1.15, 1.2, zf + 1.42, zf + 2.38, (240, 236, 226), mat='enduit')
+    boite(g, P, -0.55, 0.55, 0.72, 1.16, zf + 2.3, zf + 2.36, (240, 236, 226), mat='enduit'); boite(g, P, -0.06, 0.06, 0.78, 1.08, zf + 2.36, zf + 2.38, (170, 40, 36), mat=None); boite(g, P, -0.16, 0.16, 0.92, 1.0, zf + 2.36, zf + 2.38, (170, 40, 36), mat=None)
+    boite(g, P, -0.13, 0.13, 2.4, 6.4, zf + 0.02, zf + 0.2, (104, 62, 34), bas=True, mat='enduit'); boite(g, P, -1.15, 1.15, 5.0, 5.28, zf + 0.02, zf + 0.2, (104, 62, 34), bas=True, mat='enduit')
+    for s in (-1, 1): boite(g, P, s * 1.05 - 0.04, s * 1.05 + 0.04, 1.2, 1.42, zf + 1.86, zf + 1.94, (238, 232, 210), mat=None)      # cierges
+    g.lod = anc
+    # collisions, repère de l'église : (x, z, demi x, demi z, hauteur)
+    H8 = 8.0; c = []
+    c += [(0, -d / 2 + ep / 2, w / 2, ep / 2, H8)]
+    for s in (-1, 1):
+        c += [(s * (w / 2 - ep / 2), 0, ep / 2, d / 2, H8), (s * (a + w / 2) / 2, d / 2 - ep / 2 + 0.05, (w / 2 - a) / 2, ep / 2 + 0.05, H8),
+              (s * (xt + 0.15), (d / 2 + zt) / 2, 0.15, (zt - d / 2) / 2, H8), (s * (a + 2.2) / 2, zt - ep / 2, (2.2 - a) / 2, ep / 2, H8)]
+    c += [(s * 3.77, z + 0.2, 2.53, 0.26, 0.92) for s, z in bancs]
+    c += [(0, zf + 1.9, 1.4, 0.5, 1.2)]
+    return c
+
+def eglise_v10(g, P, w, d, hb, tz, ouverte=False):
     """v1.0 : soubassement, contreforts, fenêtres à cadre et tête en arc, porte à double battant avec encadrement, ouïes du clocher, ceinture"""
     cim = (170, 164, 150); blanc = (226, 220, 204)
+    boite = boite_percee(d / 2 - 0.5) if ouverte else globals()['boite']
     boite(g, P, -w / 2 - 0.1, w / 2 + 0.1, hb, 0.9, -d / 2 - 0.1, d / 2 + 0.1, (150, 140, 126), haut=True, mat='enduit')
     anc = g.lod; g.lod = 1
     for sx in (-1, 1):
@@ -779,8 +883,8 @@ def eglise_v10(g, P, w, d, hb, tz):
     boite(g, P, -w / 2 - 0.12, w / 2 + 0.12, 7.7, 8.0, -d / 2 - 0.12, d / 2 + 0.12, cim, haut=False, mat='enduit')   # corniche
     z = tz + 2.2
     boite(g, P, -1.3, 1.3, 0.0, 3.5, z, z + 0.14, cim, mat='enduit')                                           # encadrement du portail
-    plaque(g, P, -0.02, 0.02, 0.0, 3.2, z + 0.16, (40, 28, 20), 0.0)                                            # joint des deux battants
-    for yy in (0.9, 1.8, 2.7): plaque(g, P, -0.95, 0.95, yy, yy + 0.08, z + 0.16, (60, 40, 28), 0.0)
+    if not ouverte: plaque(g, P, -0.02, 0.02, 0.0, 3.2, z + 0.16, (40, 28, 20), 0.0)                              # joint des deux battants
+    for yy in () if ouverte else (0.9, 1.8, 2.7): plaque(g, P, -0.95, 0.95, yy, yy + 0.08, z + 0.16, (60, 40, 28), 0.0)
     for (y0_, y1_) in ((9.9, 12.9),):   # ouïes du clocher sur les 4 faces
         plaque(g, P, -0.7, 0.7, y0_ + 0.5, y1_ - 0.2, z + 0.03, SOMBRE, 0.0)
         for sx in (-1, 1): plaque_cote(g, P, tz - 0.7, tz + 0.7, y0_ + 0.5, y1_ - 0.2, sx * 2.2, SOMBRE, 0.03)
@@ -834,11 +938,14 @@ def ecole_v10(g, P, w, d, hb, etages, ht, bande):
 
 def batiment_ville(g, o, y0):
     DEFAUT[0] = 'enduit'
+    boite = globals()['boite']
     m = o['model'].split('/')[1]; w, d = o.get('emprise', [12.0, 10.0])
     w *= 0.92; d *= 0.92
     P = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
     hb = -1.5
     if m == 'eglise_interieur':
+        ouverte = o.get('nom') in EGLISES_OUVERTES and PROTO_MAISON_V10
+        if ouverte: boite = boite_percee(d / 2 - 0.5)
         blanc = (236, 222, 190) if EGLISE_V11 else (226, 220, 204)   # v1.1 : crème chaud (en ombre, l'ancien blanc virait au gris)
         boite(g, P, -w / 2, w / 2, hb, 8.0, -d / 2, d / 2, blanc, haut=False)
         toit_2pans_z(g, P, w, d, 8.0, 5.0, (150, 60, 45), blanc)
@@ -850,7 +957,7 @@ def batiment_ville(g, o, y0):
         # clocher devant (+z)
         tz = d / 2 + 2.0
         boite(g, P, -2.2, 2.2, hb, 15.0, tz - 2.2, tz + 2.2, blanc, haut=False)
-        plaque(g, P, -1.0, 1.0, 0.0, 3.2, tz + 2.2, PORTE)
+        if not ouverte: plaque(g, P, -1.0, 1.0, 0.0, 3.2, tz + 2.2, PORTE)
         plaque(g, P, -0.6, 0.6, 10.5, 12.5, tz + 2.2, SOMBRE)
         Pt = repere(o['x'] - CX, o['z'] - CZ, o.get('yaw', 0.0), y0)
         g.tri(Pt(-2.5, 15, tz + 2.5), Pt(2.5, 15, tz + 2.5), Pt(0, 19.5, tz), (150, 60, 45))
@@ -859,7 +966,12 @@ def batiment_ville(g, o, y0):
         g.tri(Pt(-2.5, 15, tz - 2.5), Pt(-2.5, 15, tz + 2.5), Pt(0, 19.5, tz), (150, 60, 45))
         boite(g, P, -0.1, 0.1, 19.3, 21.5, tz - 0.1, tz + 0.1, (240, 240, 235))
         boite(g, P, -0.6, 0.6, 20.5, 20.7, tz - 0.1, tz + 0.1, (240, 240, 235))
-        if PROTO_MAISON_V10: eglise_v10(g, P, w, d, hb, tz)
+        if PROTO_MAISON_V10: eglise_v10(g, P, w, d, hb, tz, ouverte)
+        if ouverte:
+            x, z = o['x'] - CX, o['z'] - CZ; th = math.radians(o.get('yaw', 0.0)); cs, sn = math.cos(th), math.sin(th)
+            c = eglise_dedans(g, P, w, d, tz, 0.14)
+            boites_eglise.extend((x + a * cs + b * sn, z - a * sn + b * cs, hx, hz, cs, sn, h) for a, b, hx, hz, h in c)
+            boites_ouvertes.append((x, z))
         return 15.0, [(0, tz, 2.3, 2.3)]
     if m == 'chateau_eau':
         for sx in (-2, 2):
@@ -2324,6 +2436,11 @@ if ZONE != 'kivunda' or FEUX:
         ff.write(struct.pack('<4sI', b'FEU1', len(FEUX)))
         for (fx, fy, fz, fr, fh) in FEUX: ff.write(struct.pack('<5f', fx, fy, fz, fr, fh))
     print('feux animés :', len(FEUX))
+for (_x, _z) in boites_ouvertes:   # le bloc plein (nef, clocher) a servi à écarter les décors de l'église ; les murs prennent sa place
+    _k = [i for i, b in enumerate(boites) if math.hypot(b[0] - _x, b[1] - _z) < 0.01 or (math.hypot(b[0] - _x, b[1] - _z) < 17 and abs(b[2] - 2.3) < 1e-6 and abs(b[3] - 2.3) < 1e-6)]
+    assert len(_k) == 2, _k
+    for i in _k: boites[i] = boites_eglise.pop(0)
+boites.extend(boites_eglise)
 with open(SORTIE, 'wb') as f:
     v4 = SOLS03
     f.write((b'MKW4' if v4 else b'MKW3') + struct.pack('<I3fI', nm * nm, X0, Z0, PAS, N))

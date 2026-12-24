@@ -114,7 +114,8 @@ static u16 *index_fin;   /* grille 17 x 17 : 512 triangles */
 #define FIN 17
 static int nb_hor; static SommetC *horizon;
 static int nb_boites; static Boite *boites;
-#define BOITES_EXTRA 16
+static int nb_abris;   /* abris.c */
+#define BOITES_EXTRA 44
 static int nb_boites_carte;   /* v1.5 : au-delà, obstacles posés par une mission (épaves, véhicules garés) */
 static int nb_cercles; static Cercle *cercles;
 /* 24/12 : cercles rangés par x : une collision ne regarde que ceux de la bonne bande (la foule fait beaucoup plus d'appels) */
@@ -634,7 +635,8 @@ void monde_boite_ajouter(float cx, float cz, float hx, float hz, float a, float 
 	if (!boites || nb_boites >= nb_boites_carte + BOITES_EXTRA) return;
 	boites[nb_boites++] = (Boite){cx, cz, hx, hz, cosf(a), sinf(a), h};
 }
-void monde_boites_reset(void) { nb_boites = nb_boites_carte; }
+void monde_boites_reset(void) { nb_boites = nb_boites_carte; nb_abris = 0; }
 
 int monde_boite(int k, Boite *b) { if (k < 0 || k >= nb_boites) return nb_boites; *b = boites[k]; return nb_boites; }
 #include "maisons.c"
+#include "abris.c"

@@ -36,8 +36,14 @@ int monde_tronc_proche(float x, float z, float r, float *ox, float *oz);
 int monde_abri_tronc(float x, float z, float tx, float tz, float rayon, int graine, float *ox, float *oz);
 int monde_abri(float x, float z, float tx, float tz, float rayon, float *ox, float *oz);
 float monde_couvert(float x, float z, float r, float *nx, float *nz, float *tx, float *tz, float *bp, float *bm);
-void monde_boite_ajouter(float cx, float cz, float hx, float hz, float a, float h);   /* obstacle temporaire de mission (16 au plus) */
-void monde_boites_reset(void);
+void monde_boite_ajouter(float cx, float cz, float hx, float hz, float a, float h);   /* obstacle temporaire de mission (44 au plus, abris compris) */
+void monde_boites_reset(void);   /* efface aussi les abris */
+/* 24/12 : abris posés aux postes de combat (abris.c) ; a = direction de la face avant */
+enum { AB_SACS, AB_MURET, AB_TRONC, AB_CAISSES, AB_MUNITIONS, NB_ABRIS };
+void monde_abri_poser(int type, float x, float z, float a);
+int monde_abri_pose(int i, float *x, float *z);   /* type de l'abri i, -1 après le dernier */
+void monde_abris_dessiner(float px, float pz, float dx, float dz);
+void monde_abris_ombres(float px, float pz);
 int  monde_ruine_preparer(float cx, float cz);   /* v1.6 : retient la maison (boîte) qui contient ce point ; renvoie le nombre de sommets, 0 si rien */
 void monde_ruine(float k);                       /* 0 = debout, 1 = tas de décombres */
 void monde_ruine_reset(void);                    /* remet la maison debout */
