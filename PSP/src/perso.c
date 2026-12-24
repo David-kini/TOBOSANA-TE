@@ -4,6 +4,7 @@
 #include <malloc.h>
 #include <pspgu.h>
 #include "perso.h"
+#include "contenu.h"
 #include "gu_base.h"
 #include <pspkernel.h>
 int perso_stat_tris, perso_stat_appels;
@@ -11,7 +12,7 @@ static const TexPerso *tex_chargee;   /* évite de recharger la même texture en
 void perso_tex_oublier(void) { tex_chargee = 0; }
 
 int modele_charger(Modele *m, const char *chemin) {
-	FILE *f = fopen(chemin, "rb");
+	FILE *f = fopen(contenu_chemin(chemin), "rb");   /* pack de remplacement installé et activé, sinon le fichier du jeu */
 	if (!f) return -1;
 	char tag[4]; u32 h[4];
 	fread(tag, 1, 4, f); fread(h, 4, 4, f);

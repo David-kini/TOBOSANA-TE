@@ -18,6 +18,7 @@ extern const Climat *climat;                /* 0 : ancien ciel cuit dans la cart
 unsigned int climat_ambiante(float d2, int plus);   /* ambiance (ABGR) d'un personnage ou d'un véhicule à la distance racine(d2) ; plus : clarté ajoutée de près */
 extern u32 climat_lointain;                 /* couleur du brouillard et du pied des collines (ABGR) : entre l'horizon et le relief, pour que les arbres éloignés ne blanchissent pas */
 void climat_choisir(int mission);           /* après le chargement de la carte ; sans effet si rien ne change */
+extern int climat_dl; int climat_nomme(const char *nom);   /* missions téléchargées */
 void climat_ciel(float ex, float ey, float ez);
 unsigned int climat_abgr(u32 rvb);
 #endif

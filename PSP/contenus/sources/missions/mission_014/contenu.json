@@ -1,0 +1,9 @@
+{
+ "id": "mission_014", "type": "mission", "version": "1.0", "jeu_min": "1.8", "ordre": 14,
+ "nom": {"fr": "La route de l'Est", "ln": "Nzela ya Este"},
+ "description": {"fr": "Des familles se cachent dans deux maisons vides. Patrick doit ouvrir la route, tenir le quartier et les conduire dehors.", "ln": "Mabota ebombami na bandako mibale. Patrick asengeli kofungola nzela mpe kobimisa bango."},
+ "acces": "progression", "condition": {"missions": 13}, "image": "vignette.png",
+ "entree": "mission.dat", "dependances": [{"id": "carte_quartier_est", "min": "1.0"}],
+ "fichiers": [{"nom": "mission.dat"}],
+ "licences": ["Texte : écrit par Claude pour MAKILA, à valider par dev ; lingala à relire"]
+}

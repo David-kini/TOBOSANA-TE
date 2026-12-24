@@ -22,10 +22,12 @@
 #include "son.h"
 #include "campagne.h"
 #include "feu.h"
+#include "contenu.h"
+#include "reseau.h"
 
 PSP_MODULE_INFO("MAKILA", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
-PSP_HEAP_SIZE_KB(-1024);
+PSP_HEAP_SIZE_KB(-3072);   /* mémoire laissée hors du tas : modules réseau de la PSP et piles des fils (menu de téléchargement) */
 
 #define CIEL 0xffa09890          /* ABGR : ciel couvert (v1.1 : pluie qui menace) */
 static unsigned int brume_v = 0xffa69e96;   /* ABGR (150,158,166) : égal à BRUME de construire_monde.py ; Mabila : fumée brune (104,96,92) */
@@ -138,7 +140,7 @@ static void impact(float x, float y, float z, int sang) {
 }
 
 /* ------------------------------------------------------------------ état du jeu */
-enum { S_TITRE, S_INTRO, S_JEU, S_PAUSE, S_MORT, S_VICTOIRE, S_HYMNE, S_HISTOIRE, S_FIN };   /* v1.4 : S_HISTOIRE = intro historique (voix off), S_FIN = fin de la première partie */   /* S_HYMNE : séquence d'images avant l'intro, avec l'hymne */
+enum { S_TITRE, S_INTRO, S_JEU, S_PAUSE, S_MORT, S_VICTOIRE, S_HYMNE, S_HISTOIRE, S_FIN, S_CONTENU };   /* v1.4 : S_HISTOIRE = intro historique (voix off), S_FIN = fin de la première partie */   /* S_HYMNE : séquence d'images avant l'intro, avec l'hymne */
 static int scene = S_TITRE; static float temps_scene;
 static int munitions, reserve; static float recharge_t, dernier_coup, flash_rouge, marque_touche;
 static int cible = -1; static int m23_restants, civils_touches;
@@ -180,6 +182,7 @@ static void k12_souffle(float x, float z); static void k12_peupler(void); static
    09 à 13 = les anciennes missions 02 à 06 (Mabila, camps, Goma, Pinga, Sud-Kivu), inchangées. L'ancienne mission 01 « Libère Kivunda »
    (peuplée par les points de la carte) reste dans le code : -DTEST_ANCIENNE_M1 la remet en mission 01. */
 #define NB_MISSIONS 13
+#define M_DL (NB_MISSIONS + 1)   /* case de la mission téléchargée en cours (mission_dl.c) */
 #ifdef ANCIENNES_9_13       /* v1.6 : garde l'ancien déroulement des missions 09 à 13 (éliminer les M23 de la carte) */
 #define K12_DERNIERE 8
 #else
@@ -187,12 +190,12 @@ static void k12_souffle(float x, float z); static void k12_peupler(void); static
 #endif
 #define ETAPE_V16 0x4000    /* missions 09-13 : marque les points de contrôle du nouveau scénario (les anciennes sauvegardes y rangeaient un masque de M23) */
 #ifdef TEST_ANCIENNE_M1
-#define K12(m) ((m) >= 2 && (m) <= K12_DERNIERE)
+#define K12(m) (((m) >= 2 && (m) <= K12_DERNIERE) || (m) == M_DL)
 #else
-#define K12(m) ((m) >= 1 && (m) <= K12_DERNIERE)
+#define K12(m) (((m) >= 1 && (m) <= K12_DERNIERE) || (m) == M_DL)
 #endif
 typedef struct { const char *mkw, *feux, *chargement, *texte, *objectif, *libere, *intro[2]; unsigned int brume; int civils_max; } InfoMission;
-static const InfoMission info[NB_MISSIONS + 1] = {
+static InfoMission info[NB_MISSIONS + 2] = {   /* la dernière case est remplie par mission_dl.c */
 	/* index 0 : quartier d'essai « au couchant » (promenade libre, hors campagne ; -DTEST_BALADE y va directement) */
 #ifdef ESSAI_PACK03   /* le même quartier avec les sols du pack 03 (-DESSAI_MAISON -DESSAI_PACK03 -DTEST_BALADE), outils/plan_pack03.py */
 	{"data/pack03.mkw", "data/essai_maison_feux.bin", "Chargement du quartier...", "Essai pack 03.", "Promenade", "", {0, 0}, 0xffa69e96, 0},
@@ -220,24 +223,23 @@ static const InfoMission info[NB_MISSIONS + 1] = {
 	{"data/sud_kivu.mkw", "data/sud_kivu_feux.bin", "Chargement de la rive du lac...", "Mission 13 : La dernière barque.", "Conduis les familles au lac", "Les barques sont parties", {"Sur la rive du lac, vers Minova, les familles attendent.", "Les combattants bloquent le port."}, 0xffc4baaa, 3},
 };
 static int balade, balade_haut; static Campagne camp_avant;   /* quartier d'essai : la campagne est mise de côté puis rendue telle quelle */
-static int mission_ok[NB_MISSIONS + 1] = {0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
-static int carte_de(int m) {   /* deux missions qui partagent le même fichier de carte ne la rechargent pas */
-	for (int k = 1; k < m; k++) if (!strcmp(info[k].mkw, info[m].mkw)) return k;
-	return m;
-}
+static int dl_en_cours, dl_echec, dl_sauv_avant; static void dl_sortir(void);   /* mission téléchargée : campagne mise de côté dans camp_avant */
+static int mission_ok[NB_MISSIONS + 2] = {0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static char mkw_charge[224] = "data/kivunda.mkw";   /* fichier de la carte en mémoire : deux missions qui le partagent ne le rechargent pas */
 static float vue_m = VUE;   /* distance d'affichage du climat */
 static void regler_climat(int m) {   /* pack 04 : ciel, lumière, visibilité et teintes de la mission */
 	climat_choisir(m); brume_v = climat ? climat_lointain : info[m].brume; vue_m = climat ? climat->vue : VUE;
 }
 static void charger_carte(int mission) {
-	int voulue = (mission >= 1 && mission <= NB_MISSIONS && mission_ok[mission]) ? mission : (mission == 0 && balade && mission_ok[0]) ? 0 : 1;
-	if (carte_de(voulue) == carte_de(carte_chargee)) { carte_chargee = voulue; regler_climat(voulue); return; }
+	int voulue = (mission >= 1 && mission <= M_DL && mission_ok[mission]) ? mission : (mission == 0 && balade && mission_ok[0]) ? 0 : 1;
+	if (!strcmp(info[voulue].mkw, mkw_charge)) { carte_chargee = voulue; regler_climat(voulue); return; }
 	gu_fin_image();   /* on est au milieu d'une image : on la termine, on affiche l'écran de chargement, puis on rouvre une image vide */
 	gu_debut_image(0xff000000); hud_debut(); hud_texte(240, 130, info[voulue].chargement, 1, 0xffffffff, 1); gu_fin_image();
 	monde_liberer(); monde_tex_oublier(); perso_tex_oublier();
 	if (monde_charger(info[voulue].mkw) != 0) {   /* fichier absent : retour à Kivunda */
 		monde_liberer(); monde_charger("data/kivunda.mkw"); mission_ok[voulue] = 0; voulue = 1;
 	}
+	strcpy(mkw_charge, info[voulue].mkw);
 	sceKernelDcacheWritebackAll();
 	carte_chargee = voulue;
 	regler_climat(voulue);
@@ -363,7 +365,7 @@ static void capturer_checkpoint(int id, int ecrire) {
 static void restaurer_checkpoint(void) {
 	int ancien = K12(camp.mission) && camp.mission >= 9 && !(camp.morts & ETAPE_V16);   /* sauvegarde d'avant la v1.6 : la mission reprend à son début */
 	k12_etape_depart = K12(camp.mission) && !ancien ? camp.morts & ~ETAPE_V16 : 0;
-	nouvelle_partie();
+	nouvelle_partie(); if (dl_en_cours && carte_chargee != M_DL) { dl_echec = 1; return; }   /* carte téléchargée illisible : rien n'est écrit */
 	if (ancien) { capturer_checkpoint(0, 1); cam_x = patrick->x; cam_z = patrick->z; cam_y = patrick->y + 1.6f; return; }
 	int k = 0;
 	if (!K12(camp.mission)) for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_M23) {
@@ -378,7 +380,7 @@ static void restaurer_checkpoint(void) {
 	cam_x = patrick->x; cam_z = patrick->z; cam_y = patrick->y + 1.6f;
 	camp.etat_mission = MISSION_EN_COURS;
 }
-static const char *texte_mission(int m) { return info[m < 1 || m > NB_MISSIONS ? 1 : m].texte; }
+static const char *texte_mission(int m) { return info[m < 1 || m > M_DL ? 1 : m].texte; }
 static void commencer_mission(u16 terminees, int nouvelle_campagne, int mission) {   /* nouvelle partie / rejouer : état de départ = checkpoint 0, écrit tout de suite */
 	u64 t; sceRtcGetCurrentTick(&t);
 	camp_nouvelle(&camp, nouvelle_campagne ? (u32)t : camp.id, terminees); camp.mission = mission;
@@ -390,6 +392,7 @@ static void commencer_mission(u16 terminees, int nouvelle_campagne, int mission)
 #ifdef TEST_PREELIMINE   /* test : n combattants déjà éliminés au départ (pour atteindre un checkpoint vite) */
 	{ int n = TEST_PREELIMINE; for (int i = 0; i < nb_persos && n > 0; i++) if (persos[i].type == T_M23) { blesser(&persos[i], 999, 0, 0); n--; } }
 #endif
+	if (dl_en_cours && carte_chargee != M_DL) { dl_echec = 1; return; }
 	if (carte_chargee != camp.mission) camp.mission = carte_chargee;   /* carte absente : on reste à Kivunda */
 	capturer_checkpoint(0, 1);
 	cp_notif = 0; voix_attente = 0;
@@ -1587,7 +1590,7 @@ static void ecran_hymne(float t) {
 	hud_texte(240, 214, l[k][0], 1, 0xffe0e0e0, 1); hud_texte(240, 232, l[k][1], 1, 0xffe0e0e0, 1);
 	if (t > 1.5f) hud_texte(474, 261, "X : passer", 1, 0x80ffffff, 2);
 }
-static int intro_mission = 1;
+static int intro_mission = 1; static const char *annonce_menu;   /* message affiché une fois sur l'écran titre */
 static void ecran_intro(float t) {
 	hud_debut();
 	hud_rect(0, 0, 480, 272, 0xc0000000);
@@ -1713,24 +1716,27 @@ static int menu_principal(float t, u32 ap) {
 #endif
 	int valide = sauv_etat == SAUV_OK;
 	if (!menu_init) { menu_init = 1; menu_sel = valide ? 1 : 0; }
-	const char *items[6] = {"NOUVELLE PARTIE", "CONTINUER", "CHOISIR UN NIVEAU", "OPTIONS", "CRÉDITS", "QUITTER"}; int act[6] = {1, valide, valide || mission_ok[0], 1, 1, 1};
+	const char *items[7] = {"NOUVELLE PARTIE", "CONTINUER", "CHOISIR UN NIVEAU", langue ? "KOKITISA BILOKO" : "TÉLÉCHARGER DU CONTENU", "OPTIONS", "CRÉDITS", "QUITTER"};
+	int dl_la = 0; for (int i = 0; i < nb_contenus; i++) dl_la |= dl_jouable(i);
+	int act[7] = {1, valide, valide || mission_ok[0] || dl_la, 1, 1, 1, 1};
 	int a = t * 400 > 200 ? 200 : (int)(t * 400);
 	if (menu_sous == 0) {
-		if (ap & PSP_CTRL_UP) { menu_sel = (menu_sel + 5) % 6; son_jouer(SON_VIDE, 0.3f, 0); }
-		if (ap & PSP_CTRL_DOWN) { menu_sel = (menu_sel + 1) % 6; son_jouer(SON_VIDE, 0.3f, 0); }
+		if (ap & PSP_CTRL_UP) { menu_sel = (menu_sel + 6) % 7; son_jouer(SON_VIDE, 0.3f, 0); }
+		if (ap & PSP_CTRL_DOWN) { menu_sel = (menu_sel + 1) % 7; son_jouer(SON_VIDE, 0.3f, 0); }
 	}
-	hud_rect(346, 124, 134, 126, (u32)(a * 6 / 10) << 24 | 0x101010);   /* panneau translucide étroit : le titre MAKILA reste lisible */
-	hud_rect(346, 124, 134, 2, ORANGE);
-	liste_menu(360, 131, 19, items, act, 6, menu_sel, 0);
-	if (valide) { char b[56]; if (camp.etat_mission == MISSION_TERMINEE) sprintf(b, "Mission %02d terminée", camp.mission); else sprintf(b, "Mission %02d : point %d/3", camp.mission, camp.cp); hud_texte(423, 253, b, 1, 0xffffffff, 1); }
-	else if (sauv_etat != SAUV_ABSENTE) hud_texte(423, 253, "Sauvegarde invalide", 1, 0xff4c54b0, 1);
+	hud_rect(312, 122, 168, 128, (u32)(a * 6 / 10) << 24 | 0x101010);   /* panneau translucide étroit : le titre MAKILA reste lisible */
+	hud_rect(312, 122, 168, 2, ORANGE);
+	liste_menu(326, 128, 17, items, act, 7, menu_sel, 0);
+	if (valide) { char b[56]; if (camp.etat_mission == MISSION_TERMINEE) sprintf(b, "Mission %02d terminée", camp.mission); else sprintf(b, "Mission %02d : point %d/3", camp.mission, camp.cp); hud_texte(396, 253, b, 1, 0xffffffff, 1); }
+	else if (sauv_etat != SAUV_ABSENTE) hud_texte(396, 253, "Sauvegarde invalide", 1, 0xff4c54b0, 1);
 	int r = 0;
 	if (menu_sous == 5) {   /* liste des niveaux jouables : déjà terminés, en cours, ou le suivant */
 		fond_sombre(0xd8);
 		hud_texte(240, 14, "CHOISIR UN NIVEAU", 2, ORANGE, 1);
-		int dispo[NB_MISSIONS + 2], nd = 0, cur = 0;
+		int dispo[NB_MISSIONS + 2 + CT_MAX], nd = 0, cur = 0;   /* 100 + k : mission téléchargée */
 		if (mission_ok[0]) { if (menu_sous_sel == 0) cur = 0; dispo[nd++] = 0; }
 		for (int m = 1; m <= NB_MISSIONS; m++) if (mission_ok[m] && (m == 1 || m == camp.mission || ((camp.terminees >> (m - 1)) & 1) || ((camp.terminees >> (m - 2)) & 1))) { if (m == menu_sous_sel) cur = nd; dispo[nd++] = m; }
+		for (int k = 0; k < nb_contenus; k++) if (dl_jouable(k)) { if (100 + k == menu_sous_sel) cur = nd; dispo[nd++] = 100 + k; }
 		if (!nd) { menu_sous = 0; return 0; }
 		if (!niveau_libre) { niveau_libre = 1; cur = 0; for (int i = 0; i < nd; i++) if (dispo[i] == camp.mission && camp.mission > 0) cur = i; menu_sous_sel = dispo[cur]; }
 		if (ap & PSP_CTRL_UP) { cur = (cur + nd - 1) % nd; son_jouer(SON_VIDE, 0.3f, 0); }
@@ -1738,7 +1744,7 @@ static int menu_principal(float t, u32 ap) {
 		menu_sous_sel = dispo[cur];
 		int first = cur > 5 ? cur - 5 : 0;
 		for (int i = first; i < nd && i < first + 8; i++) {
-			int m = dispo[i]; char b[80]; if (m == 0) strcpy(b, "Quartier d'essai (promenade libre)"); else sprintf(b, "%02d  %s%s", m, info[m].objectif, ((camp.terminees >> (m - 1)) & 1) ? "   (terminée)" : "");
+			int m = dispo[i]; char b[80]; if (m == 0) strcpy(b, "Quartier d'essai (promenade libre)"); else if (m >= 100) { Contenu *c = &contenus[m - 100]; char no[8] = "+"; if (c->ordre < DL_HORS_HISTOIRE) sprintf(no, "%02d", c->ordre); snprintf(b, sizeof b, "%s  %.50s%s", no, c->nom[langue ? 1 : 0], dl_finie(c->id) ? "   (terminée)" : ""); } else sprintf(b, "%02d  %s%s", m, info[m].objectif, ((camp.terminees >> (m - 1)) & 1) ? "   (terminée)" : "");
 			int y = 48 + (i - first) * 22;
 			if (i == cur) hud_rect(40, y - 3, 400, 18, 0x80000000 | 0x4c54b0);
 			hud_texte(52, y, b, 1, i == cur ? 0xffffffff : 0xffc0c0c0, 0);
@@ -1759,14 +1765,17 @@ static int menu_principal(float t, u32 ap) {
 		switch (menu_sel) {
 		case 0: if (sauv_etat == SAUV_ABSENTE) r = 1; else { menu_sous = 3; menu_sous_sel = 1; } break;
 		case 1: if (valide) r = 2; else { menu_sous = 4; } break;
-		case 2: if (valide || mission_ok[0]) { menu_sous = 5; niveau_libre = 0; menu_sous_sel = 0; } else menu_sous = 4; break;
-		case 3: menu_sous = 1; menu_sous_sel = 0; break;
-		case 4: menu_sous = 2; break;
-		case 5: quitter = 1; break;
+		case 2: if (valide || mission_ok[0] || dl_la) { menu_sous = 5; niveau_libre = 0; menu_sous_sel = 0; } else menu_sous = 4; break;
+		case 3: r = 4; break;
+		case 4: menu_sous = 1; menu_sous_sel = 0; break;
+		case 5: menu_sous = 2; break;
+		case 6: quitter = 1; break;
 		}
 	}
 	return r;
 }
+
+#include "menu_contenu.c"   /* TÉLÉCHARGER DU CONTENU */
 
 static void balade_hud(float t) {   /* image nette : léger assombrissement des bords (comme la référence) et une ligne d'aide */
 	hud_debut();
@@ -1843,7 +1852,7 @@ static void chargement_boot(float p, const char *etape) {
 	gu_fin_image();
 }
 int main(void) {
-	setupCallbacks();
+	setupCallbacks(); contenu_init();
 	sceCtrlSetSamplingCycle(0); sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
 	gu_demarrer();
 	hud_init();
@@ -1927,6 +1936,7 @@ int main(void) {
 	{ FILE *fm = fopen(info[0].mkw, "rb"); if (fm) { fclose(fm); mission_ok[0] = 1; } }
 	for (int mi = 2; mi <= NB_MISSIONS; mi++) { FILE *fm = fopen(info[mi].mkw, "rb"); if (fm) fclose(fm); else mission_ok[mi] = 0; }   /* une mission n'est proposée que si sa carte est livrée */
 	nouvelle_partie();
+	contenu_demarrage_ok(); dl_rafraichir();
 	{   /* v1.2 : sauvegarde éventuelle (jamais simulée : CONTINUER n'est actif que si le fichier est valide) */
 		Campagne c; sauv_etat = camp_charger(&c);
 		if (sauv_etat == SAUV_OK) camp = c; else camp_nouvelle(&camp, 0, 0);
@@ -1963,7 +1973,7 @@ int main(void) {
 		if (dt > 0.05f) dt = 0.05f; if (dt <= 0) dt = 1 / 60.0f;
 		ips_lisse += (1.0f / dt - ips_lisse) * 0.05f;
 		{   /* v1.3 : musique de dev : menu (0 à 50 s) pendant titre et intro, jeu (1 min 10 à 2 min 50) ensuite ; en boucle */
-			static int musique_cour = -1; int veut = scene == S_TITRE ? 0 : (scene == S_HYMNE || scene == S_HISTOIRE || scene == S_FIN || (scene == S_INTRO && intro_mission == 1 && musique_cour == 2)) ? 2 : scene == S_INTRO ? (musique_cour < 0 ? 0 : musique_cour) : 1;
+			static int musique_cour = -1; int veut = scene == S_TITRE || scene == S_CONTENU ? 0 : (scene == S_HYMNE || scene == S_HISTOIRE || scene == S_FIN || (scene == S_INTRO && intro_mission == 1 && musique_cour == 2)) ? 2 : scene == S_INTRO ? (musique_cour < 0 ? 0 : musique_cour) : 1;
 			if (veut != musique_cour) { musique_cour = veut; if (veut == 0) son_musique("data/musique_menu.bin"); else if (veut == 2) son_musique("data/musique_hymne.bin"); else son_musique2("data/musique_jeu.bin", "data/musique_hymne.bin"); }
 			son_musique_maj();
 			if (scene != S_JEU) { son_moteur(SON_MOTEUR_DIESEL, 0, 0); son_moteur(SON_MOTEUR_MOTO, 0, 0); }   /* v1.6 : pas de moteur dans les menus ni en pause */
@@ -1980,8 +1990,13 @@ int main(void) {
 		u32 appuye = pad.Buttons & ~avant; avant = pad.Buttons;
 		temps_scene += dt;
 		if (appuye & PSP_CTRL_SELECT) { if (scene == S_JEU) { if (pad.Buttons & PSP_CTRL_LTRIGGER) vue_fps ^= 1; else changer_arme(); } else voir_ips ^= 1; }
+		if (dl_echec) { dl_echec = 0; scene = S_TITRE; temps_scene = 0; annonce_menu = "La carte de cette mission est illisible : choisissez Vérifier."; }
+		if (dl_en_cours && scene == S_TITRE) dl_sortir();   /* unique sortie d'une mission téléchargée : la campagne est rendue telle quelle */
 		gu_debut_image(BRUME);
-		if (scene == S_HISTOIRE) {   /* v1.4 : intro historique (textes, voix off FR ou lingala) */
+		if (scene == S_CONTENU) {   /* menu de téléchargement : le réseau n'existe que pendant cet écran */
+			int r = ecran_contenu(dt, appuye);
+			if (r) { contenu_fermer(); scene = S_TITRE; temps_scene = 0; menu_sous = 0; if (r == 2) { const char *e = dl_lancer(mc_jouer, mc_neuf); if (e) annonce_menu = e; } }
+		} else if (scene == S_HISTOIRE) {   /* v1.4 : intro historique (textes, voix off FR ou lingala) */
 			if (ecran_histoire(dt, appuye)) { scene = S_INTRO; temps_scene = 0; }
 		} else if (scene == S_FIN) {   /* v1.4 : fin de la première partie */
 			if (ecran_fin_partie(dt, appuye)) { scene = S_VICTOIRE; temps_scene = 2; }
@@ -2070,6 +2085,7 @@ int main(void) {
 			if (scene == S_TITRE) {
 #if !defined(TEST_PORTRAIT) && !defined(TEST_VEHICULES) && !defined(TEST_MAISON) && !defined(TEST_VUES) && !defined(TEST_LISTE)
 				ecran_titre(temps_scene);
+				if (annonce_menu) { message_boite(annonce_menu, 0); if (appuye & (PSP_CTRL_CROSS | PSP_CTRL_CIRCLE | PSP_CTRL_START)) annonce_menu = 0; } else
 				{   /* v1.2 : menu principal sur l'affiche */
 					int r = menu_principal(temps_scene, appuye);
 					if (r == 1) {   /* v1.4 : l'intro historique remplace la séquence d'images de l'hymne (toujours dans le code : S_HYMNE) */
@@ -2081,10 +2097,13 @@ int main(void) {
 						scene = S_INTRO;
 #endif
 					}
+					else if (r == 4) { mc_ouvrir(-1); scene = S_CONTENU; temps_scene = 0; }
+					else if (r == 3 && niveau_choisi >= 100) annonce_menu = dl_lancer(niveau_choisi - 100, 0);
 					else if (r == 3 && niveau_choisi == 0) { balade_entrer(); }
 					else if (r == 3) { intro_mission = niveau_choisi; niveau_dispo_direct = 1; scene = S_INTRO; temps_scene = 0; }   /* niveau déjà joué : la progression est gardée */
 					else if (r == 2) {
 						if (camp.etat_mission == MISSION_TERMINEE && camp.mission < NB_MISSIONS && mission_ok[camp.mission + 1]) { intro_mission = camp.mission + 1; scene = S_INTRO; temps_scene = 0; }   /* la suite : mission suivante */
+						else if (camp.etat_mission == MISSION_TERMINEE && camp.mission == NB_MISSIONS && dl_suivante() >= 0) annonce_menu = dl_lancer(dl_suivante(), 0);   /* campagne finie : la suite téléchargée */
 						else {
 						if (camp.etat_mission == MISSION_TERMINEE) commencer_mission(camp.terminees, 0, camp.mission); else restaurer_checkpoint();
 						scene = S_JEU; temps_scene = 0;
@@ -2207,10 +2226,13 @@ int main(void) {
 				patrick->t += dt;
 				for (int i = 0; i < nb_persos; i++) if (&persos[i] != patrick && persos[i].x < 4000) maj_perso(&persos[i], dt);
 				if (temps_scene > 2.5f) {
-					if (appuye & PSP_CTRL_CIRCLE) { scene = S_TITRE; temps_scene = 0; menu_sous = 0; menu_sel = sauv_etat == SAUV_OK ? 1 : 0; }
+					int suite = scene == S_VICTOIRE && camp.mission >= NB_MISSIONS ? dl_suivante() : -1;
+					if (scene == S_VICTOIRE && camp.mission >= NB_MISSIONS && (appuye & PSP_CTRL_SQUARE)) { if (dl_en_cours) dl_sortir(); mc_ouvrir(dl_a_telecharger()); scene = S_CONTENU; temps_scene = 0; }
+					else if (appuye & PSP_CTRL_CIRCLE) { scene = S_TITRE; temps_scene = 0; menu_sous = 0; menu_sel = sauv_etat == SAUV_OK ? 1 : 0; }
 					else if (appuye & (PSP_CTRL_CROSS | PSP_CTRL_START)) {
 						if (scene == S_MORT) { restaurer_checkpoint(); { char b[64]; sprintf(b, "Reprise au point de contrôle %d", camp.cp); annoncer(b, 4); } }   /* la progression est conservée */
 						else if (camp.mission < NB_MISSIONS && mission_ok[camp.mission + 1]) { intro_mission = camp.mission + 1; scene = S_INTRO; temps_scene = 0; goto fin_choix; }   /* la suite : mission suivante */
+						else if (suite >= 0) { if (dl_en_cours) dl_sortir(); annonce_menu = dl_lancer(suite, 0); if (annonce_menu) { scene = S_TITRE; temps_scene = 0; } goto fin_choix; }
 						else { commencer_mission(camp.terminees, 0, camp.mission); annoncer(texte_mission(camp.mission), 4); }
 						scene = S_JEU; temps_scene = 0;
 						fin_choix:;
@@ -2291,12 +2313,19 @@ int main(void) {
 				hud_texte(240, 138, b, 1, 0xffffffff, 1); hud_texte(240, 156, "Rond : menu principal", 1, 0xffb0b0b0, 1);
 			}
 			if (scene == S_VICTOIRE && temps_scene > 1.0f) {
-				char tm[32]; sprintf(tm, "MISSION %02d TERMINÉE", camp.mission);
-				hud_rect(0, 70, 480, 120, 0xb0000000); hud_texte(240, 76, tm, 2, ORANGE, 1);
+				int fin = camp.mission >= NB_MISSIONS, dl = camp.mission == M_DL, suite = fin ? dl_suivante() : -1;   /* dernière mission du jeu ou mission téléchargée */
+				char tm[32]; if (dl && dl_num >= DL_HORS_HISTOIRE) strcpy(tm, "MISSION TERMINÉE"); else sprintf(tm, "MISSION %02d TERMINÉE", dl ? dl_num : camp.mission);
+				hud_rect(0, 70, 480, fin ? 134 : 120, 0xb0000000); hud_texte(240, 76, tm, 2, ORANGE, 1);
 				hud_texte(240, 104, info[camp.mission].libere, 2, 0xff6ea08a, 1);
-				if (K12(camp.mission)) hud_texte(240, 134, camp.mission == 8 ? "La suite : Mabila, quelques mois plus tard." : camp.mission == 4 ? "Patrick reprend connaissance sur la route." : camp.mission == 6 ? "Kalume est resté sur la route." : camp.mission == 7 ? "Bahati. Tshibangu. Mwamba." : camp.mission == 13 ? "La suite : 2013. Patrick s'engage." : k12_prot_morts ? "Des habitants sont tombés..." : civils_touches ? "Des habitants ont été touchés..." : "Patrick tient bon.", 1, 0xffffffff, 1);
+				if (dl) hud_texte(240, 134, k12_prot_morts ? "Des habitants sont tombés..." : "Patrick tient bon.", 1, 0xffffffff, 1);
+				else if (K12(camp.mission)) hud_texte(240, 134, camp.mission == 8 ? "La suite : Mabila, quelques mois plus tard." : camp.mission == 4 ? "Patrick reprend connaissance sur la route." : camp.mission == 6 ? "Kalume est resté sur la route." : camp.mission == 7 ? "Bahati. Tshibangu. Mwamba." : camp.mission == 13 ? "La suite : 2013. Patrick s'engage." : k12_prot_morts ? "Des habitants sont tombés..." : civils_touches ? "Des habitants ont été touchés..." : "Patrick tient bon.", 1, 0xffffffff, 1);
 				else hud_texte(240, 134, civils_touches ? "Des habitants ont été touchés..." : "Aucun habitant touché. Bravo, Patrick.", 1, 0xffffffff, 1);
-				hud_texte(240, 158, camp.mission < NB_MISSIONS && mission_ok[camp.mission + 1] ? "X : mission suivante   Rond : menu principal" : "X : rejouer la mission   Rond : menu principal", 1, 0xffd0d0d0, 1);
+				if (fin && suite < 0) {   /* fin des missions installées : la suite se télécharge, jamais de force */
+					if (dl_a_telecharger() >= 0) hud_texte(240, 154, langue ? "Mission ya sika ezali." : "Une nouvelle mission est disponible.", 1, 0xff4cc8e8, 1);
+					hud_texte(240, 168, langue ? "Kangama na Internet mpo na koyeba lisolo oyo ekobi." : "Connectez-vous à Internet pour découvrir la suite de l'histoire.", 1, 0xffffffff, 1);
+				}
+				if (fin) hud_texte(240, 186, suite >= 0 ? "X : mission suivante   Carré : télécharger   Rond : menu principal" : "Carré : télécharger la suite   X : rejouer   Rond : menu principal", 1, 0xffd0d0d0, 1);
+				else hud_texte(240, 158, camp.mission < NB_MISSIONS && mission_ok[camp.mission + 1] ? "X : mission suivante   Rond : menu principal" : "X : rejouer la mission   Rond : menu principal", 1, 0xffd0d0d0, 1);
 			}
 		}
 #ifdef DEBUG

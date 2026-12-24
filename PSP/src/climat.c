@@ -5,6 +5,7 @@
 #include <malloc.h>
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 #include "climat.h"
 #include "monde.h"
 
@@ -92,8 +93,14 @@ static void preparer(void) {
 	sceKernelDcacheWritebackRange(fond, sizeof fond); sceKernelDcacheWritebackRange(nues, sizeof nues); sceKernelDcacheWritebackRange(idx, sizeof idx); sceKernelDcacheWritebackRange(palette, sizeof palette);
 }
 
+int climat_dl = -1;   /* climat de la mission téléchargée (mission 14) */
+int climat_nomme(const char *nom) {   /* noms utilisables dans mission.dat, dans l'ordre de l'énumération */
+	static const char *const noms[] = {"beau", "couvert", "mabila", "foret", "plaine", "ruines", "apres_pluie", "goma", "collines", "lac"};
+	for (int i = 0; i < (int)(sizeof noms / sizeof *noms); i++) if (!strcmp(noms[i], nom)) return i;
+	return -1;
+}
 void climat_choisir(int mission) {
-	int k = mission >= 1 && mission <= 13 ? CLIMAT_MISSION[mission] : -1;
+	int k = mission >= 1 && mission <= 13 ? CLIMAT_MISSION[mission] : mission == 14 ? climat_dl : -1;
 #ifdef TEST_CLIMAT   /* test : forcer un climat (rang dans CLIMATS) */
 	if (k >= 0) k = TEST_CLIMAT;
 #endif

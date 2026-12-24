@@ -1,0 +1,24 @@
+MAKILA-MISSION 1
+carte quartier_est.mkw
+climat beau
+lieu QUARTIER EST
+titre Patrouille au quartier est | Patrouille na quartier ya Este
+fin Le quartier est tenu | Quartier ebatelami
+depart 0 40 3.14
+arme 30 150 3
+allie 3 43 suivre Lubuaku
+
+etape eliminer
+objectif Reprends les maisons | Zwa bandako
+dit Lubuaku : Trois devant les maisons. Peut-être plus. | Misato liboso ya bandako. Mbala mosusu ebele.
+m23 -4 4
+m23 9 6
+m23 20 2 machette
+m23 -20 14
+
+etape tenir 60
+objectif Tiens le quartier | Batela quartier
+dit Lubuaku : Ils reviennent par la route ! | Bazali kozonga na nzela !
+vague 2 3 56 6
+vague 20 3 -52 10
+vague 38 3 40 -20

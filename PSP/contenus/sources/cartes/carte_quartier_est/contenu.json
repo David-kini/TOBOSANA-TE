@@ -1,0 +1,8 @@
+{
+ "id": "carte_quartier_est", "type": "carte", "version": "1.0", "jeu_min": "1.8", "ordre": 14,
+ "nom": {"fr": "Quartier est", "ln": "Quartier ya Este"},
+ "description": {"fr": "Un quartier de sept maisons au bord d'une route de terre, entre les prés et la lisière. Sert à plusieurs missions.", "ln": "Quartier ya bandako nsambo pene ya nzela ya mabele. Bamission ebele esalelaka yango."},
+ "acces": "gratuit", "image": "vignette.png",
+ "fichiers": [{"nom": "quartier_est.mkw", "source": "../../../../data/pack03.mkw"}],
+ "licences": ["Maisons, route et relief : MAKILA (scripts du projet)", "Textures : Poly Haven (CC0)"]
+}

@@ -25,12 +25,15 @@ static int langue = 1;   /* test : textes en lingala */
 #else
 static int langue;   /* 0 français, 1 lingala (menu Options, OPTIONS.BIN) */
 #endif
+/* répliques 1000 et plus : mission téléchargée (mission_dl.c) */
+static const char *dl_texte(int id); static const char *dl_qui(int id); static const char *dl_voix_de(int id);
 static const Replique *rep_de(int id) { return (langue ? K12_LN : REPLIQUES_FR) + (id < 0 || id >= NB_REPLIQUES ? 0 : id); }
-static const char *T(int id) { const char *t = rep_de(id)->texte; return t ? t : REPLIQUES_FR[id].texte; }
-static const char *QUI(int id) { return REPLIQUES_FR[id].qui; }   /* les noms ne se traduisent pas */
+static const char *T(int id) { if (id >= 1000) return dl_texte(id); const char *t = rep_de(id)->texte; return t ? t : REPLIQUES_FR[id].texte; }
+static const char *QUI(int id) { if (id >= 1000) return dl_qui(id); return REPLIQUES_FR[id].qui; }   /* les noms ne se traduisent pas */
 /* durée d'une réplique : celle de sa voix enregistrée si elle existe (data/voix/fr|ln/NNN.raw), sinon d'après la longueur du texte */
 static float duree_texte(const char *t) { float d = 0.9f + strlen(t) * 0.06f; return d < 2.2f ? 2.2f : d; }
 static float jouer_voix(int id) {
+	if (id >= 1000) return son_voix_fichier(dl_voix_de(id));
 	char ch[48]; sprintf(ch, "data/voix/%s/%03d.raw", langue ? "ln" : "fr", id);
 	return son_voix_fichier(ch);
 }
@@ -47,7 +50,8 @@ static int k12_file[8], k12_nfile;
 static void k12_dire_ensuite(int id) { if (k12_nfile < 8) k12_file[k12_nfile++] = id; }
 
 /* ------------------------------------------------------------------ noms */
-static const char *const k12_noms[] = {"", "Merveille", "Junior", "Grâce", "Sgt Makwala", "Joel", "Kalume", "Bahati", "Tshibangu", "Mwamba", "FARDC", "Espoir", "Lubuaku", "Ebembe", "Chafu", "Lemba", "Zobalazo"};
+#define K12_NOMS 17   /* noms du jeu ; les places suivantes servent aux missions téléchargées */
+static const char *k12_noms[K12_NOMS + 6] = {"", "Merveille", "Junior", "Grâce", "Sgt Makwala", "Joel", "Kalume", "Bahati", "Tshibangu", "Mwamba", "FARDC", "Espoir", "Lubuaku", "Ebembe", "Chafu", "Lemba", "Zobalazo"};
 enum { N_AUCUN, N_MERVEILLE, N_JUNIOR, N_GRACE, N_MAKWALA, N_JOEL, N_KALUME, N_BAHATI, N_TSHIBANGU, N_MWAMBA, N_FARDC, N_ESPOIR, N_LUBUAKU, N_EBEMBE, N_CHAFU, N_LEMBA, N_ZOBALAZO };
 
 /* ------------------------------------------------------------------ état général du scénario */
@@ -1892,6 +1896,8 @@ static void m8_maj(float dt) {
 #include "partie2.c"
 
 /* ================================================================== aiguillage */
+static void hud_tape(int x, int y, const char *t, float n, int ech, u32 c, int align);
+#include "mission_dl.c"   /* missions téléchargées */
 static void k12_peupler(void) {
 	memset(engins, 0, sizeof engins); monde_boites_reset(); feu_vider_extra(); k12_prot_max = 3; k12_but_r = 0; k12_bidon = 0; k12_lac = 0;
 	k12_fini = k12_echec_prot = 0; k12_prot_morts = 0; k12_obj = -1; k12_minuteur = -1; k12_t = 0; k12_tp = 0; k12_sans_ak = 0; k12_ak_pose = 0;
@@ -1902,7 +1908,7 @@ static void k12_peupler(void) {
 	switch (camp.mission) {
 	case 1: m1_peupler(k12_etape); break; case 2: m2_peupler(k12_etape); break; case 3: m3_peupler(k12_etape); break; case 4: m4_peupler(k12_etape); break;
 	case 5: m5_peupler(k12_etape); break; case 6: m6_peupler(k12_etape); break; case 7: m7_peupler(k12_etape); break; case 8: m8_peupler(k12_etape); break;
-	case 9: m9_peupler(k12_etape); break; case 10: m10_peupler(k12_etape); break; case 11: m11_peupler(k12_etape); break; case 12: m12_peupler(k12_etape); break; case 13: m13_peupler(k12_etape); break;
+	case 9: m9_peupler(k12_etape); break; case 10: m10_peupler(k12_etape); break; case 11: m11_peupler(k12_etape); break; case 12: m12_peupler(k12_etape); break; case 13: m13_peupler(k12_etape); break; case M_DL: dl_peupler(k12_etape); break;
 	}
 	monde_pousser(&patrick->x, &patrick->z, 0.5f); patrick->y = monde_sol(patrick->x, patrick->z); patrick->ox = patrick->x; patrick->oz = patrick->z;
 	fil_reset(); fil_maj();
@@ -1986,7 +1992,7 @@ static void k12_maj(float dt, u32 appuye) {
 	switch (camp.mission) {
 	case 1: m1_maj(dt); break; case 2: m2_maj(dt); break; case 3: m3_maj(dt); break; case 4: m4_maj(dt); break;
 	case 5: m5_maj(dt); break; case 6: m6_maj(dt); break; case 7: m7_maj(dt); break; case 8: m8_maj(dt); break;
-	case 9: m9_maj(dt); break; case 10: m10_maj(dt); break; case 11: m11_maj(dt); break; case 12: m12_maj(dt); break; case 13: m13_maj(dt); break;
+	case 9: m9_maj(dt); break; case 10: m10_maj(dt); break; case 11: m11_maj(dt); break; case 12: m12_maj(dt); break; case 13: m13_maj(dt); break; case M_DL: dl_maj(dt); break;
 	}
 	if (k12_rail) maj_rail();
 	if (k12_sans_ak && arme == 0 && bras_m_ok) { arme = arme_voulue = 1; }
@@ -2102,7 +2108,8 @@ static void hud_tape(int x, int y, const char *t, float n, int ech, u32 c, int a
 static void ecran_mission_k12(int m, float t) {
 	hud_debut(); hud_rect(0, 0, 480, 272, 0xff000000);
 	float v = 22;   /* caractères par seconde */
-	if (m == 1) {
+	if (m == M_DL) ecran_mission_dl(t);
+	else if (m == 1) {
 		hud_tape(40, 56, T(R_M1_ECRAN1), t * v, 2, 0xffe8e8e8, 0);
 		hud_tape(40, 84, T(R_M1_ECRAN2), (t - 0.8f) * v, 1, 0xff6894b0, 0);
 		hud_tape(40, 104, T(R_M1_ECRAN3), (t - 2.4f) * v, 1, 0xffd0d0d0, 0);
