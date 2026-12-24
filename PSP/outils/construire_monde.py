@@ -165,7 +165,7 @@ class Geo:
         n /= l
         if mat == '?': mat = mat_de(col)
         base = col
-        if mat and MAT_INFO[mat][2] == 'couleur':
+        if mat and MAT_INFO[mat][2] in ('couleur', 'couleur_p', 'brique_a'):
             base = (232, 232, 232)            # la texture donne la couleur
         elif mat:
             kk = min(1.22, 255.0 / max(1, max(col))) if ECLAIRAGE_V11 else 1.22   # v1.1 : sans écrêtage des couleurs claires (le blanc cassé ne virait plus au gris)
@@ -1652,6 +1652,10 @@ def tracer_rues_x():
     return [(nom, [proche(*dep)] + wp, larg) for nom, dep, wp, larg in RUES_X]
 if PACKS:
     exec(open(os.path.join(RACINE, 'outils', 'decor_integration.py')).read())
+GOMA = ZONE == 'goma' and os.environ.get('MAKILA_ANCIEN') != '1' and os.environ.get('MAKILA_GOMA') != 'ancien'
+POUSSIERE = (150, 78, 50)
+if GOMA:   # façades, fenêtres, tôles et rues peintes (24/12)
+    exec(open(os.path.join(RACINE, 'outils', 'decor_goma.py')).read())
 
 nb_bat = 0
 facades = []   # (x, z, largeur, profondeur, angle, y) des bâtiments, pour les petits objets devant
@@ -1921,7 +1925,7 @@ for i, (x, z) in enumerate(poteaux):   # fil vers le poteau le plus proche (26-4
 # traces de pneus sur les rues (v0.8) : deux bandes sombres à bords doux, de près seulement
 objets.lod = 1; nb_traces = 0
 def bande(a, b, w, alpha):
-    if SOLS03: return   # traces peintes dans la texture de route
+    if SOLS03 or GOMA: return   # traces peintes dans la texture de route
     ax, az = a; bx, bz = b; dx, dz = bx - ax, bz - az; l = math.hypot(dx, dz) or 1; px, pz = -dz / l * w, dx / l * w
     rang = [(-1, 0.02), (0, 0.3), (1, 0.02)]   # bord, milieu (plateau de ombre.png), bord
     col = int(alpha * 255) << 24
@@ -2205,6 +2209,7 @@ for j in range(N if not PACKS else 0):
         HERBE_P[j, i] = (s[2] / tot * (1 - g) + g) * (1 - terre) * (1 - s[4])
         # v0.8 : plus de nuances sur la terre (hors herbe) : plaques de poussière claire et de terre plus sombre et humide
         nonherbe = 1.0 - min(1.0, HERBE_P[j, i] if False else (s[2] / tot * (1 - g) + g))
+        if GOMA: nonherbe *= 0.25   # poussière rouge de latérite : presque rien sur la cendre du volcan
         pouss = bruit(x, z, 0.045, 31) * 0.7 + bruit(x, z, 0.21, 32) * 0.3
         if pouss > 0.58: c = c * (1 - (pouss - 0.58) * 1.6 * nonherbe) + np.array([200, 146, 104]) * (pouss - 0.58) * 1.6 * nonherbe
         hum = bruit(x, z, 0.08, 41)
@@ -2218,6 +2223,7 @@ for j in range(N if not PACKS else 0):
         c = c * (0.94 + 0.12 * rnd.random())
         COUL[j, i] = abgr(eclaire(tuple(int(v) for v in np.clip(c, 0, 255)), normale(i, j)))
 
+if GOMA: poser_rues_goma()
 if PACKS: poser_les_sols_i()
 elif SOLS03: poser_les_sols()   # route, chemins, flaques (decor_sols.py)
 
@@ -2261,7 +2267,7 @@ for mj in range(nm):
 # grands triangles découpés : la PSP écarte un triangle entier quand un de ses sommets sort trop de l'écran
 # (garde-bande), ce qui arrive aux murs et carrosseries quand la caméra est tout près -> « maison transparente »
 DECOUPE_M = float(os.environ.get('DECOUPE_M', '2.5'))
-DECOUPE_MATS = {0} | {MAT_ID[n] for n in ('enduit', 'brique', 'bois', 'tole', 'tole_rouille', 'chaume', 'tuile') if n in MAT_ID}   # bâtiments, véhicules (pas feuillage ni ombres)
+DECOUPE_MATS = {0} | {MAT_ID[n] for n in ('enduit', 'brique', 'bois', 'tole', 'tole_rouille', 'chaume', 'tuile') + (('ouvertures',) if GOMA else ()) if n in MAT_ID}   # bâtiments, véhicules (pas feuillage ni ombres)
 def _milieu(s1, s2):
     p1, c1, m1, uv1 = s1; p2, c2, m2, uv2 = s2
     c = 0
@@ -2303,7 +2309,7 @@ for k, (p, c, mid, uv) in enumerate(objets.t):
     # poussière de latérite projetée sur le bas des murs et des carrosseries (v0.8)
     pz = min(1.0, max(0.0, 1.0 - h / 0.8)) * 0.4
     if mid % LOD_BASE != MAT_ID['ecorce'] and pz > 0:
-        r_, g_, b_ = r_ * (1 - pz) + 150 * pz, g_ * (1 - pz) + 78 * pz, b_ * (1 - pz) + 50 * pz
+        r_, g_, b_ = r_ * (1 - pz) + POUSSIERE[0] * pz, g_ * (1 - pz) + POUSSIERE[1] * pz, b_ * (1 - pz) + POUSSIERE[2] * pz
     # un peu de teinte chaude (lumière renvoyée par la latérite) dans l'ombre
     objets.t[k] = (p, (c & 0xff000000) | (min(255, int(b_ * f * 0.97)) << 16) | (min(255, int(g_ * f)) << 8) | min(255, int(r_ * (f + (1 - f) * 0.25))), mid, uv)
 print('objets : %d triangles -> %d après découpe à %.1f m' % (avant, len(objets.t) // 3, DECOUPE_M))
@@ -2347,7 +2353,9 @@ def texture_psp(nom, chemin, mode, taille):
     from PIL import Image, ImageEnhance
     if mode in ('alpha', 'ombre'):
         return texture_psp_alpha(nom, chemin, mode, taille)
-    if mode == 'planche':
+    if mode == 'brique_a':
+        return texture_brique(chemin)
+    if mode in ('planche', 'teinte', 'couleur_p'):
         return texture_planche(chemin)
     if mode == 'vent':
         return texture_vent(chemin)
@@ -2460,13 +2468,13 @@ with open(SORTIE, 'wb') as f:
             grp = M.get('groupes', {})
             allp = np.array([v[1:] for v in M['sv']] + [v[3:] for g in grp.values() for v in g], np.float32)
             c = (allp.min(0) + allp.max(0)) / 2; r = float(np.linalg.norm(allp - c, axis=1).max())
-            if PACKS: r *= 1.0001
-            f.write(struct.pack('<4f2HI', c[0], c[1], c[2], r, len(M['sv']), len(M['si']), len(grp) if not PACKS else nb_groupes(grp)))
+            if PACKS or GOMA: r *= 1.0001
+            f.write(struct.pack('<4f2HI', c[0], c[1], c[2], r, len(M['sv']), len(M['si']), len(grp) if not (PACKS or GOMA) else nb_groupes(grp)))
             if v4: f.write(struct.pack('<4H', *M['parts']))
             for v in M['sv']: f.write(struct.pack('<2fI3f', v[1] / 2.5, v[3] / 2.5, boost(v[0]), v[1], v[2], v[3]))
             f.write(np.array(M['si'], '<u2').tobytes())
             if len(M['si']) % 2: f.write(b'\0\0')
-            if PACKS: grp = groupes_compacts(f, grp, c, r) if len(grp) else grp
+            if PACKS or GOMA: grp = groupes_compacts(f, grp, c, r) if len(grp) else grp
             for mid in sorted(grp):
                 f.write(struct.pack('<2I', (mid % LOD_BASE) | ((mid // LOD_BASE) << 16), len(grp[mid])))
                 for v in grp[mid]:

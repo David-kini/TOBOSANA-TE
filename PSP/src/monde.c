@@ -314,6 +314,10 @@ static void dessiner_sol4(int nb, float px, float pz) {
 		}
 	}
 	sol_pres(px, pz);
+}
+/* rues, chemins, flaques (drapeau 4) : juste après le sol, pour toutes les cartes */
+static void dessiner_poses(int nb) {
+	const int VT = GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D;
 	sceGuDepthOffset(24);
 	for (int mat = 1; mat <= nb_tex; mat++) {
 		if (tex[mat - 1].drapeau != 4) continue;
@@ -358,6 +362,7 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 	}
 	sol_pres(px, pz);   /* v1.1 : AVANT les objets (avant, ce morceau opaque dessiné en dernier effaçait les ombres et traces au sol à moins de 4 m du joueur) */
 	}
+	dessiner_poses(nb);
 	/* objets, matériau par matériau ; ordre des passes : 0 opaques, 1 découpés, 2 mélangés */
 	for (int passe = 0; passe < 3; passe++)
 		for (int mat = 0; mat <= nb_tex; mat++) {
