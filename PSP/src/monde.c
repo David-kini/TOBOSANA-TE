@@ -521,6 +521,25 @@ int monde_abri(float x, float z, float tx, float tz, float rayon, float *ox, flo
 	return ok;
 }
 
+/* 24/12 : le tronc le plus proche (point de départ, rayon) ; et l'abri derrière un tronc, à l'opposé de la menace */
+int monde_tronc_proche(float x, float z, float r, float *ox, float *oz) {
+	float m = r * r; int ok = 0;
+	for (int i = 0; i < nb_cercles; i++) { float dx = cercles[i].x - x, dz = cercles[i].z - z, d2 = dx * dx + dz * dz; if (d2 < m) { m = d2; *ox = cercles[i].x; *oz = cercles[i].z; ok = 1; } }
+	return ok;
+}
+int monde_abri_tronc(float x, float z, float tx, float tz, float rayon, int graine, float *ox, float *oz) {
+	float m = 1e9f; int ok = 0;
+	for (int i = 0; i < nb_cercles; i++) {
+		if (cercles[i].x < x - rayon) continue; if (cercles[i].x > x + rayon) break;   /* triés par x */
+		float dx = cercles[i].x - x, dz = cercles[i].z - z, d2 = dx * dx + dz * dz; if (d2 > rayon * rayon) continue;
+		d2 *= 1 + ((i * 7 + graine * 13) & 15) * 0.06f;   /* pas toujours le même arbre */
+		if (d2 >= m) continue; m = d2; ok = 1;
+		float ux = tx - cercles[i].x, uz = tz - cercles[i].z, l = sqrtf(ux * ux + uz * uz) + 1e-3f; *ox = cercles[i].x - ux / l * (cercles[i].r + 0.6f); *oz = cercles[i].z - uz / l * (cercles[i].r + 0.6f);
+	}
+	if (ok) monde_pousser(ox, oz, 0.45f);
+	return ok;
+}
+
 /* ombre ronde sous un personnage (texture d'ombre de la carte) : 3 x 3 carreaux qui suivent le sol */
 void monde_ombres_debut(void) {
 	int m = 0;

@@ -243,6 +243,7 @@ def pierres_i(n):
             for _ in range({'maison_e': 3, 'maison_f': 6, 'maison_g': 4}.get(q['model'], 0)): a, b = rnd_i.choice((-1, 1)) * rnd_i.uniform(1.5, 4.6), rnd_i.uniform(3.8, 5.4); pose_i(rnd_i.choice(('briques', 'briques', 'brindilles')), q['x'] + a * math.cos(q['th']) + b * math.sin(q['th']), q['z'] - a * math.sin(q['th']) + b * math.cos(q['th']))
 def vegetaliser():
     if KIV: vegetaliser_kivunda(); bords_et_prairie(1.0, 3000); pierres_i(140)
+    elif ZONE == 'fuite': bords_et_prairie(.8, 1300); pierres_i(120)                 # forêt humide : herbes vertes
     else: bords_et_prairie(.7, 1500, sec=True); pierres_i(160)
     print('plantes et pierres ajoutées :', sum(AJOUT_I.values()), AJOUT_I)
 

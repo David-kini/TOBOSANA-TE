@@ -66,6 +66,9 @@ typedef struct Perso_ {
 	int k_tenue;   /* 24/12 : tenue du combattant M23 (tenues.c) */
 	int k_mach; float k_coup, k_pause;   /* 23/12 : M23 à la machette (machette.c) ; temps dans le coup en cours (0 = aucun), pause avant le suivant */
 	float acc, taille;   /* 24/12 : accroupi (0 à 1) ; taille (0 = normale) */
+	int k_heros;            /* 24/12 : il se sacrifie : il vise juste et ne tombe pas avant sa scène */
+	float k_terre, k_degats, k_soin, k_repit; int k_chutes;   /* soldat allié : à terre depuis (s), coups encaissés, soins de Patrick, temps depuis la dernière balle, nombre de chutes */
+	int k_couv, k_cyc; float k_cache, k_cherche, k_avance, k_retard, k_tirt;   /* M23 : abri (1 mur ou véhicule, 2 tronc), cycles, temps caché, recherche d'un angle de tir, avance, départ retardé, dernier tir */
 	int k_coupe; float k_saigne;   /* 23/12 : coupé par la machette de Patrick (coupe.c) : bit 0 main, bit 1 corps ; temps depuis la coupe */
 } Perso;
 
@@ -194,7 +197,8 @@ static int nb_m23_total;
 static Campagne camp;
 static int carte_chargee = 1;
 /* v1.4 : déclarations anticipées du module Kivunda 2012 (src/kivunda2012.c, inclus plus bas) */
-static int k12_etape, k12_etape_depart, k12_sans_ak, k12_rail;
+static int k12_etape, k12_etape_depart, k12_sans_ak, k12_rail, k12_volant;   /* k12_volant : Patrick conduit (mission6.c) */
+static void volant_degats(float d);
 static void k12_souffle(float x, float z); static void k12_peupler(void); static void maj_rail(void); static void fil_reset(void); static void fil_maj(void);
 /* v1.3 : six missions, une carte par mission (data/<carte>.mkw) ; une mission n'est proposée que si sa carte est livrée */
 /* v1.4 : treize missions. 01 à 08 = première partie « Kivunda, juillet 2012 » (missions scriptées, src/kivunda2012.c) ;
@@ -235,7 +239,7 @@ static InfoMission info[NB_MISSIONS + 3] = {   /* la case M_DL est remplie par m
 	{"data/kivunda.mkw", "data/kivunda_feux.bin", "Chargement de Kivunda...", "Mission 03 : Le char et la maison.", "Survis au char", "Les FARDC sont arrivés", {0, 0}, 0xff9a9490, 0},
 	{"data/kivunda.mkw", "data/kivunda_feux.bin", "Chargement de Kivunda...", "Mission 04 : Le refus d'abandonner.", "Couvre l'évacuation", "Les enfants sont évacués", {0, 0}, 0xff9a9490, 0},
 	{"data/mabila.mkw", "data/mabila_feux.bin", "Sur la route...", "Mission 05 : Le réveil.", "Reprends tes esprits", "Le convoi roule", {0, 0}, 0xff5c6068, 0},
-	{"data/mabila.mkw", "data/mabila_feux.bin", "Sur la route...", "Mission 06 : La fuite sans fin.", "Protège le convoi", "Le groupe a atteint la forêt", {0, 0}, 0xff5c6068, 0},
+	{"data/fuite.mkw", "data/fuite_feux.bin", "Sur la route...", "Mission 06 : La fuite sans fin.", "Protège le convoi", "Le groupe a atteint la forêt", {0, 0}, 0xff5c6068, 0},
 	{"data/pinga.mkw", "data/pinga_feux.bin", "Dans la forêt...", "Mission 07 : Les hommes qui restent.", "Avance avec les soldats", "La colline est atteinte", {0, 0}, 0xffa0aa96, 0},
 	{"data/camps.mkw", "data/camps_feux.bin", "La zone de regroupement...", "Mission 08 : La zone de regroupement.", "Rejoins le regroupement", "Fin de la première partie", {0, 0}, 0xff8ea4b0, 0},
 	{"data/mabila_ruines.mkw", "data/mabila_ruines_feux.bin", "Chargement de Mabila...", "Mission 09 : Les portes de l'église.", "Libère les habitants de Mabila", "L'église a tenu", {0, 0}, 0xff5c6068, 3},
@@ -359,6 +363,7 @@ static void alerter(float x, float z, float rayon) {
 
 static void blesser(Perso *p, int degats, float depuis_x, float depuis_z) {
 	if (p->etat == E_MORT || p->k_invuln) return;
+	if (p == patrick && k12_volant && degats < 900) { volant_degats(degats * DIF->degats * 0.5f); return; }   /* au volant : c'est le camion qui prend */
 #ifdef TEST_INVULN
 	if (p == patrick) return;
 #endif
@@ -462,11 +467,13 @@ static void bouche(const Perso *p, float *x, float *y, float *z) {
 /* coupures (coupe.c, plus bas) : utilisées aussi par les scènes de mort des missions 6 et 7 */
 #define C_MAIN 1
 #define C_CORPS 2
+#define C_TETE 8   /* seulement la mort de Bahati (mission 7) */
 #define C_BRAS 4   /* au coude : seulement dans les scènes de mort (missions 6 et 7) */
 static void gicler(float x, float y, float z, float dx, float dz, int n, float v);
 static void tacher(float x, float z, float r);
 static void couper_membre(Perso *q, const Perso *av, int quoi, float dx, float dz);
 static void couper_corps(Perso *q, const Perso *av, float dx, float dz);
+static const float *couper_tete(Perso *q, const Perso *av, float dx, float dz);
 #include "kivunda2012.c"
 
 static void ligne_tir(int visee);   /* en_ligne.c */
@@ -495,7 +502,7 @@ static void tir_patrick(int visee) {
 			if (d > 70 || d < 0.5f) continue;
 			float c = (dx * fx + dz * fz) / d;
 			if (c < 0.975f) continue;
-			if (d < meilleur && monde_vue_libre(bx, by, bz, p->x, p->y + 1.3f, p->z)) { meilleur = d; t = i; }
+			if (d < meilleur && monde_vue_libre(bx, by, bz, p->x, p->y + 1.3f - 0.5f * p->acc, p->z)) { meilleur = d; t = i; }
 		}
 	}
 	float ex, ey, ez;
@@ -504,10 +511,11 @@ static void tir_patrick(int visee) {
 		float dx = p->x - patrick->x, dz = p->z - patrick->z, d = sqrtf(dx * dx + dz * dz);
 		float chance = (visee ? 0.88f : 0.6f) - d / (visee ? 95.0f : 70.0f) + 0.10f * patrick->acc;   /* accroupi : plus stable */
 		if (chance < 0.15f) chance = 0.15f;
-		int vue = monde_vue_libre(bx, by, bz, p->x, p->y + 1.3f, p->z);
+		if (p->k_couv == 2 && p->acc > 0.5f) chance *= 0.3f;   /* accroupi derrière un tronc */
+		int vue = monde_vue_libre(bx, by, bz, p->x, p->y + 1.3f - 0.5f * p->acc, p->z);
 		if (vue && alea() < chance) {
 			blesser(p, 34, patrick->x, patrick->z); marque_touche = 0.15f;
-			ex = p->x; ey = p->y + 1.1f + alea() * 0.5f; ez = p->z;
+			ex = p->x; ey = p->y + 1.1f - 0.45f * p->acc + alea() * 0.5f; ez = p->z;
 		} else {
 			ex = p->x + (alea() - 0.5f) * 2.0f; ey = p->y + 0.5f + alea() * 1.8f; ez = p->z + (alea() - 0.5f) * 2.0f;
 		}
@@ -543,7 +551,7 @@ static void tir_m23_sur(Perso *p, Perso *c) {   /* v1.4 : tir sur un soldat FARD
 	float dx = c->x - p->x, dz = c->z - p->z, d = sqrtf(dx * dx + dz * dz);
 	float chance = 0.3f * (1.0f - d / 60.0f); if (chance < 0.05f) chance = 0.05f;
 	float ex, ey, ez;
-	if (alea() < chance) { blesser(c, 8 + rand() % 6, p->x, p->z); ex = c->x; ey = c->y + 1.2f; ez = c->z; }
+	if (alea() < chance) { if (c->type == T_FARDC) allie_touche(c, 8 + rand() % 6); else blesser(c, 8 + rand() % 6, p->x, p->z); ex = c->x; ey = c->y + 1.2f; ez = c->z; }
 	else { ex = c->x + (alea() - 0.5f) * 3; ez = c->z + (alea() - 0.5f) * 3; ey = monde_sol(ex, ez) + 0.05f; if (alea() < 0.4f) impact(ex, ey, ez, 0); }
 	ajouter_trace(bx, by, bz, ex, ey, ez, 0xa040a0ff);
 	k12_trace_son(p->x, p->z, 1);
@@ -556,7 +564,7 @@ static void tir_m23(Perso *p) {
 		ajouter_trace(bx, by, bz, ex, monde_sol(ex, ez) + 0.05f, ez, 0xa040a0ff); k12_trace_son(p->x, p->z, 1); return;
 	}
 	float dx = patrick->x - p->x, dz = patrick->z - p->z, d = sqrtf(dx * dx + dz * dz);
-	float chance = 0.42f * (1.0f - d / 60.0f) * DIF->precision;
+	float chance = 0.36f * (1.0f - d / 60.0f) * DIF->precision;
 	if (accroupi && !couvert) chance *= 0.62f;   /* cible plus petite */
 	if (patrick->vit > 4.0f) chance *= 0.5f; else if (patrick->vit > 0.5f) chance *= 0.8f;
 	if (couvert) chance *= 0.45f;   /* seuls la tête et l'arme dépassent du couvert */
@@ -875,7 +883,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 			for (int i = 0; i < nb_persos && !voit; i++) {
 				Perso *q = &persos[i]; if (q->type != T_M23 || q->etat == E_MORT) continue;
 				float dx = q->x - p->x, dz = q->z - p->z; if (dx * dx + dz * dz > 60 * 60) continue;
-				if (monde_vue_libre(p->x, p->y + 1.6f, p->z, q->x, q->y + 1.3f, q->z)) voit = 1;
+				if (monde_vue_libre(p->x, p->y + 1.6f, p->z, q->x, q->y + 1.3f - 0.5f * q->acc, q->z)) voit = 1;
 			}
 		}
 		if (voit || p->pv <= 50) sans = 0; else sans += dt;
@@ -903,12 +911,34 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 
 #include "machette.c"   /* 23/12 : combattants à la machette */
 
+/* 24/12, dev : « le M23 aussi doit se cacher », « le jeu va trop vite, pas le temps de combattre ».
+   Un combattant cherche un mur, un véhicule ou un tronc, s'y accroupit, se lève pour une rafale, se recache ; tous ne tirent pas sur Patrick en même temps. */
+#define M23_COURSE 3.9f
+#define M23_AVANCE 3.4f
+#define M23_MARCHE 1.9f
+static int m23_tireurs(void) { int n = 0; for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->type == T_M23 && q->etat == E_ALERTE && q->x < 4000 && q->k_tirt > 0 && temps_scene - q->k_tirt < 0.7f && temps_scene >= q->k_tirt) n++; } return n; }
+static int m23_abri_pris(const Perso *p, float x, float z) { for (int i = 0; i < nb_persos; i++) { const Perso *q = &persos[i]; if (q == p || q->type != T_M23 || q->etat == E_MORT || !q->k_couv) continue; float dx = q->bx - x, dz = q->bz - z; if (dx * dx + dz * dz < 1.3f * 1.3f) return 1; } return 0; }
+static int m23_chercher(Perso *p, const Perso *c, float d) {   /* le meilleur abri proche, qui ne le rapproche pas trop et ne le fait pas reculer de loin */
+	float ax, az; int k = 0;
+	if (monde_abri(p->x, p->z, c->x, c->z, 20.0f, &ax, &az) && !m23_abri_pris(p, ax, az)) k = 1;
+	else if (monde_abri_tronc(p->x, p->z, c->x, c->z, 16.0f, p->k_cyc + (int)(p - persos), &ax, &az) && !m23_abri_pris(p, ax, az)) k = 2;
+	if (!k) return 0;
+	float qx = ax - c->x, qz = az - c->z, q = sqrtf(qx * qx + qz * qz); if (q < 7 || q > d + (d > 30 ? 1 : 6)) return 0;   /* de loin, il progresse d'abri en abri */
+	p->bx = ax; p->bz = az; p->k_couv = k; return 1;
+}
+static void m23_posture(Perso *p, float but, float dt) { float m = 4.5f * dt, e = but - p->acc; p->acc += e > m ? m : e < -m ? -m : e; }
+static void m23_pas(Perso *p, float vx, float vz, float dt) { p->x += vx * dt; p->z += vz * dt; monde_pousser(&p->x, &p->z, 0.4f); p->y = monde_sol(p->x, p->z); }
+
 static void maj_m23(Perso *p, float dt) {
 	p->t += dt;
 	if (p->etat == E_MORT) return;
 	if (coupe_agonie(p, dt)) return;
 	if (p->touche > 0) { p->touche -= dt; jouer(p, cs_ennemi(p)->touche); return; }
-	if (p->k_mach && p->etat != E_CALME) { maj_machette(p, dt); return; }
+	if (p->k_retard > 0 && p->etat != E_CALME) {   /* deuxième moitié d'une vague : elle attend, un genou à terre */
+		float qx = patrick->x - p->x, qz = patrick->z - p->z; p->k_retard -= dt; if (qx * qx + qz * qz < 20 * 20 || p->pv < 60) p->k_retard = 0;
+		tourner_vers(p, angle_vers(qx, qz), 3, dt); m23_posture(p, 0.9f, dt); jouer(p, cs_ennemi(p)->arme); return;
+	}
+	if (p->k_mach && p->etat != E_CALME) { m23_posture(p, 0, dt); maj_machette(p, dt); return; }
 	/* v1.4 : cible = Patrick, ou le soldat FARDC le plus proche s'il est plus près (ou une cible imposée : leurre) */
 	Perso *c = patrick;
 	if (p->etat != E_CALME) {
@@ -916,14 +946,15 @@ static void maj_m23(Perso *p, float dt) {
 		if (p->k_ct <= 0) {
 			p->k_ct = 0.6f + alea() * 0.4f; p->k_ci = -1;
 			float dp = (patrick->x - p->x) * (patrick->x - p->x) + (patrick->z - p->z) * (patrick->z - p->z);
-			if (p->k_vise && p->k_vise->etat != E_MORT && p->k_vise->x < 4000) p->k_ci = (int)(p->k_vise - persos);
+			if (p->k_vise && p->k_vise->k_heros && ((p - persos) & 1) && dp < 35 * 35) ;   /* même quand un homme se sacrifie, la moitié continue de tirer sur Patrick tant qu'il est près */
+			else if (p->k_vise && p->k_vise->etat != E_MORT && p->k_vise->x < 4000) p->k_ci = (int)(p->k_vise - persos);
 			else for (int i = 0; i < nb_persos; i++) {
-				Perso *q = &persos[i]; if (q->type != T_FARDC || q->etat == E_MORT || q->x > 4000) continue;
+				Perso *q = &persos[i]; if (q->type != T_FARDC || q->etat == E_MORT || q->x > 4000 || q->k_terre > 0) continue;
 				float d2 = (q->x - p->x) * (q->x - p->x) + (q->z - p->z) * (q->z - p->z);
-				if (d2 < dp * 0.7f && d2 < 50 * 50) { dp = d2; p->k_ci = i; }
+				if (d2 < dp * ((p - persos) % 3 ? 0.7f : 2.2f) && d2 < 50 * 50)   /* un sur trois s'en prend d'abord aux compagnons */ { dp = d2; p->k_ci = i; }
 			}
 		}
-		if (p->k_ci >= 0 && p->k_ci < nb_persos && persos[p->k_ci].etat != E_MORT && persos[p->k_ci].x < 4000) c = &persos[p->k_ci];
+		if (p->k_ci >= 0 && p->k_ci < nb_persos && persos[p->k_ci].etat != E_MORT && persos[p->k_ci].x < 4000 && persos[p->k_ci].k_terre <= 0) c = &persos[p->k_ci];
 	}
 	float dx = c->x - p->x, dz = c->z - p->z, d = sqrtf(dx * dx + dz * dz);
 	int vue = c == patrick ? d < 70 && monde_vue_libre(p->x, p->y + 1.5f, p->z, patrick->x + pench_x, patrick->y + cible_y, patrick->z + pench_z)
@@ -939,55 +970,70 @@ static void maj_m23(Perso *p, float dt) {
 		return;
 	}
 	if (c->etat == E_MORT) { jouer(p, cs_m23.arme); return; }
-	/* alerte : court se mettre à couvert (derrière un mur ou un véhicule), puis tire en rafales et se décale */
+	/* alerte. abri : 0 cherche, 1 y court, 2 y est (ou reste à découvert, un genou à terre) */
+	if (p->k_avance > 0) p->k_avance -= dt;
 	if (p->abri == 0) {
-		float ax, az;
-		if (monde_abri(p->x, p->z, c->x, c->z, 16.0f, &ax, &az)) { p->bx = ax; p->bz = az; p->abri = 1; p->minuterie = 6; }
-		else p->abri = 2;
+		p->k_couv = 0; p->k_cherche = 0; p->minuterie = 7;
+		if (p->k_avance <= 0 && m23_chercher(p, c, d)) p->abri = 1; else { p->abri = 2; p->k_cache = 0; p->minuterie = 1.5f + alea(); }
 	}
 	if (p->abri == 1) {
 		float ex = p->bx - p->x, ez = p->bz - p->z, de = sqrtf(ex * ex + ez * ez);
-		p->minuterie -= dt;
-		if (de < 0.7f || p->minuterie <= 0) { p->abri = 2; p->tir_cd = 0.4f; }
-		else {
-			tourner_vers(p, angle_vers(ex, ez), 6.0f, dt);
-			p->x += sinf(p->a) * 4.6f * dt; p->z += cosf(p->a) * 4.6f * dt;
-			monde_pousser(&p->x, &p->z, 0.4f); p->y = monde_sol(p->x, p->z);
-			jouer(p, cs_m23.course);
+		p->minuterie -= dt; m23_posture(p, 0, dt);
+		if (de < 0.7f) { p->abri = 2; p->k_cache = 0.6f + alea() * 1.2f; }
+		else if (p->minuterie <= 0) { p->abri = 2; p->k_couv = 0; p->k_cache = 0; }
+		else { tourner_vers(p, angle_vers(ex, ez), 6.0f, dt); m23_pas(p, sinf(p->a) * M23_COURSE, cosf(p->a) * M23_COURSE, dt); jouer(p, cs_m23.course); return; }
+	}
+	if (p->k_couv) {
+		float ex = p->bx - p->x, ez = p->bz - p->z, de = sqrtf(ex * ex + ez * ez);
+		if (p->k_cache > 0 && d > 8) {   /* caché : il revient à son abri s'il en est sorti, puis s'accroupit */
+			p->k_cache -= dt;
+			if (de > 0.5f) { tourner_vers(p, angle_vers(ex, ez), 7, dt); m23_pas(p, ex / de * 2.4f, ez / de * 2.4f, dt); m23_posture(p, 0.4f, dt); jouer(p, cs_m23.marche); }
+			else { tourner_vers(p, angle_vers(dx, dz), 4, dt); m23_posture(p, 1, dt); jouer(p, cs_m23.arme); }
+			if (p->k_cache <= 0) { p->k_cherche = 0; p->tir_cd = 0.35f; p->cote = alea() < 0.5f ? -1 : 1; }
 			return;
 		}
+		if (!vue) {   /* le mur le gêne : il sort d'un côté, puis de l'autre ; sinon il avance */
+			p->k_cherche += dt; m23_posture(p, 0, dt); tourner_vers(p, angle_vers(dx, dz), 5, dt);
+			if (p->k_cherche > (d > 45 ? 0.1f : d > 30 ? 1.6f : 3.6f)) { p->k_couv = 0; p->k_avance = 2.5f + alea() * 2; p->minuterie = 0; }
+			else { float s = p->k_cherche < 1.6f ? p->cote : -p->cote; m23_pas(p, dz / (d + 0.01f) * s * 2.0f, -dx / (d + 0.01f) * s * 2.0f, dt); jouer(p, cs_m23.marche); return; }
+		}
 	}
-	if (p->cote_t > 0) {   /* pas de côté entre deux rafales */
-		p->cote_t -= dt;
+	if (p->cote_t > 0) {   /* à découvert : pas de côté entre deux rafales */
+		p->cote_t -= dt; m23_posture(p, 0, dt);
 		tourner_vers(p, angle_vers(dx, dz), 4.0f, dt);
-		float rx = -cosf(p->a), rz = sinf(p->a);
-		p->x += rx * p->cote * 2.2f * dt; p->z += rz * p->cote * 2.2f * dt;
-		monde_pousser(&p->x, &p->z, 0.4f); p->y = monde_sol(p->x, p->z);
+		m23_pas(p, -cosf(p->a) * p->cote * M23_MARCHE, sinf(p->a) * p->cote * M23_MARCHE, dt);
 		jouer(p, cs_m23.marche);
 		return;
 	}
-	if (vue && d < 45) {
-		tourner_vers(p, angle_vers(dx, dz), 4.0f, dt);
+	if (vue && d < 45 && (p->k_avance <= 0 || d < 20)) {
+		tourner_vers(p, angle_vers(dx, dz), 4.0f, dt); m23_posture(p, p->k_couv == 1 ? 0 : p->k_couv == 2 ? 0.35f : 0.85f, dt);
 		p->tir_cd -= dt;
 		if (p->tir_cd <= 0) {
-			if (p->rafale <= 0) { p->rafale = 3 + rand() % 3; }
-			if (c == patrick) tir_m23(p); else tir_m23_sur(p, c); p->rafale--;
-			p->tir_cd = p->rafale > 0 ? 0.12f : (0.9f + alea() * 1.3f) * DIF->attente;
-			if (p->rafale <= 0 && alea() < 0.45f) { p->cote_t = 0.6f + alea() * 0.6f; p->cote = alea() < 0.5f ? -1 : 1; }
+			static const int max_tireurs[3] = {2, 3, 4};
+			if (p->rafale <= 0 && c == patrick && m23_tireurs() >= max_tireurs[difficulte]) p->tir_cd = 0.4f + alea() * 0.5f;   /* les autres attendent leur tour */
+			else {
+				if (p->rafale <= 0) p->rafale = 3 + rand() % 2;
+				if (c == patrick) { tir_m23(p); p->k_tirt = temps_scene; } else tir_m23_sur(p, c); p->rafale--;
+				p->tir_cd = p->rafale > 0 ? 0.13f : (1.5f + alea() * 1.8f) * DIF->attente;
+				if (p->rafale <= 0) {
+					p->k_cyc++;
+					if (p->k_couv) { p->k_cache = (1.6f + alea() * 1.8f) * DIF->attente; if (p->k_cyc % 3 == 0) { p->abri = 0; if (d > 22) p->k_avance = 1.5f + alea() * 2; } }
+					else if (alea() < 0.4f) { p->cote_t = 0.7f + alea() * 0.6f; p->cote = alea() < 0.5f ? -1 : 1; }
+					else if (p->k_cyc % 2 == 0) p->abri = 0;
+				}
+			}
 		}
 		jouer(p, cs_m23.tir);
 	} else {
-		/* pas de vue sur Patrick : avance vers lui, cherche un nouvel abri plus près */
-		float v = d > 30 ? 4.2f : 2.4f;
+		/* pas de vue, ou il est temps d'avancer : vers sa cible, puis il cherche un abri plus près */
+		float v = d > 30 ? M23_AVANCE : M23_MARCHE; m23_posture(p, 0, dt);
 		tourner_vers(p, angle_vers(dx, dz), 3.0f, dt);
 		float ox = p->x, oz = p->z;
-		p->x += sinf(p->a) * v * dt; p->z += cosf(p->a) * v * dt;
-		monde_pousser(&p->x, &p->z, 0.4f);
+		m23_pas(p, sinf(p->a) * v, cosf(p->a) * v, dt);
 		float mv = (p->x - ox) * (p->x - ox) + (p->z - oz) * (p->z - oz);
 		if (mv < (v * dt * 0.3f) * (v * dt * 0.3f)) p->a += 1.2f * dt * ((i_hash((int)(p->ox)) & 1) ? 1 : -1) * 3;
-		p->y = monde_sol(p->x, p->z);
 		p->minuterie -= dt;
-		if (d < 35 && p->minuterie <= 0) { p->abri = 0; p->minuterie = 4; }
+		if (p->k_avance <= 0 && p->minuterie <= 0) p->abri = 0;
 		jouer(p, v > 3 ? cs_m23.course : cs_m23.marche);
 	}
 }
@@ -1104,7 +1150,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		float qx = p->x - ex, qz = p->z - ez;
 		if (qx * qx + qz * qz > 45 * 45) continue;
 		if (qx * dx + qz * dz < -2 || fabsf(qx * dz - qz * dx) > (qx * dx + qz * dz) * (monde_tan_h * 1.08f + 0.05f) + 4) continue;   /* 24/12 : rien pour ceux qu'on ne voit pas */
-		if (p == patrick && vue_fps && !cine_actif && k12_rail) continue;
+		if (p == patrick && (k12_volant || (vue_fps && !cine_actif && k12_rail))) continue;
 		monde_ombre_loin(qx * qx + qz * qz > 12 * 12);
 		if (p->etat == E_MORT) monde_ombre_corps(p->x + sinf(p->a) * 0.6f, p->z + cosf(p->a) * 0.6f, sinf(p->a), cosf(p->a));
 		else monde_ombre_perso(p->x, p->z, p->type == T_CIVIL ? 1.6f : 1.8f, climat ? 0.75f : 0.62f, climat ? monde_fondu(qx * qx + qz * qz, 33, 45) : 1);
@@ -1116,6 +1162,8 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	lumieres(); perso_tex_oublier(); perso_stat_tris = perso_stat_appels = 0;
 	for (int i = 0; i < nb_vus; i++) {
 		Perso *p = vus[i];
+		if (p == patrick && k12_volant) continue;   /* dans la cabine */
+		if (cine_seuls && cine_actif && p->type == T_FARDC && !ami_dans_scene(p)) continue;   /* la caméra d'une scène de mort ne traverse pas un compagnon */
 		if (p == patrick && vue_fps && !(balade && balade_haut) && p->etat != E_MORT && !cine_actif) continue;
 		if (p == patrick && cine_actif && K12(camp.mission) && camp.mission == 5) continue;   /* mission 05 : la caméra est son regard */
 		if (p->x > 4000) continue;   /* v1.4 : personnage retiré de la scène */
@@ -1598,7 +1646,7 @@ static void dessiner_hud(int visee) {
 	char b[96];
 	if (cine_actif) { k12_hud_cine(); return; }   /* v1.4 : cinématique : bandes noires et sous-titres seulement */
 	if (K12(camp.mission)) k12_hud_noms();
-	hud_sante();
+	if (k12_volant) volant_hud(); else hud_sante();
 	/* ---- objectif (sous la santé) : ligne discrète ; notification qui s'efface quand il change ou est accompli */
 	{
 		static int obj_prec = -1; static float obj_t, ok_t;
@@ -1633,8 +1681,8 @@ static void dessiner_hud(int visee) {
 	sprintf(b, "%d", m23_restants); hud_texte(466, 20, b, 2, m23_restants > 0 ? 0xffffffff : 0xff90d0a0, 2);
 	hud_rect(358, 30, 4, 4, 0xff3030ff);   /* pastille rouge : ce sont les ennemis */
 	}
-	hud_arme(visee);
-	if (K12(camp.mission)) k12_sous_titre(210);
+	if (!k12_volant) hud_arme(visee);
+	if (K12(camp.mission)) k12_sous_titre(k12_volant ? 165 : 210);
 	if (k12_noir_fin > 0) hud_rect(0, 0, 480, 272, 0xff000000);
 	hud_messages();
 	if (voir_ips) {   /* compteurs (START puis SELECT) : images/s, triangles et appels du décor / des personnages, textures */
@@ -1937,6 +1985,14 @@ static int menu_pause(u32 ap) {
 }
 
 /* v1.4 : mise à jour d'un personnage selon son type et son état */
+#ifdef TEST_IA   /* essai : la caméra suit un M23 vivant (7 s chacun), compteurs dans ms0:/ia.txt */
+static int ia_vue(float dt) {
+			static int ia; static float ia_t; ia_t -= dt; if (ia_t <= 0 || persos[ia].etat == E_MORT || persos[ia].type != T_M23) { ia_t = 7; for (int k = 1; k <= nb_persos; k++) { Perso *q = &persos[(ia + k) % nb_persos]; if (q->type == T_M23 && q->etat == E_ALERTE && q->x < 4000 && !q->k_mach) { ia = q - persos; break; } } }
+			{ static float tl; if ((tl += dt) > 1) { tl = 0; int n = 0, ca = 0, co = 0, ar = 0, ti = 0, te = 0; for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->x > 4000 || q->etat == E_MORT) continue; if (q->type == T_FARDC) te += q->k_terre > 0; if (q->type != T_M23) continue; n++; ca += q->k_couv && q->k_cache > 0; co += q->abri == 1; ar += q->k_retard > 0; ti += q->rafale > 0; } FILE *f = fopen("ms0:/ia.txt", "a"); if (f) { fprintf(f, "t %.0f m23 %d caches %d courent %d attendent %d tirent %d (Patrick %d) allies a terre %d pv %d ips %.0f\n", temps_scene, n, ca, co, ar, ti, m23_tireurs(), te, patrick->pv, ips_lisse); fclose(f); } } }
+			if (persos[ia].type == T_M23 && persos[ia].etat == E_ALERTE && !k12_volant) { Perso *q = &persos[ia]; float s = sinf(q->a + 2.4f), c = cosf(q->a + 2.4f); cam_x = q->x + s * 5; cam_z = q->z + c * 5; cam_y = monde_sol(cam_x, cam_z) + 2.4f; dessiner_3d(cam_x, cam_y, cam_z, q->x, q->y + 1, q->z); return 1; }
+	return 0;
+}
+#endif
 static void maj_perso(Perso *p, float dt) {
 	if (p->etat == E_MORT && p->k_mont) k12_mort_monte(p);
 	if (p->etat == E_SCRIPT) maj_script(p, dt);
@@ -2265,10 +2321,10 @@ int main(void) {
 				if ((appuye & PSP_CTRL_START) && balade) balade_sortir();
 #endif
 				else if ((appuye & PSP_CTRL_START) && !cine_actif) { scene = S_PAUSE; pause_sel = 0; pause_sous = 0; pause_garde = 1; camp.etat_mission = MISSION_EN_PAUSE; }
-				else if ((appuye & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) && !cine_actif && !balade && patrick->etat != E_MORT) fiche_ouvrir(0);
+				else if ((appuye & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) && !cine_actif && !balade && !k12_volant && patrick->etat != E_MORT) fiche_ouvrir(0);
 				else {
-					if ((appuye & PSP_CTRL_UP) && !cine_actif) changer_arme();
-					if (!cine_actif) maj_patrick(&pad, appuye, dt);
+					if ((appuye & PSP_CTRL_UP) && !cine_actif && !k12_volant) changer_arme();
+					if (!cine_actif) { if (k12_volant) k12_conduire(&pad, dt); else maj_patrick(&pad, appuye, dt); }
 					if (K12(camp.mission)) {
 #ifdef TEST_AUTO
 						k12_test_auto(dt);
@@ -2389,6 +2445,13 @@ int main(void) {
 				float fx = sinf(patrick->a), fz = cosf(patrick->a);
 				cam_x = patrick->x - fx * 11.0f; cam_y = patrick->y + 8.5f; cam_z = patrick->z - fz * 11.0f;
 				dessiner_3d(cam_x, cam_y, cam_z, patrick->x + fx * 9.0f, patrick->y + 0.5f, patrick->z + fz * 9.0f);
+			} else
+#ifdef TEST_IA
+			if (ia_vue(dt)) ; else
+#endif
+			if (k12_volant) {   /* 24/12 : au volant, derrière et au-dessus du camion */
+				float e[3], c[3]; volant_camera(dt, e, c); if (secousse > 0) e[1] += ((rand() & 255) / 128.0f - 1) * secousse * 0.07f;
+				cam_x = e[0]; cam_y = e[1]; cam_z = e[2]; dessiner_3d(e[0], e[1], e[2], c[0], c[1], c[2]);
 			} else
 			if (vue_fps && patrick->etat != E_MORT) {
 				float cp = cosf(tangage);

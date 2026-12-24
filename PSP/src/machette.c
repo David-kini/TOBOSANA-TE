@@ -2,7 +2,7 @@
    Ils ne tirent pas : ils courent droit sur leur cible, lèvent le bras (0,4 s, on a le temps de reculer ou de tirer) et frappent à bout portant.
    Cible : Patrick, un soldat, ou un habitant ADULTE resté en arrière. Jamais un enfant, jamais un personnage dont l'histoire a besoin.
    Pas de sang projeté ni de gros plan. Revenir en arrière : enlever data/m23_machette*.mkm, tous les M23 reprennent leur fusil. */
-#define MACH_COURSE 5.2f      /* m/s (Patrick court à 6, marche à 3,6) */
+#define MACH_COURSE 4.4f      /* m/s (Patrick court à 6, marche à 3,6) ; 24/12 : 5,2 -> 4,4 */
 #define MACH_PORTEE 2.1f      /* distance où il commence son coup */
 #define MACH_TOUCHE 2.5f      /* distance où le coup touche encore */
 #define MACH_INSTANT 0.47f    /* moment du coup dans l'animation mach_coup (outils/clips_machette.py) */
@@ -23,7 +23,7 @@ static void au_fusil(Perso *p) {
 	p->k_mach = 0; p->m = m23_modele(p, 0); p->clip = p->clip_ant = cs_m23.arme; p->melange = 0;
 }
 static int mach_peut_viser(const Perso *q) {
-	if (q->etat == E_MORT || q->x > 4000 || q->k_invuln || q->k_mont) return 0;
+	if (q->etat == E_MORT || q->x > 4000 || q->k_invuln || q->k_mont || q->k_terre > 0) return 0;
 	if (q->type == T_FARDC) return 1;
 	return q->type == T_CIVIL && !q->k_nom && (int)q->vit != 2 && (int)q->vit != 4;   /* 2 et 4 : enfants */
 }
@@ -64,7 +64,7 @@ static void mach_frapper(Perso *p, Perso *c) {
 		blesser(patrick, MACH_DEGATS, p->x, p->z); dernier_coup = 0; flash_rouge = 0.45f; if (secousse < 0.35f) secousse = 0.35f; son_jouer(SON_TOUCHE, 1, pan);
 		return;
 	}
-	blesser(c, c->type == T_CIVIL ? 40 : MACH_DEGATS + 10, p->x, p->z);
+	if (c->type == T_FARDC) allie_touche(c, MACH_DEGATS + 10); else blesser(c, 40, p->x, p->z);
 	if (vol > 0) son_jouer(SON_IMPACT, vol * 0.6f, pan);
 	if (c->type == T_CIVIL) {
 		alerter(c->x, c->z, 14);   /* ceux qui voient la scène s'enfuient */
@@ -80,7 +80,7 @@ static void maj_machette(Perso *p, float dt) {
 		if (p->k_coup < 0.36f) tourner_vers(p, angle_vers(dx, dz), 5, dt);
 		if (p->k_coup < MACH_INSTANT + 0.08f && d > 1.6f) mach_avancer(p, 1.6f, dt);
 		if (avant < MACH_INSTANT && p->k_coup >= MACH_INSTANT) mach_frapper(p, c);
-		if (p->k_coup >= MACH_DUREE) { p->k_coup = 0; p->k_pause = 0.25f + alea() * 0.5f; jouer(p, cs_m23m.arme); }
+		if (p->k_coup >= MACH_DUREE) { p->k_coup = 0; p->k_pause = 0.6f + alea() * 0.7f; jouer(p, cs_m23m.arme); }
 		return;
 	}
 	if (c->etat == E_MORT || cine_actif || (c == patrick && patrick->k_invuln)) { jouer(p, cs_m23m.arme); return; }

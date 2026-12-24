@@ -65,6 +65,7 @@ enum {
 	R_M12_C1, R_M12_C2, R_M12_C3, R_M13_ECRAN, R_M13_A1, R_M13_A2, R_M13_A3, R_M13_OBJ1, R_M13_OBJ2, R_M13_V1,
 	R_M13_OBJ3, R_M13_B1, R_M13_B2, R_M13_OBJ4, R_M13_V2, R_M13_V3, R_M13_C1, R_M13_C2, R_M13_C3, R_M13_C4,
 	R_M13_C5, R_M13_C6,
+	R_F6_OBJ1, R_F6_OBJ2, R_F6_1, R_F6_2, R_F6_3, R_F6_4, R_F6_5, R_F6_6, R_F6_7, R_F_MERCI,
 	NB_REPLIQUES
 };
 
@@ -327,5 +328,16 @@ static const Replique REPLIQUES_FR[NB_REPLIQUES] = {
 	{"Patrick", "J'ai promis que vous vivriez."},
 	{"Sergent Makwala", "Viens. Plus comme un civil. Comme l'un des nôtres."},
 	{0, "Ce soir-là, trois barques ont traversé le lac. Patrick est resté sur la rive."},
+	/* 24/12 : la fuite au volant (mission 6), hommes relevés */
+	{0, "Fuis au volant sur la route de la forêt"},
+	{0, "Fuis à pied derrière l'église, vers la forêt"},
+	{"Sergent Makwala", "Le chauffeur est mort ! Patrick, prends le volant !"},
+	{"Patrick", "Montez tous ! Accrochez-vous !"},
+	{"Joel", "Il les retient tout seul ! Roule, Patrick, roule !"},
+	{"Joel", "Kalume... Ils l'ont attaché à leur voiture !"},
+	{"Patrick", "Kalume ! Kalume !"},
+	{"Sergent Makwala", "Le pneu ! Accroche-toi !"},
+	{"Sergent Makwala", "Tout le monde dehors ! Derrière l'église, vite !"},
+	{"Soldat FARDC", "Merci, frère. Je peux encore me battre."},
 };
 #endif

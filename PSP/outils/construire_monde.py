@@ -38,7 +38,7 @@ SOLS = np.array(T['sols'], np.float32).reshape(N, N, 5)
 N_S, PAS_S = N, PAS          # grille de la carte des sols (4 m)
 NB_TEX_MAX = 24              # comme MAX_TEX dans src/monde.c
 # packs 01 à 03 (maisons, végétation, sols modélisés) dans les vraies cartes, voir decor_integration.py ; MAKILA_ANCIEN=1 : la carte d'avant
-PACKS = ZONE in ('kivunda', 'camps') and os.environ.get('MAKILA_ANCIEN') != '1'
+PACKS = ZONE in ('kivunda', 'camps', 'fuite') and os.environ.get('MAKILA_ANCIEN') != '1'
 SOLS03 = PACKS or ZONE.startswith('pack03')
 if PACKS:                    # sol à 2 m, exactement sur les triangles de la grille de 4 m
     _h = np.zeros((2 * N - 1, 2 * N - 1), np.float32); _h[::2, ::2] = H; _h[1::2, ::2] = (H[:-1] + H[1:]) / 2; _h[::2, 1::2] = (H[:, :-1] + H[:, 1:]) / 2; _h[1::2, 1::2] = (H[1:, :-1] + H[:-1, 1:]) / 2
@@ -54,7 +54,7 @@ CIEL_COUVERT = True   # v1.1 (demande de dev) : ciel chargé, pluie qui menace, 
 AMB, DIF = (0.66, 0.30) if CIEL_COUVERT else (0.58, 0.54)   # v1.1 : ombres moins sombres (v1.0 : 0.50, 0.62) ; couvert : lumière diffuse, peu d'ombres dures
 OMBRE_K = 0.55 if CIEL_COUVERT else 1.0   # les ombres portées au sol sont plus faibles sous un ciel couvert
 
-CLIMAT04 = ZONE in ('kivunda', 'camps', 'mabila', 'goma', 'pinga', 'sud_kivu') and os.environ.get('MAKILA_ANCIEN') != '1' and os.environ.get('MAKILA_CLIMAT') != 'ancien'
+CLIMAT04 = ZONE in ('kivunda', 'camps', 'fuite', 'mabila', 'goma', 'pinga', 'sud_kivu') and os.environ.get('MAKILA_ANCIEN') != '1' and os.environ.get('MAKILA_CLIMAT') != 'ancien'
 if CLIMAT04:   # pack 04 : lumière naturelle de journée, ombres douces ; le ciel, les nuages et la visibilité sont faits par src/climat.c, mission par mission
     AMB, DIF, OMBRE_K = 0.64, 0.42, 0.72
 LUM04 = CLIMAT04 and os.environ.get('MAKILA_LUMIERE') != 'ancien'   # pack 04, éclairage et ombres (outils/lumiere04.py)

@@ -281,5 +281,16 @@ static const Replique REPLIQUES_LN[NB_REPLIQUES] = {
 	{"Patrick", "Nalakaki ete bokozala na bomoi."},
 	{"Sergent Makwala", "Yaka. Lokola civil lisusu te. Lokola moko na biso."},
 	{0, "Na mpokwa wana, mabwato misato ekatisaki lac. Patrick atikalaki na libongo."},
+	/* 24/12 : la fuite au volant (mission 6), hommes relevés */
+	{0, "Kima na motuka na nzela ya zamba"},
+	{0, "Kima na makolo sima ya ndako-nzambe, na zamba"},
+	{"Sergent Makwala", "Shofere akufi ! Patrick, zwa volant !"},
+	{"Patrick", "Bino nyonso bomata ! Bosimba makasi !"},
+	{"Joel", "Azali kopekisa bango ye moko ! Kumba, Patrick, kumba !"},
+	{"Joel", "Kalume... Bakangi ye na motuka na bango !"},
+	{"Patrick", "Kalume ! Kalume !"},
+	{"Sergent Makwala", "Pine ! Simba makasi !"},
+	{"Sergent Makwala", "Bato nyonso libanda ! Sima ya ndako-nzambe, noki !"},
+	{"Soldat FARDC", "Matondi, ndeko. Nakoki kobunda lisusu."},
 };
 #endif
