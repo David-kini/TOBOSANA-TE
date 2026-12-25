@@ -4,7 +4,7 @@ Décision de dev, 25/12 : les villes restent dans un dépôt **privé**, le jeu 
 
 Adresse écrite dans le jeu : `https://makila-web.vercel.app/contenus` (une seule, sans secours). `contenus.js` tourne chez Vercel, garde le jeton et renvoie le jeu vers une adresse GitHub valable quelques minutes. Le jeton n'est pas dans le jeu : un jeton copié ou expiré se change dans Vercel, sans refaire le jeu.
 
-À faire par dev : créer le dépôt privé `makila-villes`, un jeton limité à ce dépôt (Contents, lecture seule), et la variable Vercel `VILLES_CLE`. Le jeton ne s'écrit jamais dans une conversation ni dans un dépôt.
+À faire par dev : créer le dépôt privé `makila-villes`, un jeton limité à ce dépôt (Contents, lecture seule), et la variable Vercel `VILLE_CLE`. Le jeton ne s'écrit jamais dans une conversation ni dans un dépôt.
 
 Ensuite :
 1. `PSP/outils/livrer_leger.sh DOSSIER https://makila-web.vercel.app/contenus` ; pousser `DOSSIER/en_ligne` dans le dépôt privé, dossier `en_ligne/`.
