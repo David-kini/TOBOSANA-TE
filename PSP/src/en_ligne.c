@@ -107,22 +107,48 @@ static void ligne_quitter(void) {   /* retour à la liste des salles */
 }
 static void ligne_fermer(void) { lan_fermer(); scene = S_TITRE; temps_scene = 0; menu_sous = 0; }
 
-static void ecran_villes(u32 ap) {   /* le créateur choisit la ville du duel ou de la promenade */
-	hud_texte(240, 32, li_choix == MODE_DUEL + 1 ? "Dans quelle ville se battre ?" : "Dans quelle ville se promener ?", 1, 0xffd0d0d0, 1);
-	if (ap & PSP_CTRL_UP) { li_choix_v = (li_choix_v + NB_VILLES - 1) % NB_VILLES; son_jouer(SON_VIDE, 0.3f, 0); }
-	if (ap & PSP_CTRL_DOWN) { li_choix_v = (li_choix_v + 1) % NB_VILLES; son_jouer(SON_VIDE, 0.3f, 0); }
-	for (int i = 0; i < NB_VILLES; i++) { int y = 56 + i * 23, ici = i == li_choix_v; hud_rect(120, y - 3, 240, 21, ici ? 0xb04c54b0 : 0x90101010); hud_texte(240, y, li_villes[i].nom, 1, !mission_ok[li_villes[i].mission] ? 0xff606060 : ici ? 0xffffffff : 0xffc8c8c8, 1); }
-	hud_texte(240, 238, "Croix : créer la salle   Rond : retour", 1, 0xffb0b0b0, 1);
-	if ((ap & (PSP_CTRL_CROSS | PSP_CTRL_START)) && mission_ok[li_villes[li_choix_v].mission]) { li_attente = 1; lan_creer(li_choix - 1, li_choix_v); li_choix = 0; }
+/* le créateur choisit la ville du duel ou de la promenade : la ville en grand, les sept vignettes en bas (maquette validée par dev le 25/12) */
+static const char *li_villes_court[NB_VILLES] = {"GOMA", "KIVUNDA", "MABILA", "RUINES", "CAMPS", "PINGA", "LAC"};
+static const char *li_villes_texte[NB_VILLES] = {"Immeubles abîmés, boutiques fermées", "Village de briques, longue rue de terre", "Maisons en feu autour de l'église", "Murs brûlés, peu d'abris", "Tentes et terrain très ouvert", "Cases de chaume sur la colline, forêt", "Bourg clair, une grande rue au milieu"};
+static int vi_avant; static float vi_t, vi_k[NB_VILLES];   /* ville quittée, temps depuis le changement, part d'agrandissement de chaque vignette */
+static void villes_ouvrir(void) { images_villes_ouvrir(NB_VILLES); vi_avant = li_choix_v; vi_t = 9; for (int i = 0; i < NB_VILLES; i++) vi_k[i] = i == li_choix_v; }
+static void ecran_villes(u32 ap, float dt) {
+	int d = ap & PSP_CTRL_RIGHT ? 1 : ap & PSP_CTRL_LEFT ? NB_VILLES - 1 : 0;
+	if (d) { vi_avant = li_choix_v; vi_t = 0; li_choix_v = (li_choix_v + d) % NB_VILLES; son_jouer(SON_VIDE, 0.3f, 0); }
+	else if (vi_t > 0.3f || !images_villes_prete(li_choix_v)) images_villes_avancer(li_choix_v);
+	vi_t += dt; float f = vi_t < 0.25f ? vi_t / 0.25f : 1, z = vi_t < 0.6f ? 1 + 0.06f * (1 - vi_t / 0.6f) * (1 - vi_t / 0.6f) : 1;
+	int la = mission_ok[li_villes[li_choix_v].mission];
+	hud_rect(0, 0, 480, 272, 0xff080605);
+	if (f < 1) images_villes_grande(vi_avant, 1, 255);
+	images_villes_grande(li_choix_v, z, (int)(255 * f));
+	hud_degrade(0, 0, 480, 52, 0xb0000000, 0); hud_degrade(0, 116, 480, 84, 0, 0xb4060403); hud_degrade(0, 200, 480, 56, 0xb4060403, 0xff080605);
+	hud_texte(14, 4, "CHOISIR LA VILLE", 2, 0xff8acadc, 0);
+	{ const char *m = li_choix == MODE_DUEL + 1 ? "DUEL" : "PROMENADE"; int l = hud_largeur(m, 1); images_villes_penche(480 - 14 - l - 18, 7, l + 18, 18, 4, 0xff4c54b0); hud_texte(480 - 14 - 9, 9, m, 1, 0xffffffff, 2); }
+	hud_texte(14, 128, li_villes[li_choix_v].nom, 3, la ? 0xffffffff : 0xffa0a0a0, 0);
+	hud_texte(15, 172, la ? li_villes_texte[li_choix_v] : "La carte de cette ville n'est pas dans le jeu.", 1, 0xffd4e6f0, 0);
+	float s = 0, x = 12; for (int i = 0; i < NB_VILLES; i++) { float c = i == li_choix_v, p = dt * 12; vi_k[i] += (c - vi_k[i]) * (p > 1 ? 1 : p); s += 1 + 0.3f * vi_k[i]; }
+	const float pente = 9, pas = (456 + (NB_VILLES - 1) * (pente - 2)) / s;   /* les bords penchés se suivent à 2 pixels */
+	for (int i = 0; i < NB_VILLES; i++) {
+		float l = pas * (1 + 0.3f * vi_k[i]), h = 44 + 11 * vi_k[i], y = 251 - h; int ici = i == li_choix_v, ok = mission_ok[li_villes[i].mission];
+		images_villes_penche(x, y, l, h, pente, ici ? 0xff4ab0e8 : 0xff53626d);
+		images_villes_vignette(i, x + 2, y + 1.5f, l - 4, h - 3, pente - 0.5f, !ok ? 0xff404040 : ici ? 0xffffffff : 0xffb4b4b4);
+		if (ici) images_villes_penche(x + 2, 251 - 16, l - 4 - pente + 3, 14.5f, 3, 0xe64c54b0);
+		hud_texte((int)(x + (l - pente) / 2), 251 - 15, li_villes_court[i], 1, ici ? 0xffffffff : ok ? 0xffd0d8e0 : 0xff808080, 1);
+		x += l - pente + 2;
+	}
+	hud_texte(240, 255, la ? "Gauche / Droite : choisir     Croix : créer la salle     Rond : retour" : "Gauche / Droite : choisir     Rond : retour", 1, 0xffb0b0b0, 1);
+	monde_tex_oublier(); perso_tex_oublier();
+	if ((ap & (PSP_CTRL_CROSS | PSP_CTRL_START)) && la) { li_attente = 1; lan_creer(li_choix - 1, li_choix_v); li_choix = 0; }
 }
-static void ecran_ligne(u32 ap) {   /* choix d'une salle */
+static void ecran_ligne(u32 ap, float dt) {   /* choix d'une salle */
+	if (!li_choix) images_villes_fermer();
 	lan_lire(&lv); hud_debut(); fond_sombre(0xd8); hud_texte(240, 3, "JOUER EN LIGNE", 2, ORANGE, 1);
 	if (li_msg[0][0]) {
 		message_boite(li_msg[0], li_msg[1]);
 		if (ap & (PSP_CTRL_CROSS | PSP_CTRL_CIRCLE)) { li_msg[0][0] = 0; if (lv.etat != LAN_PRET) ligne_fermer(); }
 		return;
 	}
-	if (lv.etat == LAN_ERREUR) { const char *suite, *e = mc_erreur(lv.erreur, &suite); int reglage = lv.erreur == RES_WIFI_COUPE || lv.erreur == RES_PROFIL; li_message(e, reglage ? suite : "Vérifiez le Wi-Fi puis réessayez."); lan_fermer(); return; }
+	if (lv.etat == LAN_ERREUR) { li_choix = 0; const char *suite, *e = mc_erreur(lv.erreur, &suite); int reglage = lv.erreur == RES_WIFI_COUPE || lv.erreur == RES_PROFIL; li_message(e, reglage ? suite : "Vérifiez le Wi-Fi puis réessayez."); lan_fermer(); return; }
 	u32 ap_brut = ap; if (li_clavier) ap = 0;   /* le clavier a ses propres boutons */
 	if (ap & PSP_CTRL_CIRCLE) { if (li_choix) { li_choix = 0; return; } if (li_attente) { lan_quitter(); li_attente = 0; } else { ligne_fermer(); return; } }
 	if (lv.etat != LAN_PRET) { hud_texte(240, 128, "Connexion au Wi-Fi...", 1, 0xffffffff, 1); hud_texte(240, 238, "Rond : retour", 1, 0xffb0b0b0, 1); return; }
@@ -132,7 +158,7 @@ static void ecran_ligne(u32 ap) {   /* choix d'une salle */
 		hud_texte(240, 128, "Entrée dans la salle...", 1, 0xffffffff, 1); hud_texte(240, 238, "Rond : annuler", 1, 0xffb0b0b0, 1); return;
 	}
 	if (li_clavier) { clavier_nom(ap_brut); return; }
-	if (li_choix) { ecran_villes(ap); return; }
+	if (li_choix) { ecran_villes(ap, dt); return; }
 	int n = 4 + lv.nl; if (li_sel >= n) li_sel = n - 1;
 	#ifdef TEST_LIGNE   /* essai : ms0:/hote.txt présent = il crée la salle (ville : le nombre écrit dedans), sinon il entre dans la première qu'il voit */
 	{ static int fait; FILE *f = fait ? 0 : fopen("ms0:/hote.txt", "r"); int v = 0; if (f) { if (fscanf(f, "%d", &v) != 1) v = 0; fclose(f); } if (!fait && (f || lv.nl) && temps_scene > 3) { fait = 1; if (f) { li_attente = 1; lan_creer(TEST_LIGNE == 2 ? MODE_DUEL : TEST_LIGNE == 3 ? MODE_DEFENSE : MODE_PROMENADE, v); return; } li_sel = 4; ap |= PSP_CTRL_CROSS; } }
@@ -155,7 +181,7 @@ static void ecran_ligne(u32 ap) {   /* choix d'une salle */
 	hud_texte(240, 238, li_sel > 3 ? "Croix : rejoindre   Rond : retour" : li_sel == 3 ? "Croix : changer mon nom   Rond : retour" : li_sel ? "Croix : choisir la ville   Rond : retour" : "Croix : créer   Rond : retour", 1, 0xffb0b0b0, 1);
 	if (ap & (PSP_CTRL_CROSS | PSP_CTRL_START)) {
 		if (li_sel == 3) { clavier_ouvrir(); return; }
-		if (li_sel == 1 || li_sel == 2) { li_choix = (li_sel == 1 ? MODE_DUEL : MODE_PROMENADE) + 1; return; }
+		if (li_sel == 1 || li_sel == 2) { li_choix = (li_sel == 1 ? MODE_DUEL : MODE_PROMENADE) + 1; villes_ouvrir(); return; }
 		li_attente = 1; if (li_sel > 3) lan_entrer(&lv.l[li_sel - 4]); else lan_creer(MODE_DEFENSE, 0);
 	}
 }

@@ -19,6 +19,7 @@
 #include "perso.h"
 #include "monde.h"
 #include "hud.h"
+#include "images_villes.h"
 #include "son.h"
 #include "campagne.h"
 #include "feu.h"
@@ -2248,7 +2249,7 @@ int main(void) {
 		if (scene == S_CONTENU) {   /* menu de téléchargement : le réseau n'existe que pendant cet écran */
 			int r = ecran_contenu(dt, appuye);
 			if (r) { contenu_fermer(); scene = S_TITRE; temps_scene = 0; menu_sous = 0; if (r == 2) { const char *e = dl_lancer(mc_jouer, mc_neuf); if (e) annonce_menu = e; } }
-		} else if (scene == S_LIGNE) { ecran_ligne(appuye);
+		} else if (scene == S_LIGNE) { ecran_ligne(appuye, dt);
 		} else if (scene == S_HISTOIRE) {   /* v1.4 : intro historique (textes, voix off FR ou lingala) */
 			if (ecran_histoire(dt, appuye)) { scene = S_INTRO; temps_scene = 0; }
 		} else if (scene == S_FIN) {   /* v1.4 : fin de la première partie */

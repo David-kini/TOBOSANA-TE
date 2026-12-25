@@ -72,3 +72,14 @@ En créant un duel ou une promenade, on choisit parmi 7 lieux : Goma, Kivunda, M
 
 ## Ensuite
 Salles par Internet, publiques ou privées avec un code en majuscules et chiffres : il faut un petit annuaire pour que les téléphones se trouvent, et certains réseaux mobiles peuvent bloquer la liaison directe.
+
+# Étape 4 : la ville se choisit en images (25/12/2026)
+
+Demande de dev : sa maquette (vignettes en bas, grande image au-dessus) mise dans le jeu, avec les images des villes refaites.
+
+- Écran : `ecran_villes` dans `src/en_ligne.c`, pour le duel et la promenade. Gauche / Droite choisit, Croix crée la salle, Rond revient. La défense reste à Goma.
+- Images : `decors/villes/vues/*.png` (480 x 272, prises dans le jeu), mises en `data/villes_images.bin` (227 Ko, JPEG) par `outils/images_villes.py`. À refaire quand une ville change.
+- Chargement : `src/images_villes.c` déplie une grande image à la fois et rend toute la mémoire (environ 2 Mo) avant le chargement de la carte.
+- Vérifié (émulateur) : les 7 villes affichées, retour puis réouverture, duel à la rive du lac et promenade à Pinga à deux joueurs, créés depuis cet écran, 60 i/s, 0 perte.
+- Piège d'essai : quand l'émulateur prend du retard, son temps va plus vite que la montre et « La salle ne répond pas » peut apparaître. Laisser 60 s à l'essai de la promenade.
+- Pas vérifié : téléphones, vraie PSP (temps pour déplier une image), carte absente (ville grisée).
