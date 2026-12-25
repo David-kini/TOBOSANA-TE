@@ -82,3 +82,9 @@ Demande de dev : télécharger les villes pour alléger le zip ; laisser les per
 | Règles d'une salle (essai_salle.c) | tout est bon |
 
 Pas vérifié : vraie PSP ; défense à plusieurs avec une ville téléchargée pendant la partie d'un autre ; téléphones.
+
+## 26/12 : « Écriture impossible sur la carte mémoire » sur le téléphone de dev
+- Le jeu n'essayait d'écrire que dans `telech/`, à côté de lui. Sur le téléphone de dev, ce test d'écriture échoue dès l'ouverture du menu (capture). Cause la plus probable, pas confirmée : le dossier du jeu, copié par une autre application, est interdit d'écriture à PPSSPP.
+- Reproduit à l'identique dans PPSSPP (dossier du jeu en lecture seule, émulateur sans droits root).
+- Correction (`contenu.c`) : si ce dossier refuse l'écriture ou le renommage, le jeu essaie `ms0:/PSP/GAME/MAKILA/telech`, puis `ms0:/PSP/SAVEDATA/MAKILA00000/telech` (à côté des sauvegardes), et enfin son dossier `umd0:/` s'il est lancé hors de la carte mémoire. Au démarrage, il reprend le dossier où des contenus sont installés. Il ne change jamais de dossier quand des contenus y sont déjà installés.
+- Essayé : dossier interdit (Goma installée, redémarrage, mission 11), dossier normal (Goma gardée, Mabila ajoutée), jeu lancé hors de la carte mémoire. Pas essayé : téléphone.

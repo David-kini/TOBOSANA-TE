@@ -47,7 +47,7 @@ static const char *mc_erreur(int e, const char **suite) {   /* chaque erreur : c
 	case RES_HTTP: sprintf(b, L2("Réponse inattendue du serveur (%d).", "Eyano ya serveur ezali malamu te (%d)."), ct_statut); return b;
 	case CTE_CATALOGUE: case CTE_MANIFESTE: return L2("Informations du serveur illisibles.", "Basango ya serveur etangami te.");
 	case CTE_ESPACE: mc_taille(t, ct_manque); sprintf(b, L2("Espace insuffisant : il manque %s.", "Esika ekoki te : etikali %s."), t); *suite = L2("Libérez de la place, ou supprimez un contenu depuis ce menu.", "Longola biloko mosusu na carte."); return b;
-	case CTE_ECRITURE: *suite = L2("Vérifiez que la carte mémoire n'est ni pleine ni protégée.", "Tala soki carte mémoire etondi te."); return L2("Écriture impossible sur la carte mémoire.", "Kokoma na carte mémoire ekoki te.");
+	case CTE_ECRITURE: *suite = L2("Carte pleine, ou dossier de PPSSPP interdit d'écriture.", "Tala soki carte mémoire etondi te."); return L2("Écriture impossible sur la carte mémoire.", "Kokoma na carte mémoire ekoki te.");
 	case CTE_EMPREINTE: *suite = L2("Il a été supprimé. Rien d'autre n'a changé.", "Elongolami. Eloko mosusu ebongwani te."); return L2("Un fichier reçu est abîmé.", "Fichier moko ebebi.");
 	case CTE_INCOMPATIBLE: *suite = L2("Installez d'abord la nouvelle version du jeu.", "Tya liboso version ya sika ya lisano."); return L2("Ce contenu demande une version plus récente du jeu.", "Eloko oyo esengi version ya sika.");
 	case CTE_DEPENDANCE: snprintf(b, sizeof b, L2("Contenu nécessaire introuvable : %.40s.", "Eloko oyo esengeli ezali te : %.40s."), ct_nom_dep); return b;

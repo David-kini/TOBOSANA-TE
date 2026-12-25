@@ -29,7 +29,10 @@
 
 Contenu *contenus; int nb_contenus; char contenu_date[16]; int contenu_securite;
 volatile int ct_phase, ct_erreur, ct_statut, ct_hors; volatile u32 ct_fait, ct_total, ct_vitesse, ct_manque; char ct_nom_dep[64];
-static char racine[96] = "telech";   /* chemin absolu, fixé par contenu_init */
+/* Où ranger les téléchargements. D'abord à côté du jeu ; mais sur Android ce dossier peut être interdit d'écriture (copié par une autre application) :
+   on essaie alors les suivants. Le troisième est celui des sauvegardes. Chemins absolus, fixés par contenu_init. */
+static char places[4][96] = {"telech"}, jeu[96]; static int nb_places = 1;
+static const char *volatile racine = places[0];
 static char serveurs[2][128]; static int nb_serveurs;
 
 typedef struct { char id[32]; int version, precedent, active; } Installe;
@@ -232,7 +235,7 @@ static u32 deja_recu(const char *id) {   /* octets de ce contenu déjà sur la c
 static int livree(const Contenu *k) {   /* « ville_goma » : data/goma.mkw et ses fichiers sont-ils livrés avec le jeu ? 0 non, 1 les mêmes, 2 une autre version */
 	if (strncmp(k->id, "ville_", 6)) return 0;
 	static const char *const f[] = {".mkw", "_feux.bin", "_voies.bin"}; u32 t = 0;
-	for (int i = 0; i < 3; i++) { char c[224]; snprintf(c, sizeof c, "%.*sdata/%s%s", (int)(strlen(racine) - 6), racine, k->id + 6, f[i]);   /* chemin complet : le fil de téléchargement n'a pas le même dossier courant */
+	for (int i = 0; i < 3; i++) { char c[224]; snprintf(c, sizeof c, "%s/data/%s%s", jeu, k->id + 6, f[i]);   /* chemin complet : le fil de téléchargement n'a pas le même dossier courant */
 	 long n = taille_de(c); if (n < 0 && !i) return 0; if (n > 8) t += n; }   /* 8 octets : fichier de feux vide, laissé hors des contenus */
 	return t == k->place ? 1 : 2;
 }
@@ -300,10 +303,28 @@ u32 contenu_empreinte(const char *base) {   /* taille et 256 morceaux répartis 
 }
 
 /* ------------------------------------------------------------------ lancement du jeu */
-static int dossiers(void) {
-	char c[224]; sceIoMkdir(racine, 0777); static const char *s[] = {"manifestes", "objets", "temp", "images"};
+static int dossiers_ici(void) {
+	char c[224]; const char *d = strchr(racine, '/');
+	for (const char *p = d ? strchr(d + 1, '/') : 0; p; p = strchr(p + 1, '/')) { snprintf(c, sizeof c, "%.*s", (int)(p - racine), racine); sceIoMkdir(c, 0777); }   /* parents */
+	sceIoMkdir(racine, 0777); static const char *s[] = {"manifestes", "objets", "temp", "images"};
 	for (int i = 0; i < 4; i++) { snprintf(c, sizeof c, "%s/%s", racine, s[i]); sceIoMkdir(c, 0777); }
-	snprintf(c, sizeof c, "%s/temp/essai", racine); int ok = ecrire(c, "ok", 2) == 0; sceIoRemove(c); return ok;
+	for (int i = 0; i < 4; i++) {   /* écrire ET renommer : l'installation a besoin des deux, dans chaque dossier */
+		char a[224], b[224]; chem(a, s[i], "essai", ".new"); chem(b, s[i], "essai", ""); sceIoRemove(b);
+		int ok = ecrire(a, "ok", 2) == 0 && sceIoRename(a, b) >= 0 && taille_de(b) == 2; sceIoRemove(a); sceIoRemove(b); if (!ok) return 0;
+	}
+	return 1;
+}
+static int dossiers(void) {
+	if (dossiers_ici()) return 1;
+	if (nb_inst) return 0;   /* des contenus sont déjà installés là : on ne les abandonne pas pour un autre dossier */
+	const char *avant = racine;
+	for (int i = 0; i < nb_places; i++) if (places[i] != avant) { racine = places[i]; if (dossiers_ici()) return 1; }
+	racine = avant; return 0;
+}
+static void choisir_place(void) {   /* au démarrage : là où des contenus sont installés, sinon là où un catalogue a été reçu, sinon à côté du jeu */
+	char c[224]; static const char *f[] = {"installes", "installes.json", "catalogue"};
+	for (int q = 0; q < 3; q++) for (int i = 0; i < nb_places; i++) { racine = places[i]; if (taille_de(chem(c, "", f[q], q == 1 ? ".old" : ".json")) > 0) return; }
+	racine = places[0];
 }
 static void configurer(void) {   /* seul endroit où l'adresse du serveur est écrite : data/contenus.cfg */
 	char *t = lire_texte("data/contenus.cfg", 2048), *l = t; nb_serveurs = 0;
@@ -314,7 +335,13 @@ static void configurer(void) {   /* seul endroit où l'adresse du serveur est é
 	free(t);
 }
 void contenu_init(void) {
-	char d[80], c[224]; if (getcwd(d, sizeof d) && strchr(d, ':') && (!strncmp(d, "ms0:", 4) || !strncmp(d, "ef0:", 4))) { int n = strlen(d); if (n && d[n - 1] == '/') d[n - 1] = 0; snprintf(racine, sizeof racine, "%s/telech", d); } else strcpy(racine, "ms0:/PSP/GAME/MAKILA/telech");
+	char d[88], c[224]; if (!getcwd(d, sizeof d) || !strchr(d, ':')) strcpy(d, "ms0:/PSP/GAME/MAKILA");
+	{ int n = strlen(d); if (n && d[n - 1] == '/') d[n - 1] = 0; } strcpy(jeu, d); nb_places = 0;
+	int ms = !strncmp(d, "ms0:", 4) || !strncmp(d, "ef0:", 4); if (ms) snprintf(places[nb_places++], sizeof places[0], "%s/telech", d);
+	if (strcmp(d, "ms0:/PSP/GAME/MAKILA")) strcpy(places[nb_places++], "ms0:/PSP/GAME/MAKILA/telech");
+	strcpy(places[nb_places++], "ms0:/PSP/SAVEDATA/MAKILA00000/telech");
+	if (!strncmp(d, "umd0:", 5)) snprintf(places[nb_places++], sizeof places[0], "%s/telech", d);   /* PPSSPP, jeu lancé hors de sa carte mémoire */
+	choisir_place();
 	configurer();
 	contenus = calloc(CT_MAX, sizeof(Contenu)); if (!contenus) return;
 	{ char *t = lire_texte("data/catalogue_depart.json", TAILLE_JSON); if (t) { int n = lire_catalogue(t, contenus, contenu_date); nb_contenus = n < 0 ? 0 : n; contenu_date[0] = 0; free(t); etat_local(contenus, nb_contenus); } }   /* livré avec le jeu : nom et taille des villes connus avant la première connexion */
