@@ -44,19 +44,19 @@ static void l_etat(Lec *r, Etat *e) {
 static int meme(Adr a, Adr b) { return a.ip == b.ip && a.port == b.port; }
 
 /* ------------------------------------------------------------------ la salle */
-void salle_creer(Salle *s, uint32_t id, int max, int mode, int ville) {
-	memset(s, 0, sizeof *s); s->id = id; s->ville = ville; s->f.hasard = id | 1; for (int k = 0; k < SALLE_MAX; k++) s->f.pv[k] = 100;
+void salle_creer(Salle *s, uint32_t id, int max, int mode, int ville, uint32_t carte) {
+	memset(s, 0, sizeof *s); s->id = id; s->ville = ville; s->carte = carte; s->f.hasard = id | 1; for (int k = 0; k < SALLE_MAX; k++) s->f.pv[k] = 100;
 	for (int q = 0; q < DEF_QUARTIERS; q++) s->f.tenue[q] = 100;
 	s->d.mode = mode; s->max = mode == MODE_DUEL ? 2 : max < 2 ? 2 : max > SALLE_MAX ? SALLE_MAX : max; s->d.gagnant = DUEL_PERSONNE;
 }
 int salle_nombre(const Salle *s) { int n = 0; for (int i = 0; i < SALLE_MAX; i++) n += s->j[i].actif; return n; }
 int salle_question(uint8_t *b) { Ecr w = debut(b, M_QUESTION); return w.n; }
 int salle_annonce(const Salle *s, uint8_t *b) {
-	Ecr w = debut(b, M_ANNONCE); e32(&w, s->id); e8(&w, salle_nombre(s)); e8(&w, s->max); e_nom(&w, s->j[0].nom); e8(&w, s->d.mode); e8(&w, s->ville); return w.n;
+	Ecr w = debut(b, M_ANNONCE); e32(&w, s->id); e8(&w, salle_nombre(s)); e8(&w, s->max); e_nom(&w, s->j[0].nom); e8(&w, s->d.mode); e8(&w, s->ville); e32(&w, s->carte); return w.n;
 }
 int annonce_lire(const uint8_t *b, int n, Annonce *a) {
 	Lec r; int v, t = entete(&r, b, n, &v); if (t != M_ANNONCE) return 0;
-	a->version = v; a->id = l32(&r); a->nb = l8(&r); a->max = l8(&r); l_nom(&r, a->nom); a->mode = a->ville = 0; if (v == SALLE_VERSION) { a->mode = l8(&r); a->ville = l8(&r); if (a->mode >= NB_MODES) return 0; } return !r.faux;
+	a->version = v; a->id = l32(&r); a->nb = l8(&r); a->max = l8(&r); l_nom(&r, a->nom); a->mode = a->ville = 0; a->carte = 0; if (v == SALLE_VERSION) { a->mode = l8(&r); a->ville = l8(&r); a->carte = l32(&r); if (a->mode >= NB_MODES) return 0; } return !r.faux;
 }
 static void envoyer_noms(const Salle *s, Adr a, Envoi f, void *ctx) {
 	uint8_t b[SALLE_PAQUET]; Ecr w = debut(b, M_NOMS); e32(&w, s->id); e8(&w, salle_nombre(s));

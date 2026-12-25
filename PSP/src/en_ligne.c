@@ -73,7 +73,13 @@ static const char *li_fin(int f) {
 	return "La connexion avec la salle est perdue.";
 }
 static void li_message(const char *a, const char *b) { snprintf(li_msg[0], 100, "%s", a); snprintf(li_msg[1], 100, "%s", b ? b : ""); }
-static void ligne_ouvrir(void) { li_sel = 0; li_attente = 0; li_choix = 0; li_msg[0][0] = 0; li_clavier = 0; nom_charger(); lan_nommer(mon_nom); lan_ouvrir(); { static int demande; if (!mon_nom[0] && !demande) { demande = 1; clavier_ouvrir(); } }   /* premier passage : on demande le nom */ scene = S_LIGNE; temps_scene = 0; }
+static uint32_t li_emp[NB_VILLES]; static int li_choix_ret;
+static uint32_t li_empreinte(int v) { if (!li_emp[v]) li_emp[v] = contenu_empreinte(info[li_villes[v].mission].mkw); return li_emp[v]; }   /* calculée une fois par passage dans le mode en ligne */
+static int li_presente(int v) { return mission_ok[li_villes[v].mission]; }
+static void ligne_telecharger(int v) {   /* ville absente de ce téléphone : on la télécharge, puis on revient ici */
+	li_choix_ret = li_choix; li_choix = 0; li_attente = 0; lan_fermer(); images_villes_fermer(); mc_ouvrir_ville(info[li_villes[v].mission].mkw, -1, 0); scene = S_CONTENU; temps_scene = 0;
+}
+static void ligne_ouvrir(void) { memset(li_emp, 0, sizeof li_emp); li_sel = 0; li_attente = 0; li_choix = 0; li_msg[0][0] = 0; li_clavier = 0; nom_charger(); lan_nommer(mon_nom); lan_ouvrir(); { static int demande; if (!mon_nom[0] && !demande) { demande = 1; clavier_ouvrir(); } }   /* premier passage : on demande le nom */ scene = S_LIGNE; temps_scene = 0; }
 
 static void duel_placer(int manche) {   /* début de manche : départ, santé et munitions remis à neuf, tourné vers le milieu */
 	int moi = lv.moi & 1, n = manche > 0 ? manche - 1 : 0; const float *d = li_villes[li_ville].depart[n % 5][(moi + n / 5) & 1]; Perso *p = patrick;
@@ -90,7 +96,8 @@ static int defense_entrer(void); static void def_fermer(void);
 static void ligne_quitter(void);
 static void ligne_entrer(void) {   /* la carte se charge ; le fil réseau garde la place pendant ce temps */
 	camp_avant = camp; camp.mission = M_LIGNE; camp.etat_mission = MISSION_EN_COURS; en_ligne = 1; li_menu = 0; k12_etape_depart = 0; ville_choisir(lv.d.mode == MODE_DEFENSE ? 0 : lv.ville);
-	nouvelle_partie(); if (li_villes[li_ville].mission == 13) k12_lac = 1;   /* on ne marche pas dans le lac */
+	nouvelle_partie(); if (carte_chargee != M_LIGNE) { li_message("La carte de cette ville est illisible.", "Réparez-la dans TÉLÉCHARGER DU CONTENU."); ligne_quitter(); return; }   /* jamais une autre carte que celle de la salle */
+	if (li_villes[li_ville].mission == 13) k12_lac = 1;   /* on ne marche pas dans le lac */
 	int k = lv.moi; float x0 = patrick->x, z0 = patrick->z;   /* les arrivants se placent devant le créateur, tournés vers lui */
 	if (k > 0) { patrick->x = x0 + (k == 1 ? 0 : k == 2 ? 2.5f : -2.5f); patrick->z = z0 + 4.5f; patrick->a = PI; monde_pousser(&patrick->x, &patrick->z, 0.5f); patrick->y = monde_sol(patrick->x, patrick->z); }
 	li_manche = 0; li_tirs = 0; memset(li_tirs_vus, 0, sizeof li_tirs_vus); memset(li_tir_t, 0, sizeof li_tir_t); for (int i = 0; i < SALLE_MAX; i++) li_pv[i] = 100;
@@ -112,12 +119,13 @@ static const char *li_villes_court[NB_VILLES] = {"GOMA", "KIVUNDA", "MABILA", "R
 static const char *li_villes_texte[NB_VILLES] = {"Immeubles abîmés, boutiques fermées", "Village de briques, longue rue de terre", "Maisons en feu autour de l'église", "Murs brûlés, peu d'abris", "Tentes et terrain très ouvert", "Cases de chaume sur la colline, forêt", "Bourg clair, une grande rue au milieu"};
 static int vi_avant; static float vi_t, vi_k[NB_VILLES];   /* ville quittée, temps depuis le changement, part d'agrandissement de chaque vignette */
 static void villes_ouvrir(void) { images_villes_ouvrir(NB_VILLES); vi_avant = li_choix_v; vi_t = 9; for (int i = 0; i < NB_VILLES; i++) vi_k[i] = i == li_choix_v; }
+static void ligne_revenir(void) { int c = li_choix_ret; li_choix_ret = 0; ligne_ouvrir(); if (c) { li_choix = c; villes_ouvrir(); } }   /* après le téléchargement d'une ville */
 static void ecran_villes(u32 ap, float dt) {
 	int d = ap & PSP_CTRL_RIGHT ? 1 : ap & PSP_CTRL_LEFT ? NB_VILLES - 1 : 0;
 	if (d) { vi_avant = li_choix_v; vi_t = 0; li_choix_v = (li_choix_v + d) % NB_VILLES; son_jouer(SON_VIDE, 0.3f, 0); }
 	else if (vi_t > 0.3f || !images_villes_prete(li_choix_v)) images_villes_avancer(li_choix_v);
 	vi_t += dt; float f = vi_t < 0.25f ? vi_t / 0.25f : 1, z = vi_t < 0.6f ? 1 + 0.06f * (1 - vi_t / 0.6f) * (1 - vi_t / 0.6f) : 1;
-	int la = mission_ok[li_villes[li_choix_v].mission];
+	int la = li_presente(li_choix_v);
 	hud_rect(0, 0, 480, 272, 0xff080605);
 	if (f < 1) images_villes_grande(vi_avant, 1, 255);
 	images_villes_grande(li_choix_v, z, (int)(255 * f));
@@ -125,20 +133,23 @@ static void ecran_villes(u32 ap, float dt) {
 	hud_texte(14, 4, "CHOISIR LA VILLE", 2, 0xff8acadc, 0);
 	{ const char *m = li_choix == MODE_DUEL + 1 ? "DUEL" : "PROMENADE"; int l = hud_largeur(m, 1); images_villes_penche(480 - 14 - l - 18, 7, l + 18, 18, 4, 0xff4c54b0); hud_texte(480 - 14 - 9, 9, m, 1, 0xffffffff, 2); }
 	hud_texte(14, 128, li_villes[li_choix_v].nom, 3, la ? 0xffffffff : 0xffa0a0a0, 0);
-	hud_texte(15, 172, la ? li_villes_texte[li_choix_v] : "La carte de cette ville n'est pas dans le jeu.", 1, 0xffd4e6f0, 0);
+	{ char m[96]; if (la) strcpy(m, li_villes_texte[li_choix_v]); else { int k = contenu_ville(info[li_villes[li_choix_v].mission].mkw); char t[24]; if (k >= 0) { mc_taille(t, contenu_reste(k)); sprintf(m, "Pas encore sur votre carte mémoire : %s à télécharger", t); } else strcpy(m, "Pas encore sur votre carte mémoire"); }
+	hud_texte(15, 172, m, 1, la ? 0xffd4e6f0 : 0xff4cc8e8, 0); }
 	float s = 0, x = 12; for (int i = 0; i < NB_VILLES; i++) { float c = i == li_choix_v, p = dt * 12; vi_k[i] += (c - vi_k[i]) * (p > 1 ? 1 : p); s += 1 + 0.3f * vi_k[i]; }
 	const float pente = 9, pas = (456 + (NB_VILLES - 1) * (pente - 2)) / s;   /* les bords penchés se suivent à 2 pixels */
 	for (int i = 0; i < NB_VILLES; i++) {
-		float l = pas * (1 + 0.3f * vi_k[i]), h = 44 + 11 * vi_k[i], y = 251 - h; int ici = i == li_choix_v, ok = mission_ok[li_villes[i].mission];
+		float l = pas * (1 + 0.3f * vi_k[i]), h = 44 + 11 * vi_k[i], y = 251 - h; int ici = i == li_choix_v, ok = li_presente(i);
 		images_villes_penche(x, y, l, h, pente, ici ? 0xff4ab0e8 : 0xff53626d);
 		images_villes_vignette(i, x + 2, y + 1.5f, l - 4, h - 3, pente - 0.5f, !ok ? 0xff404040 : ici ? 0xffffffff : 0xffb4b4b4);
 		if (ici) images_villes_penche(x + 2, 251 - 16, l - 4 - pente + 3, 14.5f, 3, 0xe64c54b0);
 		hud_texte((int)(x + (l - pente) / 2), 251 - 15, li_villes_court[i], 1, ici ? 0xffffffff : ok ? 0xffd0d8e0 : 0xff808080, 1);
 		x += l - pente + 2;
 	}
-	hud_texte(240, 255, la ? "Gauche / Droite : choisir     Croix : créer la salle     Rond : retour" : "Gauche / Droite : choisir     Rond : retour", 1, 0xffb0b0b0, 1);
+	hud_texte(240, 255, la ? "Gauche / Droite : choisir     Croix : créer la salle     Rond : retour" : "Gauche / Droite : choisir     Croix : télécharger cette ville     Rond : retour", 1, 0xffb0b0b0, 1);
 	monde_tex_oublier(); perso_tex_oublier();
-	if ((ap & (PSP_CTRL_CROSS | PSP_CTRL_START)) && la) { li_attente = 1; lan_creer(li_choix - 1, li_choix_v); li_choix = 0; }
+	if (!(ap & (PSP_CTRL_CROSS | PSP_CTRL_START))) return;
+	if (!la) { ligne_telecharger(li_choix_v); return; }
+	li_attente = 1; lan_creer(li_choix - 1, li_choix_v, li_empreinte(li_choix_v)); li_choix = 0;
 }
 static void ecran_ligne(u32 ap, float dt) {   /* choix d'une salle */
 	if (!li_choix) images_villes_fermer();
@@ -161,7 +172,7 @@ static void ecran_ligne(u32 ap, float dt) {   /* choix d'une salle */
 	if (li_choix) { ecran_villes(ap, dt); return; }
 	int n = 4 + lv.nl; if (li_sel >= n) li_sel = n - 1;
 	#ifdef TEST_LIGNE   /* essai : ms0:/hote.txt présent = il crée la salle (ville : le nombre écrit dedans), sinon il entre dans la première qu'il voit */
-	{ static int fait; FILE *f = fait ? 0 : fopen("ms0:/hote.txt", "r"); int v = 0; if (f) { if (fscanf(f, "%d", &v) != 1) v = 0; fclose(f); } if (!fait && (f || lv.nl) && temps_scene > 3) { fait = 1; if (f) { li_attente = 1; lan_creer(TEST_LIGNE == 2 ? MODE_DUEL : TEST_LIGNE == 3 ? MODE_DEFENSE : MODE_PROMENADE, v); return; } li_sel = 4; ap |= PSP_CTRL_CROSS; } }
+	{ static int fait; FILE *f = fait ? 0 : fopen("ms0:/hote.txt", "r"); int v = 0; if (f) { if (fscanf(f, "%d", &v) != 1) v = 0; fclose(f); } if (!fait && (f || lv.nl) && temps_scene > 3) { fait = 1; if (f) { li_attente = 1; lan_creer(TEST_LIGNE == 2 ? MODE_DUEL : TEST_LIGNE == 3 ? MODE_DEFENSE : MODE_PROMENADE, v, li_empreinte(v)); return; } li_sel = 4; ap |= PSP_CTRL_CROSS; } }
 	#endif
 	if (ap & PSP_CTRL_UP) { li_sel = (li_sel + n - 1) % n; son_jouer(SON_VIDE, 0.3f, 0); }
 	if (ap & PSP_CTRL_DOWN) { li_sel = (li_sel + 1) % n; son_jouer(SON_VIDE, 0.3f, 0); }
@@ -171,8 +182,8 @@ static void ecran_ligne(u32 ap, float dt) {   /* choix d'une salle */
 		hud_rect(60, y - 2, 360, i < 4 ? 16 : 15, i == li_sel ? 0xb04c54b0 : 0x90101010);
 		if (!a) strcpy(b, T[i]); else sprintf(b, "%s de %s", a->mode == MODE_DUEL ? "Duel" : a->mode == MODE_DEFENSE ? "Défense" : "Promenade", a->nom);
 		hud_texte(70, y, b, 1, i == li_sel ? 0xffffffff : 0xffc8c8c8, 0);
-		if (i < 3) strcpy(b, D[i]); else if (i == 3) strcpy(b, lv.nom);
-		else if (a->version != SALLE_VERSION) strcpy(b, "autre version"); else sprintf(b, a->nb >= a->max ? "%s   pleine" : "%s   %d / %d", li_villes[a->ville < NB_VILLES ? a->ville : 0].nom, a->nb, a->max);
+		if (i < 3) strcpy(b, i || li_presente(0) ? D[i] : "Goma, à télécharger d'abord"); else if (i == 3) strcpy(b, lv.nom);
+		else if (a->version != SALLE_VERSION) strcpy(b, "autre version"); else { int v = a->ville < NB_VILLES ? a->ville : 0, la = li_presente(v); sprintf(b, a->nb >= a->max ? "%s%s   pleine" : "%s%s   %d / %d", la ? li_villes[v].nom : li_villes_court[v], la ? "" : " à télécharger", a->nb, a->max); }
 		hud_texte(410, y, b, 1, i == 3 ? 0xff90d8b0 : 0xffd0d0d0, 2);
 	}
 	hud_texte(60, 111, "Salles ouvertes sur ce Wi-Fi :", 1, ORANGE, 0);
@@ -182,7 +193,12 @@ static void ecran_ligne(u32 ap, float dt) {   /* choix d'une salle */
 	if (ap & (PSP_CTRL_CROSS | PSP_CTRL_START)) {
 		if (li_sel == 3) { clavier_ouvrir(); return; }
 		if (li_sel == 1 || li_sel == 2) { li_choix = (li_sel == 1 ? MODE_DUEL : MODE_PROMENADE) + 1; villes_ouvrir(); return; }
-		li_attente = 1; if (li_sel > 3) lan_entrer(&lv.l[li_sel - 4]); else lan_creer(MODE_DEFENSE, 0);
+		const Annonce *a = li_sel > 3 ? &lv.l[li_sel - 4] : 0; int v = a && a->ville < NB_VILLES ? a->ville : 0;
+		if (!a || a->version == SALLE_VERSION) {
+			if (!li_presente(v)) { ligne_telecharger(v); return; }
+			if (a && a->carte && a->carte != li_empreinte(v)) { li_message("Vous n'avez pas la même version de cette ville.", "Mettez-la à jour sur les deux téléphones."); return; }
+		}
+		li_attente = 1; if (a) lan_entrer(a); else lan_creer(MODE_DEFENSE, 0, li_empreinte(0));
 	}
 }
 

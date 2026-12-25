@@ -5,7 +5,7 @@
    aujourd'hui la salle tourne sur le téléphone de celui qui la crée ; plus tard le même fichier pourra tourner sur une machine louée.
    Celui qui crée la salle est aussi un client, relié à elle sans passer par le Wi-Fi (adresse 0).
    Description des messages : PSP/RAPPORT_EN_LIGNE.md. */
-#define SALLE_VERSION 3        /* deux jeux de versions différentes ne jouent pas ensemble */
+#define SALLE_VERSION 4        /* deux jeux de versions différentes ne jouent pas ensemble */
 #define SALLE_PORT 27312
 #define SALLE_MAX 4            /* joueurs par salle */
 #define SALLE_NOM 16
@@ -68,7 +68,7 @@ typedef struct {
 
 
 typedef struct { int actif; Adr adr; uint32_t cle, vu, etat_ms; uint16_t seq, t; char nom[SALLE_NOM]; Etat e; uint16_t touche_vue; uint32_t tir_dispo; } Joueur;
-typedef struct { uint32_t id, tic; uint16_t seq; int max, ville; Joueur j[SALLE_MAX]; Duel d; Defense f; } Salle;
+typedef struct { uint32_t id, tic, carte; uint16_t seq; int max, ville; Joueur j[SALLE_MAX]; Duel d; Defense f; } Salle;
 
 enum { CL_REPOS, CL_DEMANDE, CL_DEDANS, CL_FINI };
 enum { FIN_AUCUNE, FIN_PLEINE, FIN_VERSION, FIN_SANS_REPONSE, FIN_PERDUE, FIN_FERMEE };
@@ -84,9 +84,9 @@ typedef struct {
 	DefVue f; M23 m[DEF_PLACES]; Piste mp[DEF_PLACES]; uint16_t m_seq; int a_m;   /* défense */
 	Duel d; Touche t[TOUCHES_MAX]; int nt; uint16_t touche_seq;         /* touches annoncées, renvoyées jusqu'à la réponse de la salle */
 } Client;
-typedef struct { Adr adr; uint32_t id, vu; int nb, max, version, mode, ville; char nom[SALLE_NOM]; } Annonce;
+typedef struct { Adr adr; uint32_t id, vu; int nb, max, version, mode, ville; uint32_t carte; char nom[SALLE_NOM]; } Annonce;   /* carte : empreinte de la carte du créateur, 0 = inconnue */
 
-void salle_creer(Salle *s, uint32_t id, int max, int mode, int ville);        /* duel : toujours 2 joueurs ; ville : numéro choisi par le créateur, transmis tel quel */
+void salle_creer(Salle *s, uint32_t id, int max, int mode, int ville, uint32_t carte);        /* duel : toujours 2 joueurs ; ville : numéro choisi par le créateur, transmis tel quel */
 int  salle_nombre(const Salle *s);
 void salle_paquet(Salle *s, Adr de, const uint8_t *b, int n, uint32_t ms, Envoi f, void *ctx);
 void salle_tic(Salle *s, uint32_t ms, Envoi f, void *ctx);            /* à appeler souvent : garde son rythme toute seule */

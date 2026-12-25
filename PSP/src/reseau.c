@@ -212,10 +212,11 @@ static int decouper(const char *url, char *hote, int mh, int *port, int *tls, co
 	if (*url == ':') { *port = atoi(url + 1); url += strcspn(url, "/"); }
 	*chemin = *url ? url : "/"; return 1;
 }
+#define ADRESSE_MAX 2048   /* une Release GitHub renvoie vers une adresse signée de près de 1 000 caractères */
 static int une_requete(const char *url, u32 depuis, ReseauRecu fn, void *ctx, int *statut, char *vers, int mv) {
 	char hote[96]; int port, tls; const char *chemin; *statut = 0; vers[0] = 0;
 	if (!decouper(url, hote, sizeof hote, &port, &tls, &chemin)) return RES_ADRESSE;
-	char l[640]; int r, reutilisee = cx.sock >= 0 && cx.vivant;
+	static char l[ADRESSE_MAX + 256]; int r, reutilisee = cx.sock >= 0 && cx.vivant;
 	for (;;) {
 		r = joindre(hote, port, tls); if (r) return r;
 		int n = snprintf(l, sizeof l, "GET %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: MAKILA-PSP\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: keep-alive\r\n", chemin, hote);
@@ -237,7 +238,7 @@ static int une_requete(const char *url, u32 depuis, ReseauRecu fn, void *ctx, in
 		if (entete(l, "Content-Length", &v)) reste = strtoll(v, 0, 10);
 		else if (entete(l, "Transfer-Encoding", &v)) morceaux = !strncasecmp(v, "chunked", 7);
 		else if (entete(l, "Connection", &v)) fermer |= !strncasecmp(v, "close", 5);
-		else if (entete(l, "Location", &v)) { strncpy(vers, v, mv - 1); vers[mv - 1] = 0; }
+		else if (entete(l, "Location", &v)) { if ((int)strlen(v) < mv) strcpy(vers, v); else vers[0] = 0; }
 		else if (entete(l, "Content-Range", &v) && !strncasecmp(v, "bytes ", 6)) pos = strtoul(v + 6, 0, 10);
 	}
 	if (*statut != 200 && *statut != 206) { raccrocher(); return RES_HTTP; }   /* corps d'erreur ou de redirection : inutile */
@@ -260,11 +261,13 @@ static int une_requete(const char *url, u32 depuis, ReseauRecu fn, void *ctx, in
 	return r;
 }
 int reseau_get(const char *url, u32 depuis, ReseauRecu fn, void *ctx, int *statut) {
-	static char cible[512], vers[512]; strncpy(cible, url, sizeof cible - 1); cible[sizeof cible - 1] = 0;
+	static char cible[ADRESSE_MAX], vers[ADRESSE_MAX]; strncpy(cible, url, sizeof cible - 1); cible[sizeof cible - 1] = 0;
 	for (int saut = 0; saut < 4; saut++) {
 		int r = une_requete(cible, depuis, fn, ctx, statut, vers, sizeof vers);
 		if (r != RES_HTTP || *statut < 301 || *statut > 308 || *statut == 304) return r;
+#ifndef TEST_HTTP
 		if (strncmp(vers, "https://", 8)) return RES_ADRESSE;   /* jamais vers une adresse non sécurisée */
+#endif
 		strcpy(cible, vers);
 	}
 	return RES_HTTP;

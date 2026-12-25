@@ -1,0 +1,8 @@
+{
+ "id": "ville_couchant", "type": "carte", "version": "1.0", "jeu_min": "1.9", "ordre": 30,
+ "nom": {"fr": "Quartier au couchant", "ln": "Quartier na mpokwa"},
+ "description": {"fr": "Un quartier calme au soleil couchant, pour une promenade libre. Dans CHOISIR UN NIVEAU.", "ln": "Quartier ya kimia na mpokwa, mpo na kotambola."},
+ "acces": "gratuit", "image": "vignette.png",
+ "fichiers": [{"nom": "couchant.mkw", "source": "../../../../data/couchant.mkw"}],
+ "licences": ["Carte : MAKILA, tous droits réservés (LICENCE.txt)", "Ressources de tiers : voir CREDITS.txt"]
+}

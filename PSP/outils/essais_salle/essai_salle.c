@@ -25,13 +25,13 @@ static void distribuer(void) {
 static int parle[NC];
 static void avancer(int ms_) { for (int i = 0; i < ms_; i++) { maint++; distribuer(); for (int k = 0; k < NC; k++) if (parle[k]) { origine = ac[k]; client_tic(&c[k], maint + 5000 * k, poster, 0); } origine = AS; salle_tic(&s, maint, poster, 0); } }
 static void entrer(int k, const char *nom) { client_entrer(&c[k], AS, s.id, 1000 + k, nom, maint + 5000 * k); parle[k] = 1; }
-static void neuf(uint32_t depart) { maint = depart; np = 0; memset(c, 0, sizeof c); memset(parle, 0, sizeof parle); for (int k = 0; k < NC; k++) ac[k] = (Adr){10 + k, 27312}; salle_creer(&s, 777, 5, MODE_PROMENADE, 3); }
+static void neuf(uint32_t depart) { maint = depart; np = 0; memset(c, 0, sizeof c); memset(parle, 0, sizeof parle); for (int k = 0; k < NC; k++) ac[k] = (Adr){10 + k, 27312}; salle_creer(&s, 777, 5, MODE_PROMENADE, 3, 0xCAFE); }
 /* défense : le « jeu du créateur » est simulé ici ; il pose chaque M23 sur le drapeau de son quartier */
 static int jeu(void) { int n = 0; for (int i = 0; i < DEF_PLACES; i++) { M23 m = s.f.m[i]; if (m.etat != M23_A_PLACER && m.etat != M23_VIVANT) continue; m.x = DEF_LIEU[m.cible][0] + 3; m.z = DEF_LIEU[m.cible][1]; m.anim = 1; salle_m23_poser(&s, i, &m); n++; } return n; }
 static void bataille(int ms_) { for (int i = 0; i < ms_; i += 50) { assert(jeu() <= DEF_VIVANTS); avancer(50); } }
 static void place(int k, float x, float z) { c[k].e = (Etat){x, z, 0, 0, 0, 0, 0, 0, 1, 0}; }
 static void debut_defense(int cas) {
-	retard = cas ? 40 : 5; gigue = cas ? 60 : 0; perte = cas ? 15 : 0; neuf(0xffffffffu - 9000); salle_creer(&s, 777, 4, MODE_DEFENSE, 0); s.f.hasard = 11 + cas;
+	retard = cas ? 40 : 5; gigue = cas ? 60 : 0; perte = cas ? 15 : 0; neuf(0xffffffffu - 9000); salle_creer(&s, 777, 4, MODE_DEFENSE, 0, 0); s.f.hasard = 11 + cas;
 	ac[1] = (Adr){0, 0}; client_entrer(&c[1], AS, 777, 1001, "Amisi", maint + 5000); parle[1] = 1; avancer(1000); place(1, DEF_LIEU[0][0], DEF_LIEU[0][1]); avancer(3000);
 	assert(s.f.phase == F_ATTENTE);   /* seul : la bataille ne commence pas */
 	entrer(2, "Bahati"); avancer(1500); place(2, DEF_LIEU[0][0], DEF_LIEU[0][1] + 5); avancer(1000); assert(s.f.phase == F_PREPARATION);
@@ -85,7 +85,7 @@ int main(void) {
 	}
 	/* duel : deux joueurs face à face, avec un bon puis un mauvais réseau ; toutes les touches possibles comptent une fois, les autres jamais */
 	for (int cas = 0; cas < 2; cas++) {
-		retard = cas ? 40 : 5; gigue = cas ? 60 : 0; perte = cas ? 15 : 0; neuf(0xffffffffu - 9000); salle_creer(&s, 777, 4, MODE_DUEL, 2);
+		retard = cas ? 40 : 5; gigue = cas ? 60 : 0; perte = cas ? 15 : 0; neuf(0xffffffffu - 9000); salle_creer(&s, 777, 4, MODE_DUEL, 2, 0);
 		ac[1] = (Adr){0, 0};   /* le créateur : place 0, sans réseau */
 		client_entrer(&c[1], AS, 777, 1001, "Amisi", maint + 5000);
 		parle[1] = 1; entrer(2, "Bahati"); avancer(2500);

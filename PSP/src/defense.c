@@ -18,7 +18,7 @@ static const int DEF_PAS[4] = {1, -1, VOIES, -VOIES};
 static int def_case(float x, float z) { int i = (int)floorf(x * 0.5f + 0.5f) + 80, j = (int)floorf(z * 0.5f + 0.5f) + 80; i = i < 1 ? 1 : i > VOIES - 2 ? VOIES - 2 : i; j = j < 1 ? 1 : j > VOIES - 2 ? VOIES - 2 : j; return j * VOIES + i; }
 static void def_fermer(void) { free(def_voies); def_voies = 0; for (int q = 0; q < DEF_QUARTIERS; q++) def_dist[q] = 0; }
 static int def_chemins(void) {
-	const int N = VOIES * VOIES; def_fermer(); def_voies = malloc(N / 2 + N * DEF_QUARTIERS); u16 *file = malloc(N * 2); FILE *f = fopen("data/goma_voies.bin", "rb");
+	const int N = VOIES * VOIES; def_fermer(); def_voies = malloc(N / 2 + N * DEF_QUARTIERS); u16 *file = malloc(N * 2); FILE *f = fopen(contenu_data("data/goma_voies.bin"), "rb");
 	int ok = def_voies && file && f && fread(def_voies, 1, N / 2, f) == (size_t)(N / 2); if (f) fclose(f);
 	if (ok) for (int q = 0; q < DEF_QUARTIERS; q++) {
 		u8 *d = def_dist[q] = def_voies + N / 2 + N * q; memset(d, 255, N); int a = 0, b = 0, c = def_case(DEF_LIEU[q][0], DEF_LIEU[q][1]); d[c] = 0; file[b++] = c;

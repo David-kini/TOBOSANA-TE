@@ -7,7 +7,9 @@ enum { A_JOUER, A_RECOMMENCER, A_MAJ, A_REPARER, A_VERIFIER, A_ACTIVER, A_RETOUR
 #define MC_FOND 0xe0201810
 #define MC_GRIS 0xffb0b0b0
 static int mc_ecran, mc_boite, mc_cat, mc_sel, mc_choix, mc_hors, mc_jouer, mc_neuf, mc_apres, mc_act[8], mc_na, mc_direct;   /* mc_jouer : contenu à lancer ; mc_neuf : depuis le début ; mc_apres : mission installée, à jouer tout de suite */
-static char mc_id[32], mc_l[3][100]; static u32 mc_libre; static float mc_t;
+static char mc_id[32], mc_l[3][100], mc_voulu[32];   /* mc_voulu : ville demandée par le jeu, proposée dès que le catalogue est là */
+static int mc_mission, mc_reprise;   /* pourquoi cette ville est demandée : mission à jouer ensuite (mc_reprise : partie en cours), -1 mode en ligne, 0 rien */
+static u32 mc_libre; static float mc_t;
 
 static void mc_taille(char *b, u32 o) { if (o < 1024 * 1024) sprintf(b, "%d Ko", (int)((o + 1023) / 1024)); else { int d = (int)((u64)o * 10 / 1048576); sprintf(b, "%d,%d Mo", d / 10, d % 10); } }
 static void mc_coupe(int x, int y, const char *t, int w, u32 c) {   /* texte raccourci avec « ... » s'il dépasse */
@@ -61,10 +63,15 @@ static void mc_message(const char *a, const char *b, int apres) { snprintf(mc_l[
 static int mc_dans(int k, int cat) { return cat < CT_NB_TYPES ? contenus[k].type == cat : contenus[k].installe || contenus[k].en_attente || contenus[k].abime; }
 static int mc_liste(int cat, int *l) { int n = 0; for (int i = 0; i < nb_contenus; i++) if (mc_dans(i, cat)) l[n++] = i; return n; }
 static void mc_ouvrir(int k) {   /* k : contenu montré tout de suite (fin de mission), -1 sinon */
-	contenu_ouvrir(); mc_ecran = k >= 0 ? MC_LISTE : MC_ACCUEIL; mc_boite = MB_RIEN; mc_cat = 0; mc_sel = 0; mc_hors = 0; mc_t = 0; mc_direct = k >= 0; mc_jouer = -1;
+	contenu_ouvrir(); mc_ecran = k >= 0 ? MC_LISTE : MC_ACCUEIL; mc_boite = MB_RIEN; mc_cat = 0; mc_sel = 0; mc_hors = 0; mc_t = 0; mc_direct = k >= 0; mc_jouer = -1; mc_voulu[0] = 0; mc_mission = mc_reprise = 0;
 	if (k >= 0) strcpy(mc_id, contenus[k].id); else mc_id[0] = 0;
 	mc_libre = contenu_libre_ko(); contenu_actualiser();
 }
+static void mc_ouvrir_ville(const char *mkw, int mission, int reprise) {   /* mkw : data/goma.mkw -> ville_goma */
+	mc_ouvrir(-1); mc_ecran = MC_LISTE; mc_cat = CT_CARTE; mc_direct = 1; mc_mission = mission; mc_reprise = reprise;
+	const char *p = strrchr(mkw, '.'); snprintf(mc_voulu, sizeof mc_voulu, "ville_%.*s", p ? (int)(p - mkw - 5) : 0, mkw + 5); strcpy(mc_id, mc_voulu);
+}
+static const char *mc_etat(int k, int s) { return contenus[k].dans_jeu == 1 && !contenus[k].installe ? L2("Déjà dans le jeu", "Ezali na lisano") : mc_statut(s); }
 static void mc_telecharger(int k) { strcpy(mc_id, contenus[k].id); mc_boite = MB_PROGRES; mc_t = 0; contenu_telecharger(k); }
 static void mc_vignette(int k, int x, int y) {
 	static char vue[65]; const char *c = contenu_image(k); hud_rect(x - 1, y - 1, 130, 66, 0xff403428);
@@ -75,13 +82,13 @@ static void mc_vignette(int k, int x, int y) {
 static void mc_fiche(int k, int s) {
 	Contenu *c = &contenus[k]; char b[128], t[24]; int x = 236, y;
 	mc_cadre(226, 40, 246, 206); mc_vignette(k, x, 50);
-	mc_taille(t, c->installe ? c->taille : contenu_reste(k)); hud_texte(372, 50, t, 1, 0xffffffff, 0);   /* pas installé : tout ce qui sera téléchargé, carte comprise */
+	mc_taille(t, c->installe || c->dans_jeu == 1 ? c->place : contenu_reste(k)); hud_texte(372, 50, t, 1, 0xffffffff, 0);   /* pas installé : tout ce qui sera téléchargé, carte comprise */
 	sprintf(b, "Version %d.%d", c->version / 1000, c->version % 1000); hud_texte(372, 64, b, 1, MC_GRIS, 0);
 	if (c->installe && c->installe != c->version) { sprintf(b, L2("Installé : %d.%d", "Etiami : %d.%d"), c->installe / 1000, c->installe % 1000); hud_texte(372, 78, b, 1, MC_GRIS, 0); }
 	static const char *const af[] = {"Gratuit", "Suite de l'histoire", "Supplément"}, *const al[] = {"Ofele", "Lisolo ekobi", "Ya kobakisa"};
 	hud_texte(372, 100, L2(af[c->acces], al[c->acces]), 1, ORANGE, 0);
 	mc_coupe(x, 118, mc_nom(k), 226, 0xffffffff);
-	hud_texte(x, 132, mc_statut(s), 1, mc_couleur(s), 0);
+	hud_texte(x, 132, mc_etat(k, s), 1, mc_couleur(s), 0);
 	y = mc_paragraphe(x, 149, c->desc[langue ? 1 : 0], 226, 3, 0xffd0d0d0) + 3;
 	if (s == ST_VERROUILLE) { if (c->cond_fin[0] && !dl_finie(c->cond_fin)) { int q = contenu_trouver(c->cond_fin); snprintf(b, sizeof b, L2("À débloquer : terminez %.50s", "Mpo na kofungola : silisa %.50s"), q >= 0 ? mc_nom(q) : c->cond_fin); } else sprintf(b, L2("À débloquer : terminez la mission %02d", "Mpo na kofungola : silisa mission %02d"), c->cond_missions); y = mc_paragraphe(x, y, b, 226, 2, 0xff4cc8e8); }
 	else if (s == ST_INCOMPATIBLE) { sprintf(b, L2("Demande le jeu version %d.%d (ici %d.%d)", "Esengi lisano version %d.%d (awa %d.%d)"), c->jeu_min / 1000, c->jeu_min % 1000, JEU_VERSION / 1000, JEU_VERSION % 1000); y = mc_paragraphe(x, y, b, 226, 2, 0xff6060d0); }
@@ -105,8 +112,8 @@ static int mc_oui_non(u32 ap) {   /* 0 attente, 1 oui, 2 non */
 }
 static void mc_progres(float dt, u32 ap) {
 	int k = contenu_trouver(mc_id), ph = ct_phase; char a[24], b[24], l[96]; mc_t += dt;
-	static const char *const pf[] = {"", "Connexion à Internet...", "Lecture du catalogue...", "Analyse du contenu...", "Téléchargement...", "Vérification de la partie déjà reçue...", "Installation des ressources..."};
-	static const char *const pl[] = {"", "Kokangama na Internet...", "Kotanga catalogue...", "Kotala biloko...", "Ezali kokita...", "Kotala oyo ekiti...", "Kotya biloko..."};
+	static const char *const pf[] = {"", "Connexion à Internet...", "Lecture du catalogue...", "Analyse du contenu...", "Téléchargement...", "Vérification de la partie déjà reçue...", "Décompression...", "Installation des ressources..."};
+	static const char *const pl[] = {"", "Kokangama na Internet...", "Kotanga catalogue...", "Kotala biloko...", "Ezali kokita...", "Kotala oyo ekiti...", "Kofungola biloko...", "Kotya biloko..."};
 	mc_cadre(40, 62, 400, 148); if (k >= 0) hud_texte(240, 70, mc_nom(k), 1, 0xffffffff, 1);
 	hud_texte(240, 88, ph <= PH_INSTALLE ? L2(pf[ph], pl[ph]) : "", 1, ORANGE, 1);
 	u32 f = ct_fait, t = ct_total; int pc = t ? (int)((u64)f * 100 / t) : 0; if (pc > 100) pc = 100;
@@ -126,20 +133,27 @@ static void mc_progres(float dt, u32 ap) {
 	if (!contenu_occupe() && mc_boite == MB_PROGRES) {   /* terminé : réussite, échec ou pause */
 		mc_libre = contenu_libre_ko(); dl_rafraichir(); const char *s;
 		if (ct_phase == PH_FINI) {
-			int mi = k >= 0 && dl_jouable(k), re = k >= 0 && contenu_remplace(k);
-			mc_message(L2("Téléchargement terminé.", "Kokita esili."), mi ? L2("Mission installée avec succès.", "Mission etiami malamu.") : re ? L2("Installé. Activez-le depuis sa fiche (Croix).", "Etiami. Pelisa yango na lokasa na yango (Croix).") : L2("Contenu installé avec succès.", "Eloko etiami malamu."), mi); son_jouer(SON_RECHARGE, 0.5f, 0);
+			int ville = k >= 0 && mc_mission && contenus[k].type == CT_CARTE, mi = k >= 0 && dl_jouable(k), re = k >= 0 && contenu_remplace(k);
+			mc_message(L2("Téléchargement terminé.", "Kokita esili."), ville ? L2("Ville installée.", "Engumba etiami.") : mi ? L2("Mission installée avec succès.", "Mission etiami malamu.") : re ? L2("Installé. Activez-le depuis sa fiche (Croix).", "Etiami. Pelisa yango na lokasa na yango (Croix).") : L2("Contenu installé avec succès.", "Eloko etiami malamu."), mi || ville); son_jouer(SON_RECHARGE, 0.5f, 0);
 		} else if (ct_phase == PH_ECHEC) { const char *e = mc_erreur(ct_erreur, &s); mc_message(e, s, 0); }
 		else mc_boite = MB_RIEN;
 	}
 }
-/* renvoie 0 (rester), 1 (menu principal), 2 (jouer la mission mc_jouer) */
+/* renvoie 0 (rester), 1 (menu principal), 2 (jouer la mission mc_jouer), 3 (la ville demandée est là : reprendre où l'on était, voir mc_mission) */
 static int ecran_contenu(float dt, u32 ap) {
 	hud_debut(); fond_sombre(0xb0); contenu_maj();
 	{ static int n_vus = -1; static char d[16]; if (n_vus != nb_contenus || strcmp(d, contenu_date)) { n_vus = nb_contenus; strcpy(d, contenu_date); dl_rafraichir(); } }
 	if (!contenu_occupe() && mc_boite == MB_RIEN) mc_hors = ct_hors;
+	if (mc_voulu[0] && !contenu_occupe() && mc_boite == MB_RIEN) {   /* le jeu a besoin de cette ville : on propose tout de suite de la prendre */
+		int k = contenu_trouver(mc_voulu), s = k >= 0 ? dl_statut(k) : 0; const char *q = "", *e; mc_voulu[0] = 0;
+		if (k >= 0 && s == ST_TELECHARGE) mc_telecharger(k);
+		else if (ct_hors) { e = mc_erreur(ct_hors, &q); mc_message(e, q, 0); }
+		else if (k < 0) mc_message(L2("Cette ville n'est pas encore en ligne.", "Engumba oyo ezali naino te."), L2("Réessayez plus tard.", "Meka lisusu na nsima."), 0);
+		else if (s == ST_DISPONIBLE || s == ST_INTERROMPU || s == ST_MISE_A_JOUR || s == ST_ABIME) { strcpy(mc_id, contenus[k].id); mc_boite = MB_CONFIRMER; mc_choix = 0; mc_libre = contenu_libre_ko(); ap = 0; }
+	}
 	char b[128], t[24]; int l[CT_MAX], n = mc_liste(mc_cat, l), r = 0; u32 bas = mc_boite ? 0 : ap;   /* une boîte ouverte prend tous les boutons */
-	static const char *const cf[] = {"Missions disponibles", "Cartes et environnements", "Personnages", "Véhicules", "Armes et équipements", "Packs de ressources", "Mes téléchargements"};
-	static const char *const cl[] = {"Bamission", "Bacarte mpe bisika", "Bato", "Mituka", "Bibundeli mpe bisaleli", "Biloko mosusu", "Biloko na ngai"};
+	static const char *const cf[] = {"Missions disponibles", "Villes et cartes", "Personnages", "Véhicules", "Armes et équipements", "Packs de ressources", "Mes téléchargements"};
+	static const char *const cl[] = {"Bamission", "Bingumba mpe bacarte", "Bato", "Mituka", "Bibundeli mpe bisaleli", "Biloko mosusu", "Biloko na ngai"};
 	hud_rect(0, 0, 480, 32, 0xc0101010); hud_rect(0, 32, 480, 1, ORANGE); hud_texte(12, 0, mc_ecran == MC_ACCUEIL ? L2("TÉLÉCHARGER DU CONTENU", "KOKITISA BILOKO") : L2(cf[mc_cat], cl[mc_cat]), 2, ORANGE, 0);
 	{   /* état de la connexion, toujours dit */
 		int oc = contenu_occupe() && mc_boite != MB_PROGRES && mc_boite != MB_ANNULER; const char *e = oc ? L2("Connexion...", "Kokangama...") : mc_hors ? L2("Hors ligne", "Internet te") : nb_contenus ? L2("À jour", "Ya sika") : ""; hud_texte(470, 3, e, 1, mc_hors && !oc ? 0xff6060d0 : 0xffa0c8a0, 2);
@@ -171,13 +185,13 @@ static int ecran_contenu(float dt, u32 ap) {
 		for (int i = first; i < n && i < first + 6; i++) {
 			int s = dl_statut(l[i]), y = 47 + (i - first) * 33; if (i == mc_sel) { hud_rect(8, y - 4, 212, 32, 0x706894b0); hud_rect(8, y - 4, 4, 32, ORANGE); }
 			mc_coupe(18, y - 2, mc_nom(l[i]), 196, i == mc_sel ? 0xffffffff : 0xffd0d0d0);
-			hud_disque(22, y + 18, 3, mc_couleur(s), mc_couleur(s)); snprintf(b, sizeof b, "%s%s", mc_statut(s), contenus[l[i]].type == CT_MISSION && dl_finie(contenus[l[i]].id) ? L2(", terminée", ", esili") : contenus[l[i]].active ? L2(", activé", ", epeli") : ""); mc_coupe(30, y + 11, b, 184, mc_couleur(s));
+			hud_disque(22, y + 18, 3, mc_couleur(s), mc_couleur(s)); snprintf(b, sizeof b, "%s%s", mc_etat(l[i], s), contenus[l[i]].type == CT_MISSION && dl_finie(contenus[l[i]].id) ? L2(", terminée", ", esili") : contenus[l[i]].active ? L2(", activé", ", epeli") : ""); mc_coupe(30, y + 11, b, 184, mc_couleur(s));
 		}
 		if (n > 6) { sprintf(b, "%d / %d", mc_sel + 1, n); hud_texte(212, 232, b, 1, 0xff808080, 2); }
 		if (!n) { mc_paragraphe(18, 52, mc_cat == CT_NB_TYPES ? L2("Rien n'est encore installé.", "Eloko moko te etiami.") : !nb_contenus && mc_hors ? L2("Le catalogue n'a pas encore été reçu. Triangle : réessayer.", "Liste ekomi naino te. Triangle : meka lisusu.") : L2("Rien dans cette catégorie pour le moment.", "Eloko te awa sikoyo."), 194, 3, 0xffd0d0d0); mc_cadre(226, 40, 246, 206); }
 		else {
 			int k = l[mc_sel], s = dl_statut(k); strcpy(mc_id, contenus[k].id); mc_fiche(k, s);
-			int gerer = contenus[k].installe > 0 || contenus[k].abime, prendre = !gerer && (s == ST_DISPONIBLE || s == ST_INTERROMPU || s == ST_TELECHARGE);
+			int gerer = contenus[k].installe > 0 || contenus[k].abime, prendre = !gerer && (s == ST_DISPONIBLE || s == ST_INTERROMPU || s == ST_TELECHARGE || (s == ST_MISE_A_JOUR && contenus[k].dans_jeu));
 			act = gerer ? L2("Croix : choisir   ", "Croix : pona   ") : s == ST_INTERROMPU ? L2("Croix : reprendre   Carré : effacer   ", "Croix : koba   Carré : longola   ") : s == ST_TELECHARGE ? L2("Croix : installer   ", "Croix : tya   ") : prendre ? L2("Croix : télécharger   ", "Croix : kitisa   ") : "";
 			if (bas & PSP_CTRL_CROSS) { if (contenu_occupe()) {} else if (gerer) mc_actions(k, s); else if (s == ST_TELECHARGE) mc_telecharger(k); else if (prendre) { mc_boite = MB_CONFIRMER; mc_choix = 0; mc_libre = contenu_libre_ko(); } ap = 0; }
 			else if ((bas & PSP_CTRL_SQUARE) && s == ST_INTERROMPU && !gerer && !contenu_occupe()) { contenu_oublier(k); mc_libre = contenu_libre_ko(); }
@@ -191,8 +205,8 @@ static int ecran_contenu(float dt, u32 ap) {
 	if (mc_boite && mc_boite != MB_MESSAGE && k < 0) mc_boite = MB_RIEN;
 	switch (mc_boite) {
 	case MB_CONFIRMER: {
-		mc_cadre(30, 64, 420, 146); hud_texte(240, 72, L2("Télécharger ce contenu ?", "Kokitisa eloko oyo ?"), 1, ORANGE, 1); hud_texte(240, 90, mc_nom(k), 1, 0xffffffff, 1);
-		u32 v = contenu_reste(k); mc_taille(t, v); sprintf(b, L2("À télécharger : %s au plus", "Ekokita : %s"), t); hud_texte(240, 112, b, 1, 0xffffffff, 1);
+		mc_cadre(30, 64, 420, 146); hud_texte(240, 72, mc_mission ? L2("Cette ville n'est pas encore sur votre carte mémoire.", "Engumba oyo ezali naino te na carte mémoire.") : L2("Télécharger ce contenu ?", "Kokitisa eloko oyo ?"), 1, ORANGE, 1); hud_texte(240, 90, mc_nom(k), 1, 0xffffffff, 1);
+		u32 v = contenu_reste(k); mc_taille(t, v); sprintf(b, mc_mission ? L2("La télécharger maintenant ? %s", "Kokitisa yango sikoyo ? %s") : L2("À télécharger : %s au plus", "Ekokita : %s"), t); hud_texte(240, 112, b, 1, 0xffffffff, 1);
 		if (mc_libre != 0xffffffffu) { if (v / 1024 + 1024 > mc_libre) { hud_texte(240, 128, L2("Attention : la carte mémoire risque d'être trop pleine.", "Keba : carte mémoire ekoki kotonda."), 1, 0xff6060d0, 1); } else hud_texte(240, 128, L2("La place libre suffit.", "Esika ekoki."), 1, 0xffa0c8a0, 1); }
 		hud_texte(240, 144, L2("Gardez la PSP allumée et proche du Wi-Fi.", "Tika PSP epela pene ya Wi-Fi."), 1, MC_GRIS, 1);
 		int q = mc_oui_non(boite0 == MB_CONFIRMER ? ap : 0); if (q == 1) mc_telecharger(k); else if (q == 2) mc_boite = MB_RIEN; break; }
@@ -206,8 +220,8 @@ static int ecran_contenu(float dt, u32 ap) {
 		else if (ap & PSP_CTRL_CROSS) { if (mc_choix) contenu_arreter(mc_choix == 2); mc_boite = MB_PROGRES; } break; }
 	case MB_MESSAGE:
 		mc_cadre(24, 88, 432, 96); hud_texte(240, 100, mc_l[0], 1, 0xffffffff, 1); hud_texte(240, 120, mc_l[1], 1, 0xffd0d0d0, 1);
-		hud_texte(240, 160, mc_apres ? L2("Croix : jouer maintenant   Rond : plus tard", "Croix : beta sikoyo   Rond : na nsima") : L2("Croix ou Rond : retour", "Croix to Rond : zonga"), 1, MC_GRIS, 1);
-		if (ap & (PSP_CTRL_CROSS | PSP_CTRL_CIRCLE)) { mc_boite = MB_RIEN; if (mc_apres && (ap & PSP_CTRL_CROSS) && k >= 0) { mc_jouer = k; mc_neuf = 0; r = 2; } } break;
+		hud_texte(240, 160, mc_apres && mc_mission < 0 ? L2("Croix : retour au mode en ligne", "Croix : zonga na en ligne") : mc_apres ? L2("Croix : jouer maintenant   Rond : plus tard", "Croix : beta sikoyo   Rond : na nsima") : L2("Croix ou Rond : retour", "Croix to Rond : zonga"), 1, MC_GRIS, 1);
+		if (ap & (PSP_CTRL_CROSS | PSP_CTRL_CIRCLE)) { mc_boite = MB_RIEN; if (mc_apres && (ap & PSP_CTRL_CROSS) && k >= 0) { if (mc_mission) r = 3; else { mc_jouer = k; mc_neuf = 0; r = 2; } } } break;
 	case MB_ACTIONS: {
 		const char *o[8]; int act[8]; for (int i = 0; i < mc_na; i++) { act[i] = 1; switch (mc_act[i]) {
 			case A_JOUER: o[i] = dl_etat(contenus[k].id, dl_reprises) ? L2("Reprendre la mission", "Koba mission") : L2("Jouer la mission", "Beta mission"); break; case A_RECOMMENCER: o[i] = L2("Recommencer au début", "Bandela na ebandeli"); break;

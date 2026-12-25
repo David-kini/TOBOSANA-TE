@@ -114,8 +114,8 @@ void lan_fermer(void) {
 	if (fil < 0) { etat = LAN_ARRET; return; }
 	fin_fil = 1; reseau_annuler = 1; sceKernelWaitThreadEnd(fil, 0); sceKernelDeleteThread(fil); fil = -1; reseau_annuler = 0; etat = LAN_ARRET;
 }
-void lan_creer(int mode, int ville) {
-	prendre(); hote = 1; balaye = 0; cherche_ms = ms() - 1000; salle_creer(&salle, hasard(), SALLE_MAX, mode, ville);
+void lan_creer(int mode, int ville, uint32_t carte) {
+	prendre(); hote = 1; balaye = 0; cherche_ms = ms() - 1000; salle_creer(&salle, hasard(), SALLE_MAX, mode, ville, carte);
 	client_entrer(&client, (Adr){0, 0}, salle.id, hasard(), mon_nom, ms()); client_tic(&client, ms(), vers_salle, 0); rendre();
 }
 void lan_entrer(const Annonce *a) { prendre(); hote = 0; client_entrer(&client, a->adr, a->id, hasard(), mon_nom, ms()); rendre(); }

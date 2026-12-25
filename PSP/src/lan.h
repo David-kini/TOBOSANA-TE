@@ -18,7 +18,7 @@ typedef struct {
 int  lan_ouvrir(void);
 void lan_fermer(void);
 void lan_nommer(const char *nom);               /* nom choisi par le joueur ; vide = celui de la PSP */
-void lan_creer(int mode, int ville);
+void lan_creer(int mode, int ville, uint32_t carte);   /* carte : empreinte de la carte, montrée aux autres dans l'annonce */
 void lan_touche(int cible, int gen, int tete);
 /* défense, sur le téléphone qui a créé la salle : son jeu fait vivre les M23 */
 void lan_m23_lire(M23 *m, int n);               /* état exact dans la salle */

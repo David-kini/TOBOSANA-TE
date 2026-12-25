@@ -1,0 +1,29 @@
+# Vérifie que les autorités de certification livrées avec le jeu PSP (src/racines_ca.h) reconnaissent toujours Vercel et GitHub.
+# Ne publie rien. À relancer si le menu de téléchargement annonce « Le certificat du serveur n'est pas valable ».
+name: Vérifier les serveurs du jeu PSP
+on:
+  workflow_dispatch:
+  push:
+    branches: [psp-villes-telechargees]
+    paths: ['.github/workflows/verifier-serveurs-psp.yml', 'PSP/src/racines_ca.h']
+permissions:
+  contents: read
+jobs:
+  certificats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Suivre le même chemin que le jeu, avec ses seules autorités
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh api "repos/$GITHUB_REPOSITORY/contents/PSP/src/racines_ca.h?ref=$GITHUB_REF_NAME" -H 'Accept: application/vnd.github.raw' > racines_ca.h
+          sed -n 's/^[[:space:]]*"\(.*\)\\n".*$/\1/p' racines_ca.h > racines.pem
+          echo "$(grep -c BEGIN racines.pem) autorités"
+          for h in makila-web.vercel.app github.com release-assets.githubusercontent.com; do
+            echo "== $h"
+            openssl s_client -connect $h:443 -servername $h -tls1_2 -CAfile racines.pem -no-CApath -no-CAstore -verify_return_error </dev/null 2>/dev/null | grep -E '^ *[0-9] s:|^ *i:|Cipher is|Verify return code'
+          done
+          curl -fsSL --cacert racines.pem --capath /nulle-part --tls-max 1.2 -r 0-99 -o morceau -w '%{http_code}, %{num_redirects} redirections\n' https://makila-web.vercel.app/telechargement/MAKILA_PSP_2026-12-25.zip
+          test "$(stat -c %s morceau)" = 100

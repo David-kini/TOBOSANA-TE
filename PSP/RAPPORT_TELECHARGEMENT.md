@@ -60,3 +60,25 @@ Textes des deux missions et du menu, lingala compris (écrits par Claude) ; lice
 ## Autocritique : corrigé pendant les essais
 Rangement qui échouait à l'installation ; « Téléchargement interrompu » affiché alors que rien n'était reçu ; « Mission suivante » qui relançait la mission finie ; fichier manquant non vu au redémarrage ; texte du menu principal qui se superposait ; messages d'erreur trop vagues.
 Reste améliorable : la relecture d'une carte entière (« Vérifier ») fige l'image quelques secondes ; le texte « Libre » dépend de ce que la carte annonce.
+
+# Suite du 25/12 : villes téléchargeables (branche psp-villes-telechargees)
+Demande de dev : télécharger les villes pour alléger le zip ; laisser les personnages.
+
+- Zip : 65,5 Mo au lieu de 104,7. Dedans : Kivunda (missions 1 à 4), tous les personnages, les sons.
+- 8 cartes à télécharger, compressées : Goma 4,4 Mo, Mabila 5,7, la route de la fuite 6,6, Pinga 6,4, camps 5,2, Mabila en ruines 5,6, rive du lac 4,6, quartier au couchant 2,2.
+- Défaut trouvé et corrigé : l'adresse signée renvoyée par une Release GitHub (929 caractères) dépassait la place prévue (512). Aucun téléchargement depuis une Release n'aurait marché.
+- Protocole des salles : version 4 (l'annonce porte l'empreinte de la carte). Version du jeu : 1.9. Tous les téléphones doivent avoir cette version.
+
+| Essai (PPSSPP) | Résultat |
+|---|---|
+| Niveau dont la ville manque : proposition, téléchargement, jeu | réussi (missions 11 et 13) |
+| Coupure à 85 %, reprise après redémarrage, décompression | réussi |
+| Fichier compressé abîmé | réussi, refusé, rien n'est installé |
+| Jeu complet (villes dans data/) | réussi, « Déjà dans le jeu » |
+| Missions 5 à 13 sur cartes téléchargées | démarrent toutes ; pas rejouées en entier (cartes identiques à l'octet près) |
+| Deux joueurs, le second sans Goma : téléchargement, retour, entrée dans le duel | réussi |
+| Villes de versions différentes | réussi, entrée refusée avec un message |
+| Vrais serveurs : fin du zip public (4,4 Mo) lue par le code du jeu, Vercel puis GitHub, avec reprise | réussi, identique |
+| Règles d'une salle (essai_salle.c) | tout est bon |
+
+Pas vérifié : vraie PSP ; défense à plusieurs avec une ville téléchargée pendant la partie d'un autre ; téléphones.

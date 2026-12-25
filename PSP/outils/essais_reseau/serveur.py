@@ -5,15 +5,17 @@
   --couper-toujours URL:N   ... à chaque fois
   --abimer URL      change un octet dans le corps (toujours)
   --sans-reprise    ignore Range et répond 200
+  --rediriger BASE  comme une Release GitHub : chaque fichier renvoie (302) vers BASE/fichier?... avec une signature de 1 000 caractères
   --tls CERT,CLE    HTTPS
 Journal sur la sortie standard : code, adresse, Range."""
 import argparse, http.server, os, ssl, sys, time
-a = argparse.ArgumentParser(); a.add_argument('dossier'); a.add_argument('port', type=int); a.add_argument('--debit', type=int, default=0); a.add_argument('--couper'); a.add_argument('--couper-toujours'); a.add_argument('--abimer'); a.add_argument('--sans-reprise', action='store_true'); a.add_argument('--tls'); o = a.parse_args()
+a = argparse.ArgumentParser(); a.add_argument('dossier'); a.add_argument('port', type=int); a.add_argument('--debit', type=int, default=0); a.add_argument('--couper'); a.add_argument('--couper-toujours'); a.add_argument('--abimer'); a.add_argument('--sans-reprise', action='store_true'); a.add_argument('--tls'); a.add_argument('--rediriger'); o = a.parse_args()
 coupe = (o.couper or o.couper_toujours or ':0').rsplit(':', 1); reste = [1 if o.couper else 10 ** 9 if o.couper_toujours else 0]
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *x): pass
     def do_GET(self):
+        if o.rediriger and '?' not in self.path: print(302, self.path, flush=True); self.send_response(302); self.send_header('Location', o.rediriger + self.path + '?sig=' + 'a' * 1000); self.send_header('Content-Length', '0'); self.end_headers(); return
         r = self.headers.get('Range', ''); p = os.path.normpath(os.path.join(o.dossier, self.path.split('?')[0].lstrip('/'))); ok = p.startswith(os.path.abspath(o.dossier)) and os.path.isfile(p); b = open(p, 'rb').read() if ok else b'absent'; d = 0; code = 200 if ok else 404
         if ok and r.startswith('bytes=') and not o.sans_reprise: d = int(r[6:].split('-')[0]); code = 206 if d < len(b) else 416
         if o.abimer and self.path.endswith(o.abimer): b = b[:-1] + bytes([b[-1] ^ 1])

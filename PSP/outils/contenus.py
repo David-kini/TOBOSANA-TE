@@ -2,17 +2,17 @@
 """Fabrique les contenus téléchargeables de MAKILA PSP (missions, cartes, personnages, véhicules...).
 
   contenus.py verifier                contrôle toutes les sources, n'écrit rien
-  contenus.py construire SORTIE       écrit le dossier à mettre en ligne : catalog/catalog.json et un dossier par version
+  contenus.py construire SORTIE       (--essais : même ceux marqués « essai ») écrit le dossier à mettre en ligne : catalog.json et, à côté, tous les fichiers (ID-VERSION-NOM)
 
 Sources : PSP/contenus/sources/<catégorie>/<id>/contenu.json et ses fichiers. Mode d'emploi : PSP/contenus/LISEZMOI.md.
 Une version déjà publiée ne change jamais : si un fichier a changé, l'outil demande d'augmenter « version ».
 Il refuse ce que le jeu refuserait (mêmes limites que src/contenu.c et src/mission_dl.c)."""
-import datetime, hashlib, json, os, re, struct, sys
+import datetime, hashlib, json, os, re, struct, sys, zlib
 from PIL import Image
 
 PSP = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 SOURCES = os.path.join(PSP, 'contenus', 'sources')
-DOSSIERS = {'mission': 'missions', 'carte': 'cartes', 'personnage': 'personnages', 'vehicule': 'vehicules', 'arme': 'armes', 'ressource': 'ressources'}
+TYPES = 'mission carte personnage vehicule arme ressource'.split()
 MAX_CARTE, MAX_FICHIERS, MAX_CONTENUS, MAX_JSON = 22 << 20, 24, 48, 98304
 CLIMATS = 'beau couvert mabila foret plaine ruines apres_pluie goma collines lac'.split()
 NOMS_JEU = ['Merveille', 'Junior', 'Grâce', 'Sgt Makwala', 'Joel', 'Kalume', 'Bahati', 'Tshibangu', 'Mwamba', 'FARDC', 'Espoir', 'Lubuaku', 'Ebembe', 'Chafu', 'Lemba', 'Zobalazo']
@@ -106,7 +106,7 @@ def vignette(p):
     pal = (im.getpalette() + [0] * 768)[:768]; return b'VIGN' + b''.join(bytes(pal[3 * i:3 * i + 3]) + b'\xff' for i in range(256)) + im.tobytes()
 
 def lire(chemin):
-    d = json.load(open(chemin, encoding='utf-8')); base = os.path.dirname(chemin); i = identifiant(d.get('id')); exiger(d.get('type') in DOSSIERS, 'type inconnu'); version(d.get('version')); version(d.get('jeu_min'))
+    d = json.load(open(chemin, encoding='utf-8')); base = os.path.dirname(chemin); i = identifiant(d.get('id')); exiger(d.get('type') in TYPES, 'type inconnu'); version(d.get('version')); version(d.get('jeu_min'))
     exiger(d.get('licences'), 'champ « licences » absent : origine et licence de chaque élément'); r = {'d': d, 'id': i, 'fichiers': []}
     nom, desc, raison = bilingue(d, 'nom', 64), bilingue(d, 'description', 240), bilingue(d, 'raison', 96, False)
     for f in d['fichiers']:
@@ -119,13 +119,18 @@ def lire(chemin):
     for x in d.get('remplace', []):
         exiger(re.fullmatch(r'data/[A-Za-z0-9_.-]+\.mkm', x['base']) and x['fichier'] in par, 'remplace :', x); o = open(os.path.join(PSP, x['base']), 'rb').read(); a, b = entete_mkm(o), entete_mkm(par[x['fichier']])
         exiger(a[0] == b[0] and a[2:4] == b[2:4], x['fichier'], ": squelette ou animations différents de", x['base']); exiger(len(par[x['fichier']]) <= len(o) * 1.3, x['fichier'], ": plus de 1,3 fois l'original (mémoire de la PSP)")
+    if i.startswith('ville_'):   # ville du jeu : le jeu la cherche sous le nom qu'elle a dans data/
+        v = i[6:]; exiger(d['type'] == 'carte' and f'{v}.mkw' in par and set(par) <= {f'{v}.mkw', f'{v}_feux.bin', f'{v}_voies.bin'}, f'une ville contient {v}.mkw et, au plus, {v}_feux.bin et {v}_voies.bin')
     r['carte'] = None
     if d['type'] == 'mission': exiger(d.get('entree') in par, 'entree : nom du fichier de mission'); r['carte'] = controle_mission(par[d['entree']].decode('utf-8'))
     for q in d.get('dependances', []): identifiant(q['id']); version(q['min'])
     exiger(len(d.get('dependances', [])) <= 4, '4 dépendances au plus'); r['image'] = vignette(os.path.join(base, d['image'])) if d.get('image') else None; r.update(nom=nom, desc=desc, raison=raison); return r
 
+def voyage(b):   # les fichiers qui gagnent plus d'un dixième voyagent compressés (zlib) ; le jeu les décompresse et contrôle les deux empreintes
+    z = zlib.compress(b, 9); return z if len(z) < len(b) * .9 else None
+
 def main():
-    exiger(len(sys.argv) in (2, 3) and sys.argv[1] in ('verifier', 'construire') and (sys.argv[1] == 'verifier') == (len(sys.argv) == 2), __doc__); tous = {}
+    essais = '--essais' in sys.argv; sys.argv = [x for x in sys.argv if x != '--essais']; exiger(len(sys.argv) in (2, 3) and sys.argv[1] in ('verifier', 'construire') and (sys.argv[1] == 'verifier') == (len(sys.argv) == 2), __doc__); tous = {}
     for r, _, fs in sorted(os.walk(SOURCES)):
         if 'contenu.json' in fs:
             try: c = lire(os.path.join(r, 'contenu.json'))
@@ -142,23 +147,28 @@ def main():
     if sys.argv[1] == 'verifier': print(len(tous), 'contenus corrects'); return
     S = sys.argv[2]; cat = []; ecrits = []
     for c in tous.values():
-        d = c['d']; rel = f"{DOSSIERS[d['type']]}/{c['id']}/{d['version']}"
-        m = {'format': 1, 'id': c['id'], 'type': d['type'], 'version': d['version'], 'jeu_min': d['jeu_min'], 'ordre': d.get('ordre', 999), 'nom': c['nom'], 'description': c['desc'], 'taille': sum(len(b) for _, b in c['fichiers']), 'dependances': d.get('dependances', []),
-             'fichiers': [{'nom': n, 'taille': len(b), 'sha256': sha(b), 'url': f'{rel}/{n}'} for n, b in c['fichiers']], 'licences': d['licences']}
+        if c['d'].get('essai') and not essais: continue   # pas prêt à être publié (licence à confirmer...)
+        d = c['d']; rel = f"{c['id']}-{d['version']}"; fs = []; recu = 0   # une Release GitHub n'a pas de dossiers : tout est dans le nom
+        for n, b in c['fichiers']:
+            z = voyage(b); e = {'nom': n, 'taille': len(b), 'sha256': sha(b), 'url': f'{rel}-{n}' + ('.z' if z else '')}; recu += len(z or b)
+            if z: e['compresse'] = {'taille': len(z), 'sha256': sha(z)}
+            fs.append((e, z or b))
+        m = {'format': 1, 'id': c['id'], 'type': d['type'], 'version': d['version'], 'jeu_min': d['jeu_min'], 'ordre': d.get('ordre', 999), 'nom': c['nom'], 'description': c['desc'], 'taille': recu, 'place': sum(len(b) for _, b in c['fichiers']), 'dependances': d.get('dependances', []),
+             'fichiers': [e for e, _ in fs], 'licences': d['licences']}
         if d.get('entree'): m['entree'] = d['entree']
         if d.get('remplace'): m['remplace'] = d['remplace']
-        mb = (json.dumps(m, ensure_ascii=False, indent=1) + '\n').encode(); exiger(len(mb) < MAX_JSON, c['id'], ': manifeste trop gros'); sorties = [(f'{rel}/{n}', b) for n, b in c['fichiers']] + [(f'{rel}/manifest.json', mb)] + ([(f'{rel}/vignette.bin', c['image'])] if c['image'] else [])
+        mb = (json.dumps(m, ensure_ascii=False, indent=1) + '\n').encode(); exiger(len(mb) < MAX_JSON, c['id'], ': manifeste trop gros'); sorties = [(e['url'], b) for e, b in fs] + [(f'{rel}-manifest.json', mb)] + ([(f'{rel}-vignette.bin', c['image'])] if c['image'] else [])
         for p, b in sorties:
             q = os.path.join(S, p); exiger(not os.path.exists(q) or open(q, 'rb').read() == b, p, ': déjà publié et différent. Augmentez « version » dans contenu.json.'); ecrits.append((q, b))
-        w = lambda n, b: {'url': f'{rel}/{n}', 'taille': len(b), 'sha256': sha(b)}
-        e = {'id': c['id'], 'type': d['type'], 'ordre': m['ordre'], 'nom': c['nom'], 'description': c['desc'], 'version': d['version'], 'jeu_min': d['jeu_min'], 'taille': m['taille'], 'manifeste': w('manifest.json', mb), 'dependances': m['dependances'], 'acces': d.get('acces', 'gratuit'), 'actif': d.get('actif', True)}
+        w = lambda n, b: {'url': f'{rel}-{n}', 'taille': len(b), 'sha256': sha(b)}
+        e = {'id': c['id'], 'type': d['type'], 'ordre': m['ordre'], 'nom': c['nom'], 'description': c['desc'], 'version': d['version'], 'jeu_min': d['jeu_min'], 'taille': m['taille'], 'place': m['place'], 'manifeste': w('manifest.json', mb), 'dependances': m['dependances'], 'acces': d.get('acces', 'gratuit'), 'actif': d.get('actif', True)}
         exiger(e['acces'] in ('gratuit', 'progression', 'supplement'), c['id'], ': acces inconnu')
         if c['image']: e['image'] = w('vignette.bin', c['image'])
         if d.get('condition'): e['condition'] = d['condition']
         if c['raison']: e['raison'] = c['raison']
         cat.append(e)
     cat.sort(key=lambda e: (e['ordre'], e['id'])); cb = (json.dumps({'format': 1, 'date': datetime.date.today().strftime('%d/%m/%Y'), 'contenus': cat}, ensure_ascii=False, indent=1) + '\n').encode(); exiger(len(cb) < MAX_JSON, 'catalogue trop gros')
-    for q, b in ecrits + [(os.path.join(S, 'catalog', 'catalog.json'), cb)]:   # le catalogue en dernier : il ne montre que des fichiers déjà là
+    for q, b in ecrits + [(os.path.join(S, 'catalog.json'), cb)]:   # le catalogue en dernier : il ne montre que des fichiers déjà là
         os.makedirs(os.path.dirname(q), exist_ok=True); open(q + '.tmp', 'wb').write(b); os.replace(q + '.tmp', q)
     print(len(cat), 'contenus,', sum(len(b) for _, b in ecrits) >> 10, 'Ko dans', S)
 

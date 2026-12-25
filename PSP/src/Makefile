@@ -1,7 +1,7 @@
 TARGET = makila
 OBJS = main.o contenu.o reseau.o lan.o salle.o feu.o campagne.o perso.o monde.o climat.o hud.o images_villes.o son.o gu_base.o callbacks.o
 CFLAGS = -O2 -G0 -Wall -Wno-misleading-indentation $(DEFS)
-LIBS = -lcjson -lmbedtls -lmbedx509 -lmbedcrypto -lpspnet_apctl -lpspnet_resolver -lpspnet_inet -lpspnet -lpspwlan -lpsputility -lpspgum -lpspgu -lpsprtc -lpspaudiolib -lpspaudio -lm
+LIBS = -lcjson -lz -lmbedtls -lmbedx509 -lmbedcrypto -lpspnet_apctl -lpspnet_resolver -lpspnet_inet -lpspnet -lpspwlan -lpsputility -lpspgum -lpspgu -lpsprtc -lpspaudiolib -lpspaudio -lm
 EXTRA_TARGETS = EBOOT.PBP
 # 52 Mo au lieu de 24 sur PSP-2000/3000/Go et dans PPSSPP (la PSP-1000 garde ses 24 Mo)
 PSP_LARGE_MEMORY = 1

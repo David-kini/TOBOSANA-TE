@@ -8,7 +8,7 @@ Le jeu de base n'est installé qu'une fois. Une mission, une carte ou un modèle
 2. Écrire `mission.dat` (la mission) et `contenu.json` (sa fiche), ajouter `vignette.png` (image large, deux fois plus large que haute).
 3. Contrôler : `python3 PSP/outils/contenus.py verifier`. L'outil dit la ligne fausse et pourquoi.
 4. Fabriquer : `python3 PSP/outils/contenus.py construire DOSSIER_EN_LIGNE`.
-5. Mettre `DOSSIER_EN_LIGNE` en ligne. **`catalog/catalog.json` part en dernier** : il ne doit jamais annoncer un fichier qui n'est pas encore là.
+5. Mettre `DOSSIER_EN_LIGNE` en ligne (pas à pas : `publication/PUBLIER.md`). **`catalog.json` part en dernier** : il ne doit jamais annoncer un fichier qui n'est pas encore là.
 
 Le joueur voit la mission à la prochaine ouverture du menu.
 
@@ -19,20 +19,29 @@ Le joueur voit la mission à la prochaine ouverture du menu.
 ## Adresse du serveur
 Un seul endroit : `PSP/data/contenus.cfg`.
 ```
-serveur=https://exemple.vercel.app/contenus
-serveur=https://raw.githubusercontent.com/COMPTE/DEPOT/main
+serveur=https://makila-web.vercel.app/contenus
+serveur=https://github.com/David-kini/makila-web/releases/download/contenus
 ```
 La seconde ligne, facultative, prend le relais si la première ne répond pas. Seul `https://` est accepté.
 Si l'hébergeur change d'autorité de certification, ajouter sa racine dans `src/racines_ca.h`.
 
 ## Dossier en ligne
+Tout est à plat, car une Release GitHub n'a pas de dossiers :
 ```
-catalog/catalog.json                          la liste
-missions/ID/VERSION/manifest.json             le détail d'un contenu
-missions/ID/VERSION/mission.dat, vignette.bin
-cartes/ID/VERSION/...    personnages/  vehicules/  armes/  ressources/
+catalog.json                       la liste
+ID-VERSION-manifest.json           le détail d'un contenu
+ID-VERSION-vignette.bin
+ID-VERSION-NOM  ou  ID-VERSION-NOM.z      un fichier ; « .z » : compressé (zlib), décompressé par le jeu
 ```
-Des fichiers simples : aucun programme ni base de données côté serveur. Un exemple complet se fabrique avec l'étape 4.
+Des fichiers simples : aucun programme ni base de données côté serveur. Le jeu suit les redirections (4 au plus, https seulement).
+
+## Villes du jeu
+Une carte dont l'`id` est `ville_X` apporte `X.mkw`, et au besoin `X_feux.bin` et `X_voies.bin`. Une fois installée, elle remplace `data/X.mkw` partout dans le jeu : campagne, duel, promenade, défense.
+- Ville livrée avec le jeu : le menu dit « Déjà dans le jeu ». Version en ligne différente : « Mise à jour disponible ».
+- Ville absente : le jeu propose de la télécharger là où on en a besoin, puis reprend au même endroit.
+- `outils/livrer_leger.sh` fabrique le jeu sans ces villes. Kivunda n'est pas un contenu : le jeu en a toujours besoin.
+- `data/catalogue_depart.json` : copie du catalogue livrée avec le jeu, pour connaître les tailles avant la première connexion.
+- En ligne, l'annonce d'une salle porte une empreinte de la carte : on ne peut pas entrer avec une autre version de la ville.
 
 ## contenu.json
 | Champ | Rôle |
@@ -48,6 +57,7 @@ Des fichiers simples : aucun programme ni base de données côté serveur. Un ex
 | `fichiers` | `[{"nom": "...", "source": "chemin"}]`, 24 au plus ; sans `source`, le fichier est à côté |
 | `entree` | mission : le fichier `mission.dat` |
 | `remplace` | modèle du jeu remplacé quand le joueur l'active : `[{"base": "data/jeep_fardc.mkm", "fichier": "jeep_fardc.mkm"}]` |
+| `essai` | `true` : contrôlé, mais pas fabriqué (pas prêt à être publié) sauf avec `--essais` |
 | `licences` | obligatoire : d'où vient chaque élément |
 
 Tailles et empreintes SHA-256 sont calculées par l'outil. Deux contenus qui partagent un fichier ne le font télécharger qu'une fois.

@@ -1,0 +1,9 @@
+{
+ "id": "ville_mabila", "type": "carte", "version": "1.0", "jeu_min": "1.9", "ordre": 21,
+ "nom": {"fr": "Mabila", "ln": "Mabila"},
+ "description": {"fr": "Le village autour de l'église, sous les tirs. Mission 5, duel et promenade.", "ln": "Mboka pembeni ya ndako-nzambe. Mission 5."},
+ "acces": "gratuit", "image": "../../../../decors/villes/vues/mabila.png",
+ "fichiers": [{"nom": "mabila.mkw", "source": "../../../../data/mabila.mkw"},
+  {"nom": "mabila_feux.bin", "source": "../../../../data/mabila_feux.bin"}],
+ "licences": ["Carte : MAKILA, tous droits réservés (LICENCE.txt)", "Ressources de tiers : voir CREDITS.txt"]
+}

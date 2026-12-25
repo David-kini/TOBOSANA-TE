@@ -1,0 +1,8 @@
+{
+ "id": "ville_sud_kivu", "type": "carte", "version": "1.0", "jeu_min": "1.9", "ordre": 26,
+ "nom": {"fr": "Rive du lac", "ln": "Pembeni ya lac"},
+ "description": {"fr": "Un bourg au bord du lac, vers Minova. Mission 13, duel et promenade.", "ln": "Mboka pembeni ya lac, epai ya Minova. Mission 13."},
+ "acces": "gratuit", "image": "../../../../decors/villes/vues/sud_kivu.png",
+ "fichiers": [{"nom": "sud_kivu.mkw", "source": "../../../../data/sud_kivu.mkw"}],
+ "licences": ["Carte : MAKILA, tous droits réservés (LICENCE.txt)", "Ressources de tiers : voir CREDITS.txt"]
+}

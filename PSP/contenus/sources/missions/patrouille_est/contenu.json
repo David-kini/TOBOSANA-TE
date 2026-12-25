@@ -1,5 +1,5 @@
 {
- "id": "patrouille_est", "type": "mission", "version": "1.0", "jeu_min": "1.8", "ordre": 100,
+ "id": "patrouille_est", "type": "mission", "version": "1.0", "jeu_min": "1.9", "ordre": 100,
  "nom": {"fr": "Patrouille au quartier est", "ln": "Patrouille na quartier ya Este"},
  "description": {"fr": "Mission courte, hors de l'histoire : reprends les maisons, puis tiens une minute. Même carte que La route de l'Est.", "ln": "Mission ya mokuse : zwa bandako, na nsima batela yango miniti moko."},
  "acces": "supplement", "image": "vignette.png",

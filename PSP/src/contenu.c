@@ -4,7 +4,7 @@
      telech/catalogue.json          dernier catalogue reçu (consultable hors ligne)
      telech/manifestes/ID@V.json    manifeste de chaque version installée
      telech/objets/SHA256           fichiers vérifiés, nommés par leur empreinte : communs à plusieurs contenus et versions
-                                    SHA.part = morceau reçu ; SHA.ok = fichier complet et vérifié, pas encore installé
+                                    SHA.part = morceau reçu ; SHA.dec = en cours de décompression ; SHA.ok = fichier complet et vérifié, pas encore installé
                                     (même dossier exprès : sceIoRename ne sait pas changer un fichier de dossier)
      telech/temp/                   ID.json = téléchargement commencé
      telech/images/SHA              vignettes
@@ -17,6 +17,7 @@
 #include <malloc.h>
 #include <unistd.h>
 #include <mbedtls/sha256.h>
+#include <zlib.h>
 #include <cjson/cJSON.h>
 #include "contenu.h"
 #include "reseau.h"
@@ -120,7 +121,7 @@ static int lire_deps(const cJSON *o, Dependance *d, int *n) {
 static int lire_contenu(const cJSON *e, Contenu *c) {
 	memset(c, 0, sizeof *c);
 	if (!bon_id(txt(e, "id")) || (c->type = type_de(txt(e, "type"))) < 0 || !(c->version = version_de(txt(e, "version"))) || !lire_deps(e, c->dep, &c->nb_dep)) return 0;
-	strcpy(c->id, txt(e, "id")); c->jeu_min = version_de(txt(e, "jeu_min")); c->ordre = (int)nbre(e, "ordre", 999); c->taille = (u32)nbre(e, "taille", 0);
+	strcpy(c->id, txt(e, "id")); c->jeu_min = version_de(txt(e, "jeu_min")); c->ordre = (int)nbre(e, "ordre", 999); c->taille = (u32)nbre(e, "taille", 0); c->place = (u32)nbre(e, "place", c->taille);
 	deux(e, "nom", c->nom, 64); deux(e, "description", (char (*)[64])c->desc, 240); deux(e, "raison", (char (*)[64])c->raison, 96);
 	if (!c->nom[0][0] || !lire_web(cJSON_GetObjectItemCaseSensitive(e, "manifeste"), &c->manifeste)) return 0;
 	if (!lire_web(cJSON_GetObjectItemCaseSensitive(e, "image"), &c->image)) memset(&c->image, 0, sizeof c->image);   /* image facultative */
@@ -143,7 +144,8 @@ static int lire_manifeste(const char *t, Manifeste *m) {
 	strcpy(m->id, txt(j, "id")); m->jeu_min = version_de(txt(j, "jeu_min")); m->ordre = (int)nbre(j, "ordre", 999); deux(j, "nom", m->nom, 64); deux(j, "description", (char (*)[64])m->desc, 240);
 	cJSON_ArrayForEach(e, cJSON_GetObjectItemCaseSensitive(j, "fichiers")) {
 		if (m->nf >= CT_FICH || !bon_chemin(txt(e, "nom"), 48) || !lire_web(e, &m->f[m->nf].f)) goto fin;
-		strcpy(m->f[m->nf++].nom, txt(e, "nom"));
+		FichierPack *p = &m->f[m->nf++]; strcpy(p->nom, txt(e, "nom")); const cJSON *z = cJSON_GetObjectItemCaseSensitive(e, "compresse");
+		if (z) { double t = nbre(z, "taille", 0); const char *s = txt(z, "sha256"); if (strlen(s) != 64 || strspn(s, "0123456789abcdef") != 64 || t < 1 || t > TAILLE_FICHIER_MAX) goto fin; p->zt = (u32)t; strcpy(p->zsha, s); }
 	}
 	cJSON_ArrayForEach(e, cJSON_GetObjectItemCaseSensitive(j, "remplace")) {   /* seulement des modèles de data/ */
 		const char *b = txt(e, "base"), *f = txt(e, "fichier"); int k = -1, lb = strlen(b); for (int i = 0; i < m->nf; i++) if (!strcmp(m->f[i].nom, f)) k = i;
@@ -155,6 +157,8 @@ static int lire_manifeste(const char *t, Manifeste *m) {
 fin:
 	cJSON_Delete(j); return ok;
 }
+
+static u32 poids(const FichierPack *p) { return p->zt ? p->zt : p->f.taille; }   /* octets à recevoir */
 
 /* ------------------------------------------------------------------ contenus installés */
 static Installe *inst_de(const char *id) { for (int i = 0; i < nb_inst; i++) if (!strcmp(inst[i].id, id)) return &inst[i]; return 0; }
@@ -222,12 +226,19 @@ static int tout_recu(const char *id, int prof, const Contenu *l, int n) {   /* t
 }
 static u32 deja_recu(const char *id) {   /* octets de ce contenu déjà sur la carte */
 	Manifeste *m = malloc(sizeof *m); char c[224]; u32 t = 0;
-	if (m && manifeste_attente(id, m)) for (int i = 0; i < m->nf; i++) { const FichierWeb *w = &m->f[i].f; long d = taille_de(chem(c, "objets", w->sha, "")); if (d < 0) d = taille_de(chem(c, "objets", w->sha, ".ok")); if (d < 0) d = taille_de(chem(c, "objets", w->sha, ".part")); if (d > 0 && d <= (long)w->taille) t += d; }
+	if (m && manifeste_attente(id, m)) for (int i = 0; i < m->nf; i++) { const FichierWeb *w = &m->f[i].f; u32 p = poids(&m->f[i]); if (taille_de(chem(c, "objets", w->sha, "")) >= 0 || taille_de(chem(c, "objets", w->sha, ".ok")) >= 0) t += p; else { long d = taille_de(chem(c, "objets", w->sha, ".part")); if (d > 0 && d <= (long)p) t += d; } }
 	free(m); return t;
+}
+static int livree(const Contenu *k) {   /* « ville_goma » : data/goma.mkw et ses fichiers sont-ils livrés avec le jeu ? 0 non, 1 les mêmes, 2 une autre version */
+	if (strncmp(k->id, "ville_", 6)) return 0;
+	static const char *const f[] = {".mkw", "_feux.bin", "_voies.bin"}; u32 t = 0;
+	for (int i = 0; i < 3; i++) { char c[224]; snprintf(c, sizeof c, "%.*sdata/%s%s", (int)(strlen(racine) - 6), racine, k->id + 6, f[i]);   /* chemin complet : le fil de téléchargement n'a pas le même dossier courant */
+	 long n = taille_de(c); if (n < 0 && !i) return 0; if (n > 8) t += n; }   /* 8 octets : fichier de feux vide, laissé hors des contenus */
+	return t == k->place ? 1 : 2;
 }
 static void etat_local(Contenu *l, int n) {   /* reporte l'état de la carte sur la liste affichée */
 	char c[224];
-	for (int i = 0; i < n; i++) { Installe *s = inst_de(l[i].id); l[i].installe = s ? s->version : 0; l[i].precedent = s ? s->precedent : 0; l[i].active = s ? s->active : 0; l[i].en_attente = taille_de(chem(c, "temp", l[i].id, ".json")) > 0; l[i].abime = s && !complet(s->id, s->version, 0); l[i].recu = l[i].en_attente ? deja_recu(l[i].id) : 0; }
+	for (int i = 0; i < n; i++) { Installe *s = inst_de(l[i].id); l[i].installe = s ? s->version : 0; l[i].precedent = s ? s->precedent : 0; l[i].active = s ? s->active : 0; l[i].en_attente = taille_de(chem(c, "temp", l[i].id, ".json")) > 0; l[i].abime = s && !complet(s->id, s->version, 0); l[i].dans_jeu = livree(&l[i]); l[i].recu = l[i].en_attente ? deja_recu(l[i].id) : 0; }
 	for (int i = 0; i < n; i++) if (l[i].en_attente && tout_recu(l[i].id, 0, l, n)) l[i].en_attente = 2;   /* calculé ici, pas à chaque image : la carte mémoire est lente */
 }
 static int completer(Contenu *l, int n) {   /* contenus installés que le catalogue ne montre plus : toujours jouables */
@@ -235,7 +246,7 @@ static int completer(Contenu *l, int n) {   /* contenus installés que le catalo
 	for (int i = 0; i < nb_inst && n < CT_MAX; i++) {
 		int vu = 0; for (int k = 0; k < n; k++) vu |= !strcmp(l[k].id, inst[i].id); if (vu || !manifeste_disque(inst[i].id, inst[i].version, &m)) continue;
 		Contenu *c = &l[n++]; memset(c, 0, sizeof *c); strcpy(c->id, m.id); c->type = m.type; c->ordre = m.ordre; c->version = m.version; c->jeu_min = m.jeu_min; c->actif = 1;
-		memcpy(c->nom, m.nom, sizeof c->nom); memcpy(c->desc, m.desc, sizeof c->desc); memcpy(c->dep, m.dep, sizeof c->dep); c->nb_dep = m.nb_dep; for (int f = 0; f < m.nf; f++) c->taille += m.f[f].f.taille;
+		memcpy(c->nom, m.nom, sizeof c->nom); memcpy(c->desc, m.desc, sizeof c->desc); memcpy(c->dep, m.dep, sizeof c->dep); c->nb_dep = m.nb_dep; for (int f = 0; f < m.nf; f++) { c->taille += poids(&m.f[f]); c->place += m.f[f].f.taille; }
 	}
 	for (int i = 1; i < n; i++) for (int k = i; k > 0 && l[k].ordre < l[k - 1].ordre; k--) { Contenu t = l[k]; l[k] = l[k - 1]; l[k - 1] = t; }
 	return n;
@@ -264,6 +275,30 @@ const char *contenu_fichier(int k, const char *nom) {
 	return 0;
 }
 
+/* ------------------------------------------------------------------ villes */
+static struct { char nom[48], sha[65]; } villes[CT_MAX]; static int nb_villes;
+void contenu_villes(void) {
+	static Manifeste m; nb_villes = 0;
+	for (int i = 0; i < nb_inst; i++) if (manifeste_disque(inst[i].id, inst[i].version, &m) && m.type == CT_CARTE && fichiers_presents(&m))   /* une ville incomplète ne compte pas : celle de data/ reste */
+		for (int f = 0; f < m.nf && nb_villes < CT_MAX; f++) { strcpy(villes[nb_villes].nom, m.f[f].nom); strcpy(villes[nb_villes++].sha, m.f[f].f.sha); }
+}
+const char *contenu_data(const char *base) {
+	static char c[224]; if (strncmp(base, "data/", 5)) return base;
+	for (int i = 0; i < nb_villes; i++) if (!strcmp(villes[i].nom, base + 5)) return chem(c, "objets", villes[i].sha, "");
+	return base;
+}
+int contenu_present(const char *base) { return taille_de(contenu_data(base)) > 0; }
+int contenu_ville(const char *mkw) {
+	char id[48]; const char *p = strrchr(mkw, '.'); if (strncmp(mkw, "data/", 5) || !p || p - mkw > 28) return -1;
+	snprintf(id, sizeof id, "ville_%.*s", (int)(p - mkw - 5), mkw + 5); return contenu_trouver(id);
+}
+u32 contenu_empreinte(const char *base) {   /* taille et 256 morceaux répartis dans tout le fichier : quelques centièmes de seconde au lieu d'une lecture complète */
+	const char *c = contenu_data(base); long n = taille_de(c); SceUID f = sceIoOpen(c, PSP_O_RDONLY, 0); if (f < 0) return 0;
+	u8 b[256]; u32 h = 2166136261u ^ (u32)n;
+	for (int i = 0; i < 256; i++) { sceIoLseek32(f, (int)((s64)n * i / 256), PSP_SEEK_SET); int r = sceIoRead(f, b, sizeof b); for (int k = 0; k < r; k++) h = (h ^ b[k]) * 16777619u; }
+	sceIoClose(f); return h ? h : 1;
+}
+
 /* ------------------------------------------------------------------ lancement du jeu */
 static int dossiers(void) {
 	char c[224]; sceIoMkdir(racine, 0777); static const char *s[] = {"manifestes", "objets", "temp", "images"};
@@ -282,6 +317,7 @@ void contenu_init(void) {
 	char d[80], c[224]; if (getcwd(d, sizeof d) && strchr(d, ':') && (!strncmp(d, "ms0:", 4) || !strncmp(d, "ef0:", 4))) { int n = strlen(d); if (n && d[n - 1] == '/') d[n - 1] = 0; snprintf(racine, sizeof racine, "%s/telech", d); } else strcpy(racine, "ms0:/PSP/GAME/MAKILA/telech");
 	configurer();
 	contenus = calloc(CT_MAX, sizeof(Contenu)); if (!contenus) return;
+	{ char *t = lire_texte("data/catalogue_depart.json", TAILLE_JSON); if (t) { int n = lire_catalogue(t, contenus, contenu_date); nb_contenus = n < 0 ? 0 : n; contenu_date[0] = 0; free(t); etat_local(contenus, nb_contenus); } }   /* livré avec le jeu : nom et taille des villes connus avant la première connexion */
 	if (taille_de(chem(c, "", "installes", ".json")) < 0 && taille_de(chem(c, "", "catalogue", ".json")) < 0) { snprintf(c, sizeof c, "%s/temp", racine); SceUID t = sceIoDopen(c); if (t < 0) return; sceIoDclose(t); }   /* jamais utilisé : on ne crée rien */
 	int r = inst_lire(chem(c, "", "installes", ".json"));
 	if (r != 1) { char v[232]; snprintf(v, sizeof v, "%s.old", c); int r2 = inst_lire(v); if (r2 == 1) r = 1; else if (r2 < 0) r = -1; }   /* coupure entre les deux renommages */
@@ -294,8 +330,8 @@ void contenu_init(void) {
 		static Manifeste m; ecrire(chem(c, "", "demarrage", ".txt"), "en cours", 8);
 		for (int i = 0; i < nb_inst; i++) if (inst[i].active && manifeste_disque(inst[i].id, inst[i].version, &m)) for (int q = 0; q < m.nr && nb_remp < CT_REMP * 3; q++) { strcpy(remp[nb_remp].base, m.r[q].base); strcpy(remp[nb_remp++].obj, m.f[m.r[q].fichier].f.sha); }
 	} else sceIoRemove(chem(c, "", "demarrage", ".txt"));
-	char *t = lire_texte(chem(c, "", "catalogue", ".json"), TAILLE_JSON); if (t) { int n = lire_catalogue(t, contenus, contenu_date); nb_contenus = n < 0 ? 0 : n; free(t); }
-	nb_contenus = completer(contenus, nb_contenus); etat_local(contenus, nb_contenus);
+	char *t = lire_texte(chem(c, "", "catalogue", ".json"), TAILLE_JSON); if (t) { char d2[16] = ""; Contenu *l = calloc(CT_MAX, sizeof(Contenu)); int n = l ? lire_catalogue(t, l, d2) : -1; if (n >= 0) { memcpy(contenus, l, CT_MAX * sizeof(Contenu)); nb_contenus = n; strcpy(contenu_date, d2); } free(l); free(t); }
+	nb_contenus = completer(contenus, nb_contenus); etat_local(contenus, nb_contenus); contenu_villes();
 }
 void contenu_demarrage_ok(void) { char c[224]; if (nb_remp) sceIoRemove(chem(c, "", "demarrage", ".txt")); }
 
@@ -333,9 +369,25 @@ static int vers_fichier(void *x, u32 pos, const u8 *b, int n) {
 	u32 dt = sceKernelGetSystemTimeLow() - q->t0; if (dt > 1000000u) { ct_vitesse = (u32)((u64)(ct_fait - q->base) * 1000000u / dt); if (dt > 5000000u) { q->t0 += dt; q->base = ct_fait; } }
 	return 0;
 }
-static int prendre_fichier(const FichierWeb *w) {
-	char part[224], ok[224], obj[224]; chem(part, "objets", w->sha, ".part"); chem(ok, "objets", w->sha, ".ok"); chem(obj, "objets", w->sha, "");
-	if (taille_de(ok) == (long)w->taille || taille_de(obj) == (long)w->taille) { ct_fait += w->taille; return RES_OK; }
+static int deballer(const char *z, const char *sortie, const FichierWeb *w) {   /* décompresse z et contrôle le résultat : taille et empreinte du fichier d'origine */
+	u8 *in = malloc(16384), *out = malloc(32768); SceUID a = sceIoOpen(z, PSP_O_RDONLY, 0), b = sceIoOpen(sortie, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+	z_stream s; memset(&s, 0, sizeof s); int pret = inflateInit(&s) == Z_OK, r = in && out && a >= 0 && b >= 0 && pret ? RES_OK : CTE_ECRITURE, q = Z_OK; u32 n = 0;
+	mbedtls_sha256_context h; mbedtls_sha256_init(&h); mbedtls_sha256_starts_ret(&h, 0);
+	while (!r && q != Z_STREAM_END) {
+		if (reseau_annuler) { r = RES_ANNULE; break; }
+		if (!s.avail_in) { int l = sceIoRead(a, in, 16384); if (l <= 0) { r = CTE_EMPREINTE; break; } s.next_in = in; s.avail_in = l; }
+		s.next_out = out; s.avail_out = 32768; q = inflate(&s, Z_NO_FLUSH); if (q != Z_OK && q != Z_STREAM_END) { r = CTE_EMPREINTE; break; }
+		int l = 32768 - s.avail_out; if (n + l > w->taille) { r = CTE_EMPREINTE; break; }
+		if (l && sceIoWrite(b, out, l) != l) { r = CTE_ECRITURE; break; }
+		mbedtls_sha256_update_ret(&h, out, l); n += l; sceKernelDelayThread(300);
+	}
+	u8 e[32]; char x[65]; mbedtls_sha256_finish_ret(&h, e); mbedtls_sha256_free(&h); hexa(e, x); if (!r && (n != w->taille || strcmp(x, w->sha))) r = CTE_EMPREINTE;
+	if (pret) inflateEnd(&s); if (a >= 0) sceIoClose(a); if (b >= 0 && sceIoClose(b) < 0 && !r) r = CTE_ECRITURE; free(in); free(out); if (r) sceIoRemove(sortie); return r;
+}
+static int prendre_fichier(const FichierPack *p) {   /* ce qui voyage (w) est peut-être compressé ; les noms sur la carte sont ceux du fichier final */
+	const FichierWeb *fin = &p->f; static FichierWeb voyage; voyage = *fin; if (p->zt) { voyage.taille = p->zt; strcpy(voyage.sha, p->zsha); } const FichierWeb *w = &voyage;
+	char part[224], ok[224], obj[224]; chem(part, "objets", fin->sha, ".part"); chem(ok, "objets", fin->sha, ".ok"); chem(obj, "objets", fin->sha, "");
+	if (taille_de(ok) == (long)fin->taille || taille_de(obj) == (long)fin->taille) { ct_fait += w->taille; return RES_OK; }
 	int r = CTE_CONFIG, faux = 0;
 	for (int essai = 0; essai < ESSAIS; essai++) {
 		Recu q; memset(&q, 0, sizeof q); q.max = w->taille; mbedtls_sha256_init(&q.sha); mbedtls_sha256_starts_ret(&q.sha, 0);
@@ -351,7 +403,10 @@ static int prendre_fichier(const FichierWeb *w) {
 		if (!r && q.pos != w->taille) r = RES_COUPURE;
 		if (!r) { u8 h[32]; char x[65]; mbedtls_sha256_finish_ret(&q.sha, h); hexa(h, x); if (strcmp(x, w->sha)) r = CTE_EMPREINTE; }
 		mbedtls_sha256_free(&q.sha);
-		if (!r) { sceIoRemove(ok); return sceIoRename(part, ok) < 0 ? CTE_ECRITURE : RES_OK; }
+		if (!r && p->zt) {
+			char dec[224]; ct_phase = PH_DEBALLE; r = deballer(part, chem(dec, "objets", fin->sha, ".dec"), fin); ct_phase = PH_TELECHARGE;
+			if (!r) { sceIoRemove(ok); if (sceIoRename(dec, ok) < 0) return CTE_ECRITURE; sceIoRemove(part); return RES_OK; }
+		} else if (!r) { sceIoRemove(ok); return sceIoRename(part, ok) < 0 ? CTE_ECRITURE : RES_OK; }
 		ct_fait = avant; ct_vitesse = 0;
 		if (r == RES_ANNULE || r == CTE_ECRITURE) return r;
 		if (r == CTE_EMPREINTE) { sceIoRemove(part); if (faux++) return r; continue; }   /* fichier faux : jamais gardé ; un seul nouvel essai complet */
@@ -406,7 +461,7 @@ static int parts_de(const char *id, int effacer) {   /* effacer les fichiers tem
 		sceIoRemove(chem(c, "temp", id, ".json"));
 		for (int i = 0; i < m->nf; i++) {
 			int partage = 0; for (int k = 0; k < nb_contenus && !partage; k++) if (contenus[k].en_attente && strcmp(contenus[k].id, id) && manifeste_attente(contenus[k].id, o)) for (int q = 0; q < o->nf; q++) partage |= !strcmp(o->f[q].f.sha, m->f[i].f.sha);
-			if (!partage) { sceIoRemove(chem(c, "objets", m->f[i].f.sha, ".part")); sceIoRemove(chem(c, "objets", m->f[i].f.sha, ".ok")); }
+			if (!partage) { sceIoRemove(chem(c, "objets", m->f[i].f.sha, ".part")); sceIoRemove(chem(c, "objets", m->f[i].f.sha, ".dec")); sceIoRemove(chem(c, "objets", m->f[i].f.sha, ".ok")); }
 		}
 		for (int i = 0; i < m->nb_dep; i++) parts_de(m->dep[i].id, effacer);
 	} else sceIoRemove(chem(c, "temp", id, ".json"));
@@ -421,29 +476,30 @@ static int commence(const char *id, int prof) {   /* au moins un morceau reçu ?
 static int faire_telechargement(const char *id) {
 	ct_phase = PH_ANALYSE; ct_fait = ct_total = ct_vitesse = 0; nb_plan = 0;
 	int r = preparer(id, 0, 0); if (r) return r;
-	u64 besoin = 0, total = 0; char c[224], vus[1][65]; (void)vus;
+	u64 besoin = 0, total = 0; u32 plus_gros = 0;   /* le fichier compressé et le fichier final existent un moment ensemble */ char c[224], vus[1][65]; (void)vus;
 	static char sha[CT_FICH * 6][65]; int ns = 0;
 	for (int p = 0; p < nb_plan; p++) {
 		if (!manifeste_attente(plan[p], man_plan)) return CTE_MANIFESTE;
 		for (int i = 0; i < man_plan->nf; i++) {
-			const FichierWeb *w = &man_plan->f[i].f; total += w->taille; int vu = 0; for (int q = 0; q < ns; q++) vu |= !strcmp(sha[q], w->sha); if (vu) continue; if (ns < CT_FICH * 6) strcpy(sha[ns++], w->sha);
+			const FichierWeb *w = &man_plan->f[i].f; u32 v = poids(&man_plan->f[i]); total += v; int vu = 0; for (int q = 0; q < ns; q++) vu |= !strcmp(sha[q], w->sha); if (vu) continue; if (ns < CT_FICH * 6) strcpy(sha[ns++], w->sha);
 			if (taille_de(chem(c, "objets", w->sha, "")) == (long)w->taille || taille_de(chem(c, "objets", w->sha, ".ok")) == (long)w->taille) continue;
-			long d = taille_de(chem(c, "objets", w->sha, ".part")); besoin += w->taille - (d > 0 && d < (long)w->taille ? d : 0);
+			long d = taille_de(chem(c, "objets", w->sha, ".part")); if (d < 0 || d > (long)v) d = 0;
+			if (man_plan->f[i].zt) { besoin += w->taille; if (v - d > plus_gros) plus_gros = v - d; } else besoin += v - d;
 		}
 	}
-	u32 libre = contenu_libre_ko();
+	besoin += plus_gros; u32 libre = contenu_libre_ko();
 	if (libre != 0xffffffffu && (besoin + MARGE_LIBRE) / 1024 > libre) { ct_manque = (u32)((besoin + MARGE_LIBRE) / 1024 - libre) * 1024; return CTE_ESPACE; }
 	ct_total = (u32)total; ct_phase = PH_TELECHARGE;
 	for (int p = 0; p < nb_plan; p++) {
 		if (!manifeste_attente(plan[p], man_plan)) return CTE_MANIFESTE;
-		for (int i = 0; i < man_plan->nf; i++) if ((r = prendre_fichier(&man_plan->f[i].f))) return r;
+		for (int i = 0; i < man_plan->nf; i++) if ((r = prendre_fichier(&man_plan->f[i]))) return r;
 	}
 	ct_phase = PH_INSTALLE;   /* à partir d'ici, plus de réseau : quelques renommages */
 	for (int p = 0; p < nb_plan; p++) { if (!manifeste_attente(plan[p], man_plan)) return CTE_MANIFESTE; if ((r = installer(man_plan))) return r; }
 	nettoyer(); return RES_OK;
 }
 static int faire_catalogue(void) {
-	ct_phase = PH_CATALOGUE; char *t, c[224]; int r = prendre_texte("catalog/catalog.json", &t, TAILLE_JSON, 0); if (r) return r;
+	ct_phase = PH_CATALOGUE; char *t, c[224]; int r = prendre_texte("catalog.json", &t, TAILLE_JSON, 0); if (r) return r;
 	int n = lire_catalogue(t, neufs, neufs_date); if (n < 0) { free(t); return CTE_CATALOGUE; }
 	remplacer(chem(c, "", "catalogue", ".json"), t, strlen(t)); free(t);
 	n = completer(neufs, n); etat_local(neufs, n); nb_neufs = n; return RES_OK;
@@ -509,7 +565,8 @@ int contenu_statut(int k, int terminees, int (*finie)(const char *id)) {
 	if (c->jeu_min > JEU_VERSION) return c->installe ? ST_INSTALLE : ST_INCOMPATIBLE;
 	if (c->en_attente) return c->en_attente == 2 ? ST_TELECHARGE : ST_INTERROMPU;
 
-	if (c->installe) return ST_MISE_A_JOUR;
+	if (c->installe || c->dans_jeu == 2) return ST_MISE_A_JOUR;
+	if (c->dans_jeu) return ST_INSTALLE;
 	if (c->acces == CT_PROGRESSION && ((c->cond_missions > 0 && c->cond_missions <= 13 && (terminees & ((1 << c->cond_missions) - 1)) != (1 << c->cond_missions) - 1) || (c->cond_fin[0] && !(finie && finie(c->cond_fin))))) return ST_VERROUILLE;
 	return ST_DISPONIBLE;
 }

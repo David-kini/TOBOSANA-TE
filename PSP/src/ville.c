@@ -43,7 +43,7 @@ static void ville_maisons(int carte) {
 	for (int m = 1; m <= NB_MISSIONS; m++) if (!strcmp(info[m].mkw, info[carte].mkw) && villes[m].maisons > nb) nb = villes[m].maisons;
 	if (!carte || !nb) return;
 	ex[n][0] = MAISON_X; ex[n++][1] = MAISON_Z;
-	FILE *f = fopen(info[carte].feux, "rb");
+	FILE *f = fopen(contenu_data(info[carte].feux), "rb");
 	if (f) { char t[4]; u32 k = 0; fread(t, 1, 4, f); fread(&k, 4, 1, f); float v[5]; for (u32 i = 0; i < k && n < 70 && fread(v, 4, 5, f) == 5; i++) { ex[n][0] = v[0]; ex[n++][1] = v[2]; } fclose(f); }
 	monde_maisons_ouvrir(nb, ex, n);
 }
