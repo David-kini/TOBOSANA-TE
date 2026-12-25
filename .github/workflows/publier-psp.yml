@@ -44,14 +44,17 @@ jobs:
             exit 1
           fi
           gh api "repos/$DEPOT_PUBLIC" --jq .full_name || { echo "::error::Le jeton est refusé : il a peut-être expiré."; exit 1; }
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.branche || github.ref }}
-          sparse-checkout: |
-            PSP/src
-            PSP/data
-            PSP/outils/sons_libres
-          persist-credentials: false
+      # actions/checkout restait bloqué plus de 5 minutes sur ce gros dépôt : on ne prend que les dossiers utiles
+      - name: Prendre le code du jeu
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCHE: ${{ inputs.branche || github.ref_name }}
+        run: |
+          set -e
+          gh auth setup-git
+          timeout 300 git clone -q --depth 1 --filter=blob:none --sparse -b "$BRANCHE" "https://github.com/$GITHUB_REPOSITORY" .
+          timeout 300 git sparse-checkout set PSP/src PSP/data PSP/outils/sons_libres
+          git log -1 --format='%h %s'
       - name: Installer les outils PSP
         run: |
           set -e
