@@ -1,0 +1,100 @@
+# Compile le jeu PSP sur la machine de GitHub, puis le publie dans une Release du dépôt public makila-web (2 Go au plus par fichier).
+# Le code source reste ici, dans le dépôt privé : seul le zip du jeu compilé est envoyé.
+#
+# Publier : onglet Actions > Publier le jeu PSP > Run workflow. Rien n'est publié sans ce bouton.
+# Un push qui change ce fichier sur psp-en-ligne lance seulement un essai de compilation.
+#
+# À faire une fois : ajouter le secret MAKILA_WEB_TOKEN (jeton limité au dépôt makila-web, droit « Contents » en écriture).
+name: Publier le jeu PSP
+on:
+  workflow_dispatch:
+    inputs:
+      branche:
+        description: Branche du jeu à compiler
+        default: psp-en-ligne
+        required: true
+      nouveautes:
+        description: Nouveautés de cette version (une phrase, visible par tous)
+        default: Version d'essai de MAKILA.
+        required: true
+  push:
+    branches: [psp-en-ligne]
+    paths: ['.github/workflows/publier-psp.yml']
+permissions:
+  contents: read
+concurrency:
+  group: publier-psp
+jobs:
+  jeu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PSPDEV: /opt/pspdev
+      # Version des outils PSP qui redonne exactement l'EBOOT.PBP de la version du 25/12/2026
+      PSPDEV_VERSION: v20261203
+      DEPOT_PUBLIC: David-kini/makila-web
+    steps:
+      - name: Vérifier que le jeton est là
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.MAKILA_WEB_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Le secret MAKILA_WEB_TOKEN manque : Settings > Secrets and variables > Actions > New repository secret."
+            exit 1
+          fi
+          gh api "repos/$DEPOT_PUBLIC" --jq .full_name || { echo "::error::Le jeton est refusé : il a peut-être expiré."; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branche || github.ref }}
+          sparse-checkout: |
+            PSP/src
+            PSP/data
+            PSP/outils/sons_libres
+          persist-credentials: false
+      - name: Installer les outils PSP
+        run: |
+          set -e
+          curl -fsSL -o /tmp/pspdev.tar.gz "https://github.com/pspdev/pspdev/releases/download/$PSPDEV_VERSION/pspdev-ubuntu-latest-x86_64.tar.gz"
+          sudo tar xzf /tmp/pspdev.tar.gz -C /opt
+          rm /tmp/pspdev.tar.gz
+          echo "$PSPDEV/bin" >> "$GITHUB_PATH"
+      - name: Compiler
+        run: |
+          set -e
+          cd PSP/src
+          sha256sum EBOOT.PBP || true
+          rm -f *.o *.elf EBOOT.PBP PARAM.SFO
+          make -j4
+          sha256sum EBOOT.PBP
+      - name: Faire le zip
+        run: |
+          set -e
+          J=/tmp/jeu/MAKILA
+          mkdir -p $J/data
+          cp PSP/src/EBOOT.PBP $J/
+          cp PSP/data/* $J/data/
+          rm -f $J/data/essai_maison.mkw $J/data/pack0[123].mkw   # cartes d'essai, pas dans le jeu
+          cp PSP/LICENCE.txt PSP/CREDITS.txt $J/
+          cp PSP/outils/sons_libres/CREDITS_SONS.md $J/CREDITS_SONS.txt
+          # Garde-fou : seuls ces types de fichiers peuvent devenir publics
+          intrus=$(find $J -type f ! -name EBOOT.PBP ! -name '*.mkw' ! -name '*.mkm' ! -name '*.bin' ! -name '*.raw' ! -name '*.txt' ! -name contenus.cfg)
+          if [ -n "$intrus" ]; then echo "::error::Fichiers inattendus dans le zip : $intrus"; exit 1; fi
+          NOM="MAKILA_PSP_$(TZ=Europe/Paris date +%Y-%m-%d).zip"
+          (cd /tmp/jeu && zip -q -9 -r "$NOM" MAKILA)
+          unzip -tq "/tmp/jeu/$NOM"
+          find $J -type f | wc -l
+          ls -l "/tmp/jeu/$NOM"
+          echo "NOM=$NOM" >> "$GITHUB_ENV"
+      - name: Publier la Release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.MAKILA_WEB_TOKEN }}
+          NOUVEAUTES: ${{ inputs.nouveautes }}
+        run: |
+          set -e
+          TAG="$(TZ=Europe/Paris date +%Y-%m-%d-%Hh%M)"
+          gh release create "$TAG" "/tmp/jeu/$NOM" --repo "$DEPOT_PUBLIC" \
+            --title "MAKILA PSP, version du $(TZ=Europe/Paris date +%d/%m/%Y)" \
+            --notes "$NOUVEAUTES"$'\n\nTous droits réservés à David Kini : voir LICENCE.txt dans le zip. Les archives « Source code » ajoutées par GitHub contiennent seulement la page du site.'
+          echo "Release : https://github.com/$DEPOT_PUBLIC/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
