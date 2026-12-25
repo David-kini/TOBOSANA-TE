@@ -1,15 +1,15 @@
-# Mettre les villes et les missions en ligne
+# Mettre les villes et les missions en ligne depuis un dépôt privé
 
-**Rien n'est en ligne. Demander l'accord de dev avant l'étape 2.**
+Décision de dev, 25/12 : les villes restent dans un dépôt **privé**, le jeu y accède avec un jeton. **Rien n'est en ligne pour l'instant.**
 
-Adresse écrite dans le jeu : `https://makila-web.vercel.app/contenus`, avec la Release en secours. Vercel ne garde aucun fichier : il renvoie vers la Release GitHub « contenus ». Si l'hébergement change un jour, on change la redirection, pas le jeu.
+Adresse écrite dans le jeu : `https://makila-web.vercel.app/contenus` (une seule, sans secours). `contenus.js` tourne chez Vercel, garde le jeton et renvoie le jeu vers une adresse GitHub valable quelques minutes. Le jeton n'est pas dans le jeu : un jeton copié ou expiré se change dans Vercel, sans refaire le jeu.
 
-1. Compiler, puis `PSP/outils/livrer_leger.sh DOSSIER https://makila-web.vercel.app/contenus https://github.com/David-kini/makila-web/releases/download/contenus`.
-2. Dans makila-web : pousser `DOSSIER/en_ligne/*` sur une branche sans historique `contenus`, ajouter `.github/workflows/publier-contenus.yml` (fichier à côté de celui-ci), et dans `vercel.json`, liste `redirects` :
-   `{"source": "/contenus/:fichier", "destination": "https://github.com/David-kini/makila-web/releases/download/contenus/:fichier", "permanent": false}`
-3. dev appuie sur Run workflow (« Publier les villes et les missions »).
-4. Contrôler : `https://makila-web.vercel.app/contenus/catalog.json`, puis une ville téléchargée depuis le jeu.
-5. **Ensuite seulement**, publier le zip léger `DOSSIER/MAKILA_PSP.zip` : avant l'étape 3, il ne contient que Kivunda (missions 1 à 4).
+À faire par dev : créer le dépôt privé `makila-villes`, un jeton limité à ce dépôt (Contents, lecture seule), et la variable Vercel `VILLES_CLE`. Le jeton ne s'écrit jamais dans une conversation ni dans un dépôt.
 
-Les contenus marqués `"essai": true` ne sont pas fabriqués : la tenue FARDC attend la confirmation de sa licence, et dev a demandé de laisser les personnages pour l'instant.
-Une fois publié, un fichier ne change plus : une correction porte une nouvelle `version`. Tous les joueurs d'une salle doivent avoir la même version de la ville ; le jeu le vérifie.
+Ensuite :
+1. `PSP/outils/livrer_leger.sh DOSSIER https://makila-web.vercel.app/contenus` ; pousser `DOSSIER/en_ligne` dans le dépôt privé, dossier `en_ligne/`.
+2. Dans makila-web : `api/contenus.js` (fichier à côté de celui-ci) et, dans `vercel.json`, `"rewrites": [{"source": "/contenus/:f", "destination": "/api/contenus?f=:f"}]`. Ne pousser qu'avec l'accord de dev.
+3. Contrôler `https://makila-web.vercel.app/contenus/catalog.json`, puis une ville depuis le jeu.
+4. Ensuite seulement, livrer le zip léger : avant, il ne contient que Kivunda.
+
+Limites : toute personne qui a le jeu peut toujours copier une ville téléchargée. GitHub accepte 5 000 demandes par heure et par jeton : environ 400 ouvertures complètes du menu par heure.
