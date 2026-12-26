@@ -15,9 +15,13 @@ typedef struct { u32 c; s16 x, y, z, _p; } SommetR;
 typedef struct { u32 c; float x, y, z; } SommetF;
 
 void hud_init(void) {
+#ifdef PS2   /* 8 bits et palette de transparence : quatre fois moins à envoyer à chaque image */
+	tex = memalign(64, 1024); for (int i = 0; i < 256; i++) tex[i] = (u32)i << 24 | 0xffffff; sceKernelDcacheWritebackRange(tex, 1024); sceKernelDcacheWritebackAll();
+#else
 	tex = memalign(16, 256 * 256 * 4);
 	for (int i = 0; i < 256 * 256; i++) tex[i] = ((u32)police_atlas[i] << 24) | 0xffffff;
 	sceKernelDcacheWritebackRange(tex, 256 * 256 * 4);
+#endif
 }
 
 int hud_appels = 0;   /* v1.3 : nombre de primitives 2D dessinées depuis hud_debut (mesure du coût du HUD) */
@@ -110,8 +114,12 @@ static void texte_brut(float x, float y, const char *t, int e, u32 c) {
 void hud_texte(int x, int y, const char *t, int e, u32 c, int align) { hud_appels++;
 	if (align) { int w = hud_largeur(t, e); x -= align == 1 ? w / 2 : w; }
 	sceGuEnable(GU_TEXTURE_2D);
+#ifdef PS2
+	sceGuClutLoad(256 / 8, tex); sceGuTexMode(GU_PSM_T8, 0, 0, 0); sceGuTexImage(0, 256, 256, 256, police_atlas);
+#else
 	sceGuTexMode(GU_PSM_8888, 0, 0, 0);
 	sceGuTexImage(0, 256, 256, 256, tex);
+#endif
 	sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
 	sceGuTexFilter(e > 2 ? GU_LINEAR : GU_NEAREST, e > 2 ? GU_LINEAR : GU_NEAREST);
 	sceGuTexWrap(GU_CLAMP, GU_CLAMP);

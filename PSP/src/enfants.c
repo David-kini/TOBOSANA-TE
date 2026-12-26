@@ -10,6 +10,13 @@ static const TenueEnfant TENUE_ENFANT[NB_TENUES_ENFANT] = {
 	{0, {84, 146, 188}, {52, 58, 44}, 0}, {0, {206, 190, 120}, {40, 62, 96}, 1}, {1, {200, 96, 120}, {60, 70, 120}, 0}, {1, {222, 214, 190}, {46, 116, 116}, 1}};
 static Modele tenue_enfant[NB_TENUES_ENFANT]; static int tenue_enfant_ok[NB_TENUES_ENFANT];
 /* copie d'un modèle : seuls les sommets des tissus sont dupliqués, le reste est partagé */
+#ifdef PS2
+static u32 enfant_couleur(u32 q, float y, const void *u) { const TenueEnfant *t = u;
+	int r = q & 255, v = q >> 8 & 255, b = q >> 16 & 255; const u8 *c = 0; float f = 1;
+	if (r > 190 && v > 190 && b > 190) { if (y > 0.30f) c = t->haut; if (t->raye && ((int)(y * 22) & 1)) f = 0.72f; } else if (b > r + 25 && b > v + 25) c = t->bas;
+	return c ? 0xff000000 | (u32)(c[2] * f) << 16 | (u32)(c[1] * f) << 8 | (u32)(c[0] * f) : q; }
+static int enfant_teindre(Modele *d, const Modele *o, const TenueEnfant *t) { return modele_teindre(d, o, enfant_couleur, t); }
+#else
 static int enfant_teindre(Modele *d, const Modele *o, const TenueEnfant *t) {
 	*d = *o; if (!o->nb_parties) return 1; if (!o->m3) return 0;
 	PartiePeau *p = malloc(o->nb_parties * sizeof *p); if (!p) return 0; memcpy(p, o->p, o->nb_parties * sizeof *p); d->p = p;
@@ -25,6 +32,7 @@ static int enfant_teindre(Modele *d, const Modele *o, const TenueEnfant *t) {
 	}
 	return 1;
 }
+#endif
 static void enfants_charger(void) {
 	for (int i = 0; i < NB_TENUES_ENFANT; i++) {
 		const Modele *b = &mod_civ[TENUE_ENFANT[i].fille && nb_mod_civ > 4 ? 4 : 2]; if (nb_mod_civ < 3) return;

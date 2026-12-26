@@ -2,11 +2,19 @@
    Rôles des camions (Engin.role) : 1 les nôtres devant, 2 un camion du M23 qui poursuit, 3 un camion du M23 en travers de la route (barrage). */
 static Engin *cv[2]; static int cm_lances, cm_dits; static float cm_pause;
 static void convoi_modele(void) {   /* camion du M23 : le même, peint sable et rouille (palette copiée) */
+#ifdef PS2
+	if (cm23_ok || !camion_ok) return; modele_reveiller(&mod_camion); if (!mod_camion.nb_tex) return; mod_camion_m23 = mod_camion; static u32 clut[8][256] __attribute__((aligned(64))); TexPerso *t = malloc(mod_camion.nb_tex * sizeof *t); const TexPerso **q = malloc(mod_camion.nb_tex * sizeof *q); if (!t || !q) return;
+	for (int i = 0; i < mod_camion.nb_tex; i++) { u32 *c = clut[i & 7]; if (!mod_camion.tx[i]) return; t[i] = *mod_camion.tx[i]; q[i] = &t[i];
+		for (int k = 0; k < 256; k++) { u32 o = mod_camion.tx[i]->clut[k]; int r = o & 255, v = o >> 8 & 255, b = o >> 16 & 255, g = (r * 3 + v * 5 + b * 2) / 10; if (v >= r - 6 && v > b) { r = g * 150 / 100 + 26; v = g * 122 / 100 + 16; b = g * 78 / 100 + 8; if (r > 255) r = 255; if (v > 255) v = 255; } c[k] = (o & 0xff000000) | b << 16 | v << 8 | r; }
+		sceKernelDcacheWritebackRange(c, 1024); t[i].clut = c; }
+	mod_camion_m23.tx = q; cm23_ok = 1;
+#else
 	if (cm23_ok || !camion_ok || !mod_camion.nb_tex) return; mod_camion_m23 = mod_camion; TexPerso *t = malloc(mod_camion.nb_tex * sizeof *t); if (!t) return; memcpy(t, mod_camion.tex, mod_camion.nb_tex * sizeof *t);
 	for (int i = 0; i < mod_camion.nb_tex; i++) { u32 *c = memalign(16, 1024); if (!c) return;
 		for (int k = 0; k < 256; k++) { u32 o = mod_camion.tex[i].clut[k]; int r = o & 255, v = o >> 8 & 255, b = o >> 16 & 255, g = (r * 3 + v * 5 + b * 2) / 10; if (v >= r - 6 && v > b) { r = g * 150 / 100 + 26; v = g * 122 / 100 + 16; b = g * 78 / 100 + 8; if (r > 255) r = 255; if (v > 255) v = 255; } c[k] = (o & 0xff000000) | b << 16 | v << 8 | r; }
 		sceKernelDcacheWritebackRange(c, 1024); t[i].clut = c; }
 	mod_camion_m23.tex = t; cm23_ok = 1;
+#endif
 }
 static float epave_voie(float s, float lat, float avant) {   /* voie libre : s'écarter de l'épave qui arrive */
 	for (int i = 0; i < VO_EPAVES; i++) if (EPAVES[i][0] > s - 6 && EPAVES[i][0] < s + avant) return EPAVES[i][1] > 0 ? -2.0f : 2.0f; return lat;

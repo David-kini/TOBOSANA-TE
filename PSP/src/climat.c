@@ -68,8 +68,12 @@ static void preparer(void) {
 			u8 *brut = memalign(16, NL * NH); nuages = memalign(16, NL * NH);
 			if (!brut || !nuages || fread(brut, 1, NL * NH, f) != NL * NH) { free(nuages); nuages = 0; }
 			else {   /* swizzle : blocs de 16 octets x 8 lignes */
+#ifdef PS2
+				memcpy(nuages, brut, NL * NH);
+#else
 				u8 *d = nuages;
 				for (int by = 0; by < NH; by += 8) for (int bx = 0; bx < NL; bx += 16) for (int j = 0; j < 8; j++) for (int i = 0; i < 16; i++) *d++ = brut[(by + j) * NL + bx + i];
+#endif
 				sceKernelDcacheWritebackRange(nuages, NL * NH);
 			}
 			free(brut); fclose(f);

@@ -26,10 +26,26 @@
 #include "contenu.h"
 #include "reseau.h"
 #include "lan.h"
+#ifdef PS2
+#include "systeme_ps2.h"
+#include "gu_ps2.h"
+#include "pak.h"
+#define NOM_VERSION "Version PS2"
+#define ECRAN_KY (gu_format_large ? 1 : 0.75f)   /* téléviseur 4/3 : on voit un peu plus haut et plus bas */
+#define MSG_FICHIERS "MAKILA.PAK est absent ou abîmé"
+#define NOM_OUTILS "Moteur et jeu : C, ps2dev"
+#else
+#define NOM_VERSION "Version PSP"
+#define ECRAN_KY 1
+#define MSG_FICHIERS "copie le dossier data/ à côté de EBOOT.PBP"
+#define NOM_OUTILS "Moteur et jeu : C, pspdev / sceGu"
+#endif
 
+#ifndef PS2
 PSP_MODULE_INFO("MAKILA", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 PSP_HEAP_SIZE_KB(-2048);   /* mémoire laissée hors du tas : modules réseau de la PSP et piles des fils (menu de téléchargement) */
+#endif
 
 #define CIEL 0xffa09890          /* ABGR : ciel couvert (v1.1 : pluie qui menace) */
 static unsigned int brume_v = 0xffa69e96;   /* ABGR (150,158,166) : égal à BRUME de construire_monde.py ; Mabila : fumée brune (104,96,92) */
@@ -271,6 +287,9 @@ static void villes_verifier(void) {   /* missions dont la carte est lisible, liv
 	contenu_villes(); for (int m = 0; m <= NB_MISSIONS; m++) if (m != 1) mission_ok[m] = contenu_present(info[m].mkw);
 	mission_ok[M_LIGNE] = mission_ok[11]; contenu_modifie = 0;
 }
+#ifdef PS2
+static void k12_engins_endormir(void);
+#endif
 static void ville_maisons(int carte);
 static void charger_carte(int mission) {
 	int voulue = (mission >= 1 && mission <= M_LIGNE && mission_ok[mission]) ? mission : (mission == 0 && balade && mission_ok[0]) ? 0 : 1;
@@ -278,6 +297,9 @@ static void charger_carte(int mission) {
 	if (!strcmp(fichier, mkw_charge)) { carte_chargee = voulue; regler_climat(voulue); return; }
 	gu_fin_image();   /* on est au milieu d'une image : on la termine, on affiche l'écran de chargement, puis on rouvre une image vide */
 	gu_debut_image(0xff000000); hud_debut(); hud_texte(240, 130, info[voulue].chargement, 1, 0xffffffff, 1); gu_fin_image();
+#ifdef PS2
+	k12_engins_endormir();
+#endif
 	monde_liberer(); monde_tex_oublier(); perso_tex_oublier();
 	strcpy(mkw_charge, fichier);
 	if (monde_charger(mkw_charge) != 0) {   /* fichier absent : retour à Kivunda */
@@ -788,6 +810,9 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 		float vt = visee ? visee_arme()->rotation : 2.4f;
 		{   /* v1.1 : la rotation démarre et s'arrête en douceur (0,1 s) au lieu de passer de 0 à pleine vitesse en une image */
 			static float tour_l, haut_l; float k = dt * 11 > 1 ? 1 : dt * 11;
+#ifdef PS2   /* stick droit : tourner et regarder, comme sur les jeux de tir de la console */
+			{ float rx = zone_morte((pad->Rx - 128) / 128.0f), ry = zone_morte((pad->Ry - 128) / 128.0f); if (rx || ry) { tour -= rx * (0.45f + 0.75f * fabsf(rx)); haut -= ry * (0.45f + 0.75f * fabsf(ry)); if (k < dt * 22) k = dt * 22 > 1 ? 1 : dt * 22; } }
+#endif
 			tour_l += (tour - tour_l) * k; haut_l += (haut - haut_l) * k; if (!tour && fabsf(tour_l) < 0.01f) tour_l = 0; if (!haut && fabsf(haut_l) < 0.01f) haut_l = 0;
 			tour = tour_l; haut = haut_l;
 		}
@@ -1176,7 +1201,7 @@ static int projeter(float x, float y, float z, int *sx, int *sy) {
 	float xc = dx * sxv + dz * szv, yc = dx * ux + dy * uy + dz * uz, zc = dx * fx + dy * fy + dz * fz;
 	if (zc < 0.3f) return 0;
 	float t = tanf(fov * 0.5f * PI / 180.0f);
-	*sx = 240 + (int)(xc / (zc * t * (480.0f / 272.0f)) * 240); *sy = 136 - (int)(yc / (zc * t) * 136);
+	*sx = 240 + (int)(xc / (zc * t * (480.0f / 272.0f)) * 240); *sy = 136 - (int)(yc / (zc * t) * 136 * ECRAN_KY);
 	return 1;
 }
 
@@ -1782,7 +1807,7 @@ static void ecran_titre(float t) {
 	hud_image(1, 0, 0, 480, 272, t < 0.5f ? (int)(t * 510) : 255);   /* v1.3 : affiche « Guerre à l'est de la RDC » (data/menu_fond.bin) ; sinon l'ancienne affiche */   /* affiche de dev en plein écran (visages visibles), apparition en fondu */
 	monde_tex_oublier(); perso_tex_oublier();                     /* la texture du logo remplace celles du décor */
 	hud_texte(472, 10, "MAKILA", 3, 0xff6894b0, 2);
-	hud_texte(474, 261, "Version PSP", 1, 0x80ffffff, 2);
+	hud_texte(474, 261, NOM_VERSION, 1, 0x80ffffff, 2);
 }
 
 /* v1.3 : séquence d'ouverture avant l'intro : images de la guerre (en attendant de vraies vidéos de dev) sur l'hymne national */
@@ -1899,7 +1924,7 @@ static int ecran_options(u32 ap, int *sel) {
 static int ecran_credits(u32 ap) {
 	fond_sombre(0xe0);
 	hud_texte(240, 22, "CRÉDITS", 2, ORANGE, 1);
-	const char *l[] = {"MAKILA - L'Est n'oublie pas (version PSP)", "Moteur et jeu : C, pspdev / sceGu", "Modèles : Blender ; textures : Poly Haven (CC0)",
+	const char *l[] = {"MAKILA - L'Est n'oublie pas (" NOM_VERSION ")", NOM_OUTILS, "Modèles : Blender ; textures : Poly Haven (CC0)",
 		"Véhicules et pas : Kenney (CC0) ; 4x4 : artie31 (CC0) ; barque : AnyRPG (CC0)", "Pick-up : ANDREO12 / farcodev (CC BY 4.0) ; moteurs : domasx2 (CC0)", "AK-47 : Quantek Studio (CC BY 4.0)", "Polices : Barlow et Oswald (SIL OFL) ; font8x8 (domaine public)",
 		"Voix de Patrick et sons de tir : enregistrements fournis par l'auteur", "Autres voix : synthèse espeak-ng", "Détail des licences : fichiers CREDITS du projet", "", "Rond : retour"};
 	for (int i = 0; i < 12; i++) hud_texte(240, 52 + i * 16, l[i], 1, i == 11 ? 0xffb0b0b0 : 0xffffffff, 1);
@@ -1925,23 +1950,32 @@ static void message_boite(const char *a, const char *b) {
 /* menu principal (par-dessus l'affiche) : le bouton CONTINUER dépend d'une vraie sauvegarde valide. Renvoie 0, ou 1 = nouvelle partie confirmée (intro), 2 = continuer. */
 static int menu_sel, menu_sous, menu_sous_sel, menu_init;
 static int niveau_libre, niveau_choisi, niveau_dispo_direct;   /* 21/12 : choix d'un niveau déjà joué (sans repartir de zéro) */
+#ifdef PS2
+#define NB_MENU 6
+#else
+#define NB_MENU 8
+#endif
 static int menu_principal(float t, u32 ap) {
 #ifdef TEST_NIVEAUX
 	if (!menu_init) { camp_nouvelle(&camp, 1, 0x7); camp.mission = 3; camp.etat_mission = MISSION_TERMINEE; sauv_etat = SAUV_OK; }
 #endif
 	int valide = sauv_etat == SAUV_OK;
 	if (!menu_init) { menu_init = 1; menu_sel = valide ? 1 : 0; }
-	const char *items[8] = {"NOUVELLE PARTIE", "CONTINUER", "CHOISIR UN NIVEAU", "JOUER EN LIGNE", langue ? "KOKITISA BILOKO" : "TÉLÉCHARGER DU CONTENU", "OPTIONS", "CRÉDITS", "QUITTER"};
+#ifdef PS2
+	const char *items[NB_MENU] = {"NOUVELLE PARTIE", "CONTINUER", "CHOISIR UN NIVEAU", "OPTIONS", "CRÉDITS", "QUITTER"};   /* tout est sur le disque : rien à télécharger, pas de réseau */
+#else
+	const char *items[NB_MENU] = {"NOUVELLE PARTIE", "CONTINUER", "CHOISIR UN NIVEAU", "JOUER EN LIGNE", langue ? "KOKITISA BILOKO" : "TÉLÉCHARGER DU CONTENU", "OPTIONS", "CRÉDITS", "QUITTER"};
+#endif
 	int dl_la = 0; for (int i = 0; i < nb_contenus; i++) dl_la |= dl_jouable(i);
-	int act[8] = {1, valide, valide || mission_ok[0] || dl_la, 1, 1, 1, 1, 1};
+	int act[NB_MENU + 2] = {1, valide, valide || mission_ok[0] || dl_la, 1, 1, 1, 1, 1};
 	int a = t * 400 > 200 ? 200 : (int)(t * 400);
 	if (menu_sous == 0) {
-		if (ap & PSP_CTRL_UP) { menu_sel = (menu_sel + 7) % 8; son_jouer(SON_VIDE, 0.3f, 0); }
-		if (ap & PSP_CTRL_DOWN) { menu_sel = (menu_sel + 1) % 8; son_jouer(SON_VIDE, 0.3f, 0); }
+		if (ap & PSP_CTRL_UP) { menu_sel = (menu_sel + NB_MENU - 1) % NB_MENU; son_jouer(SON_VIDE, 0.3f, 0); }
+		if (ap & PSP_CTRL_DOWN) { menu_sel = (menu_sel + 1) % NB_MENU; son_jouer(SON_VIDE, 0.3f, 0); }
 	}
 	hud_rect(312, 122, 168, 128, (u32)(a * 6 / 10) << 24 | 0x101010);   /* panneau translucide étroit : le titre MAKILA reste lisible */
 	hud_rect(312, 122, 168, 2, ORANGE);
-	liste_menu(326, 126, 15, items, act, 8, menu_sel, 0);
+	liste_menu(326, 126, NB_MENU == 8 ? 15 : 20, items, act, NB_MENU, menu_sel, 0);
 	if (valide) { char b[56]; if (camp.etat_mission == MISSION_TERMINEE) sprintf(b, "Mission %02d terminée", camp.mission); else sprintf(b, "Mission %02d : point %d/3", camp.mission, camp.cp); hud_texte(318, 107, b, 1, 0xffffffff, 0); }   /* au-dessus du panneau : il a une ligne de plus qu'avant */
 	else if (sauv_etat != SAUV_ABSENTE) hud_texte(318, 107, "Sauvegarde invalide", 1, 0xff4c54b0, 0);
 	int r = 0;
@@ -1990,7 +2024,7 @@ static int menu_principal(float t, u32 ap) {
 		if (q == 1) menu_sous = 6; else if (q == 2) menu_sous = 0;
 	} else if (menu_sous == 4) { message_boite(camp_message(sauv_etat), "Vous pouvez commencer une nouvelle partie."); if (ap & (PSP_CTRL_CROSS | PSP_CTRL_CIRCLE)) menu_sous = 0; }
 	else if (ap & (PSP_CTRL_CROSS | PSP_CTRL_START)) {
-		switch (menu_sel) {
+		switch (NB_MENU == 8 || menu_sel < 3 ? menu_sel : menu_sel + 2) {
 		case 0: if (sauv_etat == SAUV_ABSENTE) menu_sous = 6; else { menu_sous = 3; menu_sous_sel = 1; } break;
 		case 1: if (valide) r = 2; else { menu_sous = 4; } break;
 		case 2: if (valide || mission_ok[0] || dl_la) { menu_sous = 5; niveau_libre = 0; menu_sous_sel = 0; } else menu_sous = 4; break;
@@ -2004,8 +2038,24 @@ static int menu_principal(float t, u32 ap) {
 	return r;
 }
 
+#ifdef PS2
+/* version PS2 : ni téléchargement ni jeu en réseau ; tout le contenu est déjà là */
+static int mc_mission, mc_reprise, mc_jouer, mc_neuf, li_menu, li_menu_sel;
+static void mc_ouvrir(int k) { (void)k; } static void mc_ouvrir_ville(const char *m, int n, int r) { (void)m; (void)n; (void)r; } static int ecran_contenu(float dt, u32 ap) { (void)dt; (void)ap; return 2; }
+/* lance une mission installée ; renvoie 0, ou le message à afficher */
+static const char *dl_lancer(int k, int neuf) {
+	const char *e = dl_entrer(k); if (e) return e;
+	menu_sous = 0; temps_scene = 0;
+	if (!neuf && camp.etat_mission != MISSION_TERMINEE && (camp.morts & ~ETAPE_V16) > 0) { restaurer_checkpoint(); scene = S_JEU; char b[64]; sprintf(b, "Partie reprise : point de contrôle %d", camp.cp); annoncer(b, 4); }
+	else { intro_mission = M_DL; scene = S_INTRO; }
+	return 0;
+}
+static void ligne_ouvrir(void) {} static void ligne_revenir(void) {} static void ligne_boutons(SceCtrlData *p) { (void)p; } static void ligne_maj(float dt) { (void)dt; } static int ligne_camera(float dt) { (void)dt; return 0; }
+static void ligne_hud(u32 ap, int v) { (void)ap; (void)v; } static void ecran_ligne(u32 ap, float dt) { (void)ap; (void)dt; } static void ligne_tir(int v) { (void)v; }
+#else
 #include "menu_contenu.c"   /* TÉLÉCHARGER DU CONTENU */
 #include "en_ligne.c"       /* JOUER EN LIGNE */
+#endif
 static void reprendre_partie(void) {
 	if (camp.etat_mission == MISSION_TERMINEE) commencer_mission(camp.terminees, 0, camp.mission); else restaurer_checkpoint();
 	scene = S_JEU; temps_scene = 0; { char b[64]; sprintf(b, "Partie reprise : point de contrôle %d", camp.cp); annoncer(b, 4); }
@@ -2102,8 +2152,13 @@ static void chargement_boot(float p, const char *etape) {
 	hud_texte(240, 236, etape, 1, 0xffd0d0d0, 1);
 	gu_fin_image();
 }
+#ifdef PS2
+int main(int argc, char **argv) {
+	ps2_demarrer(argc, argv); contenu_init();
+#else
 int main(void) {
 	setupCallbacks(); contenu_init();
+#endif
 	sceCtrlSetSamplingCycle(0); sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
 	gu_demarrer();
 	hud_init();
@@ -2140,6 +2195,9 @@ int main(void) {
 	int m23m = ok && modele_charger(&mod_m23m, "data/m23_machette.mkm") == 0;
 	if (m23m) tenues_charger();
 	if (nb_tenues) { mod_m23.proche = &tenues[0][0][0]; clips_machette(&mod_m23m, &cs_m23m); }   /* les anciens modèles ne servent alors plus qu'à leurs animations */
+#ifdef PS2
+	if (nb_tenues) { modele_vider(&mod_m23); modele_vider(&mod_m23m); }
+#endif
 	if (!nb_tenues) {
 	if (ok && (modele_charger(&mod_m23_v10, "data/m23_v10.mkm") == 0 || modele_charger(&mod_m23_hd, "data/m23_hd.mkm") == 0)) {
 		Modele *q = mod_m23_v10.nb_parties ? &mod_m23_v10 : &mod_m23_hd; if (q->nb_clips == mod_m23.nb_clips) mod_m23.proche = q; }
@@ -2158,10 +2216,13 @@ int main(void) {
 		Modele *q = mod_patrick_v10.nb_parties ? &mod_patrick_v10 : &mod_patrick_hd; if (q->nb_clips == mod_patrick.nb_clips) mod_patrick.proche = q; }
 	if (ok && mod_patrick.proche == &mod_patrick_v10) lod_v10(&mod_patrick_v10, p13 ? "data/patrick_v13_moyen.mkm" : p11 ? "data/patrick_v12_moyen.mkm" : "data/patrick_v10_moyen.mkm",
 		p13 ? "data/patrick_v13_loin.mkm" : p11 ? "data/patrick_v12_loin.mkm" : "data/patrick_v10_loin.mkm");
+#ifdef PS2
+	if (mod_patrick.proche) modele_vider(&mod_patrick);
+#endif
 	chargement_boot(0.88f, "Images et sons");
 	hud_logo_charger("data/logo.bin"); hud_image_charger(2, "data/photo_feu.bin");   /* v1.3 : photo des menus intérieurs (facultative) */   /* écran titre : image du jeu (facultative) */
 	if (!ok || !nb_mod_civ) {
-		while (running()) { gu_debut_image(0xff000040); hud_debut(); hud_texte(240, 120, "Fichiers du jeu manquants :", 1, 0xffffffff, 1); hud_texte(240, 136, "copie le dossier data/ à côté de EBOOT.PBP", 1, 0xffffffff, 1); gu_fin_image(); }
+		while (running()) { gu_debut_image(0xff000040); hud_debut(); hud_texte(240, 120, "Fichiers du jeu manquants :", 1, 0xffffffff, 1); hud_texte(240, 136, MSG_FICHIERS, 1, 0xffffffff, 1); gu_fin_image(); }
 		sceKernelExitGame(); return 0;
 	}
 	clips_soldat(&mod_patrick, &cs_patrick); clips_soldat(&mod_m23, &cs_m23);
@@ -2182,12 +2243,18 @@ int main(void) {
 	pickup_ok = modele_charger(&mod_pickup, "data/pickup_m23.mkm") == 0 && modele_charger(&mod_mitr, "data/mitrailleuse.mkm") == 0; if (pickup_ok) clip_pk_r = modele_clip(&mod_pickup, "Rouler");
 	barque_ok = modele_charger(&mod_barque, "data/barque.mkm") == 0;   /* v1.6 : mission 13 */
 	moto_ok = !honda_ok && ((nb_tenues && modele_charger(&mod_moto, "data/moto_m23_sable.mkm") == 0) || modele_charger(&mod_moto, "data/moto_m23.mkm") == 0); if (moto_ok) { clip_moto_r = modele_clip(&mod_moto, "Rouler"); int c = modele_clip(&mod_moto, "Chute"); clip_moto_c = (c != clip_moto_r) ? c : -1; }
+#ifdef PS2
+	k12_engins_endormir(); chargement_boot(0.94f, "Images et sons");
+#endif
 	/* v0.8 : AK en textures 256 px si présent, sinon l'ancien bras.mkm (128 px) */
 	/* v1.7 : bras_v13 / bras_machette_v13 / bras_grenade_v13 = manches et mains du nouveau Patrick */
 	if (modele_charger(&mod_bras, "data/bras_v13.mkm") == 0 || modele_charger(&mod_bras, "data/bras_hd.mkm") == 0 || (visees[0].type = VISEE_SIMPLE, modele_charger(&mod_bras, "data/bras.mkm")) == 0) {   /* le vieux fusil de bras.mkm a une autre ligne de mire : réticule d'avant */ bras_ok = 1; clips_soldat(&mod_bras, &cs_bras); }
 	bras_m_ok = modele_charger(&mod_bras_m, "data/bras_machette_v13.mkm") == 0 || modele_charger(&mod_bras_m, "data/bras_machette.mkm") == 0;
 	bras_g_ok = modele_charger(&mod_bras_g, "data/bras_grenade_v13.mkm") == 0 || modele_charger(&mod_bras_g, "data/bras_grenade.mkm") == 0;
 	if (bras_m_ok) clip_bras_m = modele_clip(&mod_bras_m, "debout_machette"); if (bras_g_ok) clip_bras_g = modele_clip(&mod_bras_g, "debout_machette");
+#ifdef PS2
+	ps2_memoire("demarrage");
+#endif
 	sceKernelDcacheWritebackAll();
 	son_init("data/sons.bin"); son_volume(2, 0.6f); options_charger();   /* v1.1 : plus d'ambiance (vent), dev la trouvait insupportable */
 	srand(1992);
@@ -2513,7 +2580,7 @@ int main(void) {
 				for (int i = 0; i < nb_persos; i++) if (&persos[i] != patrick && persos[i].x < 4000) maj_perso(&persos[i], dt);
 				if (temps_scene > 2.5f) {
 					int suite = scene == S_VICTOIRE && camp.mission >= NB_MISSIONS ? dl_suivante() : -1;
-					if (scene == S_VICTOIRE && camp.mission >= NB_MISSIONS && (appuye & PSP_CTRL_SQUARE)) { if (dl_en_cours) dl_sortir(); mc_ouvrir(dl_a_telecharger()); scene = S_CONTENU; temps_scene = 0; }
+					if (scene == S_VICTOIRE && NB_MENU == 8 && camp.mission >= NB_MISSIONS && (appuye & PSP_CTRL_SQUARE)) { if (dl_en_cours) dl_sortir(); mc_ouvrir(dl_a_telecharger()); scene = S_CONTENU; temps_scene = 0; }
 					else if (appuye & PSP_CTRL_CIRCLE) { scene = S_TITRE; temps_scene = 0; menu_sous = 0; menu_sel = sauv_etat == SAUV_OK ? 1 : 0; }
 					else if (appuye & (PSP_CTRL_CROSS | PSP_CTRL_START)) {
 						if (scene == S_MORT) { restaurer_checkpoint(); { char b[64]; sprintf(b, "Reprise au point de contrôle %d", camp.cp); annoncer(b, 4); } }   /* la progression est conservée */
@@ -2618,19 +2685,30 @@ int main(void) {
 				else hud_texte(240, 134, civils_touches ? "Des habitants ont été touchés..." : "Aucun habitant touché. Bravo, Patrick.", 1, 0xffffffff, 1);
 				if (secourus) { char bs[48]; sprintf(bs, "Habitants secourus : %d", secourus); hud_texte(240, fin ? 202 : 174, bs, 1, 0xff6ea08a, 1); }
 				if (fin && suite < 0) {   /* fin des missions installées : la suite se télécharge, jamais de force */
+#ifndef PS2
 					if (dl_a_telecharger() >= 0) hud_texte(240, 154, langue ? "Mission ya sika ezali." : "Une nouvelle mission est disponible.", 1, 0xff4cc8e8, 1);
 					hud_texte(240, 168, langue ? "Kangama na Internet mpo na koyeba lisolo oyo ekobi." : "Connectez-vous à Internet pour découvrir la suite de l'histoire.", 1, 0xffffffff, 1);
+#endif
 				}
+#ifdef PS2
+				if (fin) hud_texte(240, 186, suite >= 0 ? "X : mission suivante   Rond : menu principal" : "X : rejouer   Rond : menu principal", 1, 0xffd0d0d0, 1);
+#else
 				if (fin) hud_texte(240, 186, suite >= 0 ? "X : mission suivante   Carré : télécharger   Rond : menu principal" : "Carré : télécharger la suite   X : rejouer   Rond : menu principal", 1, 0xffd0d0d0, 1);
+#endif
 				else hud_texte(240, 158, camp.mission < NB_MISSIONS ? mission_ok[camp.mission + 1] ? "X : mission suivante   Rond : menu principal" : "X : télécharger la suite   Rond : menu principal" : "X : rejouer la mission   Rond : menu principal", 1, 0xffd0d0d0, 1);
 			}
 		}
+#if defined(PS2) && defined(DEBUG)
+		{ static int n; static u32 pire; if (gu_stat_cpu > pire) pire = gu_stat_cpu; if (++n % 60 == 0) { printf("scene %d m%d e%d ips %.1f cpu %u us (pire %u) decor %d/%d persos %d/%d ", scene, camp.mission, k12_etape, ips_lisse, gu_stat_cpu, (unsigned)pire, monde_stat_tris, monde_stat_appels, perso_stat_tris, perso_stat_appels); ps2_memoire(""); pire = 0; } }
+#endif
 #ifdef DEBUG
 		{ static int n; if (++n % 60 == 0 && scene == S_JEU) printf("DBG t=%.1f pos=%.1f,%.1f a=%.2f Lx=%d Ly=%d b=%x pv=%d m23=%d mun=%d morceaux=%d\n", temps_scene, patrick->x, patrick->z, patrick->a, pad.Lx, pad.Ly, pad.Buttons, patrick->pv, m23_restants, munitions, nb_morceaux_vus); }
 #endif
 		gu_fin_image();
 	}
+#ifndef PS2
 	sceGuTerm();
+#endif
 	sceKernelExitGame();
 	return 0;
 }

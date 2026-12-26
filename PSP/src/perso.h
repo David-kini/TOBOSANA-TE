@@ -5,10 +5,19 @@
    (parties de 8 os au plus, GU_WEIGHTS), animations précalculées (matrices 3x4 par os et par image). */
 typedef struct { u8 w[8]; u32 c; float nx, ny, nz; float x, y, z; } SommetPeau;   /* 36 octets */
 typedef struct { u8 w[8]; float u, v; u32 c; float nx, ny, nz; float x, y, z; } SommetPeauT;   /* 44 octets, avec texture */
+#ifndef PS2
 typedef struct { u8 os[8]; u16 nb_os, nb_sommets, nb_index; s16 tex; void *s; u16 *index; u16 arme; } PartiePeau;   /* arme : 0 toujours visible, 1 fusil, 2 machette */
 typedef struct { int w, niv; u32 *clut; u8 *px[4]; } TexPerso;
 typedef struct { char nom[16]; u16 nb, ips, boucle, _r; float *m; } Clip;           /* m : nb x nb_os x 12 */
+#else   /* PS2 (PS2/src/perso.c) : bandes de triangles déjà rangées pour le VU1, animations en 16 bits, textures et animations partagées par empreinte */
+typedef struct { u8 os[8]; u8 nb_os, arme; s16 tex; const void *paquet; u16 qwc, quatre; int nb_tris; float densite; u32 _r; } PartiePeau;
+typedef struct { int w, niv; u32 *clut; u8 *px[4]; } TexPerso;
+typedef struct { char nom[16]; u16 nb, ips, boucle, _r; const s16 *m; float er, et; } Clip;
+#endif
 typedef struct Modele_ {
+#ifdef PS2
+	void *blob; float ep, eu; const TexPerso **tx; char *paresseux; u8 dort;   /* paresseux : fichier à relire au premier dessin quand la géométrie a été rendue (véhicules, char, barque) */
+#endif
 	int nb_parties, nb_os, nb_clips;
 	PartiePeau *p; Clip *clips;
 	int nb_tex, m3; TexPerso *tex;
@@ -40,6 +49,12 @@ void modele_os(const Modele *m, int ca, float ta, int cb, float tb, float k, int
 /* 24/12 : s'accroupir (dev : croix bas). Le squelette descend de k x 0,42 m, les genoux plient, les pieds restent au sol ; marche avec toutes les animations.
    Pour les modèles à 54 os (Patrick, M23, FARDC). À appeler avant modele_dessiner*, puis modele_accroupir(0). */
 void modele_alleger(Modele *m); void modele_accroupir(float k); void modele_simple(int oui);
+#ifdef PS2
+void modele_vider(Modele *m);                   /* ne garde que les animations */
+void modele_endormir(Modele *m);               /* rend la géométrie et les textures ; elles reviennent au premier dessin ou par modele_reveiller */
+void modele_reveiller(Modele *m);
+int modele_teindre(Modele *d, const Modele *o, u32 (*f)(u32 c, float y, const void *u), const void *u);   /* copie dont les parties sans texture changent de couleur */
+#endif
 extern int perso_stat_tris, perso_stat_appels;
 void perso_tex_oublier(void);   /* à appeler quand une autre texture a été chargée (carte, HUD) */
 #endif

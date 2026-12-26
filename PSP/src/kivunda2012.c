@@ -189,7 +189,19 @@ static void chemin_pos(int k, float s, float *x, float *z, float *a) {
 		*a = a0;
 	}
 }
+#ifdef PS2   /* 32 Mo en tout : véhicules et gros plans ne sont en mémoire que dans les missions qui s'en servent */
+static void k12_engin_reveiller(int t) {
+	Modele *l[6][2] = {{&mod_char, &mod_tourelle}, {&mod_camion, 0}, {&mod_honda, &mod_pilote}, {&mod_jeep, 0}, {&mod_pickup, &mod_mitr}, {&mod_barque, 0}}; for (int i = 0; i < 2; i++) if (l[t][i]) modele_reveiller(l[t][i]);
+}
+static void k12_engins_endormir(void) {
+	Modele *l[] = {&mod_char, &mod_tourelle, &mod_camion, &mod_honda, &mod_pilote, &mod_jeep, &mod_pickup, &mod_mitr, &mod_barque, &mod_mwamba}; gu_attendre();
+	if (cm23_ok) { cm23_ok = 0; free((void *)mod_camion_m23.tx[0]); free(mod_camion_m23.tx); } for (unsigned i = 0; i < sizeof l / sizeof *l; i++) modele_endormir(l[i]);
+}
+#endif
 static Engin *k12_engin(int type, float x, float z, float a) {
+#ifdef PS2
+	k12_engin_reveiller(type);
+#endif
 	for (int i = 0; i < MAX_ENGINS; i++) if (!engins[i].actif) {
 		Engin *e = &engins[i]; memset(e, 0, sizeof *e); e->type = type; e->actif = 1; e->x = x; e->z = z; e->a = a; e->y = monde_sol(x, z);
 		e->pv = type == EN_MOTO ? 60 : type == EN_PICKUP ? 520 : 1000; e->chemin = -1; return e;
