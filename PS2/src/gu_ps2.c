@@ -14,7 +14,7 @@
 #include "gu_base.h"
 #include "gu_ps2.h"
 
-#define LARG 512
+#define LARG 640   /* un point calculé = un point du téléviseur */
 #define HAUT 448
 #define BLOC_FB (LARG * HAUT / 64)              /* blocs de 256 octets d'une image 32 bits */
 #define BLOC_Z (2 * BLOC_FB)
@@ -96,7 +96,7 @@ static int bl_op = 1, zmasque, zdecal, at_ref = 128, at_f = GU_GREATER; static f
 static struct { int psm, fonc, niv, w[7], h[7]; const void *px[7]; int cc, min, mag, wu, wv; float su, sv, ou, ov, biais; const u32 *clut; } tx = {.su = 1, .sv = 1};
 static float dir[3][3], coul[3][3], amb[3];
 static ScePspFMatrix4 mats[4]; static int mat_c; static float pv[16]; static int pv_change = 1;   /* pv : colonnes, projection x vue, mise à l'échelle de la bande de garde */
-#define GARDE_X 7.6f
+#define GARDE_X 6.2f   /* moins de 2048 / (LARG / 2) = 6,4 */
 #define GARDE_Y 8.6f
 
 /* ce que le GS a déjà reçu */
@@ -178,9 +178,9 @@ static const EntTex *tex_charger(void) {
 /* ------------------------------------------------------------------ registres du GS : seulement ce qui a changé */
 static int log2i(int v) { int n = 0; while ((1 << n) < v) n++; return n; }
 /* renvoie les bits TME, FGE et ABE de PRIM */
-static int niveau_k(float densite) {   /* niveau de détail = log2(distance) + K ; K vient du nombre de texels par mètre ; log2 approché, au quart de niveau */
+static int niveau_k(float densite) {   /* niveau de détail = log2(distance) + K, un tiers de niveau plus fin que le calcul (image plus nette) ; K vient du nombre de texels par mètre ; log2 approché, au quart de niveau */
 	union { float f; u32 i; } b = {densite * (1 / 300.0f)}; int ex = (int)(b.i >> 23) - 127; b.i = (b.i & 0x7fffff) | 0x3f800000;
-	int k = (int)((ex + (b.f - 1) * (1.3465f - 0.3465f * (b.f - 1)) + tx.biais) * 4 + 1000.5f) * 4 - 4000; return k < -2047 ? -2047 : k > 2047 ? 2047 : k;
+	int k = (int)((ex + (b.f - 1) * (1.3465f - 0.3465f * (b.f - 1)) + tx.biais) * 4 + 999.0f) * 4 - 4000; return k < -2047 ? -2047 : k > 2047 ? 2047 : k;
 }
 static int regler_gs(float densite, int plat) {
 	static int prim_av, ki_av, dens_av; int ki = 0, avec = densite > 0; if (!plat && avec && tx.niv > 0) ki = niveau_k(densite);
@@ -192,7 +192,7 @@ static int regler_gs(float densite, int plat) {
 		const EntTex *e = tex_charger(); int cb = tx.psm == GU_PSM_T8 && tx.clut ? clut_charger(tx.clut) : 0; prim |= 1 << 4;
 		int t8 = tx.psm == GU_PSM_T8, mip = tx.niv > 0 && !plat && densite > 0;
 		r[0] = (u64)e->bp[0] | (u64)e->bw[0] << 14 | (u64)(t8 ? 0x13 : 0) << 20 | (u64)log2i(tx.w[0]) << 26 | (u64)log2i(tx.h[0]) << 30 | (u64)(tx.cc == GU_TCC_RGBA) << 34 | (u64)(tx.fonc == GU_TFX_REPLACE) << 35 | (u64)cb << 37 | (t8 ? 1ull << 61 : 0);
-		int lin = tx.mag == GU_LINEAR || plat; r[1] = (u64)lin << 5 | (u64)lin << 6;
+		int lin = tx.mag == GU_LINEAR; r[1] = (u64)lin << 5 | (u64)lin << 6;
 		if (mip) {
 			int mx = tx.niv > 3 ? 3 : tx.niv;
 			r[1] = (u64)mx << 2 | 1ull << 5 | 4ull << 6 | (u64)(ki & 0xfff) << 32;
@@ -417,9 +417,10 @@ void sceGuClear(int q) { if (q & GU_DEPTH_BUFFER_BIT) { tag_fermer(); tag_ouvrir
 
 void gu_attendre(void) { if (!en_cours) return; while (D1_CHCR & 0x100) ; u32 g = 0; while (!(GS_CSR & 2) && ++g < 20000000) ; }
 
+int gu_image_douce;   /* option « Image » */
 static void montrer(int k) {
-	/* deux lectures de la même image, décalées d'une ligne et mélangées à moitié : moins de scintillement sur un téléviseur entrelacé */
-	u64 fb = (u64)(k * BLOC_FB / 32) | (u64)(LARG / 64) << 9; GS_DISPFB1 = fb | 1ull << 43; GS_DISPFB2 = fb;
+	/* image douce : deux lectures décalées d'une ligne et mélangées à moitié, moins de scintillement sur un vieux téléviseur, mais plus flou ; image nette : la même ligne deux fois */
+	u64 fb = (u64)(k * BLOC_FB / 32) | (u64)(LARG / 64) << 9; GS_DISPFB1 = fb | (gu_image_douce ? 1ull << 43 : 0); GS_DISPFB2 = fb;
 }
 
 void gu_demarrer(void) {
@@ -430,7 +431,7 @@ void gu_demarrer(void) {
 	GS_CSR = 0x200; asm volatile("sync.p"); GsPutIMR(0xff00);
 	SetGsCrt(1, gu_pal ? 3 : 2, 0);
 	GS_PMODE = 3 | 1 << 2 | 1 << 5 | 0x80ull << 8;
-	u64 dx = gu_pal ? 656 : 636, dy = gu_pal ? 72 + 32 : 50; GS_DISPLAY1 = GS_DISPLAY2 = dx | dy << 12 | 4ull << 23 | 2559ull << 32 | (u64)(HAUT - 1) << 44;
+	u64 dx = gu_pal ? 656 : 636, dy = gu_pal ? 72 + 32 : 50; GS_DISPLAY1 = GS_DISPLAY2 = dx | dy << 12 | 3ull << 23 | 2559ull << 32 | (u64)(HAUT - 1) << 44;
 	GS_BGCOLOR = 0; montrer(1);
 	/* DMA, VIF1 et GIF remis à zéro ; microprogrammes envoyés au VU1 */
 	D1_CHCR = 0; VIF1_FBRST = 1; VIF1_ERR = 2; GIF_CTRL = 1; asm volatile("sync.l; sync.p"); D_STAT = 2; D_CTRL |= 1;

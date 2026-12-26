@@ -20,3 +20,8 @@ L1 ou L2 : viser                           R1 ou R2 : tirer, frapper, lancer
 Croix directionnelle : haut changer d'arme, bas s'accroupir, gauche et droite fiches des armes
 Carré / Rond : tourner                     Triangle / Croix : regarder en haut, en bas
 SELECT : recharger                         START : pause
+
+IMAGE
+Le jeu affiche une image nette. Si elle scintille sur un vieux téléviseur : Options, Image, choisir « douce ».
+Le câble compte beaucoup : le câble jaune rend toutes les images floues. Un câble RVB (péritel) ou composantes (rouge, vert, bleu) est bien plus net.
+Sur émulateur : monter la résolution interne dans les réglages graphiques (3x ou plus).

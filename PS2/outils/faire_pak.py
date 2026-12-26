@@ -22,6 +22,7 @@ for r in sorted(utiles):
 liste['data/sons.adp'] = conv + '/sons.adp'
 for f in os.listdir(data):
     if f.endswith('.bin') and f not in ('sons.bin', 'villes_images.bin') and not any(f.startswith(p) for p in ('essai', 'pack0')): liste['data/' + f] = data + '/' + f
+for f in ('menu_fond.bin', 'photo_feu.bin', 'logo.bin'): liste['data/' + f] = conv + '/' + f   # images_ps2.py : 640 x 448
 for m in ('mission_014', 'patrouille_est'): liste[f'data/{m}.dat'] = f'{contenus}/missions/{m}/mission.dat'
 tailles = conv + '/tailles'; open(tailles, 'wb').write(struct.pack('<I', max(os.path.getsize(conv + f'/{c}.mkv') for c in CARTES))); liste['tailles'] = tailles
 def compresser(a):

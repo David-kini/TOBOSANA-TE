@@ -7,7 +7,11 @@
 #include <stdlib.h>
 #include "hud.h"
 #include "gu_base.h"
+#ifdef PS2
+#include "police_ps2.h"
+#else
 #include "police_hud.h"
+#endif
 
 static u32 *tex;   /* atlas 256 x 256, blanc + alpha (texte lissé) */
 typedef struct { float u, v; u32 c; float x, y, z; } SommetT;
@@ -85,7 +89,12 @@ static const Glyphe *police(int e, float *k) {
 }
 
 int hud_largeur(const char *t, int e) {
-	float k; const Glyphe *g = police(e, &k); int n = 0;
+	float k; const Glyphe *g = police(e, &k);
+#ifdef PS2
+	float n = 0;
+#else
+	int n = 0;
+#endif
 	const unsigned char *p = (const unsigned char *)t;
 	while (*p) n += g[glyphe(suivant(&p))].av;
 	return (int)(n * k);
@@ -102,6 +111,13 @@ static void texte_brut(float x, float y, const char *t, int e, u32 c) {
 		const Glyphe *q = &g[glyphe(suivant(&p))];
 		if (q->l) {
 			float x0 = x + q->dx * k, y0 = y + q->dy * k;
+#ifdef PS2   /* lettres calées sur les points de l'écran (zone sûre de gu_ps2.c), lues au quart du texel pour ne jamais déborder sur la voisine */
+			if (k == 1) { x0 = (floorf((x0 * 0.94f + 14.4f) * (4 / 3.0f) + 0.5f) + 0.05f) * 0.75f; y0 = (floorf((y0 * 0.94f + 8.16f) * (448 / 272.0f) + 0.5f) + 0.05f) * (272 / 448.0f); x0 = (x0 - 14.4f) / 0.94f; y0 = (y0 - 8.16f) / 0.94f; }
+			float b = k == 1 ? 0.25f : 0;
+			v[2 * m] = (SommetT){q->x + b, q->y + b, c, x0, y0, 0};
+			v[2 * m + 1] = (SommetT){q->x + q->l + b, q->y + q->h + b, c, x0 + q->l * k * POLICE_ECH_X, y0 + q->h * k * POLICE_ECH_Y, 0};
+			m++; x += q->av * k; continue;
+#endif
 			v[2 * m] = (SommetT){q->x, q->y, c, x0, y0, 0};
 			v[2 * m + 1] = (SommetT){q->x + q->l, q->y + q->h, c, x0 + q->l * k, y0 + q->h * k, 0};
 			m++;
@@ -115,7 +131,7 @@ void hud_texte(int x, int y, const char *t, int e, u32 c, int align) { hud_appel
 	if (align) { int w = hud_largeur(t, e); x -= align == 1 ? w / 2 : w; }
 	sceGuEnable(GU_TEXTURE_2D);
 #ifdef PS2
-	sceGuClutLoad(256 / 8, tex); sceGuTexMode(GU_PSM_T8, 0, 0, 0); sceGuTexImage(0, 256, 256, 256, police_atlas);
+	sceGuClutLoad(256 / 8, tex); sceGuTexMode(GU_PSM_T8, 0, 0, 0); sceGuTexImage(0, 512, 256, 512, police_atlas);
 #else
 	sceGuTexMode(GU_PSM_8888, 0, 0, 0);
 	sceGuTexImage(0, 256, 256, 256, tex);
@@ -137,36 +153,54 @@ static u8 *logo_px_[3]; static u32 *logo_clut_[3];   /* v1.3 : 2 images : 0 = af
 void gu_attendre(void); static char image_nom[3][40];
 void hud_images_rendre(void) { gu_attendre(); for (int i = 0; i < 3; i++) if (logo_px_[i]) { free(logo_px_[i]); free(logo_clut_[i]); logo_px_[i] = 0; logo_clut_[i] = 0; } }
 #endif
+#ifdef PS2   /* outils/images_ps2.py */
+#define IMG_L 640
+#define IMG_H 448
+#else
+#define IMG_L 512
+#define IMG_H 256
+#endif
+#ifdef PS2   /* au démarrage la mémoire est comptée : l'image n'est lue qu'au premier affichage */
+int hud_image_charger(int slot, const char *chemin) { snprintf(image_nom[slot], sizeof image_nom[slot], "%s", chemin); return 0; }
+static int image_lire(int slot, const char *chemin) {
+#else
 int hud_image_charger(int slot, const char *chemin) {
+#endif
 	FILE *f = fopen(chemin, "rb"); if (!f) return -1;
 	char tag[4]; u16 d[2];
-	if (fread(tag, 1, 4, f) != 4 || memcmp(tag, "LOGO", 4) || fread(d, 2, 2, f) != 2 || d[0] != 512 || d[1] != 256) { fclose(f); return -2; }
+	if (fread(tag, 1, 4, f) != 4 || memcmp(tag, "LOGO", 4) || fread(d, 2, 2, f) != 2 || d[0] != IMG_L || d[1] != IMG_H) { fclose(f); return -2; }
 	u32 *clut = memalign(16, 1024); fread(clut, 4, 256, f);
-	u8 *tmp = malloc(512 * 256), *px = memalign(16, 512 * 256); fread(tmp, 1, 512 * 256, f); fclose(f);
-	gu_swizzle8(px, tmp, 512, 256); free(tmp);
-	sceKernelDcacheWritebackRange(clut, 1024); sceKernelDcacheWritebackRange(px, 512 * 256);
-	logo_clut_[slot] = clut; logo_px_[slot] = px;
-#ifdef PS2
-	if (chemin != image_nom[slot]) snprintf(image_nom[slot], sizeof image_nom[slot], "%s", chemin);
+	#ifdef PS2
+	u8 *px = memalign(64, IMG_L * IMG_H); fread(px, 1, IMG_L * IMG_H, f); fclose(f);
+#else
+	u8 *tmp = malloc(IMG_L * IMG_H), *px = memalign(16, IMG_L * IMG_H); fread(tmp, 1, IMG_L * IMG_H, f); fclose(f);
+	gu_swizzle8(px, tmp, IMG_L, IMG_H); free(tmp);
 #endif
+	sceKernelDcacheWritebackRange(clut, 1024); sceKernelDcacheWritebackRange(px, IMG_L * IMG_H);
+	logo_clut_[slot] = clut; logo_px_[slot] = px;
 	return 0;
 }
 int hud_logo_charger(const char *chemin) { return hud_image_charger(0, chemin); }
 void hud_logo(int x, int y, int w, int h, int a) { hud_image(0, x, y, w, h, a); }
 void hud_image(int slot, int x, int y, int w, int h, int a) {
 #ifdef PS2
-	if (!logo_px_[slot] && image_nom[slot][0]) hud_image_charger(slot, image_nom[slot]);
+	if (!logo_px_[slot] && image_nom[slot][0]) image_lire(slot, image_nom[slot]);
 #endif
 	u8 *logo_px = logo_px_[slot]; u32 *logo_clut = logo_clut_[slot];
 	if (!logo_px) return;
 	sceGuEnable(GU_TEXTURE_2D);
 	sceGuClutMode(GU_PSM_8888, 0, 0xff, 0); sceGuClutLoad(256 / 8, logo_clut);
-	sceGuTexMode(GU_PSM_T8, 0, 0, 1); sceGuTexImage(0, 512, 256, 512, logo_px); sceGuTexFlush();
+	sceGuTexMode(GU_PSM_T8, 0, 0, 1); sceGuTexImage(0, IMG_L, IMG_H, IMG_L, logo_px); sceGuTexFlush();
 	sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexFilter(GU_LINEAR, GU_LINEAR); sceGuTexWrap(GU_CLAMP, GU_CLAMP);
 	sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0, 0);
 	SommetT *v = sceGuGetMemory(2 * sizeof(SommetT));
 	u32 c = ((u32)a << 24) | 0xffffff;
-	v[0] = (SommetT){0, 0, c, x, y, 0}; v[1] = (SommetT){512, 256, c, x + w, y + h, 0};
+	v[0] = (SommetT){0, 0, c, x, y, 0}; v[1] = (SommetT){IMG_L, IMG_H, c, x + w, y + h, 0};
+#ifdef PS2
+	int plein = !x && !y && w == 480 && h == 272; float b = plein ? 0.25f : 0.5f;   /* plein écran : un point de l'image = un point de l'écran, sans lissage */
+	if (plein) sceGuTexFilter(GU_NEAREST, GU_NEAREST);
+	v[0].u += b; v[0].v += b; v[1].u += b; v[1].v += b;
+#endif
 	sceGuDrawArray(GU_SPRITES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 2, 0, v);
 	sceGuDisable(GU_TEXTURE_2D);
 }

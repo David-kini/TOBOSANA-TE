@@ -1874,16 +1874,30 @@ static int lod_v10(Modele *q, const char *moyen, const char *loin) {
 static int vol_gen = 100, vol_voix = 100, vol_mus = 60, vol_eff = 100;
 /* v1.3 : les options (volumes, vue) sont conservées dans ms0:/PSP/SAVEDATA/MAKILA00000/OPTIONS.BIN : 'MKOP', 5 octets */
 #define F_OPT "ms0:/PSP/SAVEDATA/MAKILA00000/OPTIONS.BIN"
+#ifdef PS2
+extern int gu_image_douce;
+#define NB_OPT 9
+#define OCT_OPT 12
+#else
+#define NB_OPT 8
+#define OCT_OPT 11
+#endif
 static void options_sauver(void) {
-	unsigned char o[11] = {'M', 'K', 'O', 'P', (unsigned char)vol_gen, (unsigned char)vol_voix, (unsigned char)vol_mus, (unsigned char)vol_eff, (unsigned char)vue_fps, (unsigned char)langue, (unsigned char)difficulte};   /* v1.4 : + langue ; 24/12 : + difficulté */
+	unsigned char o[12] = {'M', 'K', 'O', 'P', (unsigned char)vol_gen, (unsigned char)vol_voix, (unsigned char)vol_mus, (unsigned char)vol_eff, (unsigned char)vue_fps, (unsigned char)langue, (unsigned char)difficulte};   /* v1.4 : + langue ; 24/12 : + difficulté */
 	sceIoMkdir("ms0:/PSP", 0777); sceIoMkdir("ms0:/PSP/SAVEDATA", 0777); sceIoMkdir("ms0:/PSP/SAVEDATA/MAKILA00000", 0777);
-	FILE *f = fopen(F_OPT, "wb"); if (f) { fwrite(o, 1, 11, f); fclose(f); }
+#ifdef PS2
+	o[11] = gu_image_douce;
+#endif
+	FILE *f = fopen(F_OPT, "wb"); if (f) { fwrite(o, 1, OCT_OPT, f); fclose(f); }
 }
 static void options_charger(void) {
- unsigned char o[11] = {0}; FILE *f = fopen(F_OPT, "rb"); if (!f) return;
-	int n = fread(o, 1, 11, f);   /* 9 octets (v1.3) ou 10 (v1.4, avec la langue) */
+ unsigned char o[12] = {0}; FILE *f = fopen(F_OPT, "rb"); if (!f) return;
+	int n = fread(o, 1, OCT_OPT, f);   /* 9 octets (v1.3) ou 10 (v1.4, avec la langue) */
 	if (n >= 10 && o[9] <= 1) langue = o[9];
 	if (n >= 11 && o[10] <= 2) difficulte = o[10];
+#ifdef PS2
+	if (n >= 12) gu_image_douce = o[11] == 1;
+#endif
 	if (n >= 9 && o[0] == 'M' && o[1] == 'K' && o[2] == 'O' && o[3] == 'P' && o[4] <= 100 && o[5] <= 100 && o[6] <= 100 && o[7] <= 100 && o[8] <= 1) {
 		vol_gen = o[4]; vol_voix = o[5]; vol_mus = o[6]; vol_eff = o[7]; vue_fps = o[8];
 		son_volume(0, vol_gen / 100.0f); son_volume(1, vol_voix / 100.0f); son_volume(2, vol_mus / 100.0f); son_volume(3, vol_eff / 100.0f);
@@ -1906,14 +1920,17 @@ static void fond_sombre(int a) {   /* v1.3 : photo d'ambiance (village en feu) s
 static int ecran_options(u32 ap, int *sel) {
 	fond_sombre(0xd0);
 	hud_texte(240, 40, "OPTIONS", 2, ORANGE, 1);
-	char b[7][48];
+	char b[8][48];
 	sprintf(b[0], "Volume général : %d %%", vol_gen); sprintf(b[1], "Volume des voix : %d %%", vol_voix); sprintf(b[2], "Musique : %d %%", vol_mus);
 	sprintf(b[3], "Effets (tirs, pas, impacts) : %d %%", vol_eff); sprintf(b[4], "Vue : %s", vue_fps ? "1re personne" : "3e personne");
 	sprintf(b[5], "Langue (textes et voix) : %s", langue ? "Lingala" : "Français");   /* v1.4 */
 	sprintf(b[6], "Difficulté : %s", DIF->nom);
-	const char *t[8] = {b[0], b[1], b[2], b[3], b[4], b[5], b[6], "Retour"}; int act[8] = {1, 1, 1, 1, 1, 1, 1, 1};
-	if (ap & PSP_CTRL_UP) { *sel = (*sel + 7) % 8; son_jouer(SON_VIDE, 0.3f, 0); }
-	if (ap & PSP_CTRL_DOWN) { *sel = (*sel + 1) % 8; son_jouer(SON_VIDE, 0.3f, 0); }
+#ifdef PS2
+	sprintf(b[7], "Image : %s", gu_image_douce ? "douce (si l'écran scintille)" : "nette");
+#endif
+	const char *t[9] = {b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], "Retour"}; int act[9] = {1, 1, 1, 1, 1, 1, 1, 1, 1}; t[NB_OPT - 1] = "Retour";
+	if (ap & PSP_CTRL_UP) { *sel = (*sel + NB_OPT - 1) % NB_OPT; son_jouer(SON_VIDE, 0.3f, 0); }
+	if (ap & PSP_CTRL_DOWN) { *sel = (*sel + 1) % NB_OPT; son_jouer(SON_VIDE, 0.3f, 0); }
 	int d = (ap & PSP_CTRL_RIGHT) ? 1 : (ap & PSP_CTRL_LEFT) ? -1 : 0;
 	if (d) {
 		if (*sel == 0) { vol_gen += d * 10; if (vol_gen < 0) vol_gen = 0; if (vol_gen > 100) vol_gen = 100; son_volume(0, vol_gen / 100.0f); son_jouer(SON_IMPACT, 0.5f, 0); }
@@ -1923,11 +1940,14 @@ static int ecran_options(u32 ap, int *sel) {
 		else if (*sel == 4) vue_fps ^= 1;
 		else if (*sel == 5) langue ^= 1;
 		else if (*sel == 6) difficulte = (difficulte + 3 + d) % 3;
+#ifdef PS2
+		else if (*sel == 7) gu_image_douce ^= 1;
+#endif
 		options_sauver();
 	}
-	liste_menu(110, 66, 19, t, act, 8, *sel, 0);
+	liste_menu(110, 66, NB_OPT == 9 ? 17 : 19, t, act, NB_OPT, *sel, 0);
 	hud_texte(240, 226, "Gauche / droite : régler   Rond : retour", 1, 0xffb0b0b0, 1);
-	return (ap & PSP_CTRL_CIRCLE) || ((ap & PSP_CTRL_CROSS) && *sel == 7);
+	return (ap & PSP_CTRL_CIRCLE) || ((ap & PSP_CTRL_CROSS) && *sel == NB_OPT - 1);
 }
 static int ecran_credits(u32 ap) {
 	fond_sombre(0xe0);
