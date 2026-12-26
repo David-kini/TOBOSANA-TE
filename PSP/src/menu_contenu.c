@@ -9,7 +9,7 @@ enum { A_JOUER, A_RECOMMENCER, A_MAJ, A_REPARER, A_VERIFIER, A_ACTIVER, A_RETOUR
 static int mc_ecran, mc_boite, mc_cat, mc_sel, mc_choix, mc_hors, mc_jouer, mc_neuf, mc_apres, mc_act[8], mc_na, mc_direct;   /* mc_jouer : contenu à lancer ; mc_neuf : depuis le début ; mc_apres : mission installée, à jouer tout de suite */
 static char mc_id[32], mc_l[3][100], mc_voulu[32];   /* mc_voulu : ville demandée par le jeu, proposée dès que le catalogue est là */
 static int mc_mission, mc_reprise;   /* pourquoi cette ville est demandée : mission à jouer ensuite (mc_reprise : partie en cours), -1 mode en ligne, 0 rien */
-static u32 mc_libre; static float mc_t;
+static u32 mc_libre; static float mc_t; static int mc_charge;   /* 1 : petit écran de chargement pendant la recherche du catalogue */
 
 static void mc_taille(char *b, u32 o) { if (o < 1024 * 1024) sprintf(b, "%d Ko", (int)((o + 1023) / 1024)); else { int d = (int)((u64)o * 10 / 1048576); sprintf(b, "%d,%d Mo", d / 10, d % 10); } }
 static void mc_coupe(int x, int y, const char *t, int w, u32 c) {   /* texte raccourci avec « ... » s'il dépasse */
@@ -65,7 +65,7 @@ static int mc_liste(int cat, int *l) { int n = 0; for (int i = 0; i < nb_contenu
 static void mc_ouvrir(int k) {   /* k : contenu montré tout de suite (fin de mission), -1 sinon */
 	contenu_ouvrir(); mc_ecran = k >= 0 ? MC_LISTE : MC_ACCUEIL; mc_boite = MB_RIEN; mc_cat = 0; mc_sel = 0; mc_hors = 0; mc_t = 0; mc_direct = k >= 0; mc_jouer = -1; mc_voulu[0] = 0; mc_mission = mc_reprise = 0;
 	if (k >= 0) strcpy(mc_id, contenus[k].id); else mc_id[0] = 0;
-	mc_libre = contenu_libre_ko(); contenu_actualiser();
+	mc_libre = ct_libre; mc_charge = 1; contenu_actualiser();
 }
 static void mc_ouvrir_ville(const char *mkw, int mission, int reprise) {   /* mkw : data/goma.mkw -> ville_goma */
 	mc_ouvrir(-1); mc_ecran = MC_LISTE; mc_cat = CT_CARTE; mc_direct = 1; mc_mission = mission; mc_reprise = reprise;
@@ -131,7 +131,7 @@ static void mc_progres(float dt, u32 ap) {
 	hud_texte(240, 196, L2("Croix ou Rond : annuler ou mettre en pause", "Croix to Rond : kotika"), 1, 0x80b0b0b0, 1);
 	if (contenu_occupe() && ph != PH_INSTALLE && (ap & (PSP_CTRL_CROSS | PSP_CTRL_CIRCLE))) { mc_boite = MB_ANNULER; mc_choix = 0; }
 	if (!contenu_occupe() && mc_boite == MB_PROGRES) {   /* terminé : réussite, échec ou pause */
-		mc_libre = contenu_libre_ko(); dl_rafraichir(); const char *s;
+		dl_rafraichir(); const char *s;
 		if (ct_phase == PH_FINI) {
 			int ville = k >= 0 && mc_mission && contenus[k].type == CT_CARTE, mi = k >= 0 && dl_jouable(k), re = k >= 0 && contenu_remplace(k);
 			mc_message(L2("Téléchargement terminé.", "Kokita esili."), ville ? L2("Ville installée.", "Engumba etiami.") : mi ? L2("Mission installée avec succès.", "Mission etiami malamu.") : re ? L2("Installé. Activez-le depuis sa fiche (Croix).", "Etiami. Pelisa yango na lokasa na yango (Croix).") : L2("Contenu installé avec succès.", "Eloko etiami malamu."), mi || ville); son_jouer(SON_RECHARGE, 0.5f, 0);
@@ -139,9 +139,16 @@ static void mc_progres(float dt, u32 ap) {
 		else mc_boite = MB_RIEN;
 	}
 }
+static void mc_chargement(float dt) {
+	static float t; t += dt; if (t > 100) t = 0; hud_rect(0, 33, 480, 239, 0x90000000); mc_cadre(140, 92, 200, 92);
+	for (int i = 0; i < 8; i++) { float a = i * 0.785398f; int q = ((int)(t * 10) - i) & 7; u32 c = (u32)(0xff - q * 28) << 24 | 0x6894b0; hud_disque(240 + (int)(16 * cosf(a)), 124 + (int)(16 * sinf(a)), 3, c, c); }
+	hud_texte(240, 150, ct_phase == PH_CATALOGUE ? L2("Lecture du catalogue...", "Kotanga catalogue...") : L2("Chargement...", "Ezali kofungwama..."), 1, 0xffffffff, 1);
+	hud_texte(240, 166, L2("Croix : continuer sans attendre", "Croix : koba"), 1, 0xff909090, 1);
+}
 /* renvoie 0 (rester), 1 (menu principal), 2 (jouer la mission mc_jouer), 3 (la ville demandée est là : reprendre où l'on était, voir mc_mission) */
 static int ecran_contenu(float dt, u32 ap) {
-	hud_debut(); fond_sombre(0xb0); contenu_maj();
+	hud_debut(); fond_sombre(0xb0); contenu_maj(); mc_libre = ct_libre; son_musique_pause(ct_muet);
+	if (mc_charge && !contenu_occupe()) mc_charge = 0; if (mc_charge && ap) { mc_charge = 0; ap &= ~PSP_CTRL_CROSS; }   /* on peut continuer sans attendre */
 	{ static int n_vus = -1; static char d[16]; if (n_vus != nb_contenus || strcmp(d, contenu_date)) { n_vus = nb_contenus; strcpy(d, contenu_date); dl_rafraichir(); } }
 	if (!contenu_occupe() && mc_boite == MB_RIEN) mc_hors = ct_hors;
 	if (mc_voulu[0] && !contenu_occupe() && mc_boite == MB_RIEN) {   /* le jeu a besoin de cette ville : on propose tout de suite de la prendre */
@@ -149,7 +156,7 @@ static int ecran_contenu(float dt, u32 ap) {
 		if (k >= 0 && s == ST_TELECHARGE) mc_telecharger(k);
 		else if (ct_hors) { e = mc_erreur(ct_hors, &q); mc_message(e, q, 0); }
 		else if (k < 0) mc_message(L2("Cette ville n'est pas encore en ligne.", "Engumba oyo ezali naino te."), L2("Réessayez plus tard.", "Meka lisusu na nsima."), 0);
-		else if (s == ST_DISPONIBLE || s == ST_INTERROMPU || s == ST_MISE_A_JOUR || s == ST_ABIME) { strcpy(mc_id, contenus[k].id); mc_boite = MB_CONFIRMER; mc_choix = 0; mc_libre = contenu_libre_ko(); ap = 0; }
+		else if (s == ST_DISPONIBLE || s == ST_INTERROMPU || s == ST_MISE_A_JOUR || s == ST_ABIME) { strcpy(mc_id, contenus[k].id); mc_boite = MB_CONFIRMER; mc_choix = 0; ap = 0; }
 	}
 	char b[128], t[24]; int l[CT_MAX], n = mc_liste(mc_cat, l), r = 0; u32 bas = mc_boite ? 0 : ap;   /* une boîte ouverte prend tous les boutons */
 	static const char *const cf[] = {"Missions disponibles", "Villes et cartes", "Personnages", "Véhicules", "Armes et équipements", "Packs de ressources", "Mes téléchargements"};
@@ -193,13 +200,13 @@ static int ecran_contenu(float dt, u32 ap) {
 			int k = l[mc_sel], s = dl_statut(k); strcpy(mc_id, contenus[k].id); mc_fiche(k, s);
 			int gerer = contenus[k].installe > 0 || contenus[k].abime, prendre = !gerer && (s == ST_DISPONIBLE || s == ST_INTERROMPU || s == ST_TELECHARGE || (s == ST_MISE_A_JOUR && contenus[k].dans_jeu));
 			act = gerer ? L2("Croix : choisir   ", "Croix : pona   ") : s == ST_INTERROMPU ? L2("Croix : reprendre   Carré : effacer   ", "Croix : koba   Carré : longola   ") : s == ST_TELECHARGE ? L2("Croix : installer   ", "Croix : tya   ") : prendre ? L2("Croix : télécharger   ", "Croix : kitisa   ") : "";
-			if (bas & PSP_CTRL_CROSS) { if (contenu_occupe()) {} else if (gerer) mc_actions(k, s); else if (s == ST_TELECHARGE) mc_telecharger(k); else if (prendre) { mc_boite = MB_CONFIRMER; mc_choix = 0; mc_libre = contenu_libre_ko(); } ap = 0; }
-			else if ((bas & PSP_CTRL_SQUARE) && s == ST_INTERROMPU && !gerer && !contenu_occupe()) { contenu_oublier(k); mc_libre = contenu_libre_ko(); }
+			if (bas & PSP_CTRL_CROSS) { if (contenu_occupe()) {} else if (gerer) mc_actions(k, s); else if (s == ST_TELECHARGE) mc_telecharger(k); else if (prendre) { mc_boite = MB_CONFIRMER; mc_choix = 0; } ap = 0; }
+			else if ((bas & PSP_CTRL_SQUARE) && s == ST_INTERROMPU && !gerer && !contenu_occupe()) { contenu_oublier(k); contenu_libre_revoir(); }
 		}
 		snprintf(b, sizeof b, "%s%s", act, L2("Triangle : actualiser   Rond : retour", "Triangle : zongela   Rond : zonga")); hud_texte(470, 254, b, 1, MC_GRIS, 2);
 		if (bas & PSP_CTRL_CIRCLE) { if (mc_direct) r = 1; else mc_ecran = MC_ACCUEIL; }
 	}
-	if ((bas & PSP_CTRL_TRIANGLE) && !contenu_occupe()) { mc_libre = contenu_libre_ko(); contenu_actualiser(); }
+	if ((bas & PSP_CTRL_TRIANGLE) && !contenu_occupe()) { contenu_actualiser(); mc_charge = 1; }
 	/* ---- boîtes de dialogue */
 	int k = contenu_trouver(mc_id), boite0 = mc_boite; if (mc_boite) hud_rect(0, 33, 480, 239, 0x90000000);
 	if (mc_boite && mc_boite != MB_MESSAGE && k < 0) mc_boite = MB_RIEN;
@@ -242,8 +249,10 @@ static int ecran_contenu(float dt, u32 ap) {
 		if ((mc_t += dt) > 0.1f) { int q = contenu_verifier(k); mc_message(q ? L2("Un fichier est abîmé.", "Fichier moko ebebi.") : L2("Tous les fichiers sont intacts.", "Bafichier nyonso ezali malamu."), q ? L2("Choisissez Réparer : seul ce fichier sera repris.", "Pona Bongisa : kaka fichier wana ekokita.") : "", 0); } break;
 	case MB_SUPPRIMER: {
 		mc_cadre(30, 64, 420, 146); hud_texte(240, 72, L2("Supprimer ce contenu ?", "Kolongola eloko oyo ?"), 1, ORANGE, 1); hud_texte(240, 90, mc_nom(k), 1, 0xffffffff, 1); hud_texte(240, 116, L2("Votre progression est gardée.", "Bokoli na yo ebombami."), 1, 0xffd0d0d0, 1); hud_texte(240, 132, L2("Vous pourrez le télécharger de nouveau.", "Okoki kokitisa yango lisusu."), 1, 0xffd0d0d0, 1);
-		int q = mc_oui_non(boite0 == MB_SUPPRIMER ? ap : 0); if (q) mc_boite = MB_RIEN; if (q == 1) { const char *s; int e = contenu_desinstaller(k); mc_libre = contenu_libre_ko(); dl_rafraichir(); if (e) { const char *m = mc_erreur(e, &s); mc_message(m, s, 0); } else mc_message(L2("Contenu supprimé.", "Eloko elongwe."), "", 0); } break; }
+		int q = mc_oui_non(boite0 == MB_SUPPRIMER ? ap : 0); if (q) mc_boite = MB_RIEN; if (q == 1) { const char *s; int e = contenu_desinstaller(k); contenu_libre_revoir(); dl_rafraichir(); if (e) { const char *m = mc_erreur(e, &s); mc_message(m, s, 0); } else mc_message(L2("Contenu supprimé.", "Eloko elongwe."), "", 0); } break; }
 	}
+	if (mc_charge && !mc_boite) mc_chargement(dt);
+	if (r) son_musique_pause(0);
 	return r;
 }
 /* lance une mission installée ; renvoie 0, ou le message à afficher */

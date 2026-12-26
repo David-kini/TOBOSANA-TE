@@ -24,6 +24,7 @@ typedef struct {
 	int en_ligne;                       /* présent dans le dernier catalogue */
 	int installe, precedent, active, en_attente; u32 recu;   /* état local : versions (0 = aucune), remplacement appliqué, téléchargement commencé (2 : tout reçu), octets déjà reçus */
 	int dans_jeu;                       /* ville livrée avec le jeu (data/) : 1 la même, 2 une autre version */
+	int image_la;                       /* vignette déjà sur la carte */
 	int abime;                          /* un fichier manque ou est faux (contenu_verifier) */
 } Contenu;
 typedef struct { char nom[48]; FichierWeb f; u32 zt; char zsha[65]; } FichierPack;   /* f : fichier installé ; zt > 0 : il voyage compressé (zlib), zt octets d'empreinte zsha */
@@ -75,6 +76,9 @@ int  contenu_retour(int k);            /* revient à la version précédente con
 int  contenu_activer(int k, int oui);  /* remplacement de modèles : appliqué au prochain lancement */
 int  contenu_verifier(int k);          /* relit tous les fichiers ; 0 si intacts */
 int  contenu_remplace(int k);          /* 1 si ce contenu remplace des modèles du jeu */
-u32  contenu_libre_ko(void);
+extern volatile u32 ct_libre;          /* place libre en Ko, 0xffffffff tant qu'elle n'est pas connue ; calculée par le fil de téléchargement (lent dans PPSSPP) */
+void contenu_libre_revoir(void);
+extern volatile int ct_muet;           /* 1 : une première connexion peut figer PPSSPP un instant, la musique se tait avant */
+extern int contenu_modifie;            /* une installation a changé : revoir les villes présentes */
 const char *contenu_image(int k);      /* vignette en cache, 0 si pas encore là */
 #endif
