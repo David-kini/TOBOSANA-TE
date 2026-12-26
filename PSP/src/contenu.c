@@ -39,8 +39,11 @@ typedef struct { char id[32]; int version, precedent, active; } Installe;
 static Installe inst[CT_MAX]; static int nb_inst, inst_ok = 1;
 
 /* ------------------------------------------------------------------ fichiers */
+/* Sur téléphone, chaque accès au dossier du jeu arrête PPSSPP quelques millisecondes : le fil de téléchargement laisse donc passer une image entre deux accès. */
+static SceUID fil = -1;
+static void respirer(void) { if (fil >= 0 && sceKernelGetThreadId() == fil) sceKernelDelayThread(4000); }
 static const char *chem(char *b, const char *sous, const char *nom, const char *ext) { snprintf(b, 224, "%s/%s%s%s%s", racine, sous, *sous ? "/" : "", nom, ext); return b; }
-static long taille_de(const char *c) { SceIoStat s; memset(&s, 0, sizeof s); return sceIoGetstat(c, &s) < 0 ? -1 : (long)s.st_size; }
+static long taille_de(const char *c) { SceIoStat s; memset(&s, 0, sizeof s); respirer(); return sceIoGetstat(c, &s) < 0 ? -1 : (long)s.st_size; }
 static char *lire_texte(const char *c, int max) {   /* à libérer ; 0 si absent ou trop gros */
 	long n = taille_de(c); if (n < 2 || n > max) return 0;
 	SceUID f = sceIoOpen(c, PSP_O_RDONLY, 0); if (f < 0) return 0;
@@ -49,8 +52,9 @@ static char *lire_texte(const char *c, int max) {   /* à libérer ; 0 si absent
 	b[n] = 0; return b;
 }
 static int ecrire(const char *c, const void *b, int n) {
+	respirer();
 	SceUID f = sceIoOpen(c, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777); if (f < 0) return -1;
-	int w = sceIoWrite(f, b, n), r = sceIoClose(f); if (w != n || r < 0) { sceIoRemove(c); return -1; }
+	int w = sceIoWrite(f, b, n), r = sceIoClose(f); respirer(); if (w != n || r < 0) { sceIoRemove(c); return -1; }
 	return 0;
 }
 static int remplacer(const char *c, const char *b, int n) {   /* même principe que la sauvegarde : écrit à côté, relu, puis échangé */
@@ -65,11 +69,13 @@ static void hexa(const u8 *h, char *o) { static const char x[] = "0123456789abcd
 static void sha_de(const void *b, int n, char *o) { u8 h[32]; mbedtls_sha256_ret(b, n, h, 0); hexa(h, o); }
 static int sha_fichier(const char *c, mbedtls_sha256_context *ctx) {   /* ajoute tout le fichier à ctx ; octets lus, -1 si erreur ou annulation */
 	SceUID f = sceIoOpen(c, PSP_O_RDONLY, 0); if (f < 0) return -1;
-	u8 *b = malloc(32768); int t = 0, r = -1;
-	while (b && !reseau_annuler && (r = sceIoRead(f, b, 32768)) > 0) { mbedtls_sha256_update_ret(ctx, b, r); t += r; sceKernelDelayThread(500); }
+	u8 *b = malloc(32768); int t = 0, r = -1; u32 t0 = sceKernelGetSystemTimeLow();
+	while (b && !reseau_annuler && (r = sceIoRead(f, b, 32768)) > 0) { mbedtls_sha256_update_ret(ctx, b, r); t += r; reseau_souffler(&t0); }
 	free(b); sceIoClose(f); return r == 0 ? t : -1;
 }
-u32 contenu_libre_ko(void) {
+volatile u32 ct_libre = 0xffffffffu; volatile int ct_muet; int contenu_modifie = 1; static volatile int libre_vieux = 1, images_a_trier;
+void contenu_libre_revoir(void) { libre_vieux = 1; }
+static u32 contenu_libre_ko(void) {
 #ifdef TEST_LIBRE_KO   /* essai « espace insuffisant » : PPSSPP annonce toujours environ 1 Go libre */
 	return TEST_LIBRE_KO;
 #endif
@@ -170,6 +176,7 @@ static int manifeste_disque(const char *id, int version, Manifeste *m) {
 	int ok = t && lire_manifeste(t, m) && !strcmp(m->id, id) && m->version == version; free(t); return ok;
 }
 static int inst_ecrire(void) {
+	contenu_modifie = 1;
 	cJSON *j = cJSON_CreateObject(), *a = cJSON_AddArrayToObject(j, "contenus"); cJSON_AddNumberToObject(j, "format", 1);
 	for (int i = 0; i < nb_inst; i++) { cJSON *e = cJSON_CreateObject(); cJSON_AddStringToObject(e, "id", inst[i].id); cJSON_AddNumberToObject(e, "version", inst[i].version); cJSON_AddNumberToObject(e, "precedent", inst[i].precedent); cJSON_AddNumberToObject(e, "active", inst[i].active); cJSON_AddItemToArray(a, e); }
 	char *t = cJSON_PrintUnformatted(j), c[224]; cJSON_Delete(j); if (!t) return -1;
@@ -241,7 +248,7 @@ static int livree(const Contenu *k) {   /* « ville_goma » : data/goma.mkw et s
 }
 static void etat_local(Contenu *l, int n) {   /* reporte l'état de la carte sur la liste affichée */
 	char c[224];
-	for (int i = 0; i < n; i++) { Installe *s = inst_de(l[i].id); l[i].installe = s ? s->version : 0; l[i].precedent = s ? s->precedent : 0; l[i].active = s ? s->active : 0; l[i].en_attente = taille_de(chem(c, "temp", l[i].id, ".json")) > 0; l[i].abime = s && !complet(s->id, s->version, 0); l[i].dans_jeu = livree(&l[i]); l[i].recu = l[i].en_attente ? deja_recu(l[i].id) : 0; }
+	for (int i = 0; i < n; i++) { Installe *s = inst_de(l[i].id); l[i].installe = s ? s->version : 0; l[i].precedent = s ? s->precedent : 0; l[i].active = s ? s->active : 0; l[i].en_attente = taille_de(chem(c, "temp", l[i].id, ".json")) > 0; l[i].abime = s && !complet(s->id, s->version, 0); l[i].dans_jeu = livree(&l[i]); l[i].image_la = l[i].image.taille && taille_de(chem(c, "images", l[i].image.sha, "")) == (long)l[i].image.taille; l[i].recu = l[i].en_attente ? deja_recu(l[i].id) : 0; }
 	for (int i = 0; i < n; i++) if (l[i].en_attente && tout_recu(l[i].id, 0, l, n)) l[i].en_attente = 2;   /* calculé ici, pas à chaque image : la carte mémoire est lente */
 }
 static int completer(Contenu *l, int n) {   /* contenus installés que le catalogue ne montre plus : toujours jouables */
@@ -315,10 +322,11 @@ static int dossiers_ici(void) {
 	return 1;
 }
 static int dossiers(void) {
-	if (dossiers_ici()) return 1;
+	static int sur; if (sur) return 1;   /* une seule fois par partie : c'est long sur téléphone */
+	if (dossiers_ici()) return sur = 1;
 	if (nb_inst) return 0;   /* des contenus sont déjà installés là : on ne les abandonne pas pour un autre dossier */
 	const char *avant = racine;
-	for (int i = 0; i < nb_places; i++) if (places[i] != avant) { racine = places[i]; if (dossiers_ici()) return 1; }
+	for (int i = 0; i < nb_places; i++) if (places[i] != avant) { racine = places[i]; if (dossiers_ici()) return sur = 1; }
 	racine = avant; return 0;
 }
 static void choisir_place(void) {   /* au démarrage : là où des contenus sont installés, sinon là où un catalogue a été reçu, sinon à côté du jeu */
@@ -364,7 +372,7 @@ void contenu_demarrage_ok(void) { char c[224]; if (nb_remp) sceIoRemove(chem(c, 
 
 /* ------------------------------------------------------------------ fil de téléchargement */
 enum { CMD_RIEN, CMD_CATALOGUE, CMD_TELECHARGER, CMD_FIN };
-static volatile int cmd, occupe, effacer_apres; static SceUID fil = -1; static char cmd_id[32];
+static volatile int cmd, occupe, effacer_apres; static char cmd_id[32];
 static Contenu *neufs; static volatile int nb_neufs = -1; static char neufs_date[16];
 static int serveur_ok;   /* serveur qui a répondu en dernier : essayé d'abord */
 
@@ -398,7 +406,7 @@ static int vers_fichier(void *x, u32 pos, const u8 *b, int n) {
 }
 static int deballer(const char *z, const char *sortie, const FichierWeb *w) {   /* décompresse z et contrôle le résultat : taille et empreinte du fichier d'origine */
 	u8 *in = malloc(16384), *out = malloc(32768); SceUID a = sceIoOpen(z, PSP_O_RDONLY, 0), b = sceIoOpen(sortie, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
-	z_stream s; memset(&s, 0, sizeof s); int pret = inflateInit(&s) == Z_OK, r = in && out && a >= 0 && b >= 0 && pret ? RES_OK : CTE_ECRITURE, q = Z_OK; u32 n = 0;
+	z_stream s; memset(&s, 0, sizeof s); int pret = inflateInit(&s) == Z_OK, r = in && out && a >= 0 && b >= 0 && pret ? RES_OK : CTE_ECRITURE, q = Z_OK; u32 n = 0, t0 = sceKernelGetSystemTimeLow();
 	mbedtls_sha256_context h; mbedtls_sha256_init(&h); mbedtls_sha256_starts_ret(&h, 0);
 	while (!r && q != Z_STREAM_END) {
 		if (reseau_annuler) { r = RES_ANNULE; break; }
@@ -406,7 +414,7 @@ static int deballer(const char *z, const char *sortie, const FichierWeb *w) {   
 		s.next_out = out; s.avail_out = 32768; q = inflate(&s, Z_NO_FLUSH); if (q != Z_OK && q != Z_STREAM_END) { r = CTE_EMPREINTE; break; }
 		int l = 32768 - s.avail_out; if (n + l > w->taille) { r = CTE_EMPREINTE; break; }
 		if (l && sceIoWrite(b, out, l) != l) { r = CTE_ECRITURE; break; }
-		mbedtls_sha256_update_ret(&h, out, l); n += l; sceKernelDelayThread(300);
+		mbedtls_sha256_update_ret(&h, out, l); n += l; reseau_souffler(&t0);
 	}
 	u8 e[32]; char x[65]; mbedtls_sha256_finish_ret(&h, e); mbedtls_sha256_free(&h); hexa(e, x); if (!r && (n != w->taille || strcmp(x, w->sha))) r = CTE_EMPREINTE;
 	if (pret) inflateEnd(&s); if (a >= 0) sceIoClose(a); if (b >= 0 && sceIoClose(b) < 0 && !r) r = CTE_ECRITURE; free(in); free(out); if (r) sceIoRemove(sortie); return r;
@@ -531,18 +539,24 @@ static int faire_catalogue(void) {
 	remplacer(chem(c, "", "catalogue", ".json"), t, strlen(t)); free(t);
 	n = completer(neufs, n); etat_local(neufs, n); nb_neufs = n; return RES_OK;
 }
-const char *contenu_image(int k) { static char c[224]; const FichierWeb *w = &contenus[k].image; return w->taille && taille_de(chem(c, "images", w->sha, "")) == (long)w->taille ? c : 0; }
+const char *contenu_image(int k) { static char c[224]; return contenus[k].image_la ? chem(c, "images", contenus[k].image.sha, "") : 0; }
 static int image_inutile(const char *nom) { for (int i = 0; i < nb_contenus; i++) if (!strcmp(contenus[i].image.sha, nom)) return 0; return 1; }
 static void une_image(void) {   /* temps libre : les vignettes qui manquent, une par une ; un échec attend la prochaine actualisation */
 	static char ratee[65]; char c[224], *t;
-	for (int i = 0; i < nb_contenus && cmd == CMD_RIEN; i++) { FichierWeb w = contenus[i].image; if (!w.taille || w.taille > 65536 || !strcmp(ratee, w.sha) || taille_de(chem(c, "images", w.sha, "")) == (long)w.taille) continue;
-		if (!prendre_texte(w.url, &t, 65536, &w)) { ecrire(chem(c, "images", w.sha, ""), t, w.taille); free(t); } else strcpy(ratee, w.sha); return; }
+	for (int i = 0; i < nb_contenus && cmd == CMD_RIEN; i++) { FichierWeb w = contenus[i].image; if (!w.taille || w.taille > 65536 || !strcmp(ratee, w.sha) || contenus[i].image_la) continue;
+		if (!prendre_texte(w.url, &t, 65536, &w)) { if (!ecrire(chem(c, "images", w.sha, ""), t, w.taille)) contenus[i].image_la = 1; else strcpy(ratee, w.sha); free(t); } else strcpy(ratee, w.sha); return; }
 }
 static int boucle(SceSize a, void *p) {
 	(void)a; (void)p; int relie = 0;
 	for (;;) {
 		int q = cmd; if (q == CMD_FIN) break;
-		if (q == CMD_RIEN) { if (relie && nb_neufs < 0) une_image(); sceKernelDelayThread(50000); continue; }
+		if (q == CMD_RIEN) {
+			if (libre_vieux) { libre_vieux = 0; ct_libre = contenu_libre_ko(); }
+			else if (images_a_trier && nb_neufs < 0) { images_a_trier = 0; balayer("images", image_inutile); }
+			else if (relie && nb_neufs < 0) une_image();
+			sceKernelDelayThread(50000); continue;
+		}
+		if (!relie) { ct_muet = 1; sceKernelDelayThread(250000); }   /* l'écran de chargement est affiché et la musique éteinte avant ce qui peut figer le téléphone */
 		cmd = CMD_RIEN; ct_erreur = 0; ct_statut = 0; effacer_apres = 0; int r = RES_OK;
 		if (!nb_serveurs) r = CTE_CONFIG; else if (!dossiers()) r = CTE_ECRITURE;
 		else if (q != CMD_TELECHARGER || !tout_recu(cmd_id, 0, contenus, nb_contenus)) { ct_phase = PH_CONNEXION; r = reseau_ouvrir(); relie = !r; }
@@ -550,9 +564,9 @@ static int boucle(SceSize a, void *p) {
 		if (q == CMD_TELECHARGER && r && ((r == RES_ANNULE && effacer_apres) || !commence(cmd_id, 0))) parts_de(cmd_id, 1);   /* rien reçu : le contenu redevient simplement « disponible » */
 		if (q == CMD_TELECHARGER) etat_local(contenus, nb_contenus);   /* entiers seulement : lisible par le menu à tout moment */
 		ct_erreur = r == RES_ANNULE ? 0 : r; ct_phase = r == RES_ANNULE ? PH_ANNULE : r ? PH_ECHEC : q == CMD_CATALOGUE ? PH_REPOS : PH_FINI; ct_vitesse = 0; if (q == CMD_CATALOGUE) ct_hors = ct_erreur; else if (relie) ct_hors = 0;
-		reseau_annuler = 0; occupe = 0;
+		libre_vieux = 1; ct_muet = 0; reseau_annuler = 0; occupe = 0;
 	}
-	reseau_fermer(); sceKernelExitDeleteThread(0); return 0;
+	ct_muet = 0; reseau_fermer(); sceKernelExitDeleteThread(0); return 0;
 }
 void contenu_ouvrir(void) {
 	if (fil >= 0 || !contenus) return;
@@ -568,7 +582,7 @@ void contenu_fermer(void) {
 }
 void contenu_maj(void) {
 	if (nb_neufs < 0 || !neufs) return;
-	memcpy(contenus, neufs, CT_MAX * sizeof(Contenu)); nb_contenus = nb_neufs; strcpy(contenu_date, neufs_date); balayer("images", image_inutile); nb_neufs = -1;
+	memcpy(contenus, neufs, CT_MAX * sizeof(Contenu)); nb_contenus = nb_neufs; strcpy(contenu_date, neufs_date); images_a_trier = 1; nb_neufs = -1;
 }
 int contenu_occupe(void) { return occupe; }
 static void demander(int c) { if (fil < 0 || occupe) return; reseau_annuler = 0; occupe = 1; ct_phase = PH_CONNEXION; ct_fait = ct_total = ct_vitesse = 0; cmd = c; }
@@ -618,6 +632,6 @@ int contenu_activer(int k, int oui) {
 int contenu_verifier(int k) {   /* relecture complète : un fichier faux est supprimé, « Réparer » ne reprendra que lui */
 	static Manifeste m; if (occupe) return CTE_ECRITURE; if (!contenu_manifeste(k, &m)) { contenus[k].abime = 1; return CTE_EMPREINTE; }
 	int mauvais = 0; char c[224], x[65];
-	for (int i = 0; i < m.nf; i++) { mbedtls_sha256_context s; u8 h[32]; mbedtls_sha256_init(&s); mbedtls_sha256_starts_ret(&s, 0); int n = sha_fichier(chem(c, "objets", m.f[i].f.sha, ""), &s); mbedtls_sha256_finish_ret(&s, h); mbedtls_sha256_free(&s); hexa(h, x); if (n != (int)m.f[i].f.taille || strcmp(x, m.f[i].f.sha)) { sceIoRemove(c); mauvais++; } }
+	for (int i = 0; i < m.nf; i++) { mbedtls_sha256_context s; u8 h[32]; mbedtls_sha256_init(&s); mbedtls_sha256_starts_ret(&s, 0); int n = sha_fichier(chem(c, "objets", m.f[i].f.sha, ""), &s); mbedtls_sha256_finish_ret(&s, h); mbedtls_sha256_free(&s); hexa(h, x); if (n != (int)m.f[i].f.taille || strcmp(x, m.f[i].f.sha)) { sceIoRemove(c); mauvais++; contenu_modifie = 1; } }
 	contenus[k].abime = mauvais > 0; return mauvais ? CTE_EMPREINTE : 0;
 }

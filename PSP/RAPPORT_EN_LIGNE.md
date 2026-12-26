@@ -83,3 +83,15 @@ Demande de dev : sa maquette (vignettes en bas, grande image au-dessus) mise dan
 - Vérifié (émulateur) : les 7 villes affichées, retour puis réouverture, duel à la rive du lac et promenade à Pinga à deux joueurs, créés depuis cet écran, 60 i/s, 0 perte.
 - Piège d'essai : quand l'émulateur prend du retard, son temps va plus vite que la montre et « La salle ne répond pas » peut apparaître. Laisser 60 s à l'essai de la promenade.
 - Pas vérifié : téléphones, vraie PSP (temps pour déplier une image), carte absente (ville grisée).
+
+# Étape 5 : « Créer une salle » et duel en équipe (26/12/2026)
+
+Demandes de dev : garder le 1 contre 1, ajouter un mode équipe (4 joueurs par équipe au maximum, nombre choisi par le créateur), montrer les modes seulement après « Créer une salle », retirer la promenade.
+
+- Menu : JOUER EN LIGNE montre « Créer une salle », « Mon nom » et les salles ouvertes. « Créer une salle » : 1 contre 1, équipe (Gauche / Droite : 2, 3 ou 4 par équipe), défense de Goma ; option : 3, 5 ou 7 manches à gagner. Puis la ville en images (duels).
+- La promenade n'est plus proposée. Son code reste (MODE_PROMENADE).
+- Équipes (`src/salle.c`) : arrivée dans l'équipe la moins nombreuse, Gauche / Droite pour changer avant la partie (place libre, ou échange). Salle pleine : départ après 10 s. SELECT : le créateur commence sans attendre, si chaque équipe a au moins un joueur. Pas de tir ami. La manche est gagnée quand toute l'équipe d'en face est à terre ; au bout de 90 s, l'équipe qui a le plus de joueurs debout, puis la moins blessée. Un arrivant joue à la manche suivante ; un départ n'arrête pas la partie tant que les deux équipes ont quelqu'un.
+- À l'écran : joueurs encore debout, santé des amis, éliminations de chacun, nom des amis visible à travers les murs, nom des adversaires en rouge et seulement s'ils sont vus. À terre, on regarde un ami jouer.
+- Protocole des salles 5 : tous les téléphones doivent avoir cette version.
+- Vérifié : règles de 2 contre 2 et 4 contre 4 avec un bon et un mauvais réseau (`essai_salle.c`) ; dans l'émulateur, 2 contre 2 à quatre joueurs, 1 contre 1 et défense à deux, 60 images par seconde.
+- Pas vérifié : téléphones, 3 contre 3 et 4 contre 4 avec de vrais jeux (six à huit appareils), vraie PSP.

@@ -269,7 +269,7 @@ static void regler_climat(int m) {   /* pack 04 : ciel, lumière, visibilité et
 }
 static void villes_verifier(void) {   /* missions dont la carte est lisible, livrée avec le jeu ou téléchargée ; à refaire après chaque passage dans le menu de téléchargement */
 	contenu_villes(); for (int m = 0; m <= NB_MISSIONS; m++) if (m != 1) mission_ok[m] = contenu_present(info[m].mkw);
-	mission_ok[M_LIGNE] = mission_ok[11];
+	mission_ok[M_LIGNE] = mission_ok[11]; contenu_modifie = 0;
 }
 static void ville_maisons(int carte);
 static void charger_carte(int mission) {
@@ -2263,7 +2263,7 @@ int main(void) {
 		if (scene == S_CONTENU) {   /* menu de téléchargement : le réseau n'existe que pendant cet écran */
 			int r = ecran_contenu(dt, appuye);
 			if (r) {
-				contenu_fermer(); villes_verifier(); scene = S_TITRE; temps_scene = 0; menu_sous = 0; int m = mc_mission; mc_mission = 0;
+				contenu_fermer(); if (contenu_modifie) villes_verifier(); scene = S_TITRE; temps_scene = 0; menu_sous = 0; int m = mc_mission; mc_mission = 0;
 				if (m < 0) ligne_revenir(); else if (r == 3 && mission_ok[m]) aller_mission(m, mc_reprise); else if (r == 2) { const char *e = dl_lancer(mc_jouer, mc_neuf); if (e) annonce_menu = e; }
 			}
 		} else if (scene == S_LIGNE) { ecran_ligne(appuye, dt);

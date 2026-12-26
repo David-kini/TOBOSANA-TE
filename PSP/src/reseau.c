@@ -34,10 +34,15 @@
 volatile int reseau_annuler;
 static int ouvert, tls_pret;
 static mbedtls_entropy_context entropie; static mbedtls_ctr_drbg_context alea_tls; static mbedtls_x509_crt racines; static mbedtls_ssl_config conf;
-/* une seule connexion, gardée ouverte entre deux fichiers du même serveur (chaque négociation TLS coûte des secondes sur PSP) */
-static struct { int sock, tls, vivant; char hote[96]; int port; mbedtls_ssl_context ssl; } cx = { .sock = -1 };
+/* deux connexions gardées ouvertes : le site répond toujours par une redirection vers un second serveur, et chaque négociation TLS coûte des secondes sur PSP */
+static struct Lien { int sock, tls, vivant; char hote[96]; int port; u32 usage; mbedtls_ssl_context ssl; } liens[2] = {{ .sock = -1 }, { .sock = -1 }}, *lien = liens;
+#define cx (*lien)   /* connexion en cours d'emploi */
+/* adresses déjà trouvées : dans PPSSPP, chaque recherche arrête tout l'émulateur, musique comprise */
+static struct { char hote[96]; struct in_addr ip; } noms[4]; static int nb_noms;
 
 static u32 maintenant(void) { return sceKernelGetSystemTimeLow(); }
+/* après un travail de calcul, se reposer autant de temps (4 ms au plus) : le jeu et la musique restent fluides, surtout sur téléphone */
+void reseau_souffler(u32 *depuis) { u32 d = maintenant() - *depuis; sceKernelDelayThread(d < 500 ? 500 : d > 4000 ? 4000 : d); *depuis = maintenant(); }
 
 /* ------------------------------------------------------------------ Wi-Fi */
 static int connecter_profil(int k) {
@@ -125,7 +130,8 @@ static void raccrocher(void) {
 	sceNetInetClose(cx.sock); cx.sock = -1; cx.tls = cx.vivant = 0;
 }
 void reseau_fermer(void) {
-	raccrocher();
+	for (int i = 0; i < 2; i++) { lien = &liens[i]; raccrocher(); }
+	nb_noms = 0;
 	if (tls_pret) { mbedtls_ssl_config_free(&conf); mbedtls_x509_crt_free(&racines); mbedtls_ctr_drbg_free(&alea_tls); mbedtls_entropy_free(&entropie); tls_pret = 0; }
 	demonter(0); ouvert = 0;
 }
@@ -134,13 +140,20 @@ static int attendre(u32 t0) {   /* laisse respirer le jeu entre deux essais ; co
 	if (maintenant() - t0 > ATTENTE_MAX) return RES_COUPURE;
 	sceKernelDelayThread(2000); return RES_OK;
 }
+static int lien_garde;   /* la connexion en cours servait déjà */
 static int joindre(const char *hote, int port, int tls) {
-	if (cx.sock >= 0 && cx.vivant && cx.tls == tls && cx.port == port && !strcmp(cx.hote, hote)) return RES_OK;
-	raccrocher();
-	struct in_addr ip; static char tampon[1024]; int rid = -1;
-	if (sceNetResolverCreate(&rid, tampon, sizeof tampon) < 0) return RES_DNS;
-	int r = sceNetResolverStartNtoA(rid, hote, &ip, 5, 3); sceNetResolverDelete(rid);
-	if (r < 0) return RES_DNS;
+	static u32 tour; struct Lien *v = &liens[liens[1].usage < liens[0].usage];   /* sinon : la moins récente */
+	for (int i = 0; i < 2; i++) if (liens[i].sock < 0) v = &liens[i];
+	for (int i = 0; i < 2; i++) { struct Lien *q = &liens[i]; if (q->sock >= 0 && q->vivant && q->tls == tls && q->port == port && !strcmp(q->hote, hote)) { lien = q; q->usage = ++tour; lien_garde = 1; return RES_OK; } }
+	lien = v; raccrocher(); cx.usage = ++tour; lien_garde = 0;
+	struct in_addr ip; int r = -1; for (int i = 0; i < nb_noms; i++) if (!strcmp(noms[i].hote, hote)) { ip = noms[i].ip; r = i; }
+	if (r < 0) {
+		static char tampon[1024]; int rid = -1;
+		if (sceNetResolverCreate(&rid, tampon, sizeof tampon) < 0) return RES_DNS;
+		r = sceNetResolverStartNtoA(rid, hote, &ip, 5, 3); sceNetResolverDelete(rid);
+		if (r < 0) return RES_DNS;
+		if (nb_noms < 4) { strcpy(noms[nb_noms].hote, hote); noms[nb_noms++].ip = ip; }
+	}
 	if (reseau_annuler) return RES_ANNULE;
 	cx.sock = sceNetInetSocket(AF_INET, SOCK_STREAM, 0); if (cx.sock < 0) { cx.sock = -1; return RES_SERVEUR; }
 	int un = 1, taille = 32768; sceNetInetSetsockopt(cx.sock, SOL_SOCKET, SO_NONBLOQUANT, &un, sizeof un); sceNetInetSetsockopt(cx.sock, SOL_SOCKET, SO_RCVBUF, &taille, sizeof taille);
@@ -148,8 +161,8 @@ static int joindre(const char *hote, int port, int tls) {
 	u32 t0 = maintenant();
 	while (sceNetInetConnect(cx.sock, (struct sockaddr *)&a, sizeof a) != 0) {   /* connect répété : « déjà connecté » = réussi */
 		int e = sceNetInetGetErrno(); if (e == E_CONNECTE) break;
-		if (e != E_EN_COURS && e != E_DEJA && e != E_REESSAYER) { raccrocher(); return RES_SERVEUR; }
-		if (reseau_annuler || maintenant() - t0 > 15000000u) { raccrocher(); return reseau_annuler ? RES_ANNULE : RES_SERVEUR; }
+		if (e != E_EN_COURS && e != E_DEJA && e != E_REESSAYER) { nb_noms = 0; raccrocher(); return RES_SERVEUR; }
+		if (reseau_annuler || maintenant() - t0 > 15000000u) { nb_noms = 0; raccrocher(); return reseau_annuler ? RES_ANNULE : RES_SERVEUR; }
 		sceKernelDelayThread(20000);
 	}
 	strcpy(cx.hote, hote); cx.port = port;   /* même taille, contrôlée par decouper() */
@@ -179,14 +192,16 @@ static int ecrire_tout(const char *b, int n) {
 /* tampon de lecture : en-têtes et corps passent par lui */
 static u8 tl[16384]; static int tl_i, tl_n;
 static int remplir(void) {   /* RES_OK et tl_n > 0, ou une erreur ; tl_n = 0 : le serveur a fermé proprement */
-	u32 t0 = maintenant(); tl_i = tl_n = 0;
+	u32 t0 = maintenant(); static u32 travail; tl_i = tl_n = 0;
+	if (t0 - travail > 1000000u) travail = t0;
 	for (;;) {
 		if (reseau_annuler) return RES_ANNULE;
 		int r = cx.tls ? mbedtls_ssl_read(&cx.ssl, tl, sizeof tl) : bio_recevoir(0, tl, sizeof tl);
-		if (r > 0) { tl_n = r; return RES_OK; }
+		if (r > 0) { tl_n = r; reseau_souffler(&travail); return RES_OK; }
 		if (r == 0 || r == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) { cx.vivant = 0; return RES_OK; }
 		if (r != MBEDTLS_ERR_SSL_WANT_READ && r != MBEDTLS_ERR_SSL_WANT_WRITE) { cx.vivant = 0; return RES_COUPURE; }
 		int s = attendre(t0); if (s) return s;
+		travail = maintenant();
 	}
 }
 static int lire_ligne(char *b, int max) {   /* sans \r\n ; une ligne trop longue est coupée */
@@ -216,7 +231,7 @@ static int decouper(const char *url, char *hote, int mh, int *port, int *tls, co
 static int une_requete(const char *url, u32 depuis, ReseauRecu fn, void *ctx, int *statut, char *vers, int mv) {
 	char hote[96]; int port, tls; const char *chemin; *statut = 0; vers[0] = 0;
 	if (!decouper(url, hote, sizeof hote, &port, &tls, &chemin)) return RES_ADRESSE;
-	static char l[ADRESSE_MAX + 256]; int r, reutilisee = cx.sock >= 0 && cx.vivant;
+	static char l[ADRESSE_MAX + 256]; int r;
 	for (;;) {
 		r = joindre(hote, port, tls); if (r) return r;
 		int n = snprintf(l, sizeof l, "GET %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: MAKILA-PSP\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: keep-alive\r\n", chemin, hote);
@@ -225,7 +240,7 @@ static int une_requete(const char *url, u32 depuis, ReseauRecu fn, void *ctx, in
 		n += sprintf(l + n, "\r\n");
 		r = ecrire_tout(l, n); tl_i = tl_n = 0;
 		if (!r) r = lire_ligne(l, sizeof l);
-		if (r == RES_COUPURE && reutilisee) { reutilisee = 0; raccrocher(); continue; }   /* le serveur avait fermé la connexion gardée : une nouvelle, une seule fois */
+		if (r == RES_COUPURE && lien_garde) { raccrocher(); continue; }   /* le serveur avait fermé la connexion gardée : une nouvelle, une seule fois */
 		if (r) { raccrocher(); return r; }
 		break;
 	}
@@ -241,8 +256,10 @@ static int une_requete(const char *url, u32 depuis, ReseauRecu fn, void *ctx, in
 		else if (entete(l, "Location", &v)) { if ((int)strlen(v) < mv) strcpy(vers, v); else vers[0] = 0; }
 		else if (entete(l, "Content-Range", &v) && !strncasecmp(v, "bytes ", 6)) pos = strtoul(v + 6, 0, 10);
 	}
-	if (*statut != 200 && *statut != 206) { raccrocher(); return RES_HTTP; }   /* corps d'erreur ou de redirection : inutile */
-	if (*statut == 200) pos = 0; else if (pos != depuis) { raccrocher(); return RES_HTTP; }
+	int suite = *statut >= 301 && *statut <= 308 && *statut != 304 && vers[0];   /* redirection : son petit corps est lu et jeté, pour garder la connexion */
+	if (suite && (fermer || (!morceaux && (reste < 0 || reste > 4096)))) { raccrocher(); return RES_HTTP; }
+	if (!suite && *statut != 200 && *statut != 206) { raccrocher(); return RES_HTTP; }   /* corps d'erreur : inutile */
+	if (suite || *statut == 200) pos = 0; else if (pos != depuis) { raccrocher(); return RES_HTTP; }
 	/* corps */
 	for (;;) {
 		if (morceaux && reste <= 0) {
@@ -254,11 +271,11 @@ static int une_requete(const char *url, u32 depuis, ReseauRecu fn, void *ctx, in
 		if (!morceaux && reste == 0) { r = RES_OK; break; }
 		if (tl_i >= tl_n) { if ((r = remplir())) break; if (!tl_n) { r = reste < 0 && !morceaux ? RES_OK : RES_COUPURE; break; } }
 		int n = tl_n - tl_i; if (reste >= 0 && n > reste) n = (int)reste;
-		if (fn(ctx, pos, tl + tl_i, n)) { r = RES_REFUS; break; }
+		if (suite ? pos + n > 4096 : fn(ctx, pos, tl + tl_i, n)) { r = RES_REFUS; break; }
 		pos += n; tl_i += n; if (reste >= 0) reste -= n;
 	}
 	if (r || fermer || reste < 0 || !cx.vivant) raccrocher();
-	return r;
+	return suite ? RES_HTTP : r;
 }
 int reseau_get(const char *url, u32 depuis, ReseauRecu fn, void *ctx, int *statut) {
 	static char cible[ADRESSE_MAX], vers[ADRESSE_MAX]; strncpy(cible, url, sizeof cible - 1); cible[sizeof cible - 1] = 0;

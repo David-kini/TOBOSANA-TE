@@ -88,3 +88,9 @@ Pas vérifié : vraie PSP ; défense à plusieurs avec une ville téléchargée 
 - Reproduit à l'identique dans PPSSPP (dossier du jeu en lecture seule, émulateur sans droits root).
 - Correction (`contenu.c`) : si ce dossier refuse l'écriture ou le renommage, le jeu essaie `ms0:/PSP/GAME/MAKILA/telech`, puis `ms0:/PSP/SAVEDATA/MAKILA00000/telech` (à côté des sauvegardes), et enfin son dossier `umd0:/` s'il est lancé hors de la carte mémoire. Au démarrage, il reprend le dossier où des contenus sont installés. Il ne change jamais de dossier quand des contenus y sont déjà installés.
 - Essayé : dossier interdit (Goma installée, redémarrage, mission 11), dossier normal (Goma gardée, Mabila ajoutée), jeu lancé hors de la carte mémoire. Pas essayé : téléphone.
+
+## 26/12 : menu de téléchargement figé et musique qui grésille sur le téléphone de dev
+- Cause la plus probable (mesurée dans un émulateur ralenti, pas sur le téléphone) : dans PPSSPP, chaque recherche d'adresse Internet et chaque accès au dossier du jeu arrête tout l'émulateur, musique comprise. Le menu refaisait deux recherches et deux connexions sécurisées pour chaque fichier, et de nombreux accès à la suite.
+- Corrections : adresses gardées en mémoire, deux connexions gardées ouvertes (`reseau.c`) ; pause entre deux accès aux fichiers et repos après chaque calcul ; test du dossier une seule fois ; place libre et vignettes suivies par le fil de téléchargement (`contenu.c`) ; petit écran de chargement (`menu_contenu.c`) ; musique mise en pause en fondu pendant la première connexion (`son.c`).
+- Mesure (accès fichiers +6 ms, recherche d'adresse +400 ms, ouverture du menu puis Goma) : arrêts de plus de 100 ms, de 12,6 s au total à 0,8 s ; il en reste 2, pendant l'écran de chargement, musique éteinte.
+- Essayé aussi : coupure et reprise, fichier abîmé, redirections, Wi-Fi coupé, partie à Goma après le menu. Son pas écouté ; téléphone pas essayé.

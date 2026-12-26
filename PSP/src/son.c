@@ -12,6 +12,8 @@ static volatile Voix voix[NB_VOIX];
 /* v1.3 : musique en flux depuis le Memory Stick (brut s16 mono 22050 Hz), anneau de 32768 échantillons rempli par la boucle principale (son_musique_maj) */
 #define ANNEAU 32768
 static short anneau[ANNEAU]; static volatile unsigned m_ecrit, m_pos; static volatile int m_actif; static volatile int m_gain;   /* m_pos : échantillons de sortie lus (44,1 kHz) ; m_ecrit : échantillons source écrits */
+static volatile int m_pause; static int m_fondu = 8192;   /* pause en fondu (0,2 s) : la musique reprend où elle s'était arrêtée */
+void son_musique_pause(int oui) { m_pause = oui; }
 static FILE *m_fichier; static char m_chem[2][64]; static int m_idx;   /* playlist : piste 0 puis piste 1 (facultative), en boucle */
 /* v1.4 : 2e flux pour les voix enregistrées des cinématiques (data/voix/<langue>/NNN.raw, même format), joué une fois */
 #define ANNEAU_V 16384
@@ -29,7 +31,8 @@ static void melanger(void *tampon, unsigned int n, void *u) {
 			if (++v->pos >= v->s->n) { if (v->boucle) v->pos = 0; else v->s = 0; }
 		}
 		if (v_actif && (v_pos >> 1) < v_ecrit) { int e = (anneau_v[(v_pos >> 1) & (ANNEAU_V - 1)] * v_gain) >> 8; g += e; d += e; v_pos++; }
-		if (m_actif && (m_pos >> 1) < m_ecrit) { int e = (anneau[(m_pos >> 1) & (ANNEAU - 1)] * m_gain) >> 8; g += e; d += e; m_pos++; }
+		if (m_actif && m_fondu && (m_pos >> 1) < m_ecrit) { int e = (((anneau[(m_pos >> 1) & (ANNEAU - 1)] * m_gain) >> 8) * (m_fondu >> 5)) >> 8; g += e; d += e; m_pos++; }
+		if (m_pause ? m_fondu > 0 : m_fondu < 8192) m_fondu += m_pause ? -1 : 1;
 		if (g > 32767) g = 32767; if (g < -32768) g = -32768; if (d > 32767) d = 32767; if (d < -32768) d = -32768;
 		o[2 * i] = g; o[2 * i + 1] = d;
 	}
