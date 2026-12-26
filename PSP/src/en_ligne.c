@@ -146,6 +146,9 @@ static void ecran_villes(u32 ap, float dt) {
 	if (f < 1) images_villes_grande(vi_avant, 1, 255);
 	images_villes_grande(li_choix_v, z, (int)(255 * f));
 	hud_degrade(0, 0, 480, 52, 0xb0000000, 0); hud_degrade(0, 116, 480, 84, 0, 0xb4060403); hud_degrade(0, 200, 480, 56, 0xb4060403, 0xff080605);
+#ifdef PORTABLE
+	hud_rect(0, 256, 480, 16, 0xff080605);   /* la photo descend plus bas que sur la PSP */
+#endif
 	hud_texte(14, 4, "CHOISIR LA VILLE", 2, 0xff8acadc, 0);
 	{ char eq[32]; sprintf(eq, "ÉQUIPE : %d CONTRE %d", li_par, li_par); const char *m = li_equipe ? eq : li_choix == MODE_DUEL + 1 ? "1 CONTRE 1" : "PROMENADE"; int l = hud_largeur(m, 1); images_villes_penche(480 - 14 - l - 18, 7, l + 18, 18, 4, 0xff4c54b0); hud_texte(480 - 14 - 9, 9, m, 1, 0xffffffff, 2); }
 	hud_texte(14, 128, li_villes[li_choix_v].nom, 3, la ? 0xffffffff : 0xffa0a0a0, 0);
@@ -156,7 +159,7 @@ static void ecran_villes(u32 ap, float dt) {
 	for (int i = 0; i < NB_VILLES; i++) {
 		float l = pas * (1 + 0.3f * vi_k[i]), h = 44 + 11 * vi_k[i], y = 251 - h; int ici = i == li_choix_v, ok = li_presente(i);
 #ifdef PORTABLE   /* toucher une ville la montre, la toucher encore la choisit */
-		if (port_touche((int)x, (int)y, (int)l, 60)) { if (ici) port_appuyer(PSP_CTRL_CROSS); else { vi_avant = li_choix_v; vi_t = 0; li_choix_v = i; } }
+		if (port_touche((int)x, (int)y, (int)l, (int)h)) { if (ici) port_appuyer(PSP_CTRL_CROSS); else { vi_avant = li_choix_v; vi_t = 0; li_choix_v = i; } }
 #endif
 		images_villes_penche(x, y, l, h, pente, ici ? 0xff4ab0e8 : 0xff53626d);
 		images_villes_vignette(i, x + 2, y + 1.5f, l - 4, h - 3, pente - 0.5f, !ok ? 0xff404040 : ici ? 0xffffffff : 0xffb4b4b4);

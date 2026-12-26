@@ -1,0 +1,15 @@
+MAKILA, version navigateur
+
+Sur un PC Windows
+1. Décompressez tout le zip dans un dossier.
+2. Double-cliquez sur JOUER.bat. Le jeu s'ouvre dans votre navigateur (Chrome, Edge ou Firefox récents).
+3. Gardez la petite fenêtre noire ouverte pendant la partie.
+
+Clavier et souris
+ZQSD (ou WASD) : marcher       Maj : courir       Souris : regarder
+Clic gauche : tirer            Clic droit : viser  R : recharger
+C : s'accroupir                Molette, A ou E : changer d'arme
+F : fiche de l'arme            Échap : pause
+Une manette branchée marche aussi. Sur un téléphone, les boutons s'affichent à l'écran.
+
+Le dossier web est celui à mettre sur un site.

@@ -49,7 +49,8 @@ const MK = (() => {
 	let echelle = 1, avant = 0, moyenne = 16.7, lentes = 0, bonnes = 0; const toile = $('ecran'); mk.ips = 60; mk.images = 0;
 	mk.cote = () => {   /* taille de l'image : la définition de l'écran, réduite si l'appareil ne suit pas */
 		const l = toile.clientWidth || 1, h = toile.clientHeight || 1, d = window.devicePixelRatio || 1, haut = regl[1] === 1 ? 2160 : regl[1] === 2 ? 480 : mk.tactile ? 720 : 1080;
-		let k = Math.min(d, haut / h) * echelle; const lp = Math.max(2, Math.round(l * k)), hp = Math.max(2, Math.round(h * k));
+		const plein = Math.min(d, haut / h), k = Math.max(plein * echelle, Math.min(plein, 330 / h));   /* sous 330 lignes les textes ne se lisent plus */
+		 const lp = Math.max(2, Math.round(l * k)), hp = Math.max(2, Math.round(h * k));
 		if (toile.width !== lp || toile.height !== hp) { toile.width = lp; toile.height = hp; } return lp | hp << 16;
 	};
 	mk.cpu = 0;
@@ -71,7 +72,7 @@ const MK = (() => {
 	/* ---------------------------------------------------------------- commandes */
 	const B = { SELECT: 1, START: 8, HAUT: 0x10, DROITE: 0x20, BAS: 0x40, GAUCHE: 0x80, L: 0x100, R: 0x200, TRIANGLE: 0x1000, ROND: 0x2000, CROIX: 0x4000, CARRE: 0x8000 };
 	const touches = new Set(); let scene = 0, enLigne = 0, conduite = 0, cine = 0, coups = 0, rx = 0, ry = 0, souris = 0, tape = null, survol = null, doigts = 0, dernierT = 0;
-	const enJeu = () => scene === 2 && !cine; mk.appuyer = b => { coups |= b; };
+	const enJeu = () => scene === 2 && !cine; mk.appuyer = b => { coups |= b; }; mk.retour = () => { if (pret) coups |= enJeu() ? B.START : B.ROND; };
 	const pointe = e => { const r = toile.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, yv((e.clientY - r.top) / r.height, r)]; };
 	const yv = (y, r) => { const h = Math.min(r.height, r.width * 272 / 480); return (y * r.height - (r.height - h) / 2) / h; };   /* bandes noires si l'écran est plus haut que 16/9 */
 	addEventListener('keydown', e => {

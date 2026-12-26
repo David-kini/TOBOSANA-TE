@@ -1911,7 +1911,11 @@ static void fond_sombre(int a) {   /* v1.3 : photo d'ambiance (village en feu) s
 /* options : volumes et vue ; renvoie 1 quand on la quitte */
 static int ecran_options(u32 ap, int *sel) {
 	fond_sombre(0xd0);
+#ifdef PORTABLE   /* dix lignes au lieu de huit */
+	hud_texte(240, 26, "OPTIONS", 2, ORANGE, 1);
+#else
 	hud_texte(240, 40, "OPTIONS", 2, ORANGE, 1);
+#endif
 #ifdef PORTABLE
 #define NB_OPT 10
 	char b[9][48];

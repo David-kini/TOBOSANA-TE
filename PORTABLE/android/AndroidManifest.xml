@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cd.makila.jeu">
+	<uses-feature android:glEsVersion="0x00030000" android:required="true" />
+	<uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+	<!-- partie entre téléphones sur le même Wi-Fi ; l'application ne contacte aucun serveur -->
+	<uses-permission android:name="android.permission.INTERNET" />
+	<uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+	<uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+	<uses-permission android:name="android.permission.VIBRATE" />
+	<application android:label="MAKILA" android:icon="@mipmap/icone" android:allowBackup="true" android:hardwareAccelerated="true" android:isGame="true" android:theme="@style/Jeu">
+		<activity android:name=".Jeu" android:exported="true" android:screenOrientation="sensorLandscape" android:launchMode="singleTask"
+			android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity>
+	</application>
+</manifest>
