@@ -2418,6 +2418,9 @@ int main(void) {
 #endif
 #else
 			float ex = 24 + cosf(a) * 26, ez = 24 + sinf(a) * 26;
+#ifdef PS2
+			if (scene == S_TITRE ? temps_scene < 0.6f : !K12(intro_mission))   /* l'affiche ou le fond noir cache tout : rien à dessiner derrière */
+#endif
 			dessiner_3d(ex, monde_sol(ex, ez) + 7, ez, 24, monde_sol(24, 24) + 1, 24);
 #endif
 			if (scene == S_TITRE) {

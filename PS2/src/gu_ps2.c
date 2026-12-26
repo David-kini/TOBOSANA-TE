@@ -291,6 +291,8 @@ void *sceGuGetMemory(int n) { n = (n + 15) & ~15; if (mem_pos + n > TAILLE_MEM) 
 typedef struct { float u, v; u32 c; float x, y, z; } Som;
 static inline u32 coul_gs(u32 c, int tex) { u32 a = ((c >> 24) + 1) >> 1; return tex ? (c >> 1 & 0x7f7f7f) | a << 24 : (c & 0xffffff) | a << 24; }
 
+/* un téléviseur cache le bord de l'image : les écritures et les cadres sont ramenés de 6 % vers le centre ; ce qui touche le bord (fonds, voiles) y reste */
+static inline float zone_sure(float v, float max) { return v <= 0 || v >= max ? v : v * 0.94f + max * 0.03f; }
 static void dessin_2d(int prim, const Som *s, int n, int tex) {
 	static const u8 gp[] = {0, 1, 2, 3, 4, 5, 6}; int p = regler_gs(0, 1);
 	int fait = 0, pas = prim == GU_SPRITES ? 2 : 1, gd = prim == GU_TRIANGLES || prim == GU_TRIANGLE_STRIP || prim == GU_TRIANGLE_FAN;
@@ -304,7 +306,7 @@ static void dessin_2d(int prim, const Som *s, int n, int tex) {
 		for (int i = 0; i < m; i++, fait++) {
 			const Som *q = &s[fait]; mot64((u64)coul_gs(q->c, tex) | (u64)0x3f800000 << 32);
 			int u = (int)(q->u * 16), v = (int)(q->v * 16); mot64((u64)(u & 0x3fff) | (u64)(v & 0x3fff) << 16);
-			mot64((u64)((int)(q->x * kx + ox) & 0xffff) | (u64)((int)(q->y * ky + oy) & 0xffff) << 16);
+			mot64((u64)((int)(zone_sure(q->x, 480) * kx + ox) & 0xffff) | (u64)((int)(zone_sure(q->y, 272) * ky + oy) & 0xffff) << 16);
 		}
 		aligner(0); direct_fermer();
 	}
