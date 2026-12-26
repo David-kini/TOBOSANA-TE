@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "salle.h"
-#define NC 6
+#define NC 10
 typedef struct { uint32_t t; Adr de, a; int n; uint8_t b[SALLE_PAQUET]; } Pli;
 static Pli plis[4000]; static int np; static uint32_t maint; static int retard, gigue, perte;
 static Salle s; static Client c[NC]; static Adr ac[NC]; static const Adr AS = {99, 1};
@@ -65,6 +65,33 @@ static void defense(int cas) {
 	client_touche(&c[1], i0, m->gen + 1, 0); client_touche(&c[1], 200, m->gen, 1); avancer(300); assert(m->pv == DEF_PV); c[1].e.a = 3.1f; avancer(300); client_touche(&c[1], i0, m->gen, 0); avancer(300); assert(m->pv == DEF_PV);
 	c[1].e.a = 0; avancer(300); client_touche(&c[1], i0, m->gen, 0); avancer(300); assert(m->pv == DEF_PV - DEF_CORPS);
 }
+/* duel en équipe, 2 contre 2 puis 4 contre 4 : choix du camp, pas de tir ami, manche gagnée quand toute l'équipe est à terre, départs et arrivées */
+static void face(int k, int moi) { int e = s.d.equipe[moi]; c[k].e = (Etat){moi * 2.0f, e ? 20 : 0, e ? 3.14159f : 0, 0, 0, 0, 0, 0, 1, 0}; }
+static void tuer(int k, int cible) { for (int i = 0; i < 12 && s.d.pv[cible] > 0; i++) { client_touche(&c[k], cible, 0, 1); avancer(200); } avancer(300); }
+static void equipes(int cas, int par) {
+	retard = cas ? 40 : 5; gigue = cas ? 60 : 0; perte = cas ? 15 : 0; neuf(0xffffffffu - 9000); salle_creer(&s, 777, 2 * par, MODE_DUEL, 2, 0); assert(s.d.par == par && s.max == 2 * par);
+	ac[1] = (Adr){0, 0}; client_entrer(&c[1], AS, 777, 1001, "Amisi", maint + 5000); parle[1] = 1; avancer(1000); face(1, 0);
+	for (int k = 2; k <= 2 * par; k++) { entrer(k, "J"); avancer(2500); assert(c[k].phase == CL_DEDANS && c[k].d.par == par && c[k].moi == k - 1); face(k, k - 1); avancer(500); if (k < 2 * par) assert(s.d.phase == D_ATTENTE); }
+	assert(s.d.equipe[0] == 0 && s.d.equipe[1] == 1 && s.d.equipe[2] == 0 && s.d.equipe[3] == 1);
+	client_equipe(&c[1], 1); avancer(1000); assert(s.d.equipe[0] == 0);   /* l'autre équipe est pleine */
+	client_equipe(&c[2], 0); avancer(1000); assert(s.d.equipe[0] == 1 && s.d.equipe[1] == 0 && c[3].d.equipe[0] == 1);   /* échange */
+	client_equipe(&c[1], 0); client_equipe(&c[2], 1); avancer(1000); assert(s.d.equipe[0] == 0 && s.d.equipe[1] == 1 && s.d.phase == D_ATTENTE);
+	avancer(DUEL_CHOIX); assert(s.d.phase == D_PREPARATION); avancer(4500); assert(s.d.phase == D_COMBAT);
+	client_touche(&c[1], 2, 0, 1); avancer(800); assert(s.d.pv[2] == 100);   /* ami */
+	tuer(1, 1); assert(s.d.pv[1] == 0 && s.d.phase == D_COMBAT && s.d.elim[0] == 1 && c[1].d.elim[0] == 1); client_touche(&c[2], 0, 0, 1); avancer(500); assert(s.d.pv[0] == 100);   /* un mort ne tire pas */
+	for (int i = 3; i < 2 * par; i += 2) tuer(1, i);
+	assert(s.d.score[0] == 1 && s.d.gagnant == 0); avancer(8500); assert(s.d.phase == D_COMBAT && s.d.pv[1] == 100 && c[2].d.manche == 2);
+	perte = 0; origine = ac[4]; client_partir(&c[4], poster, 0); parle[4] = 0; avancer(300); assert(s.d.phase == D_COMBAT);   /* un joueur part : la partie continue */
+	entrer(5 + (par > 2) * 4, "Retard"); int r = 5 + (par > 2) * 4; avancer(2500); face(r, 3); avancer(500); assert(c[r].moi == 3 && s.d.equipe[3] == 1 && s.d.pv[3] == 0 && s.d.phase == D_COMBAT);
+	for (int i = 1; i < 2 * par; i += 2) if (s.d.pv[i] > 0) tuer(1, i);
+	assert(s.d.score[0] == 2); avancer(8500); assert(s.d.pv[3] == 100);   /* l'arrivant joue la manche suivante */
+	s.d.pv[0] = 10; avancer(DUEL_DUREE); assert(s.d.score[1] == 1);   /* temps écoulé, autant de joueurs debout : l'équipe la moins blessée */
+	for (int k = 1; k < NC; k++) if (parle[k] && s.d.equipe[c[k].moi] == 1) { origine = ac[k]; client_partir(&c[k], poster, 0); parle[k] = 0; }
+	avancer(400); assert(s.d.phase == D_ATTENTE && s.d.score[0] == 0);
+	int n = 2; while (parle[n]) n++;
+	entrer(n, "Seul"); avancer(1500); face(n, c[n].moi); avancer(500); assert(s.d.phase == D_ATTENTE); salle_lancer(&s); avancer(200); assert(s.d.phase == D_PREPARATION);   /* le créateur n'attend pas */
+	printf("duel %d contre %d, réseau %d : bon\n", par, par, cas);
+}
 int main(void) {
 	setbuf(stdout, 0);
 	uint32_t departs[3] = {1000, 0xffffffffu - 3000, 0};   /* l'horloge peut repasser par zéro pendant une partie */
@@ -85,7 +112,7 @@ int main(void) {
 	}
 	/* duel : deux joueurs face à face, avec un bon puis un mauvais réseau ; toutes les touches possibles comptent une fois, les autres jamais */
 	for (int cas = 0; cas < 2; cas++) {
-		retard = cas ? 40 : 5; gigue = cas ? 60 : 0; perte = cas ? 15 : 0; neuf(0xffffffffu - 9000); salle_creer(&s, 777, 4, MODE_DUEL, 2, 0);
+		retard = cas ? 40 : 5; gigue = cas ? 60 : 0; perte = cas ? 15 : 0; neuf(0xffffffffu - 9000); salle_creer(&s, 777, 2, MODE_DUEL, 2, 0);
 		ac[1] = (Adr){0, 0};   /* le créateur : place 0, sans réseau */
 		client_entrer(&c[1], AS, 777, 1001, "Amisi", maint + 5000);
 		parle[1] = 1; entrer(2, "Bahati"); avancer(2500);
@@ -108,13 +135,14 @@ int main(void) {
 		avancer(4000); s.d.pv[1] = 60; avancer(DUEL_DUREE); assert(s.d.score[0] == 1);   /* temps écoulé : le moins blessé gagne */
 		origine = ac[2]; perte = 0; client_partir(&c[2], poster, 0); avancer(300); assert(s.d.phase == D_ATTENTE && c[1].d.phase == D_ATTENTE);
 	}
+	for (int cas = 0; cas < 2; cas++) { equipes(cas, 2); equipes(cas, 4); }
 	for (int cas = 0; cas < 2; cas++) defense(cas);
 	retard = 5; gigue = perte = 0;
 	neuf(100); entrer(1, "A"); avancer(500); salle_tic(&s, s.j[c[1].moi].vu - 1, poster, 0); assert(salle_nombre(&s) == 1);   /* message noté 1 ms après l'heure de l'appelant : personne n'est mis dehors (vu dans l'émulateur le 24/12) */
 	neuf(100); for (int k = 1; k < 5; k++) entrer(k, "J"); avancer(1000);   /* 3 places hors créateur : le 4e est refusé */
-	int dedans = 0, refuses = 0; for (int k = 1; k < 5; k++) { dedans += c[k].phase == CL_DEDANS; refuses += c[k].phase == CL_FINI && c[k].fin == FIN_PLEINE; } assert(dedans == SALLE_MAX - 1 && refuses == 1);
-	parle[1] = 0; avancer(SALLE_SILENCE + 500); assert(salle_nombre(&s) == SALLE_MAX - 2);   /* téléphone éteint */
-	origine = ac[2]; client_partir(&c[2], poster, 0); avancer(100); assert(salle_nombre(&s) == SALLE_MAX - 3);
+	int dedans = 0, refuses = 0; for (int k = 1; k < 5; k++) { dedans += c[k].phase == CL_DEDANS; refuses += c[k].phase == CL_FINI && c[k].fin == FIN_PLEINE; } assert(dedans == SALLE_GROUPE - 1 && refuses == 1);
+	parle[1] = 0; avancer(SALLE_SILENCE + 500); assert(salle_nombre(&s) == SALLE_GROUPE - 2);   /* téléphone éteint */
+	origine = ac[2]; client_partir(&c[2], poster, 0); avancer(100); assert(salle_nombre(&s) == SALLE_GROUPE - 3);
 	origine = AS; salle_fermer(&s, poster, 0); np = np; distribuer(); avancer(50); int fermes = 0; for (int k = 3; k < 5; k++) fermes += c[k].fin == FIN_FERMEE; assert(fermes >= 1);
 	neuf(100); entrer(1, "A"); avancer(500); c[1].e.x = NAN; c[1].e.a = INFINITY; c[1].e.z = 1e30f; avancer(200); assert(s.j[c[1].moi].e.x >= -160 && s.j[c[1].moi].e.z <= 160);
 	uint8_t o[SALLE_PAQUET]; Annonce an; int n = salle_annonce(&s, o); assert(annonce_lire(o, n, &an) && an.id == 777 && an.nb == 1); o[2] = 9; assert(annonce_lire(o, n, &an) && an.version == 9);

@@ -2545,6 +2545,7 @@ int main(void) {
 				float e[3], c[3]; volant_camera(dt, e, c); if (secousse > 0) e[1] += ((rand() & 255) / 128.0f - 1) * secousse * 0.07f;
 				cam_x = e[0]; cam_y = e[1]; cam_z = e[2]; dessiner_3d(e[0], e[1], e[2], c[0], c[1], c[2]);
 			} else
+			if (en_ligne && patrick->etat == E_MORT && ligne_camera(dt)) ; else
 			if (vue_fps && patrick->etat != E_MORT) {
 				float cp = cosf(tangage);
 				float ex = patrick->x + pench_x, ey = patrick->y + oeil_h, ez = patrick->z + pench_z;

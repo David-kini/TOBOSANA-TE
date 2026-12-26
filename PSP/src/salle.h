@@ -5,9 +5,10 @@
    aujourd'hui la salle tourne sur le téléphone de celui qui la crée ; plus tard le même fichier pourra tourner sur une machine louée.
    Celui qui crée la salle est aussi un client, relié à elle sans passer par le Wi-Fi (adresse 0).
    Description des messages : PSP/RAPPORT_EN_LIGNE.md. */
-#define SALLE_VERSION 4        /* deux jeux de versions différentes ne jouent pas ensemble */
+#define SALLE_VERSION 5        /* deux jeux de versions différentes ne jouent pas ensemble */
 #define SALLE_PORT 27312
-#define SALLE_MAX 4            /* joueurs par salle */
+#define SALLE_MAX 8            /* joueurs par salle : duel en équipe, 4 contre 4 */
+#define SALLE_GROUPE 4         /* promenade et défense : 4 joueurs au plus */
 #define SALLE_NOM 16
 #define SALLE_PAQUET 256       /* taille maximale d'un message */
 #define SALLE_PERIODE 50       /* ms entre deux envois : 20 par seconde */
@@ -20,7 +21,9 @@ typedef struct { uint32_t ip; uint16_t port; } Adr;      /* ip dans l'ordre du r
 typedef void (*Envoi)(void *ctx, Adr a, const uint8_t *b, int n);
 typedef struct { float x, z, a, regard, vit; uint8_t anim, accroupi, recharge, pret, tirs; } Etat;   /* pret : 0 tant que la carte se charge ; tirs : balles tirées, compteur qui tourne */
 
-/* duel : 1 contre 1, même arme, même santé, 5 manches gagnantes. La salle seule décide de la santé, des morts et du score ;
+/* duel : deux équipes de 1 à 4 joueurs (1 = le duel 1 contre 1), même arme, même santé, 3 à 7 manches gagnantes. Une équipe gagne la manche quand l'autre est à terre.
+   La partie commence quand la salle est pleine, ou avant si le créateur le demande et que chaque équipe a au moins un joueur. Celui qui arrive en cours de route joue à la manche suivante.
+   La salle seule décide de la santé, des morts et du score ;
    un téléphone annonce « ma balle a touché », la salle vérifie que c'est possible (vivants, cadence, distance, direction). */
 enum { MODE_PROMENADE, MODE_DUEL, MODE_DEFENSE, NB_MODES };
 enum { D_ATTENTE, D_PREPARATION, D_COMBAT, D_FIN_MANCHE, D_FIN_MATCH };
@@ -31,9 +34,10 @@ enum { D_ATTENTE, D_PREPARATION, D_COMBAT, D_FIN_MANCHE, D_FIN_MATCH };
 #define DUEL_TETE 35           /* 3 balles à la tête */
 #define DUEL_CADENCE 105       /* ms entre deux balles */
 #define DUEL_PORTEE 90.0f
-#define DUEL_DUREE 90000       /* ms : à la fin, le moins blessé gagne la manche ; à égalité elle est rejouée */
+#define DUEL_DUREE 90000       /* ms : à la fin, l'équipe qui a le plus de joueurs debout, puis la moins blessée, gagne la manche ; à égalité elle est rejouée */
+#define DUEL_CHOIX 10000       /* ms : salle pleine, dernier moment pour changer d'équipe */
 #define DUEL_PERSONNE 255
-typedef struct { int mode, phase, manche, gagnant; uint32_t fin; int pv[SALLE_MAX], score[SALLE_MAX]; } Duel;   /* fin : heure de fin de la phase */
+typedef struct { int mode, phase, manche, gagnant, par, but, lance; uint32_t fin; int score[2], pv[SALLE_MAX], equipe[SALLE_MAX], elim[SALLE_MAX]; } Duel;   /* fin : heure de fin de la phase ; gagnant : une équipe ; par : joueurs par équipe ; but : manches à gagner ; lance : le créateur n'attend pas les autres */
 typedef struct { uint16_t seq; uint8_t cible, gen, tete; } Touche;   /* cible : joueur (duel) ou place du M23 (défense) ; gen : quel M23 occupait cette place */
 #define TOUCHES_MAX 6
 
@@ -67,7 +71,7 @@ typedef struct {
 } Defense;
 
 
-typedef struct { int actif; Adr adr; uint32_t cle, vu, etat_ms; uint16_t seq, t; char nom[SALLE_NOM]; Etat e; uint16_t touche_vue; uint32_t tir_dispo; } Joueur;
+typedef struct { int actif; Adr adr; uint32_t cle, vu, etat_ms; uint16_t seq, t; char nom[SALLE_NOM]; Etat e; uint16_t touche_vue; uint32_t tir_dispo; uint8_t veut; } Joueur;   /* veut : équipe demandée */
 typedef struct { uint32_t id, tic, carte; uint16_t seq; int max, ville; Joueur j[SALLE_MAX]; Duel d; Defense f; } Salle;
 
 enum { CL_REPOS, CL_DEMANDE, CL_DEDANS, CL_FINI };
@@ -82,14 +86,15 @@ typedef struct {
 	uint16_t seq, seq_recu; int a_seq, decale; uint32_t decalage;       /* heure de la salle - heure du téléphone */
 	Etat e; Autre j[SALLE_MAX]; float ping; uint32_t recus, perdus;
 	DefVue f; M23 m[DEF_PLACES]; Piste mp[DEF_PLACES]; uint16_t m_seq; int a_m;   /* défense */
-	Duel d; Touche t[TOUCHES_MAX]; int nt; uint16_t touche_seq;         /* touches annoncées, renvoyées jusqu'à la réponse de la salle */
+	Duel d; Touche t[TOUCHES_MAX]; int nt; uint16_t touche_seq; uint8_t veut;   /* veut : équipe demandée (0 ou 1, 255 = n'importe). Touches annoncées, renvoyées jusqu'à la réponse de la salle */
 } Client;
 typedef struct { Adr adr; uint32_t id, vu; int nb, max, version, mode, ville; uint32_t carte; char nom[SALLE_NOM]; } Annonce;   /* carte : empreinte de la carte du créateur, 0 = inconnue */
 
-void salle_creer(Salle *s, uint32_t id, int max, int mode, int ville, uint32_t carte);        /* duel : toujours 2 joueurs ; ville : numéro choisi par le créateur, transmis tel quel */
+void salle_creer(Salle *s, uint32_t id, int max, int mode, int ville, uint32_t carte);        /* (s->d.but peut être changé juste après) duel : max = deux fois le nombre de joueurs par équipe ; ville : numéro choisi par le créateur, transmis tel quel */
 int  salle_nombre(const Salle *s);
 void salle_paquet(Salle *s, Adr de, const uint8_t *b, int n, uint32_t ms, Envoi f, void *ctx);
 void salle_tic(Salle *s, uint32_t ms, Envoi f, void *ctx);            /* à appeler souvent : garde son rythme toute seule */
+void salle_lancer(Salle *s);                                          /* duel en équipe : le créateur commence sans attendre que la salle soit pleine */
 void salle_fermer(Salle *s, Envoi f, void *ctx);
 int  salle_annonce(const Salle *s, uint8_t *b);                       /* message « voici une salle » ; renvoie sa taille */
 int  salle_question(uint8_t *b);                                      /* message « y a-t-il une salle ? » */
@@ -101,6 +106,7 @@ void client_tic(Client *c, uint32_t ms, Envoi f, void *ctx);
 void client_partir(Client *c, Envoi f, void *ctx);
 int  client_lire(const Client *c, int j, uint32_t ms, Etat *e);       /* état d'un autre joueur, adouci ; 0 s'il n'y a rien à montrer */
 void client_touche(Client *c, int cible, int gen, int tete);           /* ma balle a touché ce joueur, ou ce M23 */
+void client_equipe(Client *c, int equipe);                           /* duel en équipe, avant la partie : demande à changer d'équipe */
 int  client_lire_m23(const Client *c, int i, uint32_t ms, M23 *m);    /* M23 de la place i, adouci ; 0 si la place est vide */
 
 /* défense : appelées par le jeu du créateur de la salle */
