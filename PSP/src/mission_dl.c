@@ -156,7 +156,7 @@ static void dl_rafraichir(void) {   /* relit ce qui est terminé ou commencé ; 
 }
 static int dl_etat(const char *id, const u8 *t) { for (int i = 0; i < dl_nids; i++) if (!strcmp(dl_ids[i], id)) return t[i]; return 0; }
 static int dl_finie(const char *id) { return dl_etat(id, dl_finies); }
-static u16 dl_terminees(void) { return dl_en_cours ? camp_avant.terminees : camp.terminees; }
+static u32 dl_terminees(void) { return dl_en_cours ? camp_avant.terminees : camp.terminees; }
 static int dl_statut(int k) { return contenu_statut(k, dl_terminees(), dl_finie); }
 #ifdef PORTABLE   /* déjà là, mais proposée seulement quand l'histoire y arrive */
 static int dl_jouable(int k) { return contenus[k].type == CT_MISSION && dl_statut(k) == ST_INSTALLE; }
@@ -192,7 +192,7 @@ static const char *dl_entrer(int k) {
 	if (!dl_en_cours) { camp_avant = camp; dl_sauv_avant = sauv_etat; } dl_en_cours = 1;
 	camp_emplacement(dl_fichier(dl_id));
 	Campagne s; if (camp_charger(&s) != SAUV_OK) camp_nouvelle(&s, 0, 0);
-	if ((int)s.id != dl_version) { u16 t = s.terminees; camp_nouvelle(&s, dl_version, t); }   /* mission mise à jour : les étapes ont pu changer, elle reprend au début, mais « terminée » reste acquis */
+	if ((int)s.id != dl_version) { u32 t = s.terminees; camp_nouvelle(&s, dl_version, t); }   /* mission mise à jour : les étapes ont pu changer, elle reprend au début, mais « terminée » reste acquis */
 	camp = s; camp.mission = M_DL; return 0;
 }
 static void dl_sortir(void) {   /* retour au menu : la campagne est rendue telle quelle */

@@ -23,7 +23,7 @@ def ajouter_route(nom, pts, larg):
         r = [e[0]]; [r.append(q) for q in e[1:-1] if math.hypot(q[0] - r[-1][0], q[1] - r[-1][1]) > 1.9]; r.append(e[-1]); ROUTES_I.append({'nom': nom, 'pts': r, 'larg': larg, 'l': _ligne(r)})
 for _r in plan['rues'] + [dict(plan['route'], name='route')]: ajouter_route(_r['name'], [(q[0] - CX, q[1] - CZ) for q in _r['points']], _r['largeur_m'])
 if KIV: [ajouter_route(n_, p_, l_) for n_, p_, l_ in tracer_rues_x()]
-if ZONE == 'camps':                                      # mission 8 : la marche des déplacés et les véhicules suivaient des tracés invisibles ; on les rend visibles, sans rien changer aux trajets
+if ZONE == 'camps' and ZONE_REELLE == ZONE:                                      # mission 8 : la marche des déplacés et les véhicules suivaient des tracés invisibles ; on les rend visibles, sans rien changer aux trajets
     ajouter_route('Route de la fuite', [(-168, 64), (-148, 64), (-128, 62), (-92, 70), (-62, 78), (-36, 74), (-12, 56)], 4.8)
     ajouter_route('Piste de la forêt', [(0, 168), (0, 116), (-28, 99), (-48, 85), (-62, 78)], 4.2)
     ajouter_route('Piste du regroupement', [(0, 116), (-10, 92), (-20, 64)], 3.8)
@@ -168,6 +168,7 @@ def permis(x, z, m, haut=False, porte=True):
     return True
 TRONCS_I = []; AJOUT_I = {}
 def pose_i(m, x, z, yaw=None, s=1.0, marge=None, force=False, ds=.12, t=None):
+    if ZONE_REELLE == 'passage' and z < -18 and min(math.hypot(x - a, z - b) for a, b in PP.GROTTE[2:-2]) < PP.demi_largeur(min(range(len(PP.GROTTE)), key=lambda q: math.hypot(x - PP.GROTTE[q][0], z - PP.GROTTE[q][1]))) + 1.0: return False   # rien ne pousse dans la grotte
     dur = m.startswith(('bananier', 'arbre')); haut = dur or m.startswith(('buisson', 'mais', 'manioc', 'herbe_haute', 'herbe_massif', 'bord_fourre', 'pousse'))
     if not force and not permis(x, z, (1.4 if dur else .5 if haut else .2) if marge is None else marge, haut): return False
     if dur:
@@ -261,6 +262,11 @@ def preparer_sols():
     t = np.maximum(t, 1 - lisse_(dm + (b3 - .5) * 2.4 + (b2 - .5) * 2.0, .9, 3.4)); t = np.maximum(t, 1 - lisse_(BORD_ROUTE + (b3 - .5) * .8, -.6, .9))
     for px, pz, r in PLACES_I: t = np.maximum(t, (1 - lisse_(np.hypot(GX - px, GZ - pz) + (b2 - .5) * 9, r * .5, r * .9)) * (.95 if r < 25 else .6))
     for fx, fz, yaw, (l, w) in FOOT_I: th = math.radians(yaw); a, b = (GX - fx) * math.cos(th) - (GZ - fz) * math.sin(th), (GX - fx) * math.sin(th) + (GZ - fz) * math.cos(th); ins = (np.abs(a) < l / 2 + 1) & (np.abs(b) < w / 2 + 1); t = np.where(ins, np.maximum(t * .4, (1 - lisse_(np.abs(np.abs(a) - l / 2 + 3) + np.abs(b) * .7, 2, 6)) * .9), t)
+    if ZONE_REELLE == 'passage':                         # sol de la grotte : terre et roche sombres, plus claires sous les lampes
+        d = np.full_like(GX, 1e9); lu = np.zeros_like(GX)
+        for a, b in PP.GROTTE[3:-3]: d = np.minimum(d, np.hypot(GX - a, GZ - b))
+        for a, _, b in LAMPES: lu += 1 / (1 + (np.hypot(GX - a, GZ - b) / 3.4) ** 2)
+        globals()['GROTTE_SOL'] = (1 - lisse_(d, 4.2, 6.2), lu); t = np.maximum(t, GROTTE_SOL[0])
     TERRE_I = t; R = rnd_i
     if KIV:                                              # chemins de la porte à la route, entre 1,5 et 22 m, seulement si rien ne barre le passage
         for f_ in facades:
@@ -308,6 +314,7 @@ def couleurs_integrees():
     for j in range(N):
         for i in range(N):
             t = float(TERRE_I[j, i]); c = vert[j, i] * (1 - t) + terre[j, i] * nuance(X0 + i * PAS, Z0 + j * PAS) * t; HERBE_P[j, i] = 1 - t
+            if ZONE_REELLE == 'passage' and GROTTE_SOL[0][j, i] > 0: m = float(GROTTE_SOL[0][j, i]); c = c * (1 - m) + np.array([88, 78, 68]) * (.8 + .3 * b3[j, i]) * (np.array([1, 1, 1]) + np.array([1.3, .85, .4]) * GROTTE_SOL[1][j, i]) * m
             COUL[j, i] = abgr(eclaire(tuple(int(v) for v in np.clip(c * (.95 + .1 * rnd_i.random()), 0, 255)), normale(i, j)))
 _lum03 = lum03
 def lum03(x, z): r, v, b = _lum03(x, z); return (r, v, b) if KIV else (int(r * .88), v, min(255, int(b * 1.06)))      # camps : piste moins rouge, dans le ton de la plaine

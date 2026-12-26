@@ -101,7 +101,8 @@ static void ami_lutter(Perso *r, int var, void (*suite)(void)) { m7_reste = r; l
 #define VO_VMAX 12.5f        /* m/s : le temps de voir venir les virages */
 #define VO_EPAVES 7   /* la dernière est le barrage : un camion du M23 en travers */
 #define BARRAGE_S 1480.0f
-static const float EPAVES[VO_EPAVES][2] = {{540, 1.6f}, {650, -1.7f}, {905, 1.6f}, {1040, -1.7f}, {1190, 1.6f}, {1335, -1.7f}, {BARRAGE_S, -1.7f}};   /* véhicules brûlés en travers : distance sur la route, côté (gauche +) */
+static const float EPAVES_M6[VO_EPAVES][2] = {{540, 1.6f}, {650, -1.7f}, {905, 1.6f}, {1040, -1.7f}, {1190, 1.6f}, {1335, -1.7f}, {BARRAGE_S, -1.7f}};   /* véhicules brûlés en travers : distance sur la route, côté (gauche +) */
+static const float (*EPAVES)[2] = EPAVES_M6; static int vo_nep = VO_EPAVES;   /* 26/12 : chaque route a ses obstacles */
 static float vo_lat, vo_rel, vo_v, vo_pv, vo_choc, vo_cam[3], vo_aide; static int vo_cam_ok;
 static int m6_ph; static int m6_barrage; static float m6_spawn; static int m6_motos_lancees; static Engin *m6_pk; static Perso *m6_kal; static int m6_corde; static float m6_tir_cd, m6_s0;
 #define M6_REPRISE 440.0f
@@ -131,7 +132,7 @@ static void k12_conduire(const SceCtrlData *pad, float dt) {
 	float st = (pad->Lx - 128) / 128.0f, sy = (pad->Ly - 128) / 128.0f; if (fabsf(st) < 0.22f) st = 0; else st = (st > 0 ? st - 0.22f : st + 0.22f) / 0.78f;
 	int gaz = (pad->Buttons & (PSP_CTRL_RTRIGGER | PSP_CTRL_CROSS)) || sy < -0.45f, frein = (pad->Buttons & (PSP_CTRL_LTRIGGER | PSP_CTRL_SQUARE)) || sy > 0.6f;
 #ifdef TEST_AUTO
-	{ gaz = vo_v < 11; frein = 0; float but = 0; for (int i = 0; i < VO_EPAVES; i++) if (EPAVES[i][0] > vo_s - 5 && EPAVES[i][0] < vo_s + 34) but = EPAVES[i][1] > 0 ? -1.8f : 1.8f; float voulu = (but - vo_lat) * 0.12f; if (voulu > 0.3f) voulu = 0.3f; if (voulu < -0.3f) voulu = -0.3f; st = (vo_rel - voulu) * 4; if (st > 1) st = 1; if (st < -1) st = -1; }
+	{ gaz = vo_v < 11; frein = 0; float but = 0; for (int i = 0; i < vo_nep; i++) if (EPAVES[i][0] > vo_s - 5 && EPAVES[i][0] < vo_s + 34) but = EPAVES[i][1] > 0 ? -1.8f : 1.8f; float voulu = (but - vo_lat) * 0.12f; if (voulu > 0.3f) voulu = 0.3f; if (voulu < -0.3f) voulu = -0.3f; st = (vo_rel - voulu) * 4; if (st > 1) st = 1; if (st < -1) st = -1; }
 #endif
 #ifdef TEST_IA
 	{ static float tl; if ((tl += dt) > 2) { tl = 0; FILE *f = fopen("ms0:/volant.txt", "a"); if (f) { fprintf(f, "s=%.0f lat=%.1f v=%.1f pv=%.0f motos=%d ips=%.0f tris=%d+%d\n", vo_s, vo_lat, vo_v, vo_pv, moto_vivantes(), ips_lisse, monde_stat_tris, perso_stat_tris); fclose(f); } } }
@@ -151,7 +152,7 @@ static void k12_conduire(const SceCtrlData *pad, float dt) {
 		vo_lat = vo_lat > 0 ? VO_BORD : -VO_BORD; if (vo_v > 5 && vo_choc <= 0) { volant_degats(vo_v * 0.5f); vo_choc = 0.8f; secousse = 0.7f; son_jouer(SON_IMPACT, 0.9f, 0); }
 		vo_rel = -vo_rel * 0.4f - (vo_lat > 0 ? 0.08f : -0.08f); vo_v *= 0.72f;
 	}
-	for (int i = 0; i < VO_EPAVES; i++) {   /* épaves : on passe à côté, ou on les pousse en perdant de la vitesse */
+	for (int i = 0; i < vo_nep; i++) {   /* épaves : on passe à côté, ou on les pousse en perdant de la vitesse */
 		float es = EPAVES[i][0] - vo_s, el = vo_lat - EPAVES[i][1]; if (es < -3.0f || es > 5.0f || fabsf(el) > 2.0f) continue;
 		if (fabsf(lat0 - EPAVES[i][1]) > 2.0f && es < 3.6f) { vo_lat = lat0; vo_rel = 0; continue; }
 		if (vo_choc <= 0 && vo_v > 2.5f) { volant_degats(vo_v * 1.5f); vo_choc = 1.2f; secousse = 1.0f; son_jouer(SON_BOUM, 0.5f, 0); }
@@ -186,7 +187,7 @@ static void volant_hud(void) {
 static void m6_tireurs(float dt) {
 	if ((m6_tir_cd -= dt) > 0) return; m6_tir_cd = 0.10f + (alea() < 0.3f ? 0.8f + alea() : 0);
 	static Engin *c; static int coups; if (coups <= 0 || !c || !engin_ennemi(c)) { c = 0; coups = 4; int d0 = rand() % MAX_ENGINS; for (int i = 0; i < MAX_ENGINS && !c; i++) { Engin *e = &engins[(i + d0) % MAX_ENGINS]; if (engin_ennemi(e) && fabsf(e->s - vo_s) < 48) c = e; } } coups--; if (!c) return;
-	int noms[4] = {N_JOEL, N_BAHATI, N_TSHIBANGU, N_MWAMBA}; Perso *p = k12_nomme(noms[rand() & 3]); if (!p || !p->k_mont) return;
+	int noms[4] = {N_JOEL, N_BAHATI, N_TSHIBANGU, N_MWAMBA}; Perso *p = k12_nomme(camp.mission == 16 ? (rand() & 1 ? N_JOEL : N_MAKWALA) : noms[rand() & 3]); if (!p || !p->k_mont) return;
 	p->k_ma = angle_vers(c->x - p->x, c->z - p->z) - conv->a; float x, y, z; bouche(p, &x, &y, &z); int ok = alea() < 0.22f;
 	ajouter_trace(x, y, z, c->x + (ok ? 0 : (alea() - 0.5f) * 3), c->y + 0.9f, c->z + (ok ? 0 : (alea() - 0.5f) * 3), 0xa060c0a0); son_jouer(SON_TIR, 0.35f, 0); if (ok) { c->pv -= c->type == EN_MOTO ? 30 : c->role ? 16 : 8; impact(c->x, c->y + 0.9f, c->z, c->type == EN_MOTO); }
 }
@@ -348,6 +349,7 @@ static void m6_acc_fin(void) { m6_a_pied(); k12_point(3); }
 static const Plan M6_ACCIDENT[] = { {R_F6_6, 2.2f, m6_a1}, {-1, 2.8f, m6_a2}, {-1, 3.6f, m6_a3}, {R_F6_7, 3.2f, m6_a4} };
 
 static void m6_peupler(int e) {
+	EPAVES = EPAVES_M6; vo_nep = VO_EPAVES;
 	ami_charger(); convoi_modele(); cv[0] = cv[1] = 0; cm_lances = cm_dits = 0; cm_pause = 0; m6_barrage = 0; chemin_def(0, N_ROUTE_F, ROUTE_F); m6_place_accident();
 	armer(30, 240, 2); m6_motos_lancees = 0; motos_abattues = 0; m6_spawn = 3; m6_kal = 0; m6_pk = 0; m6_corde = 0; m6_ph = 0;
 	{ float x, z, a; route_pos(BARRAGE_S, -2.9f, &x, &z, &a); Engin *g = k12_engin(EN_CAMION, x, z, a + 0.95f); if (g) { g->role = 3; g->s = BARRAGE_S; } }

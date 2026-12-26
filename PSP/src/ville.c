@@ -10,7 +10,7 @@
 /* par mission : habitants autour de Patrick, intensité de la bataille (0 à 3), maisons ouvertes sur la carte */
 typedef struct { int foule, guerre, maisons; } Ville;
 static const Ville villes[M_DL + 1] =   /* la dernière case (mission téléchargée) reste à zéro : ses habitants sont décrits dans sa mission.dat */
-	 {{0, 0, 0}, {22, 1, 16}, {20, 3, 16}, {16, 2, 16}, {20, 2, 16}, {0, 0, 0}, {0, 1, 0}, {0, 0, 5}, {0, 1, 0}, {16, 2, 4}, {20, 1, 0}, {28, 3, 18}, {8, 1, 5}, {22, 2, 12}};
+	 {{0, 0, 0}, {22, 1, 16}, {20, 3, 16}, {16, 2, 16}, {20, 2, 16}, {0, 0, 0}, {0, 1, 0}, {0, 0, 5}, {0, 1, 0}, {16, 2, 4}, {20, 1, 0}, {28, 3, 18}, {8, 1, 5}, {22, 2, 12}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {18, 0, 0}, {0, 2, 0}};
 enum { H_LIBRE, H_VIE, H_FUITE, H_CACHE, H_BLESSE, H_MORT };
 typedef struct { Perso p; int etat, chef, rang, maison, passe; float bx, bz, dir, dir_t, cote, danger_t, dx, dz, attente, soin, reste; } Hab;
 static Hab foule[FOULE_MAX]; static int secourus, ville_feux, nb_panaches; static float panaches[5][3], conseil_t; static float ville_t, foule_cd, victime_cd, obus_cd, poste_cd;
@@ -30,6 +30,7 @@ static const Ville villes_test[M_DL + 1] = {[TEST_MISSION] = TEST_MESURE};
 #endif
 static int guerre_niveau(void) { return K12(camp.mission) && !balade ? villes[camp.mission].guerre : 0; }
 static float jusqu_a(float ax, float az, float bx, float bz) { return sqrtf((ax - bx) * (ax - bx) + (az - bz) * (az - bz)); }
+static int hors_du_camp(float x, float z);   /* partie_camp.c : les réfugiés restent derrière la clôture */
 static int sol_libre(float x, float z, float r) {
 	if (fabsf(x) > monde_demi - 7 || fabsf(z) > monde_demi - 7 || (k12_lac && monde_sol(x, z) < LAC_Y - 0.25f)) return 0;
 	float a = x, b = z; monde_pousser(&a, &b, r); return fabsf(a - x) + fabsf(b - z) < 0.12f;
@@ -65,7 +66,7 @@ static void famille_creer(int debut) {   /* un adulte et ses enfants, ou des enf
 	float x = 0, z = 0; int ok = 0;
 	for (int e = 0; e < 14 && !ok; e++) {
 		float a = alea() < 0.62f ? patrick->a + (alea() - 0.5f) * 2.2f : alea() * 6.2832f, d = debut ? 9 + alea() * 42 : 30 + alea() * 36;   /* surtout du côté où il va */ x = patrick->x + sinf(a) * d; z = patrick->z + cosf(a) * d;
-		if (!sol_libre(x, z, 0.6f) || monde_maison_ici(x, z, 0.5f) >= 0) continue;
+		if (!sol_libre(x, z, 0.6f) || monde_maison_ici(x, z, 0.5f) >= 0 || hors_du_camp(x, z)) continue;
 		float ux = ov[0] - oe[0], uz = ov[2] - oe[2], av = (x - oe[0]) * ux + (z - oe[2]) * uz;
 		if (!debut && av > 0 && d < 50 && monde_vue_libre(oe[0], oe[1], oe[2], x, monde_sol(x, z) + 1.2f, z)) continue;   /* pas d'apparition sous ses yeux */
 		ok = 1;

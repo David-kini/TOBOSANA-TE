@@ -19,6 +19,7 @@ static FILE *m_fichier; static char m_chem[2][64]; static int m_idx;   /* playli
 #define ANNEAU_V 16384
 static short anneau_v[ANNEAU_V]; static volatile unsigned v_ecrit, v_pos; static volatile int v_actif, v_gain; static FILE *v_fichier;
 
+static volatile int p_but; static int p_vol, p_a, p_b; static unsigned p_g = 1;   /* pluie : bruit blanc adouci */
 static void melanger(void *tampon, unsigned int n, void *u) {
 	short *o = tampon;
 	for (unsigned int i = 0; i < n; i++) {
@@ -33,6 +34,7 @@ static void melanger(void *tampon, unsigned int n, void *u) {
 		if (v_actif && (v_pos >> 1) < v_ecrit) { int e = (anneau_v[(v_pos >> 1) & (ANNEAU_V - 1)] * v_gain) >> 8; g += e; d += e; v_pos++; }
 		if (m_actif && m_fondu && (m_pos >> 1) < m_ecrit) { int e = (((anneau[(m_pos >> 1) & (ANNEAU - 1)] * m_gain) >> 8) * (m_fondu >> 5)) >> 8; g += e; d += e; m_pos++; }
 		if (m_pause ? m_fondu > 0 : m_fondu < 8192) m_fondu += m_pause ? -1 : 1;
+		if (p_but | p_vol) { p_g = p_g * 1664525u + 1013904223u; p_a += ((int)(p_g >> 17) - 16384 - p_a) >> 1; p_b += (p_a - p_b) >> 5; int e = ((p_a - p_b) * (p_vol >> 6)) >> 9; g += e; d += e; if (p_vol != p_but) p_vol += p_vol < p_but ? 1 : -1; }
 		if (g > 32767) g = 32767; if (g < -32768) g = -32768; if (d > 32767) d = 32767; if (d < -32768) d = -32768;
 		o[2 * i] = g; o[2 * i + 1] = d;
 	}
@@ -52,6 +54,7 @@ int son_init(const char *chemin) {
 	return 0;
 }
 
+void son_pluie(float v);
 static float vol_general = 1, vol_voix = 1, vol_musique = 0.6f, vol_effets = 1;   /* v1.2 : réglages du menu Options */
 static void maj_gain_musique(void) { m_gain = (int)(256 * 0.7f * vol_general * vol_musique); v_gain = (int)(256 * 1.0f * vol_general * vol_voix); }
 /* canal : 0 général, 1 voix, 2 musique, 3 effets (tirs, pas, impacts) */
@@ -116,6 +119,7 @@ void son_arreter(int s) {
 	if (s < 0 || s >= NB_SONS) return;
 	for (int k = 0; k < NB_VOIX; k++) if (voix[k].s == &sons[s]) voix[k].s = 0;
 }
+void son_pluie(float v) { v *= vol_general * vol_effets; p_but = v <= 0 ? 0 : (int)(v * 16384); }
 int son_existe(int s) { return s >= 0 && s < NB_SONS && sons[s].n > 0; }
 
 /* v1.4 : voix des cinématiques en flux ; renvoie sa durée (s), 0 si le fichier n'existe pas */

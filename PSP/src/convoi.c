@@ -9,7 +9,7 @@ static void convoi_modele(void) {   /* camion du M23 : le même, peint sable et 
 	mod_camion_m23.tex = t; cm23_ok = 1;
 }
 static float epave_voie(float s, float lat, float avant) {   /* voie libre : s'écarter de l'épave qui arrive */
-	for (int i = 0; i < VO_EPAVES; i++) if (EPAVES[i][0] > s - 6 && EPAVES[i][0] < s + avant) return EPAVES[i][1] > 0 ? -2.0f : 2.0f; return lat;
+	for (int i = 0; i < vo_nep; i++) if (EPAVES[i][0] > s - 6 && EPAVES[i][0] < s + avant) return EPAVES[i][1] > 0 ? -2.0f : 2.0f; return lat;
 }
 static void convoi_rouler(Engin *e, float lat, float dt) {   /* pose le camion sur la route, à sa voie */
 	float a, l0 = e->lat, d = lat - l0, m = 2.4f * dt; e->lat += d > m ? m : d < -m ? -m : d; e->s += e->v * dt; e->roue += e->v * dt / 3.45f;
@@ -53,7 +53,7 @@ static void cm_maj(Engin *e, int rang, int attaque, float dt) {
 	int vol = k12_volant && !cine_actif; float moi = vol ? vo_s : conv->s, vm = vol ? vo_v : conv->v, ds = e->s - moi, but = -26 - rang * 11, voie = 0.7f * sinf(e->t * 0.6f + rang * 2), vmax = 17; e->pt += dt; if (e->choc > 0) e->choc -= dt;
 	if (e->pv <= 0) { cm_detruire(e); return; }
 	if (k12_volant && !cine_actif) {
-		int obstacle = 0; for (int i = 0; i < VO_EPAVES; i++) if (EPAVES[i][0] > moi - 4 && EPAVES[i][0] < moi + 42) obstacle = 1; if (chemin_long(0) - moi < ACC_AVANT + 45) obstacle = 1;
+		int obstacle = 0; for (int i = 0; i < vo_nep; i++) if (EPAVES[i][0] > moi - 4 && EPAVES[i][0] < moi + 42) obstacle = 1; if (chemin_long(0) - moi < ACC_AVANT + 45) obstacle = 1;
 		if (e->ph && obstacle && ds < 6) { e->ph = 0; e->pt = 1; }   /* il se range derrière nous avant une épave */
 		if (e->ph == 0 && !attaque && !obstacle && e->pt > 5 && moi > m6_s0 + 60) { e->ph = 1; e->pt = 0; e->cote = vo_lat > 0 ? -1 : 1; if (!cm_dits) { cm_dits = 1; k12_dire_ensuite(R_F6_9); } }
 		if (e->ph == 1) { but = -0.5f; voie = e->cote * 3.3f; if (fabsf(ds) < 3) { e->ph = 2; e->pt = 0; e->coups = 0; } else if (e->pt > 9) { e->ph = 0; e->pt = 0; } }
@@ -74,7 +74,7 @@ static void cm_maj(Engin *e, int rang, int attaque, float dt) {
 		}
 	}
 	if (fabsf(e->lat) > 5.1f) { e->lat = e->lat > 0 ? 5.1f : -5.1f; e->pv -= 160; e->v *= 0.7f; secousse = 0.3f; son_jouer(SON_IMPACT, 0.7f, 0); }   /* dans le talus */
-	for (int i = 0; i < VO_EPAVES; i++) if (fabsf(EPAVES[i][0] - e->s) < 4 && fabsf(EPAVES[i][1] - e->lat) < 1.9f && e->v > 4 && e->ph) e->pv = 0;
+	for (int i = 0; i < vo_nep; i++) if (fabsf(EPAVES[i][0] - e->s) < 4 && fabsf(EPAVES[i][1] - e->lat) < 1.9f && e->v > 4 && e->ph) e->pv = 0;
 }
 static void convoi_maj(float dt) {
 	int vol = k12_volant && !cine_actif; float s = vol ? vo_s : conv->s, v0 = vol ? vo_v : conv->v; int att = 0, r = 0;

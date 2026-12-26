@@ -217,7 +217,7 @@ static const Difficulte DIFF[3] = {
 static int en_ligne;   /* partie en ligne (en_ligne.c) : ni objectif, ni sauvegarde ; les M23 y ont toujours le réglage DIFFICILE, le même pour tous */
 #define DIF (&DIFF[en_ligne ? 2 : difficulte])
 static int explosion_decor;   /* 24/12 : obus d'une cinématique : le bruit et le feu, personne n'est touché */
-static int as_actif; static float as_x, as_z;   /* 24/12 : porte que les assaillants veulent atteindre (postes.c) */
+static int as_actif; static float as_x, as_z; static float as_g[4][2];   /* as_g : camp à quatre portes, k_assaut = 2 + numéro de la porte */   /* 24/12 : porte que les assaillants veulent atteindre (postes.c) */
 
 static int k12_sans_ak;
 #include "armes.c"   /* 26/12 : table des armes, armes données par les FARDC */
@@ -241,14 +241,22 @@ static void k12_souffle(float x, float z); static void k12_peupler(void); static
 /* v1.4 : treize missions. 01 à 08 = première partie « Kivunda, juillet 2012 » (missions scriptées, src/kivunda2012.c) ;
    09 à 13 = les anciennes missions 02 à 06 (Mabila, camps, Goma, Pinga, Sud-Kivu), inchangées. L'ancienne mission 01 « Libère Kivunda »
    (peuplée par les points de la carte) reste dans le code : -DTEST_ANCIENNE_M1 la remet en mission 01. */
-#define NB_MISSIONS 13
+#define NB_MISSIONS CAMP_NB_MISSIONS
 #define M_DL (NB_MISSIONS + 1)   /* case de la mission téléchargée en cours (mission_dl.c) */
 #define M_LIGNE (NB_MISSIONS + 2)   /* case de la partie en ligne (en_ligne.c) */
 #ifdef ANCIENNES_9_13       /* v1.6 : garde l'ancien déroulement des missions 09 à 13 (éliminer les M23 de la carte) */
 #define K12_DERNIERE 8
 #else
-#define K12_DERNIERE 13
+#define K12_DERNIERE NB_MISSIONS
 #endif
+/* 26/12, dev : « on ne saute pas d'étapes ». Les nouvelles missions gardent des numéros internes à la suite (14 à 18) pour ne rien décaler
+   (sauvegardes, villes en ligne, voix) ; cette table donne l'ordre du jeu, et le rang affiché au joueur. Chapitres : voir CHAPITRES (kivunda2012.c). */
+static const signed char ORDRE_JEU[NB_MISSIONS] = {1, 2, 3, 4, 5, 6, 7, 14, 15, 16, 8, 17, 18, 9, 10, 11, 12, 13};
+static int m_rang(int m) { for (int i = 0; i < NB_MISSIONS; i++) if (ORDRE_JEU[i] == m) return i + 1; return m; }   /* numéro affiché */
+static int m_suivante(int m) { int r = m_rang(m); return m >= 1 && m <= NB_MISSIONS && r < NB_MISSIONS ? ORDRE_JEU[r] : 0; }   /* 0 : dernière mission du jeu, ou mission téléchargée */
+static int m_finie(u32 terminees, int m) { return terminees >> (m - 1) & 1; }
+static int m_ouverte(u32 terminees, int m) { int r = m_rang(m); return r == 1 || m_finie(terminees, m) || m_finie(terminees, ORDRE_JEU[r - 2]); }
+#define DL_RANG(n) ((n) + NB_MISSIONS - 13)   /* les missions téléchargées ont été numérotées à partir de 14, après les treize premières */
 #define ETAPE_V16 0x4000    /* missions 09-13 : marque les points de contrôle du nouveau scénario (les anciennes sauvegardes y rangeaient un masque de M23) */
 #ifdef TEST_ANCIENNE_M1
 #define K12(m) (((m) >= 2 && (m) <= K12_DERNIERE) || (m) == M_DL)
@@ -278,16 +286,23 @@ static InfoMission info[NB_MISSIONS + 3] = {   /* la case M_DL est remplie par m
 	{"data/mabila.mkw", "data/mabila_feux.bin", "Sur la route...", "Mission 05 : Le réveil.", "Reprends tes esprits", "Le convoi roule", {0, 0}, 0xff5c6068, 0},
 	{"data/fuite.mkw", "data/fuite_feux.bin", "Sur la route...", "Mission 06 : La fuite sans fin.", "Protège le convoi", "Le groupe a atteint la forêt", {0, 0}, 0xff5c6068, 0},
 	{"data/pinga.mkw", "data/pinga_feux.bin", "Dans la forêt...", "Mission 07 : Les hommes qui restent.", "Avance avec les soldats", "La colline est atteinte", {0, 0}, 0xffa0aa96, 0},
-	{"data/camps.mkw", "data/camps_feux.bin", "La zone de regroupement...", "Mission 08 : La zone de regroupement.", "Rejoins le regroupement", "Fin de la première partie", {0, 0}, 0xff8ea4b0, 0},
-	{"data/mabila_ruines.mkw", "data/mabila_ruines_feux.bin", "Chargement de Mabila...", "Mission 09 : Les portes de l'église.", "Libère les habitants de Mabila", "L'église a tenu", {0, 0}, 0xff5c6068, 3},
-	{"data/camps.mkw", "data/camps_feux.bin", "Chargement des camps...", "Mission 10 : Sous les tentes.", "Protège les camps de déplacés", "Les tentes ont tenu", {"Des milliers de déplacés se sont réfugiés à l'ouest de Goma.", "Les combattants du M23 approchent des camps."}, 0xff8ea4b0, 3},
-	{"data/goma.mkw", "data/goma_feux.bin", "Chargement de Goma...", "Mission 11 : Traverser Goma.", "Sors les familles de Goma", "Les familles sont passées", {"La ville de Goma est sous tension.", "Les combattants tiennent les rues du centre."}, 0xff968e8c, 3},
-	{"data/pinga.mkw", "data/pinga_feux.bin", "Chargement de Pinga...", "Mission 12 : La voix sur la colline.", "Fais passer le message radio", "Personne n'est resté derrière", {"Dans les collines de Pinga, les villages se vident.", "Il faut tenir les hauteurs."}, 0xffa0aa96, 3},
-	{"data/sud_kivu.mkw", "data/sud_kivu_feux.bin", "Chargement de la rive du lac...", "Mission 13 : La dernière barque.", "Conduis les familles au lac", "Les barques sont parties", {"Sur la rive du lac, vers Minova, les familles attendent.", "Les combattants bloquent le port."}, 0xffc4baaa, 3},
+	{"data/camps.mkw", "data/camps_feux.bin", "La zone de regroupement...", "Mission 11 : La zone de regroupement.", "Rejoins le regroupement", "La colonne est arrivée", {0, 0}, 0xff8ea4b0, 0},
+	{"data/mabila_ruines.mkw", "data/mabila_ruines_feux.bin", "Chargement de Mabila...", "Mission 14 : Les portes de l'église.", "Libère les habitants de Mabila", "L'église a tenu", {0, 0}, 0xff5c6068, 3},
+	{"data/camps.mkw", "data/camps_feux.bin", "Chargement des camps...", "Mission 15 : Sous les tentes.", "Protège les camps de déplacés", "Les tentes ont tenu", {"Des milliers de déplacés se sont réfugiés à l'ouest de Goma.", "Les combattants du M23 approchent des camps."}, 0xff8ea4b0, 3},
+	{"data/goma.mkw", "data/goma_feux.bin", "Chargement de Goma...", "Mission 16 : Traverser Goma.", "Sors les familles de Goma", "Les familles sont passées", {"La ville de Goma est sous tension.", "Les combattants tiennent les rues du centre."}, 0xff968e8c, 3},
+	{"data/pinga.mkw", "data/pinga_feux.bin", "Chargement de Pinga...", "Mission 17 : La voix sur la colline.", "Fais passer le message radio", "Personne n'est resté derrière", {"Dans les collines de Pinga, les villages se vident.", "Il faut tenir les hauteurs."}, 0xffa0aa96, 3},
+	{"data/sud_kivu.mkw", "data/sud_kivu_feux.bin", "Chargement de la rive du lac...", "Mission 18 : La dernière barque.", "Conduis les familles au lac", "Les barques sont parties", {"Sur la rive du lac, vers Minova, les familles attendent.", "Les combattants bloquent le port."}, 0xffc4baaa, 3},
+	/* 26/12 : la fuite allongée et le camp assiégé (partie_camp.c) */
+	{"data/passage.mkw", "data/passage_feux.bin", "Au bord du lac...", "Mission 08 : Les barques de la nuit.", "Traverse le lac de nuit", "Les deux barques ont passé", {0, 0}, 0xff30241a, 0},
+	{"data/passage.mkw", "data/passage_feux.bin", "Sous la colline...", "Mission 09 : Le ventre de la colline.", "Traverse la grotte", "Le jour est revenu", {0, 0}, 0xff30241a, 0},
+	{"data/fuite.mkw", "data/fuite_feux.bin", "Sur la piste...", "Mission 10 : La piste sous l'orage.", "Conduis sous l'orage", "Le camion a tenu jusqu'au bout", {0, 0}, 0xff30241a, 0},
+	{"data/camp_siege.mkw", "data/camp_siege_feux.bin", "Le camp...", "Mission 12 : Derrière la clôture.", "Entre dans le camp", "Le camp ne se rend pas", {0, 0}, 0xff8ea4b0, 0},
+	{"data/camp_siege.mkw", "data/camp_siege_feux.bin", "Le camp assiégé...", "Mission 13 : Les quatre portes.", "Défends les quatre portes", "Fin de la première partie", {0, 0}, 0xff8ea4b0, 0},
 };
 static int balade, balade_haut; static Campagne camp_avant;   /* quartier d'essai : la campagne est mise de côté puis rendue telle quelle */
 static int dl_en_cours, dl_echec, dl_sauv_avant; static void dl_sortir(void);   /* mission téléchargée : campagne mise de côté dans camp_avant */
-static int mission_ok[NB_MISSIONS + 3] = {0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1};
+static int mission_ok[NB_MISSIONS + 3] = {0, [1 ... NB_MISSIONS] = 1, [M_LIGNE] = 1};
+_Static_assert(M_DL == CLIMAT_DL, "climat.h : CLIMAT_DL doit valoir M_DL");
 static char mkw_charge[224] = "data/kivunda.mkw";   /* fichier de la carte en mémoire : deux missions qui le partagent ne le rechargent pas */
 static float vue_m = VUE;   /* distance d'affichage du climat */
 static int climat_ligne = 11;   /* mission dont la partie en ligne prend le ciel */
@@ -466,7 +481,7 @@ static void restaurer_checkpoint(void) {
 	camp.etat_mission = MISSION_EN_COURS;
 }
 static const char *texte_mission(int m) { return info[m < 1 || m > M_DL ? 1 : m].texte; }
-static void commencer_mission(u16 terminees, int nouvelle_campagne, int mission) {   /* nouvelle partie / rejouer : état de départ = checkpoint 0, écrit tout de suite */
+static void commencer_mission(u32 terminees, int nouvelle_campagne, int mission) {   /* nouvelle partie / rejouer : état de départ = checkpoint 0, écrit tout de suite */
 	u64 t; sceRtcGetCurrentTick(&t);
 	camp_nouvelle(&camp, nouvelle_campagne ? (u32)t : camp.id, terminees); camp.mission = mission;
 	k12_etape_depart = 0;
@@ -496,7 +511,7 @@ static void maj_checkpoints(float dt) {
 }
 static void valider_mission(void) {   /* vraie condition de victoire : plus aucun M23 */
 	capturer_checkpoint(camp.cp, 0);
-	camp.etat = CAMP_MISSION_TERMINEE; camp.etat_mission = MISSION_TERMINEE; camp.terminees |= 1 << (camp.mission - 1); camp.objectifs |= 1 << (camp.mission - 1);
+	camp.etat = CAMP_MISSION_TERMINEE; camp.etat_mission = MISSION_TERMINEE; camp.terminees |= 1u << (camp.mission - 1); camp.objectifs |= 1u << (camp.mission - 1);
 	int r = camp_sauver(&camp); if (r == SAUV_OK) sauv_etat = SAUV_OK; else annoncer(camp_message(r), 4);
 }
 
@@ -1054,7 +1069,7 @@ static void m23_pas(Perso *p, float vx, float vz, float dt) { p->x += vx * dt; p
 
 /* 24/12 : une porte à défendre (postes.c) : les assaillants courent vers elle, un genou à terre le temps d'une rafale, puis repartent */
 static void maj_assaut(Perso *p, float dt) {
-	float dx = as_x - p->x, dz = as_z - p->z, d = sqrtf(dx * dx + dz * dz), qx = patrick->x - p->x, qz = patrick->z - p->z, q = sqrtf(qx * qx + qz * qz);
+	float gx = p->k_assaut > 1 ? as_g[p->k_assaut - 2][0] : as_x, gz = p->k_assaut > 1 ? as_g[p->k_assaut - 2][1] : as_z, dx = gx - p->x, dz = gz - p->z, d = sqrtf(dx * dx + dz * dz), qx = patrick->x - p->x, qz = patrick->z - p->z, q = sqrtf(qx * qx + qz * qz);
 	p->k_at -= dt;
 	if (d < 1.9f || p->k_ap || q < 3.5f) {   /* il tire */
 		int vue = monde_vue_libre(p->x, p->y + 1.5f, p->z, patrick->x + pench_x, patrick->y + cible_y, patrick->z + pench_z);
@@ -1077,7 +1092,7 @@ static void m23_egare(Perso *p, float dt) {
 #ifdef TEST_TIREUR
 	if ((int)(temps_scene / 10) != (int)((temps_scene - dt) / 10)) { FILE *f = fopen("ms0:/dernier.txt", "a"); if (f) { fprintf(f, "t=%.0f %.1f,%.1f etat=%d abri=%d couv=%d mach=%d ass=%d loin=%.0f av=%.1f pv=%d egare=%.1f touche=%.1f\n", temps_scene, p->x, p->z, p->etat, p->abri, p->k_couv, p->k_mach, p->k_assaut, p->k_loin, p->k_avance, p->pv, egare[p - persos], p->touche); fclose(f); } }
 #endif
-	float *e = &egare[p - persos]; if (camp.mission == 6 || camp.mission == 7 || p->k_vise || p->k_mont || cine_actif) { *e = 0; return; }
+	float *e = &egare[p - persos]; if (camp.mission == 6 || camp.mission == 7 || (camp.mission >= 14 && camp.mission <= 18) || p->k_vise || p->k_mont || cine_actif) { *e = 0; return; }
 	float dx = patrick->x - p->x, dz = patrick->z - p->z, d2 = dx * dx + dz * dz;
 	*e += dt; if (*e < 1) return;
 	if (((int)(*e * 4) != (int)((*e - dt) * 4)) && d2 < 50 * 50 && monde_vue_libre(p->x, p->y + 1.5f, p->z, patrick->x, patrick->y + 1.5f, patrick->z)) { *e = 0; return; }
@@ -1497,6 +1512,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	}
 	ville_panaches(ex, ez, dx, dz);
 	feu_dessiner(ex, ey, ez, dx, dz);
+	pluie_dessiner(ex, ey, ez, dx, dz);
 	sceGuDepthMask(GU_FALSE); sceGuDisable(GU_BLEND);
 }
 
@@ -1867,7 +1883,7 @@ static void dessiner_hud(int visee) {
 		static float t_o; float d_o = temps_scene - t_o; if (d_o < 0 || d_o > 0.2f) d_o = 0.016f; t_o = temps_scene;
 		if (obj_t > 0) obj_t -= d_o; if (ok_t > 0) ok_t -= d_o;
 		const char *nom = k12m ? k12_objectif_txt(bo) : info[camp.mission < 1 || camp.mission > NB_MISSIONS ? 1 : camp.mission].objectif;
-		if (k12m) { int np = 0; for (int i = 0; i < nb_persos; i++) if (persos[i].k_prot) np++;
+		if (k12m) { int np = 0; for (int i = 0; i < nb_persos; i++) if (persos[i].k_prot) np++; if (camp.mission >= 14 && camp.mission <= 18) np = 0;   /* 26/12 : personne d'autre à perdre dans ces missions */
 			if (np) { sprintf(b, "HABITANTS PERDUS  %d / %d", k12_prot_morts, k12_prot_max); hud_rect(9, 47, hud_largeur(b, 1) + 12, 13, 0x70000000); hud_texte(15, 47, b, 1, k12_prot_morts ? HUD_ROUGE : 0xffa0a0a0, 0); } postes_hud(); }
 		else if (info[camp.mission].civils_max) { sprintf(b, "HABITANTS TOUCHÉS  %d / %d", civils_touches, info[camp.mission].civils_max); hud_rect(9, 47, hud_largeur(b, 1) + 12, 13, 0x70000000); hud_texte(15, 47, b, 1, civils_touches ? HUD_ROUGE : 0xffa0a0a0, 0); }
 		if (obj_t <= 0 && ok_t <= 0) {   /* v1.4 : la ligne d'objectif attend la fin de la notification centrale (sinon les deux textes se chevauchent) */
@@ -2116,7 +2132,7 @@ static int menu_principal(float t, u32 ap) {
 	hud_rect(312, 122, 168, 2, ORANGE);
 	liste_menu(326, 126, pas, items, act, nb, menu_sel, 0);
 	if (menu_sous == 0) TOUCHER_LISTE(326, 126, 168, pas, nb, menu_sel)
-	if (valide) { char b[56]; if (camp.etat_mission == MISSION_TERMINEE) sprintf(b, "Mission %02d terminée", camp.mission); else sprintf(b, "Mission %02d : point %d/3", camp.mission, camp.cp); hud_texte(318, 107, b, 1, 0xffffffff, 0); }   /* au-dessus du panneau : il a une ligne de plus qu'avant */
+	if (valide) { char b[56]; if (camp.etat_mission == MISSION_TERMINEE) sprintf(b, "Mission %02d terminée", m_rang(camp.mission)); else sprintf(b, "Mission %02d : point %d/3", m_rang(camp.mission), camp.cp); hud_texte(318, 107, b, 1, 0xffffffff, 0); }   /* au-dessus du panneau : il a une ligne de plus qu'avant */
 	else if (sauv_etat != SAUV_ABSENTE) hud_texte(318, 107, "Sauvegarde invalide", 1, 0xff4c54b0, 0);
 	int r = 0;
 	if (menu_sous == 5) {   /* liste des niveaux jouables : déjà terminés, en cours, ou le suivant */
@@ -2124,7 +2140,7 @@ static int menu_principal(float t, u32 ap) {
 		hud_texte(240, 14, "CHOISIR UN NIVEAU", 2, ORANGE, 1);
 		int dispo[NB_MISSIONS + 2 + CT_MAX], nd = 0, cur = 0;   /* 100 + k : mission téléchargée */
 		if (mission_ok[0]) { if (menu_sous_sel == 0) cur = 0; dispo[nd++] = 0; }
-		for (int m = 1; m <= NB_MISSIONS; m++) if ((m == 1 || m == camp.mission || ((camp.terminees >> (m - 1)) & 1) || ((camp.terminees >> (m - 2)) & 1))) { if (m == menu_sous_sel) cur = nd; dispo[nd++] = m; }
+		for (int r = 0; r < NB_MISSIONS; r++) { int m = ORDRE_JEU[r]; if (m != camp.mission && !m_ouverte(camp.terminees, m)) continue; if (m == menu_sous_sel) cur = nd; dispo[nd++] = m; }
 		for (int k = 0; k < nb_contenus; k++) if (dl_jouable(k)) { if (100 + k == menu_sous_sel) cur = nd; dispo[nd++] = 100 + k; }
 		if (!nd) { menu_sous = 0; return 0; }
 		if (!niveau_libre) { niveau_libre = 1; cur = 0; for (int i = 0; i < nd; i++) if (dispo[i] == camp.mission && camp.mission > 0) cur = i; menu_sous_sel = dispo[cur]; }
@@ -2133,7 +2149,7 @@ static int menu_principal(float t, u32 ap) {
 		menu_sous_sel = dispo[cur];
 		int first = cur > 5 ? cur - 5 : 0;
 		for (int i = first; i < nd && i < first + 7; i++) {
-			int m = dispo[i]; char b[80]; if (m == 0) strcpy(b, "Quartier d'essai (promenade libre)"); else if (m >= 100) { Contenu *c = &contenus[m - 100]; char no[12] = "+"; if (c->ordre < DL_HORS_HISTOIRE) sprintf(no, "%02d", c->ordre); snprintf(b, sizeof b, "%s  %.50s%s", no, c->nom[langue ? 1 : 0], dl_finie(c->id) ? "   (terminée)" : ""); } else sprintf(b, "%02d  %s%s", m, info[m].objectif, ((camp.terminees >> (m - 1)) & 1) ? "   (terminée)" : ""); int absente = m > 0 && m < 100 && !mission_ok[m];
+			int m = dispo[i]; char b[80]; if (m == 0) strcpy(b, "Quartier d'essai (promenade libre)"); else if (m >= 100) { Contenu *c = &contenus[m - 100]; char no[12] = "+"; if (c->ordre < DL_HORS_HISTOIRE) sprintf(no, "%02d", DL_RANG(c->ordre)); snprintf(b, sizeof b, "%s  %.50s%s", no, c->nom[langue ? 1 : 0], dl_finie(c->id) ? "   (terminée)" : ""); } else sprintf(b, "%02d  %s%s", m_rang(m), info[m].objectif, m_finie(camp.terminees, m) ? "   (terminée)" : ""); int absente = m > 0 && m < 100 && !mission_ok[m];
 			int y = 48 + (i - first) * 22;
 			if (i == cur) hud_rect(40, y - 3, 400, 18, 0x80000000 | 0x4c54b0);
 			TOUCHER(40, y - 4, 400, 22, menu_sous_sel = m)
@@ -2566,8 +2582,8 @@ int main(void) {
 					else if (r == 3 && niveau_choisi == 0) { balade_entrer(); }
 					else if (r == 3) { niveau_dispo_direct = 1; aller_mission(niveau_choisi, 0); }   /* niveau déjà joué : la progression est gardée */
 					else if (r == 2) {
-						if (camp.etat_mission == MISSION_TERMINEE && camp.mission < NB_MISSIONS) aller_mission(camp.mission + 1, 0);   /* la suite : mission suivante */
-						else if (camp.etat_mission == MISSION_TERMINEE && camp.mission == NB_MISSIONS && dl_suivante() >= 0) annonce_menu = dl_lancer(dl_suivante(), 0);   /* campagne finie : la suite téléchargée */
+						if (camp.etat_mission == MISSION_TERMINEE && m_suivante(camp.mission)) aller_mission(m_suivante(camp.mission), 0);   /* la suite : mission suivante */
+						else if (camp.etat_mission == MISSION_TERMINEE && !m_suivante(camp.mission) && dl_suivante() >= 0) annonce_menu = dl_lancer(dl_suivante(), 0);   /* campagne finie : la suite téléchargée */
 						else aller_mission(camp.mission, 1);
 					}
 				}
@@ -2690,7 +2706,7 @@ int main(void) {
 						if (k12_echec_prot) { echec_civils = 1; scene = S_MORT; temps_scene = 0; camp.etat_mission = MISSION_ECHOUEE; cine_actif = 0; }
 						else if (k12_fini && !cine_actif) {
 							valider_mission(); son_voix_stop(); voix_attente = 0;
-							if (k12_enchainer && camp.mission < NB_MISSIONS && mission_ok[camp.mission + 1]) { intro_mission = camp.mission + 1; scene = S_INTRO; temps_scene = 0; }
+							if (k12_enchainer && m_suivante(camp.mission) && mission_ok[m_suivante(camp.mission)]) { intro_mission = m_suivante(camp.mission); scene = S_INTRO; temps_scene = 0; }
 							else if (k12_fin_partie) { scene = S_FIN; temps_scene = 0; k12_fin_t = 0; k12_fin_i = -1; }
 							else { scene = S_VICTOIRE; temps_scene = 0; }
 						}
@@ -2703,12 +2719,12 @@ int main(void) {
 				patrick->t += dt;
 				for (int i = 0; i < nb_persos; i++) if (&persos[i] != patrick && persos[i].x < 4000) maj_perso(&persos[i], dt);
 				if (temps_scene > 2.5f) {
-					int suite = scene == S_VICTOIRE && camp.mission >= NB_MISSIONS ? dl_suivante() : -1;
-					if (scene == S_VICTOIRE && camp.mission >= NB_MISSIONS && (appuye & PSP_CTRL_SQUARE)) { if (dl_en_cours) dl_sortir(); mc_ouvrir(dl_a_telecharger()); scene = S_CONTENU; temps_scene = 0; }
+					int suite = scene == S_VICTOIRE && !m_suivante(camp.mission) ? dl_suivante() : -1;
+					if (scene == S_VICTOIRE && !m_suivante(camp.mission) && (appuye & PSP_CTRL_SQUARE)) { if (dl_en_cours) dl_sortir(); mc_ouvrir(dl_a_telecharger()); scene = S_CONTENU; temps_scene = 0; }
 					else if (appuye & PSP_CTRL_CIRCLE) { scene = S_TITRE; temps_scene = 0; menu_sous = 0; menu_sel = sauv_etat == SAUV_OK ? 1 : 0; }
 					else if (appuye & (PSP_CTRL_CROSS | PSP_CTRL_START)) {
 						if (scene == S_MORT) { restaurer_checkpoint(); { char b[64]; sprintf(b, "Reprise au point de contrôle %d", camp.cp); annoncer(b, 4); } }   /* la progression est conservée */
-						else if (camp.mission < NB_MISSIONS) { aller_mission(camp.mission + 1, 0); goto fin_choix; }   /* la suite : mission suivante */
+						else if (m_suivante(camp.mission)) { aller_mission(m_suivante(camp.mission), 0); goto fin_choix; }   /* la suite : mission suivante */
 						else if (suite >= 0) { if (dl_en_cours) dl_sortir(); annonce_menu = dl_lancer(suite, 0); if (annonce_menu) { scene = S_TITRE; temps_scene = 0; } goto fin_choix; }
 						else { commencer_mission(camp.terminees, 0, camp.mission); annoncer(texte_mission(camp.mission), 4); }
 						scene = S_JEU; temps_scene = 0;
@@ -2799,16 +2815,16 @@ int main(void) {
 			}
 			if (scene == S_MORT && temps_scene > 1.5f) {
 				char b[64]; sprintf(b, "X : reprendre au point de contrôle %d", camp.cp);
-				hud_rect(0, 100, 480, 80, 0xa0000000); hud_texte(240, 108, echec_civils ? (K12(camp.mission) ? "Les familles n'ont pas été protégées" : "Trop d'habitants touchés") : "Patrick est tombé", 2, 0xff4c54b0, 1);
+				hud_rect(0, 100, 480, 80, 0xa0000000); hud_texte(240, 108, echec_civils ? (K12(camp.mission) ? k12_echec_txt ? k12_echec_txt : "Les familles n'ont pas été protégées" : "Trop d'habitants touchés") : "Patrick est tombé", 2, 0xff4c54b0, 1);
 				hud_texte(240, 138, b, 1, 0xffffffff, 1); hud_texte(240, 156, "Rond : menu principal", 1, 0xffb0b0b0, 1);
 			}
 			if (scene == S_VICTOIRE && temps_scene > 1.0f) {
-				int fin = camp.mission >= NB_MISSIONS, dl = camp.mission == M_DL, suite = fin ? dl_suivante() : -1;   /* dernière mission du jeu ou mission téléchargée */
-				char tm[32]; if (dl && dl_num >= DL_HORS_HISTOIRE) strcpy(tm, "MISSION TERMINÉE"); else sprintf(tm, "MISSION %02d TERMINÉE", dl ? dl_num : camp.mission);
+				int fin = !m_suivante(camp.mission), dl = camp.mission == M_DL, suite = fin ? dl_suivante() : -1;   /* dernière mission du jeu ou mission téléchargée */
+				char tm[32]; if (dl && dl_num >= DL_HORS_HISTOIRE) strcpy(tm, "MISSION TERMINÉE"); else sprintf(tm, "MISSION %02d TERMINÉE", dl ? DL_RANG(dl_num) : m_rang(camp.mission));
 				hud_rect(0, 70, 480, fin ? 148 : 120, 0xb0000000); hud_texte(240, 76, tm, 2, ORANGE, 1);
 				hud_texte(240, 104, info[camp.mission].libere, 2, 0xff6ea08a, 1);
 				if (dl) hud_texte(240, 134, k12_prot_morts ? "Des habitants sont tombés..." : "Patrick tient bon.", 1, 0xffffffff, 1);
-				else if (K12(camp.mission)) hud_texte(240, 134, camp.mission == 8 ? "La suite : Mabila, quelques mois plus tard." : camp.mission == 4 ? "Patrick reprend connaissance sur la route." : camp.mission == 6 ? "Kalume est resté sur la route." : camp.mission == 7 ? "Bahati. Tshibangu. Mwamba." : camp.mission == 13 ? "La suite : 2013. Patrick s'engage." : k12_prot_morts ? "Des habitants sont tombés..." : civils_touches ? "Des habitants ont été touchés..." : "Patrick tient bon.", 1, 0xffffffff, 1);
+				else if (K12(camp.mission)) hud_texte(240, 134, camp.mission == 18 ? "La suite : Mabila, quelques mois plus tard." : camp.mission == 14 ? "Le lac est derrière eux." : camp.mission == 15 ? "Dehors, il pleut toujours." : camp.mission == 16 ? "La plaine des camps est au bout de la piste." : camp.mission == 8 ? "Le camp est en vue." : camp.mission == 17 ? "Personne n'a baissé les yeux." : camp.mission == 4 ? "Patrick reprend connaissance sur la route." : camp.mission == 6 ? "Kalume est resté sur la route." : camp.mission == 7 ? "Bahati. Tshibangu. Mwamba." : camp.mission == 13 ? "La suite : 2013. Patrick s'engage." : k12_prot_morts ? "Des habitants sont tombés..." : civils_touches ? "Des habitants ont été touchés..." : "Patrick tient bon.", 1, 0xffffffff, 1);
 				else hud_texte(240, 134, civils_touches ? "Des habitants ont été touchés..." : "Aucun habitant touché. Bravo, Patrick.", 1, 0xffffffff, 1);
 				if (secourus) { char bs[48]; sprintf(bs, "Habitants secourus : %d", secourus); hud_texte(240, fin ? 202 : 174, bs, 1, 0xff6ea08a, 1); }
 				if (fin && suite < 0) {   /* fin des missions installées : la suite se télécharge, jamais de force */
@@ -2816,7 +2832,7 @@ int main(void) {
 					hud_texte(240, 168, langue ? "Kangama na Internet mpo na koyeba lisolo oyo ekobi." : "Connectez-vous à Internet pour découvrir la suite de l'histoire.", 1, 0xffffffff, 1);
 				}
 				if (fin) hud_texte(240, 186, suite >= 0 ? "X : mission suivante   Carré : télécharger   Rond : menu principal" : "Carré : télécharger la suite   X : rejouer   Rond : menu principal", 1, 0xffd0d0d0, 1);
-				else hud_texte(240, 158, camp.mission < NB_MISSIONS ? mission_ok[camp.mission + 1] ? "X : mission suivante   Rond : menu principal" : "X : télécharger la suite   Rond : menu principal" : "X : rejouer la mission   Rond : menu principal", 1, 0xffd0d0d0, 1);
+				else hud_texte(240, 158, m_suivante(camp.mission) ? mission_ok[m_suivante(camp.mission)] ? "X : mission suivante   Rond : menu principal" : "X : télécharger la suite   Rond : menu principal" : "X : rejouer la mission   Rond : menu principal", 1, 0xffd0d0d0, 1);
 			}
 		}
 #ifdef DEBUG

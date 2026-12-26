@@ -48,7 +48,7 @@ static int postes_vague, postes_vagues; static float postes_porte = -1;   /* aff
 static int postes_arrives, postes_familles;                              /* affichage : personnes à l'abri */
 static void postes_reset(void) { postes_vague = postes_vagues = 0; postes_porte = -1; postes_arrives = postes_familles = 0; caisse_cd = 0; as_actif = 0; }
 static void postes_hud(void) {
-	char b[64]; int y = 61;
+	portes_hud(); char b[64]; int y = 61;
 	if (postes_familles) { sprintf(b, "À L'ABRI  %d / %d", postes_arrives, postes_familles); hud_rect(9, y, hud_largeur(b, 1) + 12, 13, 0x70000000); hud_texte(15, y, b, 1, 0xff90d0a0, 0); y += 14; }
 	if (postes_vagues) { sprintf(b, "VAGUE  %d / %d", postes_vague, postes_vagues); hud_rect(9, y, hud_largeur(b, 1) + 12, 13, 0x70000000); hud_texte(15, y, b, 1, 0xffd0d0d0, 0); y += 14; }
 	if (postes_porte >= 0) {

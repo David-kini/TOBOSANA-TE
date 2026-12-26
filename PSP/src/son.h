@@ -27,6 +27,7 @@ void son_musique(const char *chemin);  /* v1.3 : musique en flux (0 = silence) ;
 void son_musique2(const char *a, const char *b);  /* a, puis b, puis a... */
 void son_musique_pause(int oui);
 void son_musique_maj(void);
+void son_pluie(float vol);      /* 26/12 : pluie (bruit filtré, calculé en direct) ; 0 = arrêt */
 int son_existe(int son);     /* 1 si ce son contient quelque chose */
 void son_arreter(int son);   /* coupe net toutes les voix de ce son */
 /* v1.4 : voix enregistrées des cinématiques, en flux (s16 mono 22050 Hz) */

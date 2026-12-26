@@ -13,8 +13,11 @@
 #define FRAIS {0.96f, 0.96f, 0.97f}, {0.98f, 0.98f, 0.98f}
 #define HUMIDE {0.80f, 0.78f, 0.78f}, {0.74f, 0.72f, 0.72f}
 #define NEUTRE {1.00f, 1.00f, 1.00f}
+#define NUIT {0.30f, 0.36f, 0.50f}, {0.36f, 0.42f, 0.56f}
+#define NUIT_H {0.27f, 0.31f, 0.40f}, {0.28f, 0.32f, 0.42f}
+#define NUIT_V {0.26f, 0.34f, 0.44f}, {0.34f, 0.40f, 0.54f}
 #define DIFFUS {0.93f, 0.95f, 0.97f}
-enum { C_KIVUNDA, C_KIVUNDA_COUVERT, C_MABILA, C_PINGA_COUVERT, C_CAMPS, C_MABILA_RUINES, C_CAMPS_PLUIE, C_GOMA, C_PINGA, C_LAC };
+enum { C_KIVUNDA, C_KIVUNDA_COUVERT, C_MABILA, C_PINGA_COUVERT, C_CAMPS, C_MABILA_RUINES, C_CAMPS_PLUIE, C_GOMA, C_PINGA, C_LAC, C_NUIT, C_NUIT_PLUIE, C_GROTTE, C_AUBE_PLUIE, C_SOIR };
 static const Climat CLIMATS[] = {
 	[C_KIVUNDA] = {"journée normale", 0x4f7fb2, 0x86adcf, 0xc2d1da, 0xf6f6f2, 0xa2abb8, 0.62f, 0.30f, 0.88f, 0x9c9480, 0x2c3a4c, 0x503626, 0xa0a2a6, 0x64796f, 58, 126, SEC, NEUTRE, NEUTRE, 1.0f, 0},
 	[C_KIVUNDA_COUVERT] = {"journée couverte", 0x7590a8, 0xa0b2c0, 0xc0cacf, 0xdfe3e5, 0xacb5be, 0.08f, 0.74f, 0.88f, 0x7c7c76, 0x363e48, 0x443026, 0xa6a8aa, 0x68786f, 52, 126, FRAIS, DIFFUS, DIFFUS, 0.70f, 0},
@@ -25,10 +28,16 @@ static const Climat CLIMATS[] = {
 	[C_CAMPS_PLUIE] = {"après la pluie", 0x6088ae, 0x98b2c4, 0xc2cdd0, 0xf0f1ee, 0x8c98a4, 0.42f, 0.36f, 0.92f, 0x8c887c, 0x323e4c, 0x44342a, 0xa0a2a4, 0x607a78, 60, 140, HUMIDE, {0.90f, 0.96f, 0.92f}, {0.94f, 0.94f, 0.95f}, 0.85f, 1},
 	[C_GOMA] = {"journée couverte, ville volcanique", 0x7890a8, 0xa2b0bc, 0xbec6cb, 0xdde1e3, 0xaab3bc, 0.12f, 0.74f, 0.88f, 0x7e7e7a, 0x363e4a, 0x34322e, 0xa6a8aa, 0x66747c, 55, 140, FRAIS, DIFFUS, DIFFUS, 0.75f, 0},
 	[C_PINGA] = {"journée normale, collines", 0x4a7eb0, 0x84aeca, 0xbfd2d6, 0xf6f7f3, 0xa0adb6, 0.58f, 0.32f, 0.88f, 0x9a947e, 0x2c3c4a, 0x443a26, 0xa0a4a4, 0x4e7a6c, 60, 140, SEC, NEUTRE, NEUTRE, 1.0f, 0},
+	/* 26/12, dev : « ils doivent se battre pendant la nuit, pendant la pluie » : nuit bleue où l'on voit encore à 60 m, orage, grotte, aube, soir au camp */
+	[C_NUIT] = {"nuit claire", 0x0b1524, 0x15243a, 0x26384e, 0x4a5a70, 0x1c2838, 0.55f, 0.35f, 0.70f, 0x4c5a74, 0x1c2a40, 0x141820, 0x48546a, 0x0e1826, 30, 96, NUIT, NUIT_V, 0.35f, 0},
+	[C_NUIT_PLUIE] = {"nuit, orage", 0x0c121b, 0x141c27, 0x222c38, 0x343e4a, 0x121820, 0.02f, 0.75f, 0.92f, 0x445064, 0x1a2434, 0x12161c, 0x444e60, 0x0c141d, 16, 74, NUIT_H, NUIT_V, 0.20f, 2},
+	[C_GROTTE] = {"grotte", 0x030405, 0x040506, 0x07090b, 0x0a0c0e, 0x050607, 0.0f, 0.5f, 1.0f, 0x6a5a44, 0x20242a, 0x1c1610, 0x4c463e, 0x050608, 7, 42, {0.62f, 0.56f, 0.50f}, {0.62f, 0.56f, 0.50f}, {0.40f, 0.40f, 0.40f}, {0.66f, 0.60f, 0.54f}, 0.10f, 0},
+	[C_AUBE_PLUIE] = {"aube, pluie", 0x46566a, 0x68798a, 0x98a2a6, 0xb0b8bc, 0x5a6673, 0.03f, 0.72f, 0.90f, 0x7a7c80, 0x2e3844, 0x30281f, 0x86898e, 0x44545c, 34, 118, {0.62f, 0.62f, 0.66f}, {0.56f, 0.56f, 0.60f}, {0.62f, 0.68f, 0.70f}, {0.66f, 0.70f, 0.75f}, 0.40f, 2},
+	[C_SOIR] = {"soir au camp", 0x38405e, 0x86685e, 0xd09062, 0xe0a57c, 0x5c4a56, 0.45f, 0.40f, 0.82f, 0xa87448, 0x343650, 0x3a2820, 0x9a8478, 0x40404e, 46, 130, {0.86f, 0.74f, 0.68f}, {0.88f, 0.76f, 0.70f}, {0.76f, 0.70f, 0.64f}, {0.86f, 0.75f, 0.70f}, 0.85f, 0},
 	[C_LAC] = {"journée normale, rive du lac", 0x4a80b8, 0x84b0d2, 0xc4d6de, 0xf8f8f4, 0xa6b0bc, 0.68f, 0.28f, 0.86f, 0x9c9684, 0x2e3e50, 0x504430, 0xa2a4a8, 0x5e8086, 65, 140, SEC, NEUTRE, NEUTRE, 1.0f, 0},
 };
 /* le temps suit l'histoire : beau temps, puis couvert à l'arrivée du char (03 et 04) ; averse passée avant la mission 10 */
-static const signed char CLIMAT_MISSION[14] = {-1, C_KIVUNDA, C_KIVUNDA, C_KIVUNDA_COUVERT, C_KIVUNDA_COUVERT, C_MABILA, C_MABILA, C_PINGA_COUVERT, C_CAMPS, C_MABILA_RUINES, C_CAMPS_PLUIE, C_GOMA, C_PINGA, C_LAC};
+static const signed char CLIMAT_MISSION[CLIMAT_DL] = {-1, C_KIVUNDA, C_KIVUNDA, C_KIVUNDA_COUVERT, C_KIVUNDA_COUVERT, C_MABILA, C_MABILA, C_PINGA_COUVERT, C_CAMPS, C_MABILA_RUINES, C_CAMPS_PLUIE, C_GOMA, C_PINGA, C_LAC, C_NUIT, C_NUIT_PLUIE, C_NUIT_PLUIE, C_CAMPS, C_KIVUNDA_COUVERT};
 const Climat *climat; u32 climat_lointain;
 
 /* pack 04, éclairage : part du relief dans la couleur du lointain (0,30 avant : les derniers arbres étaient plus pâles que les collines derrière eux) */
@@ -93,14 +102,16 @@ static void preparer(void) {
 	sceKernelDcacheWritebackRange(fond, sizeof fond); sceKernelDcacheWritebackRange(nues, sizeof nues); sceKernelDcacheWritebackRange(idx, sizeof idx); sceKernelDcacheWritebackRange(palette, sizeof palette);
 }
 
-int climat_dl = -1;   /* climat de la mission téléchargée (mission 14) */
+int climat_dl = -1;   /* climat de la mission téléchargée */
 int climat_nomme(const char *nom) {   /* noms utilisables dans mission.dat, dans l'ordre de l'énumération */
-	static const char *const noms[] = {"beau", "couvert", "mabila", "foret", "plaine", "ruines", "apres_pluie", "goma", "collines", "lac"};
+	static const char *const noms[] = {"beau", "couvert", "mabila", "foret", "plaine", "ruines", "apres_pluie", "goma", "collines", "lac", "nuit", "orage", "grotte", "aube", "soir"};
 	for (int i = 0; i < (int)(sizeof noms / sizeof *noms); i++) if (!strcmp(noms[i], nom)) return i;
 	return -1;
 }
-void climat_choisir(int mission) {
-	int k = mission >= 1 && mission <= 13 ? CLIMAT_MISSION[mission] : mission == 14 ? climat_dl : -1;
+static int climat_mission; static void climat_poser(int k);
+void climat_choisir(int mission) { climat_mission = mission; climat_poser(mission >= 1 && mission < CLIMAT_DL ? CLIMAT_MISSION[mission] : mission == CLIMAT_DL ? climat_dl : -1); }
+void climat_forcer(const char *nom) { if (nom) climat_poser(climat_nomme(nom)); else climat_choisir(climat_mission); }
+static void climat_poser(int k) {
 #ifdef TEST_CLIMAT   /* test : forcer un climat (rang dans CLIMATS) */
 	if (k >= 0) k = TEST_CLIMAT;
 #endif

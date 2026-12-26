@@ -25,6 +25,8 @@ RUINES = os.environ.get('MAKILA_RUINES') == '1' and ZONE == 'mabila'   # Mabila 
 NOM_SORTIE = ZONE + ('_ruines' if RUINES else '')
 PLAN = sys.argv[1] if len(sys.argv) > 1 else ('/home/user/tobosana-te/PLANS/zone_kivunda_plan.json' if ZONE == 'kivunda' else os.path.join(RACINE, 'monde', 'plan_%s.json' % NOM_SORTIE))
 TERR = os.path.join(RACINE, 'monde', '%s_terrain.json' % ZONE)
+# 26/12 : cartes de la fin de la première partie ; elles se construisent comme une carte existante, plus leur propre décor (decor_passage.py, decor_camp_siege.py)
+ZONE_REELLE = ZONE; ZONE = {'passage': 'fuite', 'camp_siege': 'camps'}.get(ZONE, ZONE)
 SORTIE = os.environ.get('MAKILA_SORTIE') or os.path.join(RACINE, 'data', '%s.mkw' % NOM_SORTIE)
 
 plan = json.load(open(PLAN))
@@ -1655,6 +1657,7 @@ if PACKS:
     exec(open(os.path.join(RACINE, 'outils', 'decor_integration.py')).read())
 if VILLES and PACKS:   # rive du lac, Mabila, Pinga, camps : façades, cases, tentes et couleurs du sol (25/12)
     exec(open(os.path.join(RACINE, 'outils', 'decor_villes.py')).read())
+if ZONE_REELLE != ZONE: exec(open(os.path.join(RACINE, 'outils', 'decor_%s.py' % ZONE_REELLE)).read())
 GOMA = ZONE == 'goma' and os.environ.get('MAKILA_ANCIEN') != '1' and os.environ.get('MAKILA_GOMA') != 'ancien'
 POUSSIERE = (150, 78, 50)
 if GOMA:   # façades, fenêtres, tôles et rues peintes (24/12)
@@ -1821,8 +1824,9 @@ for cx, cz, r in emprises[:nb_bat]:
 
 # v1.6 : lac Kivu sur la carte de Minova (l'eau est dessinée par le jeu à LAC_Y = 11,8) : aucun arbre les pieds dans l'eau,
 # et une plage dégagée autour des trois barques. L'arbre écarté est quand même tiré, dans une géométrie jetée : la forêt restante ne bouge pas.
-LAC_Y = 11.8; LAC = ZONE == 'sud_kivu'
+LAC_Y = 11.8; LAC = ZONE == 'sud_kivu' or ZONE_REELLE == 'passage'
 def dans_le_lac(x, z):
+    if ZONE_REELLE == 'passage': return z > 8 and sol(x, z) < LAC_Y + 0.35
     return LAC and z > 20 and (sol(x, z) < LAC_Y + 0.25 or (118 < x < 154 and 56 < z < 100))
 nb_lac = 0
 for x, z, s, esp in arbres:
@@ -1899,7 +1903,7 @@ for k in range(500):
 objets.lod = 0
 # poteaux électriques le long des rues (avec fils), visibles de loin
 poteaux = []
-for k in range(0 if ZONE == 'couchant' else 4000):
+for k in range(0 if ZONE == 'couchant' or ZONE_REELLE != ZONE else 4000):
     x, z = rnd_d.uniform(-DEMI + 4, DEMI - 4), rnd_d.uniform(-DEMI + 4, DEMI - 4)
     if not (0.02 < rue(x, z) < 0.2): continue
     if any(math.hypot(x - px, z - pz) < 28 for px, pz in poteaux): continue

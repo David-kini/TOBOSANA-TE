@@ -23,6 +23,9 @@ static const Bord B_BUSTE = {{OS_BAS, 11, {0, 1.03f, -0.015f}}, {0, -1, 0}, 0.16
 
 #define OS_TETE (1ULL << 34 | OS_ENTRE(54, 55))   /* tête, mâchoire, larmes ; le cou (33) reste au corps */
 static const Bord B_SANS_TETE = {{OS_TETE, 33, {0, 1.545f, -0.012f}}, {0, 1, 0}, 0.058f, 0.058f};
+/* 26/12 : les habitants (hommes, 53 os) : la tête est l'os 33, le cou l'os 32 ; les modèles de femmes ont 85 os, jamais coupés */
+static const Bord B_SANS_TETE_C = {{1ULL << 33, 32, {0, 1.565f, -0.005f}}, {0, 1, 0}, 0.055f, 0.055f};
+static const Bord B_TETE_C = {{OS_TOUS & ~(1ULL << 33), 33, {0, 1.565f, -0.005f}}, {0, -1, 0}, 0.055f, 0.055f};
 static const Bord B_TETE = {{OS_TOUS & ~OS_TETE, 34, {0, 1.545f, -0.012f}}, {0, -1, 0}, 0.058f, 0.058f};
 
 typedef struct { int actif, buste, sans; const Bord *b; const Modele *m; int clip; float ct, x, y, z, a, inc, vx, vy, vz, vinc, but, t; } Bout;   /* x, y, z : point de coupe dans le monde */
@@ -52,10 +55,11 @@ static void coupe_point(const Perso *p, int o, const float *r, float *w) {
 	for (int i = 0; i < 3; i++) l[i] = M[i * 4] * r[0] + M[i * 4 + 1] * r[1] + M[i * 4 + 2] * r[2] + M[i * 4 + 3];
 	float s = sinf(p->a), c = cosf(p->a); w[0] = p->x + l[0] * c + l[2] * s; w[1] = p->y + l[1]; w[2] = p->z - l[0] * s + l[2] * c;
 }
+static const Bord *sans_tete(const Perso *p) { return p->type == T_CIVIL ? &B_SANS_TETE_C : &B_SANS_TETE; }
 static const Bord *bord_bras(int coupe) { return coupe & C_BRAS ? &B_SANS_BRAS : coupe & C_MAIN ? &B_SANS_MAIN : 0; }
 static Bout *detacher(const Perso *p, int quoi) {   /* p : le personnage juste avant le coup */
 	Bout *q = &bouts[bout_i]; bout_i = (bout_i + 1) % MAX_BOUTS; memset(q, 0, sizeof *q);
-	const Bord *b = quoi == C_CORPS ? &B_BUSTE : quoi == C_BRAS ? &B_BRAS : quoi == C_TETE ? &B_TETE : &B_MAIN; float w[3]; coupe_point(p, b->c.os, b->c.p, w);
+	const Bord *b = quoi == C_CORPS ? &B_BUSTE : quoi == C_BRAS ? &B_BRAS : quoi == C_TETE ? (p->type == T_CIVIL ? &B_TETE_C : &B_TETE) : &B_MAIN; float w[3]; coupe_point(p, b->c.os, b->c.p, w);
 	q->actif = 1; q->b = b; q->buste = quoi == C_CORPS; q->sans = p->k_coupe & (C_MAIN | C_BRAS); q->m = coupe_modele(p->m); q->clip = p->clip; q->ct = p->t; q->x = w[0]; q->y = w[1]; q->z = w[2]; q->a = p->a;
 	return q;
 }
@@ -94,12 +98,12 @@ static void maj_coupe(float dt) {
 		Perso *p = &persos[i]; if (!p->k_coupe || p->x > 4000) continue;
 		if (p->etat == E_MORT || (p->k_coupe & C_CORPS)) p->k_saigne += dt;
 		float av = p->k_saigne - dt; if (p->k_saigne > 7 || (int)(p->k_saigne * 3.2f) == (int)(av * 3.2f)) continue;
-		const Bord *b = p->k_coupe & C_CORPS ? &B_JAMBES : p->k_coupe & C_TETE ? &B_SANS_TETE : bord_bras(p->k_coupe); float w[3]; coupe_point(p, b->c.os, b->c.p, w);
+		const Bord *b = p->k_coupe & C_CORPS ? &B_JAMBES : p->k_coupe & C_TETE ? sans_tete(p) : bord_bras(p->k_coupe); float w[3]; coupe_point(p, b->c.os, b->c.p, w);
 		float f = 1 - p->k_saigne / 7; gicler(w[0], w[1], w[2], sinf(p->a), cosf(p->a), (int)(5 + 10 * f), 0.4f + 0.9f * f);
 	}
 	for (int i = 0; i < MAX_BOUTS; i++) {
 		Bout *q = &bouts[i]; if (!q->actif) continue;
-		q->t += dt; float sol = monde_sol(q->x, q->z) + (q->buste ? 0.13f : q->b == &B_TETE ? 0.03f : 0.05f);
+		q->t += dt; float sol = monde_sol(q->x, q->z) + (q->buste ? 0.13f : q->b == &B_TETE || q->b == &B_TETE_C ? 0.03f : 0.05f);
 		if (q->y > sol || q->vy > 0) {
 			q->vy -= 9.0f * dt; q->x += q->vx * dt; q->y += q->vy * dt; q->z += q->vz * dt; q->inc += q->vinc * dt;
 			if (q->y <= sol) { q->y = sol; if (q->vy < -2.5f) son_jouer(SON_PAS1, q->buste ? 0.9f : 0.4f, 0); q->vy = q->vy < -2.5f && !q->buste ? -q->vy * 0.25f : 0; q->vx *= 0.3f; q->vz *= 0.3f; tacher(q->x, q->z, q->buste ? 0.3f : 0.12f); }
@@ -115,7 +119,7 @@ static void maj_coupe(float dt) {
 
 /* ---- dessin */
 static int coupe_du_perso(const Perso *p, Coupe *c) {   /* coupes à appliquer au dessin de ce personnage */
-	int n = 0; if (p->k_coupe & C_CORPS) c[n++] = B_JAMBES.c; else if (bord_bras(p->k_coupe)) c[n++] = bord_bras(p->k_coupe)->c; if (n < 2 && (p->k_coupe & C_TETE)) c[n++] = B_SANS_TETE.c; return n;
+	int n = 0; if (p->k_coupe & C_CORPS) c[n++] = B_JAMBES.c; else if (bord_bras(p->k_coupe)) c[n++] = bord_bras(p->k_coupe)->c; if (n < 2 && (p->k_coupe & C_TETE)) c[n++] = sans_tete(p)->c; return n;
 }
 static void bord_dessiner(const Bord *b, const float *M) {   /* disque rouge un peu bombé qui ferme la coupe ; M : matrice de l'os, dans la matrice modèle en cours */
 	float u[3], v[3], l; const float *a = b->ax; float h[3] = {fabsf(a[1]) > 0.9f ? 1 : 0, fabsf(a[1]) > 0.9f ? 0 : 1, 0};
@@ -146,7 +150,7 @@ static void coupe_dessiner(float ex, float ez) {   /* éclairage actif à l'entr
 	sceGuDisable(GU_LIGHTING);
 	for (int i = 0; i < nb_persos; i++) {
 		Perso *p = &persos[i]; if (!p->k_coupe || p->x > 4000 || (p->x - ex) * (p->x - ex) + (p->z - ez) * (p->z - ez) > 45 * 45) continue;
-		const Bord *b = p->k_coupe & C_CORPS ? &B_JAMBES : p->k_coupe & C_TETE ? &B_SANS_TETE : bord_bras(p->k_coupe); float M[12]; modele_os(p->m, p->clip, p->t, p->clip_ant, p->t_ant, p->melange, b->c.os, M);
+		const Bord *b = p->k_coupe & C_CORPS ? &B_JAMBES : p->k_coupe & C_TETE ? sans_tete(p) : bord_bras(p->k_coupe); float M[12]; modele_os(p->m, p->clip, p->t, p->clip_ant, p->t_ant, p->melange, b->c.os, M);
 		sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); ScePspFVector3 t = {p->x, p->y, p->z}; sceGumTranslate(&t); sceGumRotateY(p->a); sceGumUpdateMatrix(); bord_dessiner(b, M);
 	}
 	sceGuEnable(GU_LIGHTING); sceGuEnable(GU_CULL_FACE);
