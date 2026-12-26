@@ -522,7 +522,15 @@ static const float *couper_tete(Perso *q, const Perso *av, float dx, float dz);
 #include "kivunda2012.c"
 
 static void ligne_tir(int visee);   /* en_ligne.c */
+#ifdef PORTABLE
+static int va_actif(void);   /* vise_auto.c */
+#endif
 static void tir_patrick(int visee) {
+#ifdef PORTABLE
+	const int vise_main = va_actif() && visee_on, vise_seul = va_actif() && !visee_on && cible >= 0;   /* au doigt : le joueur vise lui-même, ou le jeu vise pour lui */
+#else
+	enum { vise_main = 0, vise_seul = 0 };
+#endif
 	if (en_ligne) { ligne_tir(visee); return; }
 	float bx, by, bz; bouche(patrick, &bx, &by, &bz);
 	alerter(patrick->x, patrick->z, 65);
@@ -544,8 +552,16 @@ static void tir_patrick(int visee) {
 			Perso *p = &persos[i];
 			if (p->type != T_M23 || p->etat == E_MORT) continue;
 			float dx = p->x - patrick->x, dz = p->z - patrick->z, d = sqrtf(dx * dx + dz * dz);
-			if (d > 70 || d < 0.5f) continue;
+			if (d > (vise_main ? 90 : 70) || d < 0.5f) continue;
 			float c = (dx * fx + dz * fz) / d;
+#ifdef PORTABLE   /* au doigt, bouton Viser : c'est l'ennemi sous le viseur qui est touché, pas le plus proche */
+			if (vise_main) {
+				float cote = sqrtf(c < 1 ? 1 - c * c : 0) * d, haut = p->y + 1.0f - 0.4f * p->acc - (patrick->y + oeil_h + tanf(tangage) * d);
+				if (c < 0.9f || cote > 0.6f + d * 0.012f || fabsf(haut) > 1.2f + d * 0.012f) continue;
+				if (cote / d < meilleur && monde_vue_libre(bx, by, bz, p->x, p->y + 1.3f - 0.5f * p->acc, p->z)) { meilleur = cote / d; t = i; }
+				continue;
+			}
+#endif
 			if (c < 0.975f) continue;
 			if (d < meilleur && monde_vue_libre(bx, by, bz, p->x, p->y + 1.3f - 0.5f * p->acc, p->z)) { meilleur = d; t = i; }
 		}
@@ -555,6 +571,7 @@ static void tir_patrick(int visee) {
 		Perso *p = &persos[t];
 		float dx = p->x - patrick->x, dz = p->z - patrick->z, d = sqrtf(dx * dx + dz * dz);
 		float chance = (visee ? 0.88f : 0.6f) - d / (visee ? 95.0f : 70.0f) + 0.10f * patrick->acc;   /* accroupi : plus stable */
+		if (vise_main) chance = 0.95f - d / 220.0f;   /* bien visé, le tir de loin touche */
 		if (chance < 0.15f) chance = 0.15f;
 		if (p->k_couv == 2 && p->acc > 0.5f) chance *= 0.3f;   /* accroupi derrière un tronc */
 		int vue = monde_vue_libre(bx, by, bz, p->x, p->y + 1.3f - 0.5f * p->acc, p->z);
@@ -569,7 +586,7 @@ static void tir_patrick(int visee) {
 	}
 	/* un civil sur la trajectoire ? */
 	float sx = ex - bx, sz = ez - bz, L = sqrtf(sx * sx + sz * sz) + 0.001f;
-	for (int i = 0; i < nb_persos; i++) {
+	for (int i = 0; i < nb_persos && !vise_seul; i++) {   /* quand le jeu vise à sa place, le joueur n'est pas puni pour un habitant qui passe */
 		Perso *p = &persos[i];
 		if (p->type != T_CIVIL || p->etat == E_MORT) continue;
 		float qx = p->x - bx, qz = p->z - bz, u = (qx * sx + qz * sz) / L;
@@ -792,6 +809,10 @@ static void maj_grenades(float dt) {
 
 #ifdef PORTABLE
 static float regard_t;   /* > 0 : le joueur vient de bouger le regard lui-même */
+#include "vise_auto.c"
+#define TIR_SERVI va_du = 0;
+#else
+#define TIR_SERVI
 #endif
 static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	Perso *p = patrick;
@@ -805,7 +826,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	int visee = visee_on;
 	int course;
 #ifdef PORTABLE   /* souris, doigt ou stick droit : le regard suit directement ; il reste où on le laisse */
-	int regard; { float rx, ry; regard = port_regard(&rx, &ry); float lent = visee ? visee_arme()->fov / FOV_NORMAL : 1; if (lent < 0.45f) lent = 0.45f; p->a -= rx * lent; tangage -= ry * lent; regard_t = rx || ry ? 0.35f : regard_t - dt; }
+	int regard; float tourne_x, tourne_y; { float rx, ry; regard = port_regard(&rx, &ry); tourne_x = rx; tourne_y = ry; float lent = visee ? visee_arme()->fov / FOV_NORMAL : 1; if (lent < 0.45f) lent = 0.45f; p->a -= rx * lent; tangage -= ry * lent; regard_t = rx || ry ? 0.35f : regard_t - dt; }
 #else
 	const int regard = 0;
 #endif
@@ -829,6 +850,12 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 		course = ((pad->Buttons & PSP_CTRL_CROSS) || course_t > 0.4f) && !visee && !accroupi && ay < 0;
 	}
 	/* verrouillage de cible en visant */
+#ifdef PORTABLE
+	const int va = va_actif(); if (va && visee) { cible = va_engin = -1; va_test = va_du = va_ecart = 0; }   /* bouton Viser : le joueur vise lui-même */
+	else if (va) { va_choisir(dt); va_viser(pad, appuye, tourne_x, tourne_y, dt); } else
+#else
+	const int va = 0;
+#endif
 	if (visee) {
 		if (cible >= 0 && persos[cible].etat == E_MORT) cible = -1;
 		if (cible < 0) {
@@ -891,8 +918,12 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 		recharge_t -= dt;
 		if (recharge_t <= 0) { int n = 30 - munitions; if (n > reserve) n = reserve; munitions += n; reserve -= n; }
 	} else if (arme == 0 && chg_t <= 0 && (appuye & PSP_CTRL_SELECT) && !(pad->Buttons & PSP_CTRL_LTRIGGER) && munitions < 30 && reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); son_jouer(SON_RECHARGE, 0.8f, 0); voix_attente = 0; dire(VOIX_RECHARGE, p->x, p->z, 2.0f); }
-	else if (arme == 0 && chg_t <= 0 && (pad->Buttons & PSP_CTRL_RTRIGGER) && p->tir_cd <= 0) {
-		if (munitions > 0) { munitions--; p->tir_cd = 0.11f; tir_patrick(visee); p->rafale = 6; raf_t = 0.16f; }
+	else if (arme == 0 && chg_t <= 0 && (pad->Buttons & PSP_CTRL_RTRIGGER) && p->tir_cd <= 0
+#ifdef PORTABLE
+		&& (!va || va_prete())
+#endif
+		) {
+		if (munitions > 0) { munitions--; p->tir_cd = 0.11f; tir_patrick(visee || (va && cible >= 0)); TIR_SERVI p->rafale = 6; raf_t = 0.16f; }
 		else if (reserve > 0) { recharge_t = 2.0f; jouer(p, cs_patrick.recharge); son_jouer(SON_VIDE, 0.6f, 0); son_jouer(SON_RECHARGE, 0.8f, 0); voix_attente = 0; dire(VOIX_RECHARGE, p->x, p->z, 2.0f); }
 		else if (appuye & PSP_CTRL_RTRIGGER) annoncer("Plus de munitions : ramasse celles des M23 tombés.", 2);
 	}
@@ -1716,7 +1747,16 @@ static void hud_arme(int visee) {
 	if (arme == 0 && recharge_t > 0) hud_texte(240, 168, "RECHARGEMENT", 1, hud_alpha(HUD_JAUNE, 0.6f + 0.4f * sinf(temps_scene * 10.0f)), 1);
 	else if (arme == 0 && munitions == 0) hud_texte(240, 168, reserve ? "SELECT : recharger" : "Plus de munitions", 1, HUD_ROUGE, 1);
 	if (!en_ligne) { radar(); if (!K12(camp.mission) || !k12_fini) ville_hud(); }
-	if (accroupi) { hud_rect(76, 250, 56, 14, 0x78000000); hud_texte(104, 251, "Accroupi", 1, HUD_JAUNE, 1); }
+#ifdef PORTABLE   /* au doigt, le bouton montre la posture */
+	port_posture(accroupi);
+	if (accroupi && !va_actif())
+#else
+	if (accroupi)
+#endif
+	{ hud_rect(76, 250, 56, 14, 0x78000000); hud_texte(104, 251, "Accroupi", 1, HUD_JAUNE, 1); }
+#ifdef PORTABLE
+	va_cercle();
+#endif
 	/* réticule : toujours visible en vue 1re personne ; en visant, il se cale sur la cible */
 	if (vue_fps || visee) {
 		int x = 240, y = 136; u32 c = 0xf0e8e8e8; int ecart = (visee ? 3 : 6) + (int)(patrick->vit > 0.5f ? (patrick->vit > 4.5f ? 7 : 3) : 0) * (visee ? 0 : 1) + (en_raf ? 4 : 0);

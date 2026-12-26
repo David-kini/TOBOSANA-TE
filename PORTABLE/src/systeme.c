@@ -127,6 +127,7 @@ int port_appareil(void) { return EM_ASM_INT({ return MK.appareil; }); }
 int port_touche(int x, int y, int l, int h) { if (!DANS(tape)) return 0; tape.etat = 0; return 1; }
 int port_survole(int x, int y, int l, int h) { return DANS(souris); }
 static int en_action;   /* pendant l'action, les doigts commandent Patrick : pas de boutons dans les phrases */
+void port_posture(int a) { static int av; if (a != av) { av = a; EM_ASM({ document.body.classList.toggle('bas', !!$0); }, a); } }
 void port_scene(int s, int en_ligne, int conduite, int cine) { static int av = -1; en_action = s == 2 && !cine; int v = s | en_ligne << 8 | conduite << 9 | cine << 10; if (v != av) { av = v; EM_ASM({ MK.scene($0, $1, $2, $3); }, s, en_ligne, conduite, cine); } }
 int port_reglage(int k) { return EM_ASM_INT({ return MK.reglage($0); }, k); } void port_regler(int k, int v) { EM_ASM({ MK.regler($0, $1); }, k, v); }
 int port_quitter_possible(void) { return EM_ASM_INT({ return MK.android ? 1 : 0; }); }

@@ -15,6 +15,14 @@ Jeu à plusieurs sur le même Wi-Fi : APK seulement, un navigateur ne peut pas o
 - Options « Vitesse du regard » et « Image » (la définition baisse seule si l'appareil ne suit pas).
 - Correction commune avec la PSP : un habitant coincé derrière un mur pouvait empêcher la mission 14 de finir. Il rejoint la file après 12 s (`k_perdu`, kivunda2012.c). À reprendre dans la version PSP.
 
+## Commandes au doigt (version 1.1, demande de dev : « comme Free Fire »)
+Seulement quand l'écran est touché ; PSP, clavier, souris et manette ne changent pas. Code : `PSP/src/vise_auto.c`.
+- Cercle rouge discret sur le M23 (ou la moto, le pick-up) proche que l'on regarde, 45 m au plus ; il part quand on regarde ailleurs. Jamais sur un adversaire humain du duel.
+- Tirer : Patrick se tourne vers l'ennemi du cercle, puis tire. Un habitant qui passe devant n'est alors pas touché.
+- Viser : aucune aide, le joueur vise lui-même et peut marcher ; l'ennemi sous le viseur est touché jusqu'à 90 m.
+- Un seul bouton Accroupi / Debout ; le nom est écrit sur chaque bouton.
+- Essayé avec des doigts simulés, mission 2 : appui bref, appui long, regard ailleurs, accroupi, visée à la main et marche en visant.
+
 ## Fabriquer
 1. `construire.sh SORTIE` (Emscripten).
 2. `outils/donnees.py MAKILA/data SORTIE/donnees`. `outils/laisses.txt` : 41 anciens modèles de repli, gardés dans le dépôt, pas envoyés.

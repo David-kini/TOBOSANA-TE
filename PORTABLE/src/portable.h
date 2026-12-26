@@ -20,6 +20,7 @@ int  port_touche(int x, int y, int l, int h);
 int  port_survole(int x, int y, int l, int h);   /* 1 si la souris vient de bouger dessus */
 /* phrase d'aide « Croix : jouer   Rond : retour » : réécrite pour l'appareil et rendue cliquable ; 0 si ce n'en est pas une */
 int  port_aide(int x, int y, const char *t, int e, u32 c, int align);
+void port_posture(int accroupi);        /* le bouton propose alors « debout » */
 void port_scene(int scene, int en_ligne, int conduite, int cine);   /* pour afficher les bons boutons tactiles */
 #ifdef TEST_AUTO
 int port_mission(void);                /* mission demandée par outils/essai.js (-DTEST_MISSION=port_mission()) */

@@ -36,8 +36,11 @@ svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColo
 .tactile.en-jeu #mains { display: block; }
 #mains b { position: absolute; border-radius: 50%; background: #14110e66; border: 1.5px solid #ffffff59; color: #fffffff0; width: calc(var(--t) * var(--u)); height: calc(var(--t) * var(--u)); right: calc(var(--d) * var(--u) + env(safe-area-inset-right)); bottom: calc(var(--b) * var(--u)); padding: calc(var(--t) * var(--u) * .24); }
 #mains b.tenu { background: #b0544cb3; border-color: #fff; }
+#mains u { position: absolute; left: 0; right: 0; bottom: 13%; text-align: center; text-decoration: none; font: 600 calc(8 * var(--u))/1 Barlow, sans-serif; text-shadow: 0 1px 2px #000; } #mains i { font-style: normal; }
+#b-tir, #b-visee, #b-recharge, #b-accroupi, #b-arme { padding: calc(var(--t) * var(--u) * .13) calc(var(--t) * var(--u) * .27) calc(var(--t) * var(--u) * .33) !important; }
+.pour-debout, .bas .pour-bas { display: none; } .bas svg.pour-debout { display: block; } .bas i.pour-debout { display: inline; } .bas #b-accroupi { border-color: var(--terre); background: #6b553199; }
 #b-tir { --t: 62; --d: 14; --b: 62; background: #b0544c80 !important; } #b-tir.tenu { background: #d0645ae6 !important; }
-#b-visee { --t: 46; --d: 82; --b: 82; } #b-accroupi { --t: 38; --d: 134; --b: 72; } #b-recharge { --t: 38; --d: 16; --b: 134; } #b-arme { --t: 38; --d: 64; --b: 138; }
+#b-visee { --t: 44; --d: 16; --b: 130; } #b-accroupi { --t: 46; --d: 82; --b: 62; } #b-recharge { --t: 40; --d: 82; --b: 114; } #b-arme { --t: 40; --d: 134; --b: 74; }
 #b-pause { --t: 28; --d: 10; --b: 194; } #b-fiche { --t: 28; --d: 48; --b: 194; }
 #b-gaz { --t: 66; --d: 16; --b: 30; } #b-frein { --t: 52; --d: 92; --b: 24; }
 #mains #b-gaz, #mains #b-frein { display: none; font: 700 calc(12 * var(--u)) Oswald, sans-serif; padding: 0; place-items: center; }
@@ -58,11 +61,11 @@ svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColo
 	<canvas id="ecran"></canvas>
 	<div id="mains" aria-hidden="true">
 		<div id="stick" hidden><i></i></div><div id="pouce"></div>
-		<b id="b-tir"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></b>
-		<b id="b-visee"><svg viewBox="0 0 24 24"><path d="M2 12s4-6.500 10-6.500S22 12 22 12s-4 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.600"/></svg></b>
-		<b id="b-recharge"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.600-5.900M20 3v4.500h-4.500"/></svg></b>
-		<b id="b-accroupi"><svg viewBox="0 0 24 24"><circle cx="14" cy="5" r="2.400"/><path d="M13 10l-5 3 5 3-1 5M8 13l-3 6M14 10l5 3"/></svg></b>
-		<b id="b-arme"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></b>
+		<b id="b-tir"><svg viewBox="0 0 24 24"><path d="M4 20l2.500-2.500M6 14.500l3.500 3.500 7.500-7.500c2-2 3-4.500 3-7-2.500 0-5 1-7 3z"/><path d="M8.500 12l3.500 3.500"/></svg><u>Tirer</u></b>
+		<b id="b-visee"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg><u>Viser</u></b>
+		<b id="b-recharge"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.600-5.900M20 3v4.500h-4.500"/></svg><u>Charger</u></b>
+		<b id="b-accroupi"><svg viewBox="0 0 24 24" class="pour-bas"><circle cx="10" cy="5.500" r="2.400"/><path d="M10 10v5.500h5.500V21M10 15.500L6 21M10.500 11l5 1.500"/></svg><svg viewBox="0 0 24 24" class="pour-debout"><circle cx="12" cy="4" r="2.400"/><path d="M12 8.500v6.500M12 15l-2.500 7M12 15l2.500 7M7.500 13L12 9l4.500 4"/></svg><u><i class="pour-bas">Accroupi</i><i class="pour-debout">Debout</i></u></b>
+		<b id="b-arme"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg><u>Arme</u></b>
 		<b id="b-fiche"><svg viewBox="0 0 24 24"><path d="M12 11v6M12 7v.1"/><circle cx="12" cy="12" r="10"/></svg></b>
 		<b id="b-pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></b>
 		<b id="b-gaz">GAZ</b><b id="b-frein">FREIN</b>
