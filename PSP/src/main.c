@@ -2456,7 +2456,7 @@ int main(void) {
 		{ static int vu; if (!vu && scene == S_TITRE && temps_scene > 0.5f) { vu = 1; ligne_ouvrir(); } }
 		#endif
 #ifdef PORTABLE
-		port_scene(scene, en_ligne, scene == S_JEU && k12_volant, cine_actif || patrick->etat == E_MORT || li_menu); if (scene != S_JEU) { float rx, ry; port_regard(&rx, &ry); }
+		port_scene(scene, en_ligne, scene == S_JEU && k12_volant, cine_actif || patrick->etat == E_MORT || li_menu || SALON); if (scene != S_JEU) { float rx, ry; port_regard(&rx, &ry); }
 #endif
 		gu_debut_image(BRUME);
 		#ifdef TEST_ARENE
@@ -2604,7 +2604,7 @@ int main(void) {
 			} }
 		} else {
 			if (en_ligne) {   /* ni pause, ni changement d'arme ; tir et visée seulement en duel */
-				if ((appuye & PSP_CTRL_START) && !li_menu) { li_menu = 1; li_menu_sel = 0; }
+				if ((appuye & PSP_CTRL_START) && !li_menu && !li_clavier) { li_menu = 1; li_menu_sel = 0; }
 				if (li_menu) { pad.Lx = pad.Ly = 128; pad.Buttons = 0; }
 				ligne_boutons(&pad);
 				#ifdef TEST_LIGNE

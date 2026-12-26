@@ -163,7 +163,7 @@ void lan_fermer(void) {
 #endif
 }
 void lan_creer(int mode, int ville, uint32_t carte, int par, int but) {
-	prendre(); hote = 1; balaye = 0; cherche_ms = ms() - 1000; salle_creer(&salle, hasard(), mode == MODE_DUEL ? 2 * par : SALLE_GROUPE, mode, ville, carte); if (but > 0) salle.d.but = but;
+	prendre(); hote = 1; balaye = 0; cherche_ms = ms() - 1000; salle_creer(&salle, hasard(), mode == MODE_DUEL ? (par > 1 ? NB_EQUIPES * par : 2) : SALLE_GROUPE, mode, ville, carte); if (but > 0) salle.d.but = but;
 	client_entrer(&client, (Adr){0, 0}, salle.id, hasard(), mon_nom, ms()); client_tic(&client, ms(), vers_salle, 0); rendre();
 }
 void lan_entrer(const Annonce *a) { prendre(); hote = 0; client_entrer(&client, a->adr, a->id, hasard(), mon_nom, ms()); rendre(); }
@@ -171,7 +171,7 @@ void lan_quitter(void) {
 	prendre(); client_partir(&client, vers_salle, 0); if (hote) salle_fermer(&salle, vers_client, 0);
 	hote = 0; nl = 0; balaye = 0; cherche_ms = ms() - 1000; rendre();
 }
-void lan_equipe(int e) { prendre(); client_equipe(&client, e); rendre(); }
+void lan_equipe(int type, int e, const char *nom) { prendre(); client_equipe(&client, type, e, nom); rendre(); }
 void lan_lancer(void) { prendre(); if (hote) salle_lancer(&salle); rendre(); }
 void lan_touche(int cible, int gen, int tete) { prendre(); client_touche(&client, cible, gen, tete); rendre(); }
 void lan_m23_lire(M23 *m, int n) { prendre(); memcpy(m, salle.f.m, n * sizeof *m); rendre(); }
@@ -182,7 +182,7 @@ void lan_lire(LanVue *v) {
 	memset(v, 0, sizeof *v); v->etat = etat; v->erreur = erreur; if (verrou < 0) return;
 	prendre(); u32 t = ms();
 	v->hote = hote; v->phase = client.phase; v->fin = client.fin; v->moi = client.moi; strcpy(v->ip, ip_txt); strcpy(v->nom, mon_nom);
-	v->nl = nl; memcpy(v->l, liste, sizeof liste); v->ping = client.ping; v->d = client.d; v->veut = client.veut; v->ville = client.ville; v->f = client.f; { u32 fin = client.d.mode == MODE_DEFENSE ? client.f.fin : client.d.fin; v->reste = fin && (int32_t)(fin - t) > 0 ? (fin - t) / 1000.0f : 0; }
+	v->nl = nl; memcpy(v->l, liste, sizeof liste); v->ping = client.ping; v->d = client.d; v->demande = client.dem.type; v->rep = client.dem_rep; v->rep_n = client.dem_n; v->ville = client.ville; v->f = client.f; { u32 fin = client.d.mode == MODE_DEFENSE ? client.f.fin : client.d.fin; v->reste = fin && (int32_t)(fin - t) > 0 ? (fin - t) / 1000.0f : 0; }
 	if (client.phase == CL_DEDANS && client.d.mode == MODE_DEFENSE) for (int i = 0; i < DEF_PLACES; i++) if (!client_lire_m23(&client, i, t, &v->m[i])) v->m[i].etat = M23_LIBRE; u32 tot = client.recus + client.perdus; v->pertes = tot ? (int)(client.perdus * 100 / tot) : 0;
 	if (client.phase == CL_DEDANS) for (int k = 0; k < SALLE_MAX; k++) if (client.j[k].actif) {
 		v->nb++; v->j[k].la = 1; strcpy(v->j[k].nom, client.j[k].nom); v->j[k].visible = client_lire(&client, k, t, &v->j[k].e);

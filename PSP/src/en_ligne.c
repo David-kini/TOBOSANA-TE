@@ -1,5 +1,5 @@
 /* en_ligne.c (inclus dans main.c après les menus) : JOUER EN LIGNE, entre téléphones du même Wi-Fi.
-   Promenade : 4 joueurs, sans tir. Duel : 1 contre 1, ou en équipe de 2 à 4, même arme, 5 manches gagnantes ; la salle décide de la santé et du score. Le créateur choisit la ville.
+   Promenade : 4 joueurs, sans tir. Duel : 1 contre 1, ou 2 à 4 équipes de 4 joueurs au plus, créées et nommées par les joueurs dans la salle ; même arme ; la salle décide de la santé et du score. Le créateur choisit la ville.
    Défense (defense.c) : 2 à 4 joueurs tiennent les 5 quartiers de Goma contre les vagues du M23.
    Réseau : lan.c ; règles d'une salle : salle.c. La campagne est mise de côté puis rendue telle quelle, comme pour le quartier d'essai. */
 static LanVue lv; static Perso *li_autres; static int li_sel, li_menu, li_menu_sel, li_attente, li_choix, li_choix_v;   /* li_choix : mode + 1 pendant le choix de la ville */ static char li_msg[2][100];
@@ -8,11 +8,12 @@ static LanVue lv; static Perso *li_autres; static int li_sel, li_menu, li_menu_s
    (calculés avec -DTEST_ARENE et outils/essais_salle/terrains.py : cases accessibles à pied et obstacles de chaque carte) */
 typedef struct { const char *nom; int mission; float x, z, r, depart[5][2][2]; } VilleLigne;
 #include "villes_en_ligne.h"
+#include "grands_terrains.h"
 #define NB_VILLES ((int)(sizeof li_villes / sizeof li_villes[0]))
-static int li_ville;   /* ville de la salle où l'on est */
-#define ARENE_X (li_villes[li_ville].x)
-#define ARENE_Z (li_villes[li_ville].z)
-#define ARENE_R (li_villes[li_ville].r)
+static int li_ville, li_grand;   /* ville de la salle où l'on est ; li_grand : plus de deux équipes, terrain plus large et quatre départs */
+#define ARENE_X (li_grand ? li_grands[li_ville].x : li_villes[li_ville].x)
+#define ARENE_Z (li_grand ? li_grands[li_ville].z : li_villes[li_ville].z)
+#define ARENE_R (li_grand ? li_grands[li_ville].r : li_villes[li_ville].r)
 static void ville_choisir(int v) {   /* la case M_LIGNE prend la carte, les feux et la brume de la mission qui se passe là */
 	li_ville = v >= 0 && v < NB_VILLES ? v : 0; const InfoMission *q = &info[li_villes[li_ville].mission], g = info[M_LIGNE];
 	info[M_LIGNE] = *q; info[M_LIGNE].texte = g.texte; info[M_LIGNE].objectif = g.objectif; info[M_LIGNE].libere = g.libere; info[M_LIGNE].civils_max = 0; climat_ligne = li_villes[li_ville].mission; mission_ok[M_LIGNE] = mission_ok[climat_ligne];
@@ -21,6 +22,8 @@ static int li_manche, li_pv[SALLE_MAX]; static uint8_t li_tirs, li_tirs_vus[SALL
 #define DUEL (en_ligne && lv.d.mode == MODE_DUEL)
 #define EQUIPES (DUEL && lv.d.par > 1)
 #define EN_FACE(k) (lv.d.equipe[k] != lv.d.equipe[lv.moi])
+#define SALON (EQUIPES && (lv.d.phase == D_ATTENTE || lv.d.equipe[lv.moi] >= NB_EQUIPES))   /* écran des équipes : avant la partie, ou pour celui qui arrive en cours de route */
+static int li_salon_sel, li_rep_n; static float li_rep_t;   /* écran des équipes : carte choisie, réponses de la salle déjà montrées, temps d'affichage de la dernière */
 static int li_suivi = -1; static float li_mort_t;   /* duel en équipe, à terre : l'ami que l'on regarde jouer, et depuis quand */
 
 /* ---- nom du joueur, gardé dans ms0:/PSP/SAVEDATA/MAKILA00000/NOM.TXT */
@@ -37,7 +40,8 @@ static int nom_sauver(void) {
 	sceIoMkdir("ms0:/PSP", 0777); sceIoMkdir("ms0:/PSP/SAVEDATA", 0777); sceIoMkdir("ms0:/PSP/SAVEDATA/MAKILA00000", 0777);
 	FILE *f = fopen(F_NOM, "wb"); if (!f) return 0; int n = strlen(mon_nom), ok = (int)fwrite(mon_nom, 1, n, f) == n; return (fclose(f) == 0) && ok;
 }
-static void clavier_ouvrir(void) { li_clavier = 1; cl_x = cl_y = 0; strcpy(cl_nom, mon_nom); }
+enum { CLAVIER_MOI = 1, CLAVIER_CREER, CLAVIER_NOMMER };   /* mon nom ; le nom de l'équipe que je crée ; celui de mon équipe */
+static void clavier_ouvrir(int quoi, const char *nom) { li_clavier = quoi; cl_x = cl_y = 0; snprintf(cl_nom, sizeof cl_nom, "%s", nom); }
 /* clavier : 4 rangées de 10 signes, puis ESPACE, EFFACER, VALIDER */
 static void clavier_nom(u32 ap) {
 	static const char *rang[4] = {"ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ0123", "456789-_.!"}; static const char *cmd[3] = {"ESPACE", "EFFACER", "VALIDER"};
@@ -53,8 +57,8 @@ static void clavier_nom(u32 ap) {
 	if (ap & PSP_CTRL_START) valider = 1;
 	if (signe && n < NOM_MAX && !(signe == ' ' && !n)) { cl_nom[n] = signe; cl_nom[++n] = 0; }
 	if (effacer && n) cl_nom[--n] = 0;
-	hud_texte(240, 36, "Le nom que les autres joueurs verront", 1, 0xffd0d0d0, 1);
-	hud_rect(140, 54, 200, 24, 0xc0101010); hud_rect(140, 77, 200, 1, ORANGE);
+	hud_texte(240, 36, li_clavier == CLAVIER_MOI ? "Le nom que les autres joueurs verront" : "Le nom de votre équipe", 1, 0xffd0d0d0, 1);
+	hud_rect(140, 53, 200, 31, 0xc0101010); hud_rect(140, 84, 200, 1, ORANGE);
 	{ char b[NOM_MAX + 2]; sprintf(b, "%s%s", cl_nom, n < NOM_MAX && (int)(temps_scene * 2) % 2 ? "_" : ""); hud_texte(240 - hud_largeur(cl_nom, 2) / 2, 56, b, 2, 0xffffffff, 0); }
 	for (int y = 0; y < 4; y++) for (int x = 0; x < 10; x++) {
 		int ici = y == cl_y && x == cl_x, px = 106 + x * 27, py = 90 + y * 25; char b[2] = {rang[y][x], 0};
@@ -63,7 +67,7 @@ static void clavier_nom(u32 ap) {
 	for (int i = 0; i < 3; i++) { int ici = cl_y == 4 && c == i; hud_rect(106 + i * 90, 192, 87, 22, ici ? 0xd04c54b0 : 0x90181818); hud_texte(149 + i * 90, 196, cmd[i], 1, ici ? 0xffffffff : 0xffc8c8c8, 1); TOUCHER(106 + i * 90, 192, 87, 24, (cl_y = 4, cl_x = i == 0 ? 1 : i == 1 ? 5 : 8)) }
 	hud_texte(240, 238, "Croix : choisir   Carré : effacer   START : valider   Rond : annuler", 1, 0xffb0b0b0, 1);
 	if (ap & PSP_CTRL_CIRCLE) { li_clavier = 0; return; }
-	if (valider) { while (n && cl_nom[n - 1] == ' ') cl_nom[--n] = 0; strcpy(mon_nom, cl_nom); lan_nommer(mon_nom); li_clavier = 0; if (!nom_sauver()) { snprintf(li_msg[0], 100, "Le nom n'a pas pu être enregistré."); snprintf(li_msg[1], 100, "Il sert quand même pour cette fois."); } }
+	if (valider) { while (n && cl_nom[n - 1] == ' ') cl_nom[--n] = 0; if (li_clavier != CLAVIER_MOI) { lan_equipe(li_clavier == CLAVIER_CREER ? EQ_CREER : EQ_NOMMER, 0, cl_nom); li_clavier = 0; return; } strcpy(mon_nom, cl_nom); lan_nommer(mon_nom); li_clavier = 0; if (!nom_sauver()) { snprintf(li_msg[0], 100, "Le nom n'a pas pu être enregistré."); snprintf(li_msg[1], 100, "Il sert quand même pour cette fois."); } }
 }
 
 static const char *li_fin(int f) {
@@ -76,13 +80,13 @@ static const char *li_fin(int f) {
 	return "La connexion avec la salle est perdue.";
 }
 static void li_message(const char *a, const char *b) { snprintf(li_msg[0], 100, "%s", a); snprintf(li_msg[1], 100, "%s", b ? b : ""); }
-static uint32_t li_emp[NB_VILLES]; static int li_choix_ret; static int li_creer, li_mode, li_equipe, li_par = 2, li_but = 5;   /* écran « Créer une salle » : ouvert ?, ligne choisie ; duel en équipe ?, joueurs par équipe, manches à gagner */
+static uint32_t li_emp[NB_VILLES]; static int li_choix_ret; static int li_creer, li_mode, li_equipe, li_par = 4, li_but = 5;   /* écran « Créer une salle » : ouvert ?, ligne choisie ; duel en équipes ?, joueurs par équipe au plus, manches à gagner */
 static uint32_t li_empreinte(int v) { if (!li_emp[v]) li_emp[v] = contenu_empreinte(info[li_villes[v].mission].mkw); return li_emp[v]; }   /* calculée une fois par passage dans le mode en ligne */
 static int li_presente(int v) { return mission_ok[li_villes[v].mission]; }
 static void ligne_telecharger(int v) {   /* ville absente de ce téléphone : on la télécharge, puis on revient ici */
 	li_choix_ret = li_choix; li_choix = 0; li_attente = 0; lan_fermer(); images_villes_fermer(); mc_ouvrir_ville(info[li_villes[v].mission].mkw, -1, 0); scene = S_CONTENU; temps_scene = 0;
 }
-static void ligne_ouvrir(void) { memset(li_emp, 0, sizeof li_emp); li_sel = 0; li_attente = 0; li_choix = 0; li_creer = 0; li_msg[0][0] = 0; li_clavier = 0; nom_charger(); lan_nommer(mon_nom); lan_ouvrir(); { static int demande; if (!mon_nom[0] && !demande) { demande = 1; clavier_ouvrir(); } }   /* premier passage : on demande le nom */ scene = S_LIGNE; temps_scene = 0; }
+static void ligne_ouvrir(void) { memset(li_emp, 0, sizeof li_emp); li_sel = 0; li_attente = 0; li_choix = 0; li_creer = 0; li_msg[0][0] = 0; li_clavier = 0; nom_charger(); lan_nommer(mon_nom); lan_ouvrir(); { static int demande; if (!mon_nom[0] && !demande) { demande = 1; clavier_ouvrir(CLAVIER_MOI, mon_nom); } }   /* premier passage : on demande le nom */ scene = S_LIGNE; temps_scene = 0; }
 
 static int duel_rang(int k) { int r = 0; for (int i = 0; i < k; i++) r += lv.j[i].la && lv.d.equipe[i] == lv.d.equipe[k]; return r; }   /* place de k dans son équipe */
 /* départ de la place r d'une équipe autour du départ (x, z) : à côté ou derrière, sans mur entre les deux ; le même calcul sur tous les téléphones */
@@ -97,7 +101,10 @@ static void duel_depart(float *x, float *z, int r) {
 	}
 }
 static void duel_placer(int manche) {   /* début de manche : départ, santé et munitions remis à neuf, tourné vers le milieu */
-	int moi = lv.d.equipe[lv.moi], n = manche > 0 ? manche - 1 : 0; const float *d = li_villes[li_ville].depart[n % 5][(moi + n / 5) & 1]; Perso *p = patrick; float x = d[0], z = d[1];
+	int moi = lv.d.equipe[lv.moi], n = manche > 0 ? manche - 1 : 0, joue[NB_EQUIPES] = {0}, nq = 0, rang = 0; Perso *p = patrick;
+	if (!EQUIPES) rang = moi; else for (int k = 0; k < SALLE_MAX; k++) if (manche > 0 && lv.d.equipe[k] < NB_EQUIPES && lv.d.pv[k] > 0) joue[lv.d.equipe[k]] = 1;   /* équipes de cette manche : le même calcul sur tous les téléphones */
+	for (int e = 0; e < NB_EQUIPES; e++) { if (e < moi) rang += joue[e]; nq += joue[e]; }
+	li_grand = nq > 2; const float *d = li_grand ? li_grands[li_ville].depart[n % 3][(rang + n) & 3] : li_villes[li_ville].depart[n % 5][(rang + n / 5) & 1]; float x = d[0], z = d[1];
 	duel_depart(&x, &z, duel_rang(lv.moi)); li_suivi = -1; li_mort_t = 0;
 	p->x = p->ox = x; p->z = p->oz = z; p->y = monde_sol(p->x, p->z); p->a = angle_vers(ARENE_X - p->x, ARENE_Z - p->z); p->vit = 0;
 	p->m = &mod_patrick; p->etat = E_CALME; p->pv = 100; p->clip = p->clip_ant = cs_patrick.arme; p->t = 0; p->melange = 0; p->tir_cd = 0; p->rafale = 0; p->sang_t = 0;
@@ -114,7 +121,7 @@ static void ligne_entrer(void) {   /* la carte se charge ; le fil réseau garde 
 	camp_avant = camp; camp.mission = M_LIGNE; camp.etat_mission = MISSION_EN_COURS; en_ligne = 1; li_menu = 0; k12_etape_depart = 0; ville_choisir(lv.d.mode == MODE_DEFENSE ? 0 : lv.ville);
 	nouvelle_partie(); if (carte_chargee != M_LIGNE) { li_message("La carte de cette ville est illisible.", "Réparez-la dans TÉLÉCHARGER DU CONTENU."); ligne_quitter(); return; }   /* jamais une autre carte que celle de la salle */
 	if (li_villes[li_ville].mission == 13) k12_lac = 1;   /* on ne marche pas dans le lac */
-	int k = lv.moi; float x0 = patrick->x, z0 = patrick->z;   /* les arrivants se placent devant le créateur, tournés vers lui */
+	li_clavier = 0; li_grand = 0; li_salon_sel = -1; li_rep_n = lv.rep_n; li_rep_t = 0; int k = lv.moi; float x0 = patrick->x, z0 = patrick->z;   /* les arrivants se placent devant le créateur, tournés vers lui */
 	if (k > 0) { patrick->x = x0 + (k == 1 ? 0 : k == 2 ? 2.5f : -2.5f); patrick->z = z0 + 4.5f; patrick->a = PI; monde_pousser(&patrick->x, &patrick->z, 0.5f); patrick->y = monde_sol(patrick->x, patrick->z); }
 	li_manche = 0; li_tirs = 0; memset(li_tirs_vus, 0, sizeof li_tirs_vus); memset(li_tir_t, 0, sizeof li_tir_t); for (int i = 0; i < SALLE_MAX; i++) li_pv[i] = 100;
 	if (lv.d.mode == MODE_DUEL) duel_placer(0);
@@ -126,7 +133,7 @@ static void ligne_entrer(void) {   /* la carte se charge ; le fil réseau garde 
 	scene = S_JEU; temps_scene = 0;
 }
 static void ligne_quitter(void) {   /* retour à la liste des salles */
-	lan_quitter(); def_fermer(); camp = camp_avant; en_ligne = 0; scene = S_LIGNE; temps_scene = 0; li_attente = 0; li_sel = 0;
+	li_clavier = 0; lan_quitter(); def_fermer(); camp = camp_avant; en_ligne = 0; scene = S_LIGNE; temps_scene = 0; li_attente = 0; li_sel = 0;
 }
 static void ligne_fermer(void) { lan_fermer(); scene = S_TITRE; temps_scene = 0; menu_sous = 0; }
 
@@ -150,7 +157,7 @@ static void ecran_villes(u32 ap, float dt) {
 	hud_rect(0, 256, 480, 16, 0xff080605);   /* la photo descend plus bas que sur la PSP */
 #endif
 	hud_texte(14, 4, "CHOISIR LA VILLE", 2, 0xff8acadc, 0);
-	{ char eq[32]; sprintf(eq, "ÉQUIPE : %d CONTRE %d", li_par, li_par); const char *m = li_equipe ? eq : li_choix == MODE_DUEL + 1 ? "1 CONTRE 1" : "PROMENADE"; int l = hud_largeur(m, 1); images_villes_penche(480 - 14 - l - 18, 7, l + 18, 18, 4, 0xff4c54b0); hud_texte(480 - 14 - 9, 9, m, 1, 0xffffffff, 2); }
+	{ char eq[32]; sprintf(eq, "ÉQUIPES DE %d AU PLUS", li_par); const char *m = li_equipe ? eq : li_choix == MODE_DUEL + 1 ? "1 CONTRE 1" : "PROMENADE"; int l = hud_largeur(m, 1); images_villes_penche(480 - 14 - l - 18, 7, l + 18, 18, 4, 0xff4c54b0); hud_texte(480 - 14 - 9, 9, m, 1, 0xffffffff, 2); }
 	hud_texte(14, 128, li_villes[li_choix_v].nom, 3, la ? 0xffffffff : 0xffa0a0a0, 0);
 	{ char m[96]; if (la) strcpy(m, li_villes_texte[li_choix_v]); else { int k = contenu_ville(info[li_villes[li_choix_v].mission].mkw); char t[24]; if (k >= 0) { mc_taille(t, contenu_reste(k)); sprintf(m, "Pas encore sur votre carte mémoire : %s à télécharger", t); } else strcpy(m, "Pas encore sur votre carte mémoire"); }
 	hud_texte(15, 172, m, 1, la ? 0xffd4e6f0 : 0xff4cc8e8, 0); }
@@ -177,7 +184,7 @@ static void ecran_villes(u32 ap, float dt) {
 /* « Créer une salle » : le mode, puis la ville (demande de dev, 26/12). La promenade n'est plus proposée ; son code reste, avec MODE_PROMENADE */
 enum { CR_DUEL, CR_EQUIPE, CR_DEFENSE, CR_MANCHES, NB_CR };
 static void ecran_creer(u32 ap) {
-	static const char *T[NB_CR] = {"1 CONTRE 1", "ÉQUIPE", "DÉFENSE DE GOMA", "Manches à gagner"}, *D[NB_CR] = {"Un duel entre deux joueurs, dans la ville de votre choix.", "Deux équipes de 2, 3 ou 4 joueurs. Gauche / Droite : joueurs par équipe.", "2 à 4 joueurs ensemble contre le M23.", "Pour le 1 contre 1 et les équipes. Gauche / Droite : changer."};
+	static const char *T[NB_CR] = {"1 CONTRE 1", "ÉQUIPES", "DÉFENSE DE GOMA", "Manches à gagner"}, *D[NB_CR] = {"Un duel entre deux joueurs, dans la ville de votre choix.", "2 à 4 équipes. Dans la salle, chacun crée son équipe ou en rejoint une.", "2 à 4 joueurs ensemble contre le M23.", "Pour le 1 contre 1 et les équipes. Gauche / Droite : changer."};
 	if (ap & PSP_CTRL_UP) { li_mode = (li_mode + NB_CR - 1) % NB_CR; son_jouer(SON_VIDE, 0.3f, 0); }
 	if (ap & PSP_CTRL_DOWN) { li_mode = (li_mode + 1) % NB_CR; son_jouer(SON_VIDE, 0.3f, 0); }
 	int d = ap & PSP_CTRL_RIGHT ? 1 : ap & PSP_CTRL_LEFT ? 2 : 0; if (li_mode == CR_MANCHES && (ap & PSP_CTRL_CROSS)) d = 1;
@@ -186,7 +193,7 @@ static void ecran_creer(u32 ap) {
 	hud_texte(90, 38, "Mode", 1, ORANGE, 0); hud_texte(90, 156, "Option", 1, ORANGE, 0);
 	for (int i = 0; i < NB_CR; i++) {
 		int y = i < CR_MANCHES ? 56 + i * 32 : 174, h = i < CR_MANCHES ? 28 : 22, ici = i == li_mode; char b[48] = ""; if (i == CR_DUEL) strcpy(b, "2 joueurs");
-		if (i == CR_EQUIPE) sprintf(b, "<  %d contre %d  >", li_par, li_par);
+		if (i == CR_EQUIPE) sprintf(b, "<  %d par équipe  >", li_par);
 		if (i == CR_MANCHES) sprintf(b, "<  %d  >", li_but);
 		if (i == CR_DEFENSE) strcpy(b, li_presente(0) ? "2 à 4 joueurs" : "à télécharger");
 #ifdef PORTABLE   /* le nombre à droite se change en le touchant */
@@ -197,7 +204,7 @@ static void ecran_creer(u32 ap) {
 		hud_texte(102, y + (i < CR_MANCHES ? -2 : 3), T[i], i < CR_MANCHES ? 2 : 1, ici ? 0xffffffff : 0xffc8c8c8, 0); hud_texte(380, y + (i < CR_MANCHES ? 6 : 3), b, 1, ici ? 0xffffffff : 0xffd0d0d0, 2);
 	}
 	hud_texte(240, 208, D[li_mode], 1, 0xffd4e6f0, 1);
-	hud_texte(240, 238, li_mode == CR_MANCHES ? "Croix : changer   Rond : retour" : li_mode == CR_DEFENSE ? "Croix : créer la salle   Rond : retour" : "Croix : choisir la ville   Rond : retour", 1, 0xffb0b0b0, 1);
+	hud_texte(240, 238, li_mode == CR_MANCHES ? "Croix : changer   Rond : retour" : li_mode == CR_DEFENSE ? "Croix : créer la salle   Rond : retour" : li_mode == CR_EQUIPE ? "Gauche / Droite : joueurs par équipe, au plus   Croix : choisir la ville   Rond : retour" : "Croix : choisir la ville   Rond : retour", 1, 0xffb0b0b0, 1);
 	if (!(ap & (PSP_CTRL_CROSS | PSP_CTRL_START)) || li_mode == CR_MANCHES) return;
 	if (li_mode == CR_DEFENSE) { if (!li_presente(0)) { ligne_telecharger(0); return; } li_attente = 1; li_creer = 0; lan_creer(MODE_DEFENSE, 0, li_empreinte(0), 1, 0); return; }
 	li_equipe = li_mode == CR_EQUIPE; li_choix = MODE_DUEL + 1; villes_ouvrir();
@@ -231,9 +238,9 @@ static void ecran_ligne(u32 ap, float dt) {   /* choix d'une salle */
 	for (int i = 0; i < n; i++) {
 		int y = i < NB_CHOIX ? 38 + i * 23 : 112 + (i - NB_CHOIX) * 17; char b[96]; const Annonce *a = i >= NB_CHOIX ? &lv.l[i - NB_CHOIX] : 0;
 		hud_rect(60, y - 2, 360, i < NB_CHOIX ? 20 : 16, i == li_sel ? 0xb04c54b0 : 0x90101010); TOUCHER(60, y - 2, 360, i < NB_CHOIX ? 22 : 17, li_sel = i)
-		if (!a) strcpy(b, i ? "MON NOM" : "CRÉER UNE SALLE"); else if (a->mode == MODE_DUEL && a->max > 2) sprintf(b, "Duel %d contre %d de %s", a->max / 2, a->max / 2, a->nom); else sprintf(b, "%s de %s", a->mode == MODE_DUEL ? "Duel" : a->mode == MODE_DEFENSE ? "Défense" : "Promenade", a->nom);
+		if (!a) strcpy(b, i ? "MON NOM" : "CRÉER UNE SALLE"); else if (a->mode == MODE_DUEL && a->max > 2) sprintf(b, "Équipes, salle de %s", a->nom); else sprintf(b, "%s de %s", a->mode == MODE_DUEL ? "Duel" : a->mode == MODE_DEFENSE ? "Défense" : "Promenade", a->nom);
 		hud_texte(70, y, b, 1, i == li_sel ? 0xffffffff : 0xffc8c8c8, 0);
-		if (!i) strcpy(b, "1 contre 1, équipe, défense"); else if (i == 1) strcpy(b, lv.nom);
+		if (!i) strcpy(b, "1 contre 1, équipes, défense"); else if (i == 1) strcpy(b, lv.nom);
 		else if (a->version != SALLE_VERSION) strcpy(b, "autre version"); else { int v = a->ville < NB_VILLES ? a->ville : 0, la = li_presente(v); sprintf(b, a->nb >= a->max ? "%s%s   pleine" : "%s%s   %d / %d", la ? li_villes[v].nom : li_villes_court[v], la ? "" : " à télécharger", a->nb, a->max); }
 		hud_texte(410, y, b, 1, i == NB_CHOIX - 1 ? 0xff90d8b0 : 0xffd0d0d0, 2);
 	}
@@ -242,7 +249,7 @@ static void ecran_ligne(u32 ap, float dt) {   /* choix d'une salle */
 	{ char b[80]; sprintf(b, "Adresse : %s", lv.ip[0] ? lv.ip : "inconnue"); hud_texte(240, 222, b, 1, 0xff909090, 1); }
 	hud_texte(240, 238, li_sel >= NB_CHOIX ? "Croix : rejoindre   Rond : retour" : li_sel == NB_CHOIX - 1 ? "Croix : changer mon nom   Rond : retour" : "Croix : créer une salle   Rond : retour", 1, 0xffb0b0b0, 1);
 	if (ap & (PSP_CTRL_CROSS | PSP_CTRL_START)) {
-		if (li_sel == NB_CHOIX - 1) { clavier_ouvrir(); return; }
+		if (li_sel == NB_CHOIX - 1) { clavier_ouvrir(CLAVIER_MOI, mon_nom); return; }
 		if (!li_sel) { li_creer = 1; li_mode = 0; return; }
 		const Annonce *a = &lv.l[li_sel - NB_CHOIX]; int v = a->ville < NB_VILLES ? a->ville : 0;
 		if (a->version == SALLE_VERSION) {
@@ -293,6 +300,7 @@ static void ligne_tir_autre(int k) {   /* balle d'un autre joueur : trait et son
 #include "defense.c"
 static void ligne_boutons(SceCtrlData *pad) {
 	if (DEFENSE) { if (lv.f.phase != F_COMBAT) pad->Buttons &= ~PSP_CTRL_RTRIGGER; return; }   /* promenade : pas d'arme ; duel : armes bloquées hors du combat, immobile avant le départ */
+	if (SALON) { pad->Buttons = 0; pad->Lx = pad->Ly = 128; return; }   /* on choisit son équipe */
 	int fige = DUEL && (lv.d.phase == D_PREPARATION || lv.d.phase == D_FIN_MATCH);
 	if (!DUEL || lv.d.phase != D_COMBAT) pad->Buttons &= ~(PSP_CTRL_RTRIGGER | PSP_CTRL_SELECT | (DUEL ? 0 : PSP_CTRL_LTRIGGER));
 	if (fige) pad->Lx = pad->Ly = 128;
@@ -309,9 +317,10 @@ static void duel_maj(float dt) {
 	float dx = patrick->x - ARENE_X, dz = patrick->z - ARENE_Z, l = sqrtf(dx * dx + dz * dz);
 	if (l > ARENE_R) { patrick->x = ARENE_X + dx / l * ARENE_R; patrick->z = ARENE_Z + dz / l * ARENE_R; patrick->y = monde_sol(patrick->x, patrick->z); annoncer("Limite du terrain", 1); }
 	/* petite aide, la même pour tous : en visant presque sur l'adversaire, le viseur ralentit vers lui (stick et boutons imprécis d'un téléphone) */
-	if (patrick->etat == E_MORT) {   /* en équipe : après la chute, on regarde un ami encore debout */
+	if (patrick->etat == E_MORT) {   /* en équipes : après la chute, on regarde un ami encore debout */
 		li_mort_t += dt; if (li_suivi >= 0 && (!lv.j[li_suivi].visible || li_autres[li_suivi].etat == E_MORT)) li_suivi = -1;
 		if (li_suivi < 0 && li_mort_t > 2.6f) for (int i = 0; i < SALLE_MAX && li_suivi < 0; i++) if (i != moi && !EN_FACE(i) && lv.j[i].visible && li_autres[i].etat != E_MORT) li_suivi = i;
+		if (EQUIPES && li_suivi < 0 && li_mort_t > 2.6f) for (int i = 0; i < SALLE_MAX && li_suivi < 0; i++) if (i != moi && lv.j[i].visible && li_autres[i].x < 4000 && li_autres[i].etat != E_MORT) li_suivi = i;   /* toute l'équipe est à terre : on regarde les autres finir */
 	} else { li_mort_t = 0; li_suivi = -1; }
 	Perso *q = 0; float mieux = 0.15f;   /* l'adversaire le plus près de l'axe du viseur */
 	for (int i = 0; i < SALLE_MAX; i++) if (i != moi && EN_FACE(i) && lv.j[i].visible && li_autres[i].etat != E_MORT) { float da = fabsf(ecart_angle(patrick->a, angle_vers(li_autres[i].x - patrick->x, li_autres[i].z - patrick->z))); if (da < mieux) { mieux = da; q = &li_autres[i]; } }
@@ -333,7 +342,7 @@ static int ligne_maj(float dt) {
 	if (lv.phase != CL_DEDANS) { li_message(li_fin(lv.fin), "La campagne n'a pas changé."); ligne_quitter(); return 0; }
 	if (DUEL) duel_maj(dt); else if (DEFENSE) defense_maj(dt);
 	for (int k = 0; k < SALLE_MAX; k++) {
-		Perso *p = &li_autres[k]; if (!lv.j[k].visible) { p->x = 5000; continue; }
+		Perso *p = &li_autres[k]; if (!lv.j[k].visible || (EQUIPES && lv.d.phase != D_ATTENTE && lv.d.equipe[k] >= NB_EQUIPES)) { p->x = 5000; continue; }   /* celui qui choisit encore son équipe n'est pas sur le terrain */
 		int mort = DEFENSE ? lv.f.etat[k] != J_DEBOUT : DUEL && lv.d.pv[k] <= 0 && lv.d.phase != D_ATTENTE;
 		const Etat *q = &lv.j[k].e; float px = p->x, pz = p->z; int neuf = px > 4000;
 		p->x = p->ox = q->x; p->z = p->oz = q->z; p->a = q->a; p->vit = q->vit; float h = monde_sol(p->x, p->z);
@@ -362,10 +371,10 @@ static int ligne_camera(float dt) {   /* à terre en équipe : derrière l'ami s
 #ifdef TEST_LIGNE   /* essai du duel (TEST_LIGNE=2) : le pilote cherche l'adversaire, vise à peu près et tire par rafales */
 static void duel_pilote(SceCtrlData *pad, float dt) {
 	static float bloque, detour, sens, t, vx, vz; static int ph = -1, pv0; t += dt; const Duel *d = &lv.d; Perso *q = 0; float dm = 1e9f; int somme = 0;
-	for (int i = 0; i < SALLE_MAX; i++) { somme = somme * 3 + d->pv[i] + 500 * d->equipe[i]; if (i == lv.moi || !EN_FACE(i) || !lv.j[i].visible || li_autres[i].etat == E_MORT) continue; float e = hypotf(li_autres[i].x - patrick->x, li_autres[i].z - patrick->z); if (e < dm) { dm = e; q = &li_autres[i]; } }
+	for (int i = 0; i < SALLE_MAX; i++) { somme = somme * 3 + d->pv[i] + 500 * d->equipe[i]; if (i == lv.moi || !EN_FACE(i) || !lv.j[i].visible || li_autres[i].etat == E_MORT || li_autres[i].x > 4000) continue; float e = hypotf(li_autres[i].x - patrick->x, li_autres[i].z - patrick->z); if (e < dm) { dm = e; q = &li_autres[i]; } }
 	if (d->phase != ph || somme != pv0) {
 		ph = d->phase; pv0 = somme; FILE *f = fopen("ms0:/ligne.txt", "a");
-		if (f) { fprintf(f, "%6.1f s moi=%d eq=%d phase=%d manche=%d score %d-%d reste=%.1f balles=%d ips=%.0f ping=%.0f pertes=%d (%.1f %.1f) suivi=%d |", t, lv.moi, d->equipe[lv.moi], ph, d->manche, d->score[0], d->score[1], lv.reste, munitions, ips_lisse, lv.ping, lv.pertes, patrick->x, patrick->z, li_suivi); for (int i = 0; i < SALLE_MAX; i++) if (lv.j[i].la) fprintf(f, " %d:e%d pv%d k%d", i, d->equipe[i], d->pv[i], d->elim[i]); fprintf(f, "\n"); fclose(f); }
+		if (f) { fprintf(f, "%6.1f s moi=%d eq=%d phase=%d manche=%d score %d-%d-%d-%d reste=%.1f balles=%d ips=%.0f ping=%.0f pertes=%d (%.1f %.1f) suivi=%d |", t, lv.moi, d->equipe[lv.moi], ph, d->manche, d->score[0], d->score[1], d->score[2], d->score[3], lv.reste, munitions, ips_lisse, lv.ping, lv.pertes, patrick->x, patrick->z, li_suivi); for (int i = 0; i < SALLE_MAX; i++) if (lv.j[i].la) fprintf(f, " %d:e%d pv%d k%d", i, d->equipe[i], d->pv[i], d->elim[i]); fprintf(f, "\n"); fclose(f); }
 	}
 	if (!q) return;
 	if (ph != D_COMBAT || patrick->etat == E_MORT) return;
@@ -405,58 +414,123 @@ static void ligne_pilote(SceCtrlData *pad, float dt) {
 }
 #endif
 static void nom_court(char *c, int k, int large) { strcpy(c, lv.j[k].nom); while (c[0] && hud_largeur(c, 1) > large) c[strlen(c) - 1] = 0; }
-static void equipes_attente(void) {   /* salle ouverte, partie pas commencée : les deux équipes, qui manque, comment changer */
-	const Duel *d = &lv.d; int moi = d->equipe[lv.moi], nb[2] = {0, 0}; char b[96], c[SALLE_NOM]; for (int k = 0; k < SALLE_MAX; k++) if (lv.j[k].la) nb[d->equipe[k]]++;
-	int h = 68 + 14 * d->par, y = 54; hud_rect(80, y, 320, h, 0xb0101010); hud_rect(80, y, 320, 1, ORANGE); hud_rect(239, y + 34, 1, h - 54, 0x60ffffff);
-	sprintf(b, lv.reste > 0 ? "DÉBUT DANS %d" : "DUEL %d CONTRE %d", lv.reste > 0 ? (int)lv.reste + 1 : d->par, d->par); hud_texte(240, y, b, 2, 0xffffffff, 1);
-	for (int e = 0; e < 2; e++) {
-		int q = e ? 1 - moi : moi, x = e ? 250 : 92, l = y + 47; hud_texte(x, y + 32, e ? "En face" : "Votre équipe", 1, e ? 0xff90a0ff : 0xff90d8b0, 0);
-		for (int k = 0; k < SALLE_MAX; k++) if (lv.j[k].la && d->equipe[k] == q) { nom_court(c, k, 80); sprintf(b, "%s%s", c, k == lv.moi ? " (vous)" : lv.j[k].visible ? "" : " arrive..."); hud_texte(x, l, b, 1, 0xffffffff, 0); l += 14; }
-		for (int i = nb[q]; i < d->par; i++, l += 14) hud_texte(x, l, "place libre", 1, 0xff808080, 0);
-	}
-	hud_texte(240, y + h - 17, lv.veut < 2 && lv.veut != moi ? "Changement demandé : il faut une place en face" : "Gauche / Droite : changer d'équipe", 1, 0xff4ab0e8, 1);
-	if (lv.hote && nb[0] && nb[1]) { hud_rect(100, 226, 280, 18, 0xb0101010); hud_texte(240, 228, "SELECT : commencer sans attendre", 1, 0xffffffff, 1); }
-	else if (lv.nb < 2 * d->par && lv.reste <= 0) { hud_rect(70, 226, 340, 18, 0xb0101010); sprintf(b, "Même Wi-Fi, puis : JOUER EN LIGNE, « Duel %d contre %d »", d->par, d->par); hud_texte(240, 228, b, 1, 0xffd0d0d0, 1); }
+/* ---- équipes : noms, couleurs (la mienne toujours verte), écran de la salle */
+static void equipe_nom(char *b, int e, int large) {   /* b : 32 octets */
+	if (e < 0 || e >= NB_EQUIPES) { strcpy(b, "..."); return; }
+	if (lv.d.eq[e].nom[0]) strcpy(b, lv.d.eq[e].nom); else sprintf(b, "ÉQUIPE %c", 'A' + e);
+	while (hud_largeur(b, 1) > large && strlen(b) > 1 && lv.d.eq[e].nom[0]) b[strlen(b) - 1] = 0;
 }
-static void equipes_liste(void) {   /* à droite : santé des amis, éliminations de chacun */
-	const Duel *d = &lv.d; int y = 27; char c[SALLE_NOM], b[8];
-	for (int e = 0; e < 2; e++) for (int k = 0; k < SALLE_MAX; k++) if (lv.j[k].la && (EN_FACE(k) != 0) == e) {
-		int vif = d->pv[k] > 0; hud_rect(384, y, 92, 13, 0x80101010); hud_rect(384, y, 2, 13, e ? 0xff5060ff : 0xff70c890); nom_court(c, k, 62);
-		if (!e) hud_rect(386, y + 11, 90 * d->pv[k] / 100, 2, 0xff70c890);
-		hud_texte(390, y - 1, c, 1, !vif ? 0xff707070 : e ? 0xffa0b0ff : 0xffffffff, 0); sprintf(b, "%d", d->elim[k]); hud_texte(472, y - 1, b, 1, vif ? 0xffd0d0d0 : 0xff707070, 2); y += 14;
+static u32 equipe_couleur(int e) {
+	static const u32 c[NB_EQUIPES - 1] = {0xff8090ff, 0xff40b8ff, 0xffffa8c8}; int moi = lv.d.equipe[lv.moi], r = 0;
+	if (e == moi) return 0xff90d8b0;
+	if (e >= NB_EQUIPES) return 0xffc0c0c0;
+	for (int i = 0; i < e; i++) r += i != moi; return c[r % (NB_EQUIPES - 1)];
+}
+static int equipe_joueurs(int e, int debout) { int n = 0; for (int k = 0; k < SALLE_MAX; k++) n += lv.j[k].la && lv.d.equipe[k] == e && (!debout || lv.d.pv[k] > 0); return n; }
+static void salon(u32 ap) {   /* dans la salle : les équipes côte à côte ; chacun crée la sienne ou rejoint celle d'un ami */
+	static const char *R[] = {"", "", "Cette équipe est pleine.", "Cette équipe n'existe plus.", "Il y a déjà quatre équipes : rejoignez-en une.", "Seul le chef peut changer le nom.", "La partie a commencé : vous restez dans votre équipe."};
+	const Duel *d = &lv.d; int moi = d->equipe[lv.moi], attente = d->phase == D_ATTENTE, carte[NB_EQUIPES], n = 0, nq = 0; char b[128], c[32];
+	for (int e = 0; e < NB_EQUIPES; e++) if (d->eq[e].la) { carte[n++] = e; nq++; }
+	if (n < NB_EQUIPES) carte[n++] = -1;   /* dernière carte : créer une équipe */
+	if (li_salon_sel < 0 || li_salon_sel >= n) li_salon_sel = nq && moi >= NB_EQUIPES ? 0 : n - 1;
+	if (lv.rep_n != li_rep_n) { li_rep_n = lv.rep_n; li_rep_t = temps_scene; for (int i = 0; i < n; i++) if (lv.rep == REP_FAIT && carte[i] == moi && moi < NB_EQUIPES) li_salon_sel = i; }
+	hud_rect(0, 0, 480, 272, 0xc80c0a08);
+#ifdef TEST_LIGNE   /* essai : ms0:/equipe.txt = numéro de l'équipe à rejoindre, ou à créer si elle n'existe pas encore */
+	{ static float fait; FILE *f = moi >= NB_EQUIPES && !lv.demande && temps_scene > 2 && fabsf(temps_scene - fait) > 1 ? fopen("ms0:/equipe.txt", "r") : 0; int q; char nm[SALLE_NOM] = ""; if (f) { fait = temps_scene; if (fscanf(f, "%d %15s", &q, nm) >= 1 && q >= 0 && q < NB_EQUIPES) { if (d->eq[q].la) lan_equipe(EQ_REJOINDRE, q, 0); else if (nq == q) lan_equipe(EQ_CREER, 0, nm); } fclose(f); } }
+#endif
+	if (li_clavier) { hud_texte(240, 3, "VOTRE ÉQUIPE", 2, ORANGE, 1); clavier_nom(ap); return; }
+	if (li_menu) ap = 0; else if (ap & (PSP_CTRL_START | PSP_CTRL_CIRCLE)) { li_menu = 1; li_menu_sel = 0; ap = 0; }
+	if (ap & PSP_CTRL_LEFT) { li_salon_sel = (li_salon_sel + n - 1) % n; son_jouer(SON_VIDE, 0.3f, 0); }
+	if (ap & PSP_CTRL_RIGHT) { li_salon_sel = (li_salon_sel + 1) % n; son_jouer(SON_VIDE, 0.3f, 0); }
+	if (attente && lv.reste > 0) sprintf(b, "DÉBUT DANS %d", (int)lv.reste + 1); else sprintf(b, "SALLE DE %s", lv.j[0].nom);
+	hud_texte(14, 4, b, 2, ORANGE, 0); sprintf(b, "%s   %d / %d joueurs", li_villes_court[li_ville], lv.nb, d->par * NB_EQUIPES); hud_texte(466, 10, b, 1, 0xffd0d0d0, 2);
+	hud_texte(14, 32, !attente ? "La partie est en cours. Choisissez une équipe : vous jouerez à la prochaine manche." : moi >= NB_EQUIPES ? "Créez votre équipe, ou rejoignez celle d'un ami." : "Vous pouvez encore changer d'équipe.", 1, 0xffd4e6f0, 0);
+	for (int i = 0; i < n; i++) {
+		int e = carte[i], x = 8 + i * 117, y = 54, h = 42 + EQUIPE_MAX * 19, ici = i == li_salon_sel, l = y + 36;
+		TOUCHER(x, y, 113, h, li_salon_sel = i)
+		hud_rect(x - 2, y - 2, 117, h + 4, ici ? 0xff4ab0e8 : 0x60505860); hud_rect(x, y, 113, h, ici ? 0xf0302418 : 0xe0181410);
+		if (e < 0) { hud_texte(x + 56, y + 30, "+", 3, ici ? 0xffffffff : 0xffa0a0a0, 1); hud_texte(x + 56, y + 72, "CRÉER", 1, ici ? 0xffffffff : 0xffa0a0a0, 1); hud_texte(x + 56, y + 86, "UNE ÉQUIPE", 1, ici ? 0xffffffff : 0xffa0a0a0, 1); continue; }
+		hud_rect(x, y, 113, 3, equipe_couleur(e)); equipe_nom(c, e, 104); hud_texte(x + 6, y + 6, c, 1, equipe_couleur(e), 0);
+		int nb = equipe_joueurs(e, 0); sprintf(b, "%d / %d%s", nb, d->par, e == moi ? "   la vôtre" : nb >= d->par ? "   pleine" : ""); hud_texte(x + 6, y + 19, b, 1, 0xff909090, 0);
+		for (int k = 0; k < SALLE_MAX; k++) if (lv.j[k].la && d->equipe[k] == e) {
+			int chef = d->eq[e].chef == k; hud_rect(x + 3, l, 107, 17, k == lv.moi ? 0x6070c890 : 0x40808080); nom_court(c, k, chef ? 72 : 100); hud_texte(x + 7, l + 1, c, 1, k == lv.moi || lv.j[k].visible ? 0xffffffff : 0xff909090, 0);
+			if (chef) hud_texte(x + 107, l + 1, "chef", 1, 0xff4ab0e8, 2);
+			l += 19;
+		}
+		for (int q = nb; q < d->par; q++, l += 19) { hud_rect(x + 3, l, 107, 17, 0x20808080); hud_texte(x + 7, l + 1, "libre", 1, 0xff606060, 0); }
+	}
+	{ int k0 = 0; strcpy(b, "Sans équipe : "); for (int k = 0; k < SALLE_MAX; k++) if (lv.j[k].la && d->equipe[k] >= NB_EQUIPES) { if (hud_largeur(b, 1) > 330) { strcat(b, "..."); k0++; break; } if (k0++) strcat(b, ", "); nom_court(c, k, 100); strcat(b, c); }
+	if (k0) hud_texte(14, 180, b, 1, 0xffb0b0b0, 0); }
+	int e = carte[li_salon_sel], chef = moi < NB_EQUIPES && d->eq[moi].chef == lv.moi, pretes = 0; for (int i = 0; i < NB_EQUIPES; i++) pretes += equipe_joueurs(i, 0) > 0;
+	if (li_rep_t > 0 && temps_scene - li_rep_t < 3 && lv.rep > REP_FAIT && lv.rep <= REP_PARTIE) hud_texte(240, 199, R[lv.rep], 1, 0xff6080ff, 1);
+	else if (lv.demande) hud_texte(240, 199, "...", 1, 0xffffffff, 1);
+	else if (attente && pretes < 2) hud_texte(240, 199, lv.nb < 2 ? "Vos amis : même Wi-Fi, puis JOUER EN LIGNE, et votre salle." : "Il faut au moins deux équipes pour commencer.", 1, 0xffd0d0d0, 1);
+	else if (attente && lv.hote) {
+		hud_rect(120, 196, 240, 20, 0xe04c54b0); hud_texte(240, 199, "SELECT : COMMENCER LA PARTIE", 1, 0xffffffff, 1);
+#ifdef PORTABLE
+		zone_touche(120, 192, 240, 28, PSP_CTRL_SELECT);
+#endif
+	} else if (attente) { sprintf(b, "%s va lancer la partie.", lv.j[0].nom); hud_texte(240, 199, b, 1, 0xffd0d0d0, 1); }
+	sprintf(b, "Gauche / Droite : choisir     %sSTART : quitter", e < 0 ? "Croix : créer mon équipe     " : e != moi ? "Croix : rejoindre     " : chef ? "Croix : changer le nom     " : ""); hud_texte(240, 238, b, 1, 0xffb0b0b0, 1);
+#ifdef PORTABLE
+	zone_touche(300, 234, 180, 30, PSP_CTRL_START);
+#endif
+	if (lv.ping >= 0 && !lv.hote) { sprintf(b, "Délai %.0f ms", lv.ping); hud_texte(466, 180, b, 1, 0xff808080, 2); }
+	if (lv.demande) return;
+	if ((ap & PSP_CTRL_SELECT) && attente && lv.hote && pretes > 1) { lan_lancer(); son_jouer(SON_VIDE, 0.3f, 0); }
+	if (!(ap & PSP_CTRL_CROSS)) return;
+	if (e < 0) { if (d->eq[NB_EQUIPES - 1].la && nq >= NB_EQUIPES) return; clavier_ouvrir(CLAVIER_CREER, ""); }
+	else if (e != moi) lan_equipe(EQ_REJOINDRE, e, 0);
+	else if (chef) clavier_ouvrir(CLAVIER_NOMMER, d->eq[moi].nom);
+}
+static void equipes_scores(void) {   /* en haut : chaque équipe, ses manches gagnées, un trait par joueur encore debout ; la mienne d'abord */
+	const Duel *d = &lv.d; int moi = d->equipe[lv.moi], n = 0, o[NB_EQUIPES]; char b[32]; o[n++] = moi; for (int e = 0; e < NB_EQUIPES; e++) if (e != moi && d->eq[e].la) o[n++] = e;
+	int w = n > 3 ? 55 : n > 2 ? 70 : 86, x = 272 - n * w / 2;
+	for (int i = 0; i < n; i++, x += w) {
+		u32 c = equipe_couleur(o[i]); int nb = equipe_joueurs(o[i], 0), v = equipe_joueurs(o[i], 1);
+		hud_rect(x, 4, w - 2, 42, 0x90101010); hud_rect(x, 4, w - 2, 2, c); equipe_nom(b, o[i], w - 8); if (hud_largeur(b, 1) > w - 6) sprintf(b, "%c", 'A' + o[i]);
+		hud_texte(x + w / 2 - 1, 5, b, 1, v ? c : 0xff808080, 1); sprintf(b, "%d", d->score[o[i]]); hud_texte(x + w / 2 - 1, 14, b, 2, v ? 0xffffffff : 0xff909090, 1);
+		for (int q = 0; q < nb; q++) hud_rect(x + w / 2 - 1 - nb * 9 / 2 + q * 9, 40, 7, 3, q < v ? c : 0x60808080);
+	}
+}
+static void equipes_liste(void) {   /* à droite : santé et éliminations des amis */
+	const Duel *d = &lv.d; int y = 27; char c[32], b[8];
+	for (int k = 0; k < SALLE_MAX; k++) if (lv.j[k].la && !EN_FACE(k)) {
+		int vif = d->pv[k] > 0; hud_rect(384, y, 92, 13, 0x80101010); hud_rect(384, y, 2, 13, 0xff70c890); nom_court(c, k, 62); hud_rect(386, y + 11, 90 * d->pv[k] / 100, 2, 0xff70c890);
+		hud_texte(390, y - 1, c, 1, vif ? 0xffffffff : 0xff707070, 0); sprintf(b, "%d", d->elim[k]); hud_texte(472, y - 1, b, 1, vif ? 0xffd0d0d0 : 0xff707070, 2); y += 14;
 	}
 }
 static void duel_hud(int visee) {
-	const Duel *d = &lv.d; int moi = d->equipe[lv.moi], lui = 1 - moi, eq = d->par > 1, k0 = -1; char b[96]; for (int k = 0; k < SALLE_MAX; k++) if (k != lv.moi && lv.j[k].la && EN_FACE(k)) k0 = k;
-	const char *nom = eq ? "l'autre équipe" : k0 >= 0 ? lv.j[k0].nom : "...";
+	const Duel *d = &lv.d; int moi = d->equipe[lv.moi], eq = d->par > 1, k0 = -1, total = 1; char b[96], g[32] = ""; for (int k = 0; k < SALLE_MAX; k++) if (k != lv.moi && lv.j[k].la && EN_FACE(k)) k0 = k;
+	for (int e = 0; e < NB_EQUIPES; e++) total += d->score[e];
 	hud_sante(); if (patrick->etat != E_MORT) hud_arme(visee);
-	hud_rect(160, 4, 160, 42, 0x90101010); hud_rect(160, 4, 160, 1, ORANGE);
-	sprintf(b, "%d - %d", d->score[moi], d->score[lui]); hud_texte(240, 4, b, 2, 0xffffffff, 1);
-	hud_texte(166, 9, eq ? "Nous" : "Vous", 1, 0xffffffff, 0); { char c[SALLE_NOM] = "Eux"; if (!eq) { if (k0 >= 0) nom_court(c, k0, 48); else strcpy(c, "..."); } hud_texte(314, 9, c, 1, 0xff90a0ff, 2); }
-	if (eq && d->phase != D_ATTENTE) {   /* un trait par joueur encore debout */
-		int n[2] = {0, 0}, v[2] = {0, 0}; for (int k = 0; k < SALLE_MAX; k++) if (lv.j[k].la) { int e = EN_FACE(k) != 0; n[e]++; v[e] += d->pv[k] > 0; }
-		for (int e = 0; e < 2; e++) for (int i = 0; i < n[e]; i++) hud_rect(e ? 308 - i * 9 : 166 + i * 9, 25, 7, 4, i < v[e] ? (e ? 0xff5060ff : 0xff70c890) : 0x60808080);
-		equipes_liste();
+	if (eq) { equipes_scores(); equipes_liste(); }
+	else {
+		int lui = 1 - moi; hud_rect(160, 4, 160, 42, 0x90101010); hud_rect(160, 4, 160, 1, ORANGE); sprintf(b, "%d - %d", d->score[moi], d->score[lui]); hud_texte(240, 4, b, 2, 0xffffffff, 1);
+		hud_texte(166, 9, "Vous", 1, 0xffffffff, 0); char c[32]; if (k0 >= 0) nom_court(c, k0, 48); else strcpy(c, "..."); hud_texte(314, 9, c, 1, 0xff90a0ff, 2);
 	}
-	if (d->phase == D_COMBAT) { int s = (int)lv.reste; sprintf(b, "Manche %d   %d:%02d", d->score[0] + d->score[1] + 1, s / 60, s % 60); hud_texte(240, 31, b, 1, s < 10 ? 0xff6060ff : 0xffc8c8c8, 1); }
-	if (eq && patrick->etat == E_MORT && d->phase == D_COMBAT) { hud_rect(130, 224, 220, 34, 0xa0101010); hud_texte(240, 226, "Vous rejouez à la prochaine manche", 1, 0xffffffff, 1); if (li_suivi >= 0) { sprintf(b, "Vous regardez %s", lv.j[li_suivi].nom); hud_texte(240, 241, b, 1, 0xff90d8b0, 1); } }
-	const char *t = 0, *u = 0; u32 c = 0xffffffff; char bt[64], bu[96];
+	if (d->phase == D_COMBAT) { int s = (int)lv.reste; sprintf(b, "Manche %d   %d:%02d", total, s / 60, s % 60); if (eq) hud_rect(222, 47, 100, 14, 0x80101010); hud_texte(eq ? 272 : 240, eq ? 47 : 31, b, 1, s < 10 ? 0xff6060ff : 0xffc8c8c8, 1); }
+	if (eq && patrick->etat == E_MORT && d->phase == D_COMBAT) { hud_rect(130, 224, 220, 34, 0xa0101010); hud_texte(240, 226, "Vous rejouez à la prochaine manche", 1, 0xffffffff, 1); if (li_suivi >= 0) { sprintf(b, "Vous regardez %s", lv.j[li_suivi].nom); hud_texte(240, 241, b, 1, equipe_couleur(d->equipe[li_suivi]), 1); } }
+	const char *t = 0, *u = 0; u32 c = 0xffffffff; char bt[64], bu[128]; int gagne = d->gagnant == moi, nulle = d->gagnant == DUEL_PERSONNE;
+	if (eq && !nulle) equipe_nom(g, d->gagnant, 120);
 	switch (d->phase) {
-	case D_ATTENTE: if (eq) { if (!li_menu) equipes_attente(); break; } t = "EN ATTENTE"; u = lv.nb < 2 ? "Même Wi-Fi, puis : JOUER EN LIGNE, « Duel de ... »" : "L'autre joueur arrive..."; break;
-	case D_PREPARATION: sprintf(bt, "MANCHE %d", d->score[0] + d->score[1] + 1); t = bt; sprintf(bu, "Contre %s, dans %d", nom, (int)lv.reste + 1); u = bu; break;
+	case D_ATTENTE: t = "EN ATTENTE"; u = lv.nb < 2 ? "Même Wi-Fi, puis : JOUER EN LIGNE, « Duel de ... »" : "L'autre joueur arrive..."; break;
+	case D_PREPARATION: { int n = 0, e1 = -1; for (int e = 0; e < NB_EQUIPES; e++) if (e != moi && equipe_joueurs(e, 1)) { n++; e1 = e; }
+		if (eq && n > 1) sprintf(g, "%d équipes", n); else if (eq) equipe_nom(g, e1, 120); else sprintf(g, "%s", k0 >= 0 ? lv.j[k0].nom : "...");
+		sprintf(bt, "MANCHE %d", total); t = bt; sprintf(bu, "Contre %s, dans %d", g, (int)lv.reste + 1); u = bu; break; }
 	case D_COMBAT: if (lv.reste > DUEL_DUREE / 1000 - 1.2f) t = "COMBAT !"; break;
-	case D_FIN_MANCHE: t = d->gagnant == moi ? "MANCHE GAGNÉE" : d->gagnant == lui ? "MANCHE PERDUE" : "ÉGALITÉ"; c = d->gagnant == moi ? 0xff90d8b0 : d->gagnant == lui ? 0xff6070ff : c; u = d->gagnant == DUEL_PERSONNE ? "La manche est rejouée." : 0; break;
-	case D_FIN_MATCH: t = d->gagnant == moi ? "VICTOIRE" : "DÉFAITE"; c = d->gagnant == moi ? 0xff90d8b0 : 0xff6070ff; sprintf(bu, eq ? "%d - %d   Revanche dans %d   Gauche / Droite : changer d'équipe" : "%d - %d   Revanche dans %d   START : quitter", d->score[moi], d->score[lui], (int)lv.reste + 1); u = bu; break;
+	case D_FIN_MANCHE: t = gagne ? "MANCHE GAGNÉE" : nulle ? "ÉGALITÉ" : "MANCHE PERDUE"; c = gagne ? 0xff90d8b0 : nulle ? c : 0xff6070ff; if (nulle) u = "La manche est rejouée."; else if (eq && !gagne) { sprintf(bu, "%s gagne la manche", g); u = bu; } break;
+	case D_FIN_MATCH: t = gagne ? "VICTOIRE" : "DÉFAITE"; c = gagne ? 0xff90d8b0 : 0xff6070ff;
+		if (eq) sprintf(bu, "%s gagne la partie. Retour aux équipes dans %d", g, (int)lv.reste + 1); else sprintf(bu, "%d - %d   Revanche dans %d   START : quitter", d->score[moi], d->score[1 - moi], (int)lv.reste + 1);
+		u = bu; break;
 	}
 	if (t && !li_menu) { int l = u && hud_largeur(u, 1) > 280 ? hud_largeur(u, 1) + 20 : 300; hud_rect(240 - l / 2, 62, l, u ? 52 : 32, 0xa0101010); hud_rect(240 - l / 2, 62, l, 1, c); hud_texte(240, 67, t, 2, c, 1); if (u) hud_texte(240, 95, u, 1, 0xffe0e0e0, 1); }
 	sprintf(b, lv.ping < 0 || lv.hote ? "%.0f i/s" : "%.0f i/s   %.0f ms   %d %%", ips_lisse, lv.ping, lv.pertes); hud_texte(472, 10, b, 1, 0xc0ffffff, 2);
 }
 static void ligne_hud(u32 ap, int visee) {
 	hud_debut(); char b[96]; int n = 0; for (int k = 0; k < SALLE_MAX; k++) n += lv.j[k].la;
-	if (EQUIPES && !li_menu) {
-		if ((ap & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) && (lv.d.phase == D_ATTENTE || lv.d.phase == D_FIN_MATCH)) { int m = lv.d.equipe[lv.moi]; lan_equipe(lv.veut < 2 && lv.veut != m ? m : 1 - m); son_jouer(SON_VIDE, 0.3f, 0); }
-		if ((ap & PSP_CTRL_SELECT) && lv.hote) lan_lancer();
-	}
+	if (SALON) { salon(ap); if (li_menu) goto menu; return; }
+	li_clavier = 0;
 	if (DUEL) duel_hud(visee); else if (DEFENSE) defense_hud(visee); else {
 	hud_rect(8, 8, 150, 16 + 13 * n, 0x80101010); hud_rect(8, 8, 2, 16 + 13 * n, ORANGE); hud_texte(16, 10, lv.hote ? "VOTRE SALLE" : "SALLE", 1, ORANGE, 0);
 	for (int k = 0, y = 23; k < SALLE_MAX; k++) if (lv.j[k].la) { sprintf(b, "%s%s%s", lv.j[k].nom, k == lv.moi ? " (vous)" : "", k != lv.moi && !lv.j[k].visible ? " : arrive..." : ""); hud_texte(16, y, b, 1, k == lv.moi ? 0xffffffff : 0xff90d8b0, 0); y += 13; }
@@ -466,9 +540,9 @@ static void ligne_hud(u32 ap, int visee) {
 	for (int k = 0; k < SALLE_MAX; k++) if (lv.j[k].visible) {   /* nom au-dessus de la tête */
 		Perso *p = &li_autres[k]; int sx, sy; float d = sqrtf((p->x - cam_x) * (p->x - cam_x) + (p->z - cam_z) * (p->z - cam_z)); if (d < 1.2f || !projeter(p->x, p->y + 2.05f - 0.45f * p->acc, p->z, &sx, &sy) || sx < 0 || sx > 480 || sy < 0 || sy > 260) continue;
 		if (DEFENSE && lv.f.etat[k] == J_TERRE) continue;   /* il a déjà son repère */
-		if (DUEL && p->etat == E_MORT) continue;
+		if (DUEL && (p->etat == E_MORT || p->x > 4000)) continue;
 		if (DUEL && EN_FACE(k) && (lv.d.phase != D_COMBAT || !monde_vue_libre(cam_x, cam_y, cam_z, p->x, p->y + 1.4f, p->z))) continue;   /* en duel, le nom ne trahit pas une cachette */
-		if (d < 12) strcpy(b, lv.j[k].nom); else sprintf(b, "%s  %.0f m", lv.j[k].nom, d); hud_texte(sx, sy - 12, b, 1, DUEL && EN_FACE(k) ? 0xff8090ff : 0xff90d8b0, 1);
+		if (d < 12) strcpy(b, lv.j[k].nom); else sprintf(b, "%s  %.0f m", lv.j[k].nom, d); hud_texte(sx, sy - 12, b, 1, EQUIPES ? equipe_couleur(lv.d.equipe[k]) : DUEL && EN_FACE(k) ? 0xff8090ff : 0xff90d8b0, 1);
 	}
 	if (DUEL || DEFENSE) hud_messages();
 	else if (lv.hote && n < 2) { hud_rect(70, 214, 340, 36, 0x90101010); hud_texte(240, 217, "Votre salle est ouverte. En attente d'un ami...", 1, 0xffffffff, 1); hud_texte(240, 232, "Même Wi-Fi, puis : JOUER EN LIGNE, « Promenade de ... »", 1, 0xffd0d0d0, 1); }
@@ -479,6 +553,7 @@ static void ligne_hud(u32 ap, int visee) {
 		"Stick : marcher   Carré / Rond : tourner   START : quitter"
 #endif
 		, 1, 0xffe0e0e0, 1);
+menu:
 	if (li_menu) {   /* la partie continue derrière ce menu */
 		static const char *t[2] = {"REPRENDRE", "QUITTER LA SALLE"}; static const int act[2] = {1, 1};
 		if (ap & (PSP_CTRL_UP | PSP_CTRL_DOWN)) li_menu_sel ^= 1;
