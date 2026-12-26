@@ -40,10 +40,10 @@ static int va_point(float *x, float *y, float *z) {   /* la poitrine de l'ennemi
 static void va_viser(SceCtrlData *pad, u32 appuye, float rx, float ry, float dt) {
 	float x, y, z; int tire = (pad->Buttons & PSP_CTRL_RTRIGGER) != 0;
 	if (fabsf(rx) + fabsf(ry) > 0.9f * dt) va_main = 0.15f; else if (va_main > 0) va_main -= dt;
-	if (arme == 0 && (appuye & PSP_CTRL_RTRIGGER)) va_du = 0.35f; else if (va_du > 0) va_du -= dt;
-	va_ecart = 0; if (arme == 2 || !(tire || va_du > 0 || coup_t > 0) || !va_point(&x, &y, &z)) { if (!tire) va_du = 0; return; }
+	if (est_feu(arme) && (appuye & PSP_CTRL_RTRIGGER)) va_du = 0.35f; else if (va_du > 0) va_du -= dt;
+	va_ecart = 0; if (arme == A_GRENADE || arme == A_BOMBE || !(tire || va_du > 0 || coup_t > 0) || !va_point(&x, &y, &z)) { if (!tire) va_du = 0; return; }
 	if (va_du > 0) pad->Buttons |= PSP_CTRL_RTRIGGER;
-	float dx = x - patrick->x, dz = z - patrick->z, d = sqrtf(dx * dx + dz * dz); if (arme == 1 && d > 4.5f) return;
+	float dx = x - patrick->x, dz = z - patrick->z, d = sqrtf(dx * dx + dz * dz); if (arme == A_MACHETTE && d > 4.5f) return;
 	if (va_main > 0) return;   /* le joueur tourne lui-même : il change d'ennemi */
 	tourner_vers(patrick, angle_vers(dx, dz), VA_TOUR, dt); va_ecart = fabsf(ecart_angle(patrick->a, angle_vers(dx, dz)));
 	float t = atan2f(y - (patrick->y + oeil_h), d), k = dt * 16 > 1 ? 1 : dt * 16; tangage += (t - tangage) * k;

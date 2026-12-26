@@ -291,8 +291,8 @@ static int k12_tir_engin(float bx, float by, float bz, float *ex, float *ey, flo
 		impact(*ex, *ey, *ez, 0); son_jouer(SON_IMPACT, 0.6f, 0);
 		return 1;
 	}
-	if (e->type == EN_PICKUP || e->type == EN_CAMION) { e->pv -= 34; marque_touche = 0.15f; impact(*ex, *ey, *ez, 0); son_jouer(SON_IMPACT, 0.4f, 0); return 1; }   /* tôle : étincelles */
-	if (alea() < (cible >= 0 ? 0.5f : 0.6f)) { e->pv -= 34; marque_touche = 0.15f; impact(*ex, *ey, *ez, 1); }
+	if (e->type == EN_PICKUP || e->type == EN_CAMION) { e->pv -= tir_degats; marque_touche = 0.15f; impact(*ex, *ey, *ez, 0); son_jouer(SON_IMPACT, 0.4f, 0); return 1; }   /* tôle : étincelles */
+	if (alea() < (cible >= 0 ? 0.5f : 0.6f)) { e->pv -= tir_degats; marque_touche = 0.15f; impact(*ex, *ey, *ez, 1); }
 	return 1;
 }
 
@@ -421,7 +421,7 @@ static int motos_abattues;
 static void k12_souffle(float x, float z) {
 	for (int i = 0; i < MAX_ENGINS; i++) {
 		Engin *e = &engins[i]; if (!e->actif || e->detruit || e->seul || (e->type != EN_MOTO && e->type != EN_PICKUP && e->role != 2)) continue;
-		float dx = e->x - x, dz = e->z - z, d = sqrtf(dx * dx + dz * dz); if (d < 7) e->pv -= (int)(420 * (1 - d / 9));
+		float dx = e->x - x, dz = e->z - z, d = sqrtf(dx * dx + dz * dz); if (d < souffle_r) e->pv -= (int)(420 * souffle_d / 160 * (1 - d / (souffle_r + 2)));
 	}
 }
 /* pick-up du M23 : suit son chemin, s'arrête au bout ; le tireur arrose Patrick par rafales tant qu'il est vivant */
@@ -765,7 +765,7 @@ static void vague(const float (*e)[2], int ne, int n, float disp) {
 		if (k % vague_mach == 1 && q) { a_la_machette(q); q->pv = DIF->pv * 7 / 10; }   /* il court vers nous : moins de balles pour l'arrêter */
 		if (q && k >= (n + 1) / 2) q->k_retard = 5 + alea() * 6; }   /* 23/12 : dans chaque vague, un combattant sur trois vient au contact */
 }
-static void armer(int mun, int res, int gren) { arme = arme_voulue = 0; munitions = mun; reserve = res; grenades = gren; k12_sans_ak = 0; }
+static void armer(int mun, int res, int gren) { arme = arme_voulue = 0; munitions = mun; reserve = res; grenades = gren; k12_sans_ak = 0; if (camp.mission >= 4 && camp.mission <= 13 && !en_ligne) armes_donner(camp.mission == 4); }   /* 26/12 : à partir de la mission 04, Patrick combat avec les FARDC et leurs armes */
 /* 24/12, dev : « on ajoute encore quelques enfants » : quatre écoliers en uniforme, de corps différents, sauvés avec les trois autres (missions 04 à 08) */
 #define NB_POTES 4
 static int pote_rang(const Perso *p) { return (camp.mission == 8 ? 5 : 3) + p->k_pote; }
@@ -878,7 +878,7 @@ static void m3_c_k5(float t, float T, int d) {   /* le canon se tourne vers Patr
 static Perso *m3_fardc[4];
 static void m3_c_k6(float t, float T, int d) {   /* roquette des FARDC */
 	if (d) {
-		fov = 55;
+		fov = 55; armes_donner(1);
 		for (int i = 0; i < 4; i++) { m3_fardc[i] = k12_fardc(-14 + (i & 1) * 2.5f, -34 - i * 2, 0, i == 0 ? N_MAKWALA : i == 1 ? N_JOEL : N_FARDC, 1); scr_aller(m3_fardc[i], -15 + (i & 1) * 3.0f, -2 - i * 1.6f, 5.0f); }
 	}
 	static const float a[6] = {-11, 2.0f, -15, -12, 2.0f, 22};
@@ -2113,7 +2113,7 @@ static void ecran_mission_k12(int m, float t) {
 			const char *const *c = port_commandes();
 #else
 			const char *c[] = {"Stick : avancer, à fond : courir   Carré / Rond : tourner", "Triangle / X : regarder haut / bas   SELECT : recharger",
-				"L : viser (bref : garder)   R : tirer / frapper   START : pause", "Croix : haut = arme, bas = s'accroupir, gauche / droite = fiches"};
+				"L : viser (bref : garder)   R : tirer / frapper   START : pause", "Croix : gauche / droite = arme, bas = s'accroupir"};
 #endif
 			for (int i = 0; i < 4; i++) hud_texte(240, 176 + i * 14, c[i], 1, 0xffe0e0e0, 1);
 		}

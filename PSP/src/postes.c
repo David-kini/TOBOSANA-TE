@@ -36,8 +36,8 @@ static void poste_autour(float px, float pz, const float (*e)[2], int ne, const 
 static float caisse_cd;
 static void poste_caisse(float dt) {
 	if (caisse_cd > 0) { caisse_cd -= dt; return; }
-	float x, z; int t; for (int i = 0; (t = monde_abri_pose(i, &x, &z)) >= 0; i++) if (t == AB_MUNITIONS && zone(x, z, 1.9f) && !k12_sans_ak && (reserve < 120 || grenades < 1)) {
-		if (reserve < 180) reserve = 180; if (grenades < 2) grenades = 2; caisse_cd = 20; son_jouer(SON_RECHARGE, 0.9f, 0); annoncer("Munitions reprises dans la caisse", 2); return; }
+	float x, z; int t; for (int i = 0; (t = monde_abri_pose(i, &x, &z)) >= 0; i++) if (t == AB_MUNITIONS && zone(x, z, 1.9f) && !k12_sans_ak && (reserve < 120 || grenades < 1 || armes_basses())) {
+		if (reserve < 180) reserve = 180; if (grenades < 2) grenades = 2; if (armes_fardc) { int b = arme_balles(arme) != &munitions && recharge_t > 0; armes_remplir(); if (b) recharge_t = 0; } caisse_cd = 20; son_jouer(SON_RECHARGE, 0.9f, 0); annoncer("Munitions reprises dans la caisse", 2); return; }
 }
 /* ---- vagues : n combattants (selon la difficulté), dont « assaut » courent vers la porte (as_x, as_z) ; les autres restent à « loin » mètres et se rapprochent peu à peu */
 static void vague_loin(const float (*e)[2], int ne, int n, float disp, float loin, int assaut) {

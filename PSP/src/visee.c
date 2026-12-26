@@ -1,5 +1,5 @@
 /* visee.c : visée adaptée à chaque arme (inclus dans main.c, comme kivunda2012.c).
-   Aucune arme n'est ajoutée ni modifiée (dégâts, cadence, précision : inchangés, voir tir_patrick) : ce fichier ne règle que
+   Dégâts, cadence et précision sont dans armes.c : ce fichier ne règle que
    la commande L, la position de l'arme à l'écran, le champ de vision, l'avancée de la caméra et le réticule.
 
    Pour donner une lunette à une future arme : une ligne dans visees[], rien d'autre. */
@@ -16,13 +16,19 @@ typedef struct {
 	float x, y, z;    /* décalage du modèle (repère du modèle) qui met la ligne de mire devant l'œil ; VISEE_METAL seulement */
 	float incl;       /* inclinaison (rad) qui aligne le cran et le guidon */
 } Visee;
-/* dans l'ordre des armes : AK (0), machette (1), grenade (2).
+/* dans l'ordre des armes (armes.c).
    AK : mesuré sur bras_v13.mkm / bras_hd.mkm (même fusil), clip debout_tir, image 0 : cran x -0,1440 y -0,0280 z 0,409 ; guidon x -0,1442 y -0,0328 z 0,777.
    L'œil est posé un peu au-dessus du cran (5 pixels) : sur un petit écran, le guidon aligné au ras du cran serait invisible. */
-static Visee visees[3] = {
+static Visee visees[NB_ARMES] = {
 	{VISEE_METAL,  42.0f, 0.10f, 1.1f, 0.1441f, 0.0153f, -0.10f, -0.0258f},
 	{VISEE_SIMPLE, 48.0f, 0.05f, 1.1f, 0, 0, 0, 0},
-	{VISEE_SIMPLE, 48.0f, 0.05f, 1.1f, 0, 0, 0, 0},
+	{VISEE_SIMPLE, 48.0f, 0.05f, 1.1f, 0, 0, 0, 0},                          /* grenade */
+	{VISEE_PRECISION, 12.0f, 0, 0.32f, 0.1445f, 0.056f, -0.08f, 0},          /* Dragunov : lunette forte */
+	{VISEE_OPTIQUE, 22.0f, 0, 0.6f, 0.1445f, 0.056f, -0.08f, 0},             /* VSS : lunette courte */
+	{VISEE_METAL, 46.0f, 0.05f, 1.2f, 0.1445f, 0.0638f, -0.10f, -0.029f},    /* fusil à pompe : guidon au bout du canon */
+	{VISEE_METAL, 45.0f, 0.05f, 1.3f, 0.153f, 0.280f, 0.06f, 0},             /* Scorpion */
+	{VISEE_METAL, 45.0f, 0.05f, 1.3f, 0.153f, 0.301f, 0.06f, 0},             /* pistolet */
+	{VISEE_SIMPLE, 48.0f, 0.05f, 1.1f, 0, 0, 0, 0},                          /* bombe */
 };
 static int visee_on;         /* Patrick vise (L) */
 static float visee_k;        /* 0 = arme à la hanche, 1 = arme en position de visée (progressif) */

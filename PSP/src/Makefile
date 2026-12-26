@@ -15,4 +15,4 @@ include $(PSPSDK)/lib/build.mak
 $(OBJS): contenu.h reseau.h lan.h salle.h feu.h campagne.h perso.h monde.h climat.h hud.h images_villes.h son.h gu_base.h
 reseau.o: racines_ca.h
 monde.o: maisons.c abris.c
-main.o: en_ligne.c defense.c villes_en_ligne.h menu_contenu.c mission_dl.c ville.c armurerie.c visee.c machette.c kivunda2012.c mission6.c postes.c convoi.c enfants.c route_fuite.h partie2.c scenario_textes.h scenario_textes_ln.h
+main.o: en_ligne.c defense.c villes_en_ligne.h menu_contenu.c mission_dl.c ville.c armes.c visee.c machette.c kivunda2012.c mission6.c postes.c convoi.c enfants.c route_fuite.h partie2.c scenario_textes.h scenario_textes_ln.h

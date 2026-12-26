@@ -6,9 +6,15 @@ Les créations de MAKILA appartiennent à David Kini (voir [LICENCE.txt](LICENCE
 
 - « AK-47 » par Quantek Studio (Sketchfab), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), modèle converti et allégé : https://sketchfab.com/3d-models/ak-47-c8af6108004f48f382960373987597ec
 - « UAZ truck » par ANDREO12, publié par farcodev (OpenGameArt), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), modèle converti et repeint : https://opengameart.org/content/uaz-truck
+- « Submachine gun (scorpion inspired) » par Kutejnikov (OpenGameArt), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), modèle allégé : https://opengameart.org/content/submachine-gun-scorpion-inspired
+- « Various small arms » par Tabasco (OpenGameArt), licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/deed.fr) ou CC0, Dragunov allégé : https://opengameart.org/content/various-small-arms-assault-rifles-sniper-pistol
 
 ## Domaine public (CC0)
 
+- « Soviet special sniper rifle 3D » par GGBotNet : https://opengameart.org/content/soviet-special-sniper-rifle-3d
+- « Shotgun » par MikeMoon : https://opengameart.org/content/shotgun-1
+- « Pistol » par loafbrr_1 : https://opengameart.org/content/pistol-5
+- « Plastic bomb pack » par Yughues (Nobiax) : https://opengameart.org/content/plastic-bomb-pack
 - « PBR Machete CC0 » par Lucian Pavel (OpenGameArt) : https://opengameart.org/content/pbr-machete-cc0
 - 4x4 militaire par artie31 (OpenGameArt) : https://opengameart.org/content/soviet-military-off-road-vehicle
 - « Medieval Boat » par AnyRPG (OpenGameArt) : https://opengameart.org/content/medieval-boat

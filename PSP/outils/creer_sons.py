@@ -158,6 +158,8 @@ sons = [tir_reel(), tir_reel(loin=True), recharge(), impact(), vide(), touche(),
 sons += [moteur('moteur_diesel_domasx2', 0.8, 900, 0.8), moteur('moteur_moto_domasx2', 1.5, 2200, 0.7)]   # v1.6 : camion / 4x4, moto
 from sons_mwamba import sons_mwamba
 sons += sons_mwamba()   # 23/12 : cris et battement de cœur (fin de la mission 7)
+from sons_armes import sons_armes
+sons += sons_armes()   # 26/12 : tirs des armes des FARDC
 sortie = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'sons.bin')
 with open(sortie, 'wb') as f:
     f.write(b'SON1' + struct.pack('<I', len(sons)))

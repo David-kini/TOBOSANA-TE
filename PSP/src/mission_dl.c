@@ -115,7 +115,7 @@ static void dl_etape(int e) {
 }
 static void dl_peupler(int e) {
 	if (e >= dl.ne) e = k12_etape = dl.ne - 1;
-	armer(dl.balles, dl.reserve, dl.grenades); k12_prot_max = dl.perdus_max; p2_danger_t = 5;
+	armer(dl.balles, dl.reserve, dl.grenades); if (dl.nf > 0) armes_donner(1);   /* des FARDC sont là : leurs armes aussi */ k12_prot_max = dl.perdus_max; p2_danger_t = 5;
 	if (e == 0) { patrick->x = dl.x; patrick->z = dl.z; patrick->a = dl.cap; } else { patrick->x = camp.x; patrick->z = camp.z; patrick->a = camp.a; }
 	int rang = 0;
 	for (int i = 0; i < dl.nf; i++) { DlAllie *f = &dl.f[i]; int avec = f->suit && e > 0; Perso *p = k12_fardc(avec ? patrick->x + (i & 1 ? 1.6f : -1.6f) : f->x, avec ? patrick->z - 2 - i : f->z, dl.cap, f->nom ? f->nom : N_FARDC, f->nom != 0); if (p && f->suit) p->k_suit = dl.nc + 1 + rang++; if (p) p->bx = dl.cap; }

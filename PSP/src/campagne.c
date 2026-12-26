@@ -50,7 +50,7 @@ static int depuis_octets(Campagne *c, const u8 *b, int n) {
 		if (t.mission == 1) { t.cp = 0; t.morts = 0; }   /* l'ancienne mission 1 n'existe plus sous cette forme : reprise au début */
 	}
 	/* valeurs plausibles : un fichier dont la somme est juste mais le contenu absurde est refusé aussi */
-	if (t.etat > CAMP_MISSION_TERMINEE || (telechargee ? t.mission != 14 : t.mission < 1 || t.mission > 13) || t.etat_mission > MISSION_TERMINEE || t.cp >= NB_CHECKPOINTS || t.arme > 2 || t.grenades > 9 ||
+	if (t.etat > CAMP_MISSION_TERMINEE || (telechargee ? t.mission != 14 : t.mission < 1 || t.mission > 13) || t.etat_mission > MISSION_TERMINEE || t.cp >= NB_CHECKPOINTS || t.arme > 8 || t.grenades > 9 ||
 	    t.pv < 1 || t.pv > 100 || t.munitions < 0 || t.munitions > 30 || t.reserve < 0 || t.reserve > 999 || !(fabsf(t.x) < 5000) || !(fabsf(t.z) < 5000)) return SAUV_SOMME;
 	*c = t; return SAUV_OK;
 }
