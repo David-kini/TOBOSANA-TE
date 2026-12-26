@@ -1,5 +1,8 @@
 #ifndef GU_BASE_H
 #define GU_BASE_H
+#ifdef PORTABLE   /* navigateur, Android : PORTABLE/ */
+#include "portable.h"
+#endif
 #define BUF_WIDTH 512
 #define SCR_WIDTH 480
 #define SCR_HEIGHT 272

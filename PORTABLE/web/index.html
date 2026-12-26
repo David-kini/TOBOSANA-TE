@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>MAKILA</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a09">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png"><link rel="manifest" href="application.json">
+<style>
+@font-face { font-family: Barlow; src: url(polices/Barlow-SemiBold.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Oswald; src: url(polices/Oswald.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+:root { --terre: #b09468; --braise: #b0544c; --u: calc(100vh / 272); }
+@supports (height: 1dvh) { :root { --u: calc(100dvh / 272); } }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: #0b0a09; color: #eee6da; font-family: Barlow, system-ui, sans-serif; overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none; touch-action: none; }
+#jeu { position: fixed; inset: 0; outline: 0; }
+#ecran { width: 100%; height: 100%; display: block; }
+#accueil { position: fixed; inset: 0; z-index: 5; display: grid; place-items: end center; background: #0b0a09 url(fond.jpg) center 28% / cover; transition: opacity .45s; }
+#accueil::before { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 35%, #0b0a09e6 88%); }
+#accueil.parti { opacity: 0; pointer-events: none; }
+#accueil > div { position: relative; width: min(440px, 84vw); padding-bottom: max(6vh, env(safe-area-inset-bottom)); text-align: center; }
+.barre { height: 4px; background: #ffffff2e; overflow: hidden; }
+.barre i { display: block; height: 100%; width: 0; background: var(--terre); transition: width .15s linear; }
+#charge-t { margin: 12px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+#jouer { font: 700 24px Oswald, sans-serif; letter-spacing: .04em; color: #fff; background: var(--braise); border: 0; padding: 12px 56px 14px; cursor: pointer; }
+#jouer:hover { background: #c4635a; } #jouer:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#erreur { margin: 0; padding: 14px 18px; background: #3a1512; line-height: 1.45; }
+#attente { position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%); z-index: 4; width: min(300px, 60vw); padding: 10px 16px 14px; background: #0b0a09d9; text-align: center; font-size: 14px; }
+#attente p { margin: 0 0 8px; }
+#b-plein { position: fixed; right: 10px; top: 10px; z-index: 3; width: 34px; height: 34px; border: 0; padding: 7px; background: #0b0a0980; color: #eee6da; cursor: pointer; opacity: .55; }
+#b-plein:hover, #b-plein:focus-visible { opacity: 1; } .en-jeu #b-plein, .tactile #b-plein, .android #b-plein { display: none; }
+svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#mains { display: none; position: absolute; inset: 0; pointer-events: none; }
+.tactile.en-jeu #mains { display: block; }
+#mains b { position: absolute; border-radius: 50%; background: #14110e66; border: 1.5px solid #ffffff59; color: #fffffff0; width: calc(var(--t) * var(--u)); height: calc(var(--t) * var(--u)); right: calc(var(--d) * var(--u) + env(safe-area-inset-right)); bottom: calc(var(--b) * var(--u)); padding: calc(var(--t) * var(--u) * .24); }
+#mains b.tenu { background: #b0544cb3; border-color: #fff; }
+#b-tir { --t: 62; --d: 14; --b: 62; background: #b0544c80 !important; } #b-tir.tenu { background: #d0645ae6 !important; }
+#b-visee { --t: 46; --d: 82; --b: 82; } #b-accroupi { --t: 38; --d: 28; --b: 14; } #b-recharge { --t: 38; --d: 16; --b: 134; } #b-arme { --t: 38; --d: 64; --b: 138; }
+#b-pause { --t: 28; --d: 10; --b: 236; } #b-fiche { --t: 28; --d: 46; --b: 236; }
+#b-gaz { --t: 66; --d: 16; --b: 30; } #b-frein { --t: 52; --d: 92; --b: 24; }
+#mains #b-gaz, #mains #b-frein { display: none; font: 700 calc(12 * var(--u)) Oswald, sans-serif; padding: 0; place-items: center; }
+.conduite #mains #b-gaz, .conduite #mains #b-frein { display: grid; } .conduite :is(#b-tir, #b-visee, #b-accroupi, #b-recharge, #b-arme, #b-fiche) { display: none; }
+.en-ligne :is(#b-arme, #b-fiche) { display: none; }
+#stick { position: absolute; width: calc(96 * var(--u)); height: calc(96 * var(--u)); border-radius: 50%; background: #14110e59; border: 1.5px solid #ffffff4d; display: grid; place-items: center; }
+#stick i { width: 42%; height: 42%; border-radius: 50%; background: #ffffff8c; }
+#pouce { position: absolute; left: calc(34 * var(--u) + env(safe-area-inset-left)); bottom: calc(24 * var(--u)); width: calc(78 * var(--u)); height: calc(78 * var(--u)); border-radius: 50%; border: 1.5px dashed #ffffff40; }
+#stick:not([hidden]) ~ #pouce { opacity: 0; }
+#tourner { display: none; position: fixed; inset: 0; z-index: 9; background: #0b0a09; place-content: center; justify-items: center; gap: 18px; text-align: center; font-size: 19px; }
+#tourner svg { width: 72px; height: 72px; color: var(--terre); }
+@media (orientation: portrait) and (pointer: coarse) { #tourner { display: grid; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main id="jeu" tabindex="-1" aria-label="MAKILA, jeu en 3D">
+	<canvas id="ecran"></canvas>
+	<div id="mains" aria-hidden="true">
+		<div id="stick" hidden><i></i></div><div id="pouce"></div>
+		<b id="b-tir"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></b>
+		<b id="b-visee"><svg viewBox="0 0 24 24"><path d="M2 12s4-6.500 10-6.500S22 12 22 12s-4 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.600"/></svg></b>
+		<b id="b-recharge"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.600-5.900M20 3v4.500h-4.500"/></svg></b>
+		<b id="b-accroupi"><svg viewBox="0 0 24 24"><circle cx="14" cy="5" r="2.400"/><path d="M13 10l-5 3 5 3-1 5M8 13l-3 6M14 10l5 3"/></svg></b>
+		<b id="b-arme"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></b>
+		<b id="b-fiche"><svg viewBox="0 0 24 24"><path d="M12 11v6M12 7v.1"/><circle cx="12" cy="12" r="10"/></svg></b>
+		<b id="b-pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></b>
+		<b id="b-gaz">GAZ</b><b id="b-frein">FREIN</b>
+	</div>
+</main>
+<button id="b-plein" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+<div id="attente" role="status" hidden><p id="attente-t">Chargement</p><div class="barre"><i id="attente-b"></i></div></div>
+<section id="accueil"><div>
+	<div id="charge"><div class="barre"><i id="charge-b"></i></div><p id="charge-t" role="status">Chargement</p></div>
+	<button id="jouer" hidden>JOUER</button>
+	<p id="erreur" role="alert" hidden></p>
+</div></section>
+<div id="tourner"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="17" rx="2"/><path d="M3 15a9 9 0 0 0 6 6.500M3 15l-1.500 3M3 15l3 1.500"/></svg><span>Tournez votre téléphone</span></div>
+<script src="makila.js"></script>
+<script>MK.lancer();</script>
+</body>
+</html>

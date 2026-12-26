@@ -2106,8 +2106,12 @@ static void ecran_mission_k12(int m, float t) {
 		hud_tape(40, 120, T(R_M1_ECRAN4), (t - 3.6f) * v, 1, 0xffd0d0d0, 0);
 		if (t > 6.0f) {
 			hud_texte(240, 160, "COMMANDES", 1, 0xff6894b0, 1);
+#ifdef PORTABLE
+			const char *const *c = port_commandes();
+#else
 			const char *c[] = {"Stick : avancer, à fond : courir   Carré / Rond : tourner", "Triangle / X : regarder haut / bas   SELECT : recharger",
 				"L : viser (bref : garder)   R : tirer / frapper   START : pause", "Croix : haut = arme, bas = s'accroupir, gauche / droite = fiches"};
+#endif
 			for (int i = 0; i < 4; i++) hud_texte(240, 176 + i * 14, c[i], 1, 0xffe0e0e0, 1);
 		}
 	} else {

@@ -7,7 +7,13 @@
 #include <stdlib.h>
 #include "hud.h"
 #include "gu_base.h"
+#ifdef PORTABLE
+#include "police_hd.h"
+#else
 #include "police_hud.h"
+#define POLICE_FIN 1
+#define POLICE_ATLAS 256
+#endif
 
 static u32 *tex;   /* atlas 256 x 256, blanc + alpha (texte lissé) */
 typedef struct { float u, v; u32 c; float x, y, z; } SommetT;
@@ -15,9 +21,15 @@ typedef struct { u32 c; s16 x, y, z, _p; } SommetR;
 typedef struct { u32 c; float x, y, z; } SommetF;
 
 void hud_init(void) {
-	tex = memalign(16, 256 * 256 * 4);
-	for (int i = 0; i < 256 * 256; i++) tex[i] = ((u32)police_atlas[i] << 24) | 0xffffff;
-	sceKernelDcacheWritebackRange(tex, 256 * 256 * 4);
+	tex = memalign(16, POLICE_ATLAS * POLICE_ATLAS * 4);
+#ifdef PORTABLE   /* lettres fines : PORTABLE/outils/police_hd.py */
+	u8 *police_atlas = calloc(1, POLICE_ATLAS * POLICE_ATLAS); FILE *f = fopen("data/police_hd.bin", "rb"); if (f) { fread(police_atlas, 1, POLICE_ATLAS * POLICE_ATLAS, f); fclose(f); }
+#endif
+	for (int i = 0; i < POLICE_ATLAS * POLICE_ATLAS; i++) tex[i] = ((u32)police_atlas[i] << 24) | 0xffffff;
+	sceKernelDcacheWritebackRange(tex, POLICE_ATLAS * POLICE_ATLAS * 4);
+#ifdef PORTABLE
+	free(police_atlas);
+#endif
 }
 
 int hud_appels = 0;   /* v1.3 : nombre de primitives 2D dessinées depuis hud_debut (mesure du coût du HUD) */
@@ -81,7 +93,12 @@ static const Glyphe *police(int e, float *k) {
 }
 
 int hud_largeur(const char *t, int e) {
-	float k; const Glyphe *g = police(e, &k); int n = 0;
+	float k; const Glyphe *g = police(e, &k);
+#ifdef PORTABLE
+	float n = 0;
+#else
+	int n = 0;
+#endif
 	const unsigned char *p = (const unsigned char *)t;
 	while (*p) n += g[glyphe(suivant(&p))].av;
 	return (int)(n * k);
@@ -99,7 +116,7 @@ static void texte_brut(float x, float y, const char *t, int e, u32 c) {
 		if (q->l) {
 			float x0 = x + q->dx * k, y0 = y + q->dy * k;
 			v[2 * m] = (SommetT){q->x, q->y, c, x0, y0, 0};
-			v[2 * m + 1] = (SommetT){q->x + q->l, q->y + q->h, c, x0 + q->l * k, y0 + q->h * k, 0};
+			v[2 * m + 1] = (SommetT){q->x + q->l, q->y + q->h, c, x0 + q->l * k / POLICE_FIN, y0 + q->h * k / POLICE_FIN, 0};
 			m++;
 		}
 		x += q->av * k;
@@ -107,11 +124,17 @@ static void texte_brut(float x, float y, const char *t, int e, u32 c) {
 	if (m) sceGuDrawArray(GU_SPRITES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 2 * m, 0, v);
 }
 
+#ifdef PORTABLE   /* « Croix : jouer   Rond : retour » devient des boutons à cliquer ou à toucher */
+void hud_texte(int x, int y, const char *t, int e, u32 c, int align) { if (!port_aide(x, y, t, e, c, align)) hud_texte_brut(x, y, t, e, c, align); }
+void hud_texte_brut(int x, int y, const char *t, int e, u32 c, int align) { hud_appels++;
+	if (e <= 1 && y > 256) y = 256;   /* rien de coupé en bas de l'écran */
+#else
 void hud_texte(int x, int y, const char *t, int e, u32 c, int align) { hud_appels++;
+#endif
 	if (align) { int w = hud_largeur(t, e); x -= align == 1 ? w / 2 : w; }
 	sceGuEnable(GU_TEXTURE_2D);
 	sceGuTexMode(GU_PSM_8888, 0, 0, 0);
-	sceGuTexImage(0, 256, 256, 256, tex);
+	sceGuTexImage(0, POLICE_ATLAS, POLICE_ATLAS, POLICE_ATLAS, tex);
 	sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
 	sceGuTexFilter(e > 2 ? GU_LINEAR : GU_NEAREST, e > 2 ? GU_LINEAR : GU_NEAREST);
 	sceGuTexWrap(GU_CLAMP, GU_CLAMP);
@@ -125,6 +148,10 @@ void hud_texte(int x, int y, const char *t, int e, u32 c, int align) { hud_appel
 
 /* ---- image du jeu (écran titre) */
 static u8 *logo_px_[3]; static u32 *logo_clut_[3];   /* v1.3 : 2 images : 0 = affiche du titre, 1 = photo d'ambiance des menus */
+#ifdef PORTABLE   /* images d'origine, en haute définition, décodées par le navigateur */
+static unsigned int image_hd[3];
+int hud_image_charger(int slot, const char *chemin) { char c[64]; snprintf(c, sizeof c, "%.*s.jpg", (int)(strlen(chemin) - 4), chemin); image_hd[slot] = port_jpeg(c); return image_hd[slot] ? 0 : -1; }
+#else
 int hud_image_charger(int slot, const char *chemin) {
 	FILE *f = fopen(chemin, "rb"); if (!f) return -1;
 	char tag[4]; u16 d[2];
@@ -136,14 +163,22 @@ int hud_image_charger(int slot, const char *chemin) {
 	logo_clut_[slot] = clut; logo_px_[slot] = px;
 	return 0;
 }
+#endif
 int hud_logo_charger(const char *chemin) { return hud_image_charger(0, chemin); }
 void hud_logo(int x, int y, int w, int h, int a) { hud_image(0, x, y, w, h, a); }
 void hud_image(int slot, int x, int y, int w, int h, int a) {
 	u8 *logo_px = logo_px_[slot]; u32 *logo_clut = logo_clut_[slot];
+#ifdef PORTABLE
+	if (!image_hd[slot]) return; (void)logo_px; (void)logo_clut;
+#else
 	if (!logo_px) return;
+#endif
 	sceGuEnable(GU_TEXTURE_2D);
 	sceGuClutMode(GU_PSM_8888, 0, 0xff, 0); sceGuClutLoad(256 / 8, logo_clut);
 	sceGuTexMode(GU_PSM_T8, 0, 0, 1); sceGuTexImage(0, 512, 256, 512, logo_px); sceGuTexFlush();
+#ifdef PORTABLE
+	gl_texture_directe(image_hd[slot]);
+#endif
 	sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexFilter(GU_LINEAR, GU_LINEAR); sceGuTexWrap(GU_CLAMP, GU_CLAMP);
 	sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0, 0);
 	SommetT *v = sceGuGetMemory(2 * sizeof(SommetT));

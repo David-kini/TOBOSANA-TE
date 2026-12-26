@@ -27,6 +27,27 @@
 #include "reseau.h"
 #include "lan.h"
 
+#ifdef PORTABLE
+#define RAPPORT gl_rapport()             /* largeur / hauteur de l'image : plus large que la console sur un téléphone allongé */
+#define NOM_VERSION (port_quitter_possible() ? "Version Android" : "Version web")
+/* un clic ou un doigt sur la ligne la choisit et la valide ; la souris qui passe dessus la choisit */
+static int zone_touche(int x, int y, int l, int h, u32 bouton) { if (port_touche(x, y, l, h)) { port_appuyer(bouton); return 1; } return port_survole(x, y, l, h); }
+#define TOUCHER(x, y, l, h, agir) if (zone_touche(x, y, l, h, PSP_CTRL_CROSS)) { agir; }
+#define TOUCHER_LISTE(x, y, l, pas, n, sel) for (int i_ = 0; i_ < (n); i_++) TOUCHER((x) - 14, (y) + i_ * (pas) - 2, l, pas, sel = i_)
+static const char *const *port_commandes(void) {
+	static const char *const C[3][4] = {
+		{"Z Q S D ou W A S D : marcher     Maj : courir     Souris : regarder", "Clic gauche : tirer ou frapper     Clic droit : viser     R : recharger", "C : s'accroupir     A, E ou molette : changer d'arme", "F : fiches des armes     P ou Échap : pause"},
+		{"Pouce gauche : marcher, à fond : courir     Pouce droit : regarder", "Bouton rouge : tirer ou frapper, en glissant : tourner en même temps", "Autres boutons : viser, recharger, s'accroupir, changer d'arme", "En haut : pause et fiches des armes"},
+		{"Stick gauche : marcher, à fond : courir     Stick droit : regarder", "RT : tirer ou frapper     LT : viser     X : recharger", "B : s'accroupir     Y : changer d'arme", "Croix gauche ou droite : fiches des armes     Start : pause"}};
+	return C[port_appareil()];
+}
+#else
+#define RAPPORT (480.0f / 272.0f)
+#define NOM_VERSION "Version PSP"
+#define TOUCHER(x, y, l, h, agir)
+#define TOUCHER_LISTE(x, y, l, pas, n, sel)
+#endif
+
 PSP_MODULE_INFO("MAKILA", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 PSP_HEAP_SIZE_KB(-2048);   /* mémoire laissée hors du tas : modules réseau de la PSP et piles des fils (menu de téléchargement) */
@@ -768,6 +789,9 @@ static void maj_grenades(float dt) {
 	if (secousse > 0) { secousse -= dt * 1.6f; if (secousse < 0) secousse = 0; }
 }
 
+#ifdef PORTABLE
+static float regard_t;   /* > 0 : le joueur vient de bouger le regard lui-même */
+#endif
 static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	Perso *p = patrick;
 	if (p->etat == E_MORT) { p->t += dt; return; }
@@ -779,6 +803,11 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	if (ay < -0.86f && fabsf(ax) < 0.55f && !accroupi && !visee_on && !(pad->Buttons & PSP_CTRL_RTRIGGER)) course_t += dt; else if (ay > -0.7f || accroupi || visee_on || (pad->Buttons & PSP_CTRL_RTRIGGER)) course_t = 0;
 	int visee = visee_on;
 	int course;
+#ifdef PORTABLE   /* souris, doigt ou stick droit : le regard suit directement ; il reste où on le laisse */
+	int regard; { float rx, ry; regard = port_regard(&rx, &ry); float lent = visee ? visee_arme()->fov / FOV_NORMAL : 1; if (lent < 0.45f) lent = 0.45f; p->a -= rx * lent; tangage -= ry * lent; regard_t = rx || ry ? 0.35f : regard_t - dt; }
+#else
+	const int regard = 0;
+#endif
 	if (vue_fps) {
 		/* comme les FPS de la PSP : stick = avancer / pas de côté ; Carré/Rond = tourner ; Triangle/X = regarder haut/bas */
 		ax = zone_morte((pad->Lx - 128) / 128.0f);
@@ -793,7 +822,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 		}
 		p->a += tour * vt * dt; tangage += haut * vt * 0.6f * dt;
 		if (tangage > 0.7f) tangage = 0.7f; if (tangage < -0.6f) tangage = -0.6f;
-		if (!haut && !visee) tangage *= 1.0f - dt * 0.8f;       /* le regard revient doucement à l'horizon */
+		if (!regard && !haut && !visee) tangage *= 1.0f - dt * 0.8f;       /* le regard revient doucement à l'horizon */
 		course = course_t > 0.4f && !visee;
 	} else {
 		course = ((pad->Buttons & PSP_CTRL_CROSS) || course_t > 0.4f) && !visee && !accroupi && ay < 0;
@@ -817,7 +846,11 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	float fx = sinf(p->a), fz = cosf(p->a), rx = -fz, rz = fx;
 	float vx = 0, vz = 0;
 	if (vue_fps) {
+#ifdef PORTABLE   /* la visée automatique laisse la main dès qu'on bouge le regard */
+		if (visee && cible >= 0 && regard_t <= 0) {
+#else
 		if (visee && cible >= 0) {   /* aide à la visée : le regard glisse vers l'ennemi verrouillé */
+#endif
 			Perso *q = &persos[cible];
 			float dx = q->x - p->x, dz = q->z - p->z, d = sqrtf(dx * dx + dz * dz);
 			tourner_vers(p, angle_vers(dx, dz), 2.5f, dt);
@@ -833,10 +866,11 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 		float v = 2.0f;
 		vx = (fx * -ay + rx * (cible >= 0 ? ax : 0)) * v; vz = (fz * -ay + rz * (cible >= 0 ? ax : 0)) * v;
 	} else {
-		p->a -= ax * 2.6f * dt;
+		if (!regard) p->a -= ax * 2.6f * dt;
 		float v = course ? 6.0f : 3.2f;
 		if (ay > 0) v = 2.2f;
 		vx = fx * -ay * v; vz = fz * -ay * v;
+		if (regard) { vx += rx * ax * 0.8f * v; vz += rz * ax * 0.8f * v; }   /* le regard a sa propre commande : le stick fait des pas de côté */
 	}
 	if (vue_fps) {   /* v1.1 : accélération progressive (≈ 0,12 s) : plus de démarrage ni d'arrêt instantané de la vue */
 		static float wx, wz; float k = dt * 9 > 1 ? 1 : dt * 9;
@@ -1214,7 +1248,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	monde_dessiner_horizon(ex, ez);
 	float dx = cx - ex, dz = cz - ez, l = sqrtf(dx * dx + dz * dz) + 1e-4f; dx /= l; dz /= l;
 	sceGuEnable(GU_FOG);
-	monde_tan_h = tanf(fov * 0.5f * PI / 180.0f) * (480.0f / 272.0f);
+	monde_tan_h = tanf(fov * 0.5f * PI / 180.0f) * RAPPORT;
 	nb_morceaux_vus = monde_dessiner(ex, ez, dx, dz, vue_m); monde_abris_dessiner(ex, ez, dx, dz);
 	dessiner_lac(ex, ez); dessiner_riviere(ex, ez);   /* v1.4 : mission 07 */
 	/* ombres rondes sous les personnages (avant eux : mélangées sur le sol) */
@@ -1782,7 +1816,7 @@ static void ecran_titre(float t) {
 	hud_image(1, 0, 0, 480, 272, t < 0.5f ? (int)(t * 510) : 255);   /* v1.3 : affiche « Guerre à l'est de la RDC » (data/menu_fond.bin) ; sinon l'ancienne affiche */   /* affiche de dev en plein écran (visages visibles), apparition en fondu */
 	monde_tex_oublier(); perso_tex_oublier();                     /* la texture du logo remplace celles du décor */
 	hud_texte(472, 10, "MAKILA", 3, 0xff6894b0, 2);
-	hud_texte(474, 261, "Version PSP", 1, 0x80ffffff, 2);
+	hud_texte(474, 261, NOM_VERSION, 1, 0x80ffffff, 2);
 }
 
 /* v1.3 : séquence d'ouverture avant l'intro : images de la guerre (en attendant de vraies vidéos de dev) sur l'hymne national */
@@ -1820,8 +1854,12 @@ static void ecran_intro(float t) {
 	if (intro_mission >= 10) { char tt[24]; sprintf(tt, "MISSION %02d", intro_mission); hud_texte(240, 22, tt, 1, 0xff6894b0, 1); }
 	if (t > 3.0f) {
 		hud_texte(240, 150, "COMMANDES", 1, 0xff6894b0, 1);
+#ifdef PORTABLE
+		const char *const *c = port_commandes();
+#else
 		const char *c[] = {"Stick : avancer, à fond : courir   Carré / Rond : tourner", "Triangle / X : regarder haut / bas   SELECT : recharger",
 			"L : viser (bref : garder)   R : tirer / frapper   START : pause", "Croix : haut = arme, bas = s'accroupir, gauche / droite = fiches"};
+#endif
 		for (int i = 0; i < 4; i++) hud_texte(240, 166 + i * 14, c[i], 1, 0xffe0e0e0, 1);
 		if (((int)(t * 2)) & 1) hud_texte(240, 240, "X ou START pour commencer", 1, 0xffffffff, 1);
 	}
@@ -1873,14 +1911,24 @@ static void fond_sombre(int a) {   /* v1.3 : photo d'ambiance (village en feu) s
 static int ecran_options(u32 ap, int *sel) {
 	fond_sombre(0xd0);
 	hud_texte(240, 40, "OPTIONS", 2, ORANGE, 1);
+#ifdef PORTABLE
+#define NB_OPT 10
+	char b[9][48];
+	sprintf(b[7], "Vitesse du regard : %d %%", port_reglage(REG_REGARD) * 10); { static const char *q[3] = {"automatique", "fine", "économe"}; sprintf(b[8], "Image : %s", q[port_reglage(REG_IMAGE)]); }
+#else
+#define NB_OPT 8
 	char b[7][48];
+#endif
 	sprintf(b[0], "Volume général : %d %%", vol_gen); sprintf(b[1], "Volume des voix : %d %%", vol_voix); sprintf(b[2], "Musique : %d %%", vol_mus);
 	sprintf(b[3], "Effets (tirs, pas, impacts) : %d %%", vol_eff); sprintf(b[4], "Vue : %s", vue_fps ? "1re personne" : "3e personne");
 	sprintf(b[5], "Langue (textes et voix) : %s", langue ? "Lingala" : "Français");   /* v1.4 */
 	sprintf(b[6], "Difficulté : %s", DIF->nom);
-	const char *t[8] = {b[0], b[1], b[2], b[3], b[4], b[5], b[6], "Retour"}; int act[8] = {1, 1, 1, 1, 1, 1, 1, 1};
-	if (ap & PSP_CTRL_UP) { *sel = (*sel + 7) % 8; son_jouer(SON_VIDE, 0.3f, 0); }
-	if (ap & PSP_CTRL_DOWN) { *sel = (*sel + 1) % 8; son_jouer(SON_VIDE, 0.3f, 0); }
+	const char *t[NB_OPT] = {b[0], b[1], b[2], b[3], b[4], b[5], b[6], "Retour"}; int act[NB_OPT] = {1, 1, 1, 1, 1, 1, 1, 1};
+#ifdef PORTABLE
+	t[7] = b[7]; t[8] = b[8]; t[9] = "Retour"; act[8] = act[9] = 1;
+#endif
+	if (ap & PSP_CTRL_UP) { *sel = (*sel + NB_OPT - 1) % NB_OPT; son_jouer(SON_VIDE, 0.3f, 0); }
+	if (ap & PSP_CTRL_DOWN) { *sel = (*sel + 1) % NB_OPT; son_jouer(SON_VIDE, 0.3f, 0); }
 	int d = (ap & PSP_CTRL_RIGHT) ? 1 : (ap & PSP_CTRL_LEFT) ? -1 : 0;
 	if (d) {
 		if (*sel == 0) { vol_gen += d * 10; if (vol_gen < 0) vol_gen = 0; if (vol_gen > 100) vol_gen = 100; son_volume(0, vol_gen / 100.0f); son_jouer(SON_IMPACT, 0.5f, 0); }
@@ -1890,16 +1938,31 @@ static int ecran_options(u32 ap, int *sel) {
 		else if (*sel == 4) vue_fps ^= 1;
 		else if (*sel == 5) langue ^= 1;
 		else if (*sel == 6) difficulte = (difficulte + 3 + d) % 3;
+#ifdef PORTABLE
+		else if (*sel == 7) { int v = port_reglage(REG_REGARD) + d; port_regler(REG_REGARD, v < 3 ? 3 : v > 30 ? 30 : v); } else if (*sel == 8) port_regler(REG_IMAGE, (port_reglage(REG_IMAGE) + 3 + d) % 3);
+#endif
 		options_sauver();
 	}
+#ifdef PORTABLE   /* toucher la moitié gauche baisse, la moitié droite monte */
+	liste_menu(110, 58, 17, t, act, NB_OPT, *sel, 0);
+	for (int i = 0; i < NB_OPT; i++) if (zone_touche(90, 57 + i * 17, 150, 17, i == NB_OPT - 1 ? PSP_CTRL_CROSS : PSP_CTRL_LEFT) || zone_touche(240, 57 + i * 17, 160, 17, i == NB_OPT - 1 ? PSP_CTRL_CROSS : PSP_CTRL_RIGHT)) *sel = i;
+	if (*sel < NB_OPT - 1) { hud_texte(94, 58 + *sel * 17, "<", 1, 0xffffffff, 0); hud_texte(388, 58 + *sel * 17, ">", 1, 0xffffffff, 0); }
+#else
 	liste_menu(110, 66, 19, t, act, 8, *sel, 0);
-	hud_texte(240, 226, "Gauche / droite : régler   Rond : retour", 1, 0xffb0b0b0, 1);
-	return (ap & PSP_CTRL_CIRCLE) || ((ap & PSP_CTRL_CROSS) && *sel == 7);
+#endif
+	hud_texte(240, 236, "Gauche / droite : régler   Rond : retour", 1, 0xffb0b0b0, 1);
+	return (ap & PSP_CTRL_CIRCLE) || ((ap & PSP_CTRL_CROSS) && *sel == NB_OPT - 1);
 }
 static int ecran_credits(u32 ap) {
 	fond_sombre(0xe0);
 	hud_texte(240, 22, "CRÉDITS", 2, ORANGE, 1);
-	const char *l[] = {"MAKILA - L'Est n'oublie pas (version PSP)", "Moteur et jeu : C, pspdev / sceGu", "Modèles : Blender ; textures : Poly Haven (CC0)",
+	const char *l[] = {
+#ifdef PORTABLE
+		"MAKILA - L'Est n'oublie pas", "Moteur et jeu : C, WebAssembly, WebGL 2 (Emscripten)"
+#else
+		"MAKILA - L'Est n'oublie pas (version PSP)", "Moteur et jeu : C, pspdev / sceGu"
+#endif
+		, "Modèles : Blender ; textures : Poly Haven (CC0)",
 		"Véhicules et pas : Kenney (CC0) ; 4x4 : artie31 (CC0) ; barque : AnyRPG (CC0)", "Pick-up : ANDREO12 / farcodev (CC BY 4.0) ; moteurs : domasx2 (CC0)", "AK-47 : Quantek Studio (CC BY 4.0)", "Polices : Barlow et Oswald (SIL OFL) ; font8x8 (domaine public)",
 		"Voix de Patrick et sons de tir : enregistrements fournis par l'auteur", "Autres voix : synthèse espeak-ng", "Détail des licences : fichiers CREDITS du projet", "", "Rond : retour"};
 	for (int i = 0; i < 12; i++) hud_texte(240, 52 + i * 16, l[i], 1, i == 11 ? 0xffb0b0b0 : 0xffffffff, 1);
@@ -1913,6 +1976,7 @@ static int confirmer(u32 ap, int *sel, const char *a, const char *b, const char 
 	if (ap & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT | PSP_CTRL_UP | PSP_CTRL_DOWN)) { *sel ^= 1; son_jouer(SON_VIDE, 0.3f, 0); }
 	hud_texte(170, 160, "OUI", 2, *sel == 0 ? 0xffffffff : 0xff808080, 1); hud_texte(310, 160, "NON", 2, *sel == 1 ? 0xffffffff : 0xff808080, 1);
 	hud_rect(*sel == 0 ? 130 : 270, 180, 80, 3, ORANGE);
+	TOUCHER(110, 150, 120, 44, *sel = 0) TOUCHER(250, 150, 120, 44, *sel = 1)
 	if (ap & PSP_CTRL_CIRCLE) return 2;
 	if (ap & PSP_CTRL_CROSS) return *sel == 0 ? 1 : 2;
 	return 0;
@@ -1935,13 +1999,21 @@ static int menu_principal(float t, u32 ap) {
 	int dl_la = 0; for (int i = 0; i < nb_contenus; i++) dl_la |= dl_jouable(i);
 	int act[8] = {1, valide, valide || mission_ok[0] || dl_la, 1, 1, 1, 1, 1};
 	int a = t * 400 > 200 ? 200 : (int)(t * 400);
+#ifdef PORTABLE   /* tout est déjà dans le jeu : rien à télécharger ; « Quitter » n'existe que dans l'application */
+	int ids[8], nb = 0; for (int i = 0; i < 8; i++) if (i != 4 && (i != 7 || port_quitter_possible())) { items[nb] = items[i]; act[nb] = act[i]; ids[nb++] = i; } const int pas = nb > 6 ? 17 : 20;
+#define CHOIX_MENU ids[menu_sel]
+#else
+	const int nb = 8, pas = 15;
+#define CHOIX_MENU menu_sel
+#endif
 	if (menu_sous == 0) {
-		if (ap & PSP_CTRL_UP) { menu_sel = (menu_sel + 7) % 8; son_jouer(SON_VIDE, 0.3f, 0); }
-		if (ap & PSP_CTRL_DOWN) { menu_sel = (menu_sel + 1) % 8; son_jouer(SON_VIDE, 0.3f, 0); }
+		if (ap & PSP_CTRL_UP) { menu_sel = (menu_sel + nb - 1) % nb; son_jouer(SON_VIDE, 0.3f, 0); }
+		if (ap & PSP_CTRL_DOWN) { menu_sel = (menu_sel + 1) % nb; son_jouer(SON_VIDE, 0.3f, 0); }
 	}
 	hud_rect(312, 122, 168, 128, (u32)(a * 6 / 10) << 24 | 0x101010);   /* panneau translucide étroit : le titre MAKILA reste lisible */
 	hud_rect(312, 122, 168, 2, ORANGE);
-	liste_menu(326, 126, 15, items, act, 8, menu_sel, 0);
+	liste_menu(326, 126, pas, items, act, nb, menu_sel, 0);
+	if (menu_sous == 0) TOUCHER_LISTE(326, 126, 168, pas, nb, menu_sel)
 	if (valide) { char b[56]; if (camp.etat_mission == MISSION_TERMINEE) sprintf(b, "Mission %02d terminée", camp.mission); else sprintf(b, "Mission %02d : point %d/3", camp.mission, camp.cp); hud_texte(318, 107, b, 1, 0xffffffff, 0); }   /* au-dessus du panneau : il a une ligne de plus qu'avant */
 	else if (sauv_etat != SAUV_ABSENTE) hud_texte(318, 107, "Sauvegarde invalide", 1, 0xff4c54b0, 0);
 	int r = 0;
@@ -1962,6 +2034,7 @@ static int menu_principal(float t, u32 ap) {
 			int m = dispo[i]; char b[80]; if (m == 0) strcpy(b, "Quartier d'essai (promenade libre)"); else if (m >= 100) { Contenu *c = &contenus[m - 100]; char no[12] = "+"; if (c->ordre < DL_HORS_HISTOIRE) sprintf(no, "%02d", c->ordre); snprintf(b, sizeof b, "%s  %.50s%s", no, c->nom[langue ? 1 : 0], dl_finie(c->id) ? "   (terminée)" : ""); } else sprintf(b, "%02d  %s%s", m, info[m].objectif, ((camp.terminees >> (m - 1)) & 1) ? "   (terminée)" : ""); int absente = m > 0 && m < 100 && !mission_ok[m];
 			int y = 48 + (i - first) * 22;
 			if (i == cur) hud_rect(40, y - 3, 400, 18, 0x80000000 | 0x4c54b0);
+			TOUCHER(40, y - 4, 400, 22, menu_sous_sel = m)
 			hud_texte(52, y, b, 1, i == cur ? 0xffffffff : 0xffc0c0c0, 0); if (absente) hud_texte(432, y, "à télécharger", 1, 0xff4cc8e8, 2);
 		}
 		if (ap & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) { difficulte = (difficulte + (ap & PSP_CTRL_LEFT ? 2 : 1)) % 3; options_sauver(); son_jouer(SON_VIDE, 0.3f, 0); }
@@ -1975,7 +2048,7 @@ static int menu_principal(float t, u32 ap) {
 		if (ap & (PSP_CTRL_UP | PSP_CTRL_LEFT)) { difficulte = (difficulte + 2) % 3; son_jouer(SON_VIDE, 0.3f, 0); }
 		if (ap & (PSP_CTRL_DOWN | PSP_CTRL_RIGHT)) { difficulte = (difficulte + 1) % 3; son_jouer(SON_VIDE, 0.3f, 0); }
 		for (int i = 0; i < 3; i++) {
-			int y = 62 + i * 54, s = i == difficulte; hud_rect(60, y, 360, 48, s ? 0xc0302820 : 0x90101010); if (s) { hud_rect(60, y, 4, 48, ORANGE); hud_rect(60, y, 360, 1, ORANGE); hud_rect(60, y + 47, 360, 1, ORANGE); }
+			int y = 62 + i * 54, s = i == difficulte; TOUCHER(60, y, 360, 48, difficulte = i) hud_rect(60, y, 360, 48, s ? 0xc0302820 : 0x90101010); if (s) { hud_rect(60, y, 4, 48, ORANGE); hud_rect(60, y, 360, 1, ORANGE); hud_rect(60, y + 47, 360, 1, ORANGE); }
 			hud_texte(78, y + 4, DIFF[i].nom, 1, s ? 0xffffffff : 0xffa8a8a8, 0); hud_texte(78, y + 18, DIFF[i].l1, 1, s ? 0xffd8d8d8 : 0xff808080, 0); hud_texte(78, y + 31, DIFF[i].l2, 1, s ? 0xffd8d8d8 : 0xff808080, 0);
 		}
 		hud_texte(240, 236, "Croix : commencer   Rond : retour", 1, 0xffb0b0b0, 1);
@@ -1983,6 +2056,9 @@ static int menu_principal(float t, u32 ap) {
 	}
 	else if (menu_sous == 1) { if (ecran_options(ap, &menu_sous_sel)) menu_sous = 0; }
 	else if (menu_sous == 2) { if (ecran_credits(ap)) menu_sous = 0; }
+#ifdef PORTABLE
+	else if (menu_sous == 7) { message_boite("Le jeu à plusieurs passe par le Wi-Fi entre téléphones.", "Il est dans l'application Android de MAKILA."); if (ap & (PSP_CTRL_CROSS | PSP_CTRL_CIRCLE)) menu_sous = 0; }
+#endif
 	else if (menu_sous == 3) {
 		const char *c1 = valide ? "Une progression existe déjà. Commencer une nouvelle partie" : "Un fichier de sauvegarde existe mais n'est pas valide.";
 		const char *c2 = valide ? "remplacera cette progression." : "Une nouvelle partie le remplacera.";
@@ -1990,7 +2066,7 @@ static int menu_principal(float t, u32 ap) {
 		if (q == 1) menu_sous = 6; else if (q == 2) menu_sous = 0;
 	} else if (menu_sous == 4) { message_boite(camp_message(sauv_etat), "Vous pouvez commencer une nouvelle partie."); if (ap & (PSP_CTRL_CROSS | PSP_CTRL_CIRCLE)) menu_sous = 0; }
 	else if (ap & (PSP_CTRL_CROSS | PSP_CTRL_START)) {
-		switch (menu_sel) {
+		switch (CHOIX_MENU) {
 		case 0: if (sauv_etat == SAUV_ABSENTE) menu_sous = 6; else { menu_sous = 3; menu_sous_sel = 1; } break;
 		case 1: if (valide) r = 2; else { menu_sous = 4; } break;
 		case 2: if (valide || mission_ok[0] || dl_la) { menu_sous = 5; niveau_libre = 0; menu_sous_sel = 0; } else menu_sous = 4; break;
@@ -2058,6 +2134,7 @@ static int menu_pause(u32 ap) {
 	hud_rect(0, 0, 480, 272, 0x90000000); hud_rect(110, 52, 260, 160, 0xe0201810); hud_rect(110, 52, 260, 2, ORANGE);
 	hud_texte(240, 60, "PAUSE", 2, 0xffffffff, 1);
 	liste_menu(132, 96, 21, items, act, 5, pause_sel, 0);
+	if (pause_sous == 0) TOUCHER_LISTE(132, 96, 240, 21, 5, pause_sel)
 	char b[48]; sprintf(b, "Point %d/3   Éliminés %d/%d   %s", camp.cp, eliminations(), nb_m23_total, DIF->nom); hud_texte(240, 196, b, 1, 0xffb0b0b0, 1);
 	if (pause_sous == 1) { if (ecran_options(ap, &pause_sous_sel)) pause_sous = 0; return 0; }
 	if (pause_sous == 2) {
@@ -2256,6 +2333,9 @@ int main(void) {
 		#ifdef TEST_LIGNE   /* essai : le menu en ligne s'ouvre tout seul */
 		{ static int vu; if (!vu && scene == S_TITRE && temps_scene > 0.5f) { vu = 1; ligne_ouvrir(); } }
 		#endif
+#ifdef PORTABLE
+		port_scene(scene, en_ligne, scene == S_JEU && k12_volant, cine_actif || patrick->etat == E_MORT || li_menu); if (scene != S_JEU) { float rx, ry; port_regard(&rx, &ry); }
+#endif
 		gu_debut_image(BRUME);
 		#ifdef TEST_ARENE
 		{ static int fait; if (!fait && scene == S_TITRE) { fait = 1; outil_terrain(); } }
@@ -2368,6 +2448,9 @@ int main(void) {
 						scene = S_INTRO;
 #endif
 					}
+#ifdef PORTABLE
+					else if (r == 5 && !port_quitter_possible()) menu_sous = 7;   /* un navigateur ne peut pas ouvrir de salle sur le Wi-Fi */
+#endif
 					else if (r == 5) ligne_ouvrir();
 					else if (r == 4) { mc_ouvrir(-1); scene = S_CONTENU; temps_scene = 0; }
 					else if (r == 3 && niveau_choisi >= 100) annonce_menu = dl_lancer(niveau_choisi - 100, 0);

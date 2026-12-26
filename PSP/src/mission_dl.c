@@ -158,7 +158,11 @@ static int dl_etat(const char *id, const u8 *t) { for (int i = 0; i < dl_nids; i
 static int dl_finie(const char *id) { return dl_etat(id, dl_finies); }
 static u16 dl_terminees(void) { return dl_en_cours ? camp_avant.terminees : camp.terminees; }
 static int dl_statut(int k) { return contenu_statut(k, dl_terminees(), dl_finie); }
+#ifdef PORTABLE   /* déjà là, mais proposée seulement quand l'histoire y arrive */
+static int dl_jouable(int k) { return contenus[k].type == CT_MISSION && dl_statut(k) == ST_INSTALLE; }
+#else
 static int dl_jouable(int k) { return contenus[k].type == CT_MISSION && contenus[k].installe > 0 && !contenus[k].abime && dl_statut(k) != ST_VERROUILLE; }
+#endif
 static int dl_suivante(void) {   /* première mission installée pas encore terminée, dans l'ordre de l'histoire ; -1 si aucune */
 	for (int i = 0; i < nb_contenus; i++) if (contenus[i].ordre < DL_HORS_HISTOIRE && dl_jouable(i) && !dl_finie(contenus[i].id) && !(dl_en_cours && !strcmp(contenus[i].id, dl_id))) return i;   /* pas celle qu'on vient de finir */
 	return -1;
@@ -175,7 +179,10 @@ static const char *dl_entrer(int k) {
 	const char *c = contenu_fichier(k, m.entree); if (!c) return "Un fichier manque. Réparez dans TÉLÉCHARGER DU CONTENU.";
 	if (!dl_lire(c)) { sprintf(msg, "Mission illisible (ligne %d).", dl_ligne_err); return msg; }
 	if (!(c = contenu_fichier(k, dl.carte_nom))) return "La carte de cette mission n'est pas installée.";
-	strcpy(dl_carte, c); FILE *f = fopen(dl_carte, "rb"); if (!f) return "Un fichier manque. Réparez dans TÉLÉCHARGER DU CONTENU."; fclose(f);
+	strcpy(dl_carte, c);
+#ifndef PORTABLE
+	FILE *f = fopen(dl_carte, "rb"); if (!f) return "Un fichier manque. Réparez dans TÉLÉCHARGER DU CONTENU."; fclose(f);
+#endif
 	dl_feux[0] = 0; if (dl.feux_nom[0] && (c = contenu_fichier(k, dl.feux_nom))) strcpy(dl_feux, c);
 	memset(dl_voix, 0, sizeof dl_voix);   /* voix facultatives : fr_00.raw, ln_00.raw... (numéro de la réplique dans mission.dat) */
 	for (int i = 0; i < m.nf; i++) { int n, ln = !strncmp(m.f[i].nom, "ln_", 3); if ((ln || !strncmp(m.f[i].nom, "fr_", 3)) && sscanf(m.f[i].nom + 3, "%d.raw", &n) == 1 && n >= 0 && n < DL_REPLIQUES) strcpy(dl_voix[n][ln], m.f[i].f.sha); }

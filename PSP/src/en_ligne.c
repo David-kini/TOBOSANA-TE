@@ -58,9 +58,9 @@ static void clavier_nom(u32 ap) {
 	{ char b[NOM_MAX + 2]; sprintf(b, "%s%s", cl_nom, n < NOM_MAX && (int)(temps_scene * 2) % 2 ? "_" : ""); hud_texte(240 - hud_largeur(cl_nom, 2) / 2, 56, b, 2, 0xffffffff, 0); }
 	for (int y = 0; y < 4; y++) for (int x = 0; x < 10; x++) {
 		int ici = y == cl_y && x == cl_x, px = 106 + x * 27, py = 90 + y * 25; char b[2] = {rang[y][x], 0};
-		hud_rect(px, py, 24, 22, ici ? 0xd04c54b0 : 0x90181818); hud_texte(px + 12, py + 4, b, 1, ici ? 0xffffffff : 0xffc8c8c8, 1);
+		hud_rect(px, py, 24, 22, ici ? 0xd04c54b0 : 0x90181818); hud_texte(px + 12, py + 4, b, 1, ici ? 0xffffffff : 0xffc8c8c8, 1); TOUCHER(px, py, 27, 25, (cl_x = x, cl_y = y))
 	}
-	for (int i = 0; i < 3; i++) { int ici = cl_y == 4 && c == i; hud_rect(106 + i * 90, 192, 87, 22, ici ? 0xd04c54b0 : 0x90181818); hud_texte(149 + i * 90, 196, cmd[i], 1, ici ? 0xffffffff : 0xffc8c8c8, 1); }
+	for (int i = 0; i < 3; i++) { int ici = cl_y == 4 && c == i; hud_rect(106 + i * 90, 192, 87, 22, ici ? 0xd04c54b0 : 0x90181818); hud_texte(149 + i * 90, 196, cmd[i], 1, ici ? 0xffffffff : 0xffc8c8c8, 1); TOUCHER(106 + i * 90, 192, 87, 24, (cl_y = 4, cl_x = i == 0 ? 1 : i == 1 ? 5 : 8)) }
 	hud_texte(240, 238, "Croix : choisir   Carré : effacer   START : valider   Rond : annuler", 1, 0xffb0b0b0, 1);
 	if (ap & PSP_CTRL_CIRCLE) { li_clavier = 0; return; }
 	if (valider) { while (n && cl_nom[n - 1] == ' ') cl_nom[--n] = 0; strcpy(mon_nom, cl_nom); lan_nommer(mon_nom); li_clavier = 0; if (!nom_sauver()) { snprintf(li_msg[0], 100, "Le nom n'a pas pu être enregistré."); snprintf(li_msg[1], 100, "Il sert quand même pour cette fois."); } }
@@ -155,6 +155,9 @@ static void ecran_villes(u32 ap, float dt) {
 	const float pente = 9, pas = (456 + (NB_VILLES - 1) * (pente - 2)) / s;   /* les bords penchés se suivent à 2 pixels */
 	for (int i = 0; i < NB_VILLES; i++) {
 		float l = pas * (1 + 0.3f * vi_k[i]), h = 44 + 11 * vi_k[i], y = 251 - h; int ici = i == li_choix_v, ok = li_presente(i);
+#ifdef PORTABLE   /* toucher une ville la montre, la toucher encore la choisit */
+		if (port_touche((int)x, (int)y, (int)l, 60)) { if (ici) port_appuyer(PSP_CTRL_CROSS); else { vi_avant = li_choix_v; vi_t = 0; li_choix_v = i; } }
+#endif
 		images_villes_penche(x, y, l, h, pente, ici ? 0xff4ab0e8 : 0xff53626d);
 		images_villes_vignette(i, x + 2, y + 1.5f, l - 4, h - 3, pente - 0.5f, !ok ? 0xff404040 : ici ? 0xffffffff : 0xffb4b4b4);
 		if (ici) images_villes_penche(x + 2, 251 - 16, l - 4 - pente + 3, 14.5f, 3, 0xe64c54b0);
@@ -183,6 +186,10 @@ static void ecran_creer(u32 ap) {
 		if (i == CR_EQUIPE) sprintf(b, "<  %d contre %d  >", li_par, li_par);
 		if (i == CR_MANCHES) sprintf(b, "<  %d  >", li_but);
 		if (i == CR_DEFENSE) strcpy(b, li_presente(0) ? "2 à 4 joueurs" : "à télécharger");
+#ifdef PORTABLE   /* le nombre à droite se change en le touchant */
+		if (i == CR_EQUIPE && zone_touche(270, y, 120, h, PSP_CTRL_RIGHT)) li_mode = i;
+#endif
+		TOUCHER(90, y, 300, h, li_mode = i)
 		hud_rect(90, y, 300, h, ici ? 0xb04c54b0 : 0x90101010); if (ici) hud_rect(90, y, 3, h, 0xff4ab0e8);
 		hud_texte(102, y + (i < CR_MANCHES ? -2 : 3), T[i], i < CR_MANCHES ? 2 : 1, ici ? 0xffffffff : 0xffc8c8c8, 0); hud_texte(380, y + (i < CR_MANCHES ? 6 : 3), b, 1, ici ? 0xffffffff : 0xffd0d0d0, 2);
 	}
@@ -220,7 +227,7 @@ static void ecran_ligne(u32 ap, float dt) {   /* choix d'une salle */
 	if (ap & PSP_CTRL_DOWN) { li_sel = (li_sel + 1) % n; son_jouer(SON_VIDE, 0.3f, 0); }
 	for (int i = 0; i < n; i++) {
 		int y = i < NB_CHOIX ? 38 + i * 23 : 112 + (i - NB_CHOIX) * 17; char b[96]; const Annonce *a = i >= NB_CHOIX ? &lv.l[i - NB_CHOIX] : 0;
-		hud_rect(60, y - 2, 360, i < NB_CHOIX ? 20 : 16, i == li_sel ? 0xb04c54b0 : 0x90101010);
+		hud_rect(60, y - 2, 360, i < NB_CHOIX ? 20 : 16, i == li_sel ? 0xb04c54b0 : 0x90101010); TOUCHER(60, y - 2, 360, i < NB_CHOIX ? 22 : 17, li_sel = i)
 		if (!a) strcpy(b, i ? "MON NOM" : "CRÉER UNE SALLE"); else if (a->mode == MODE_DUEL && a->max > 2) sprintf(b, "Duel %d contre %d de %s", a->max / 2, a->max / 2, a->nom); else sprintf(b, "%s de %s", a->mode == MODE_DUEL ? "Duel" : a->mode == MODE_DEFENSE ? "Défense" : "Promenade", a->nom);
 		hud_texte(70, y, b, 1, i == li_sel ? 0xffffffff : 0xffc8c8c8, 0);
 		if (!i) strcpy(b, "1 contre 1, équipe, défense"); else if (i == 1) strcpy(b, lv.nom);
@@ -462,11 +469,17 @@ static void ligne_hud(u32 ap, int visee) {
 	}
 	if (DUEL || DEFENSE) hud_messages();
 	else if (lv.hote && n < 2) { hud_rect(70, 214, 340, 36, 0x90101010); hud_texte(240, 217, "Votre salle est ouverte. En attente d'un ami...", 1, 0xffffffff, 1); hud_texte(240, 232, "Même Wi-Fi, puis : JOUER EN LIGNE, « Promenade de ... »", 1, 0xffd0d0d0, 1); }
-	else if (temps_scene < 7 && !li_menu) hud_texte(240, 250, "Stick : marcher   Carré / Rond : tourner   START : quitter", 1, 0xffe0e0e0, 1);
+	else if (temps_scene < 7 && !li_menu) hud_texte(240, 250, 
+#ifdef PORTABLE
+		"Vous êtes en ligne avec vos amis"
+#else
+		"Stick : marcher   Carré / Rond : tourner   START : quitter"
+#endif
+		, 1, 0xffe0e0e0, 1);
 	if (li_menu) {   /* la partie continue derrière ce menu */
 		static const char *t[2] = {"REPRENDRE", "QUITTER LA SALLE"}; static const int act[2] = {1, 1};
 		if (ap & (PSP_CTRL_UP | PSP_CTRL_DOWN)) li_menu_sel ^= 1;
-		hud_rect(130, 90, 220, 84, 0xe0201810); hud_rect(130, 90, 220, 2, ORANGE); liste_menu(160, 106, 21, t, act, 2, li_menu_sel, 0);
+		hud_rect(130, 90, 220, 84, 0xe0201810); hud_rect(130, 90, 220, 2, ORANGE); liste_menu(160, 106, 21, t, act, 2, li_menu_sel, 0); TOUCHER_LISTE(160, 106, 200, 21, 2, li_menu_sel)
 		if (lv.hote && li_menu_sel) hud_texte(240, 152, "La salle fermera pour tous.", 1, 0xffb0b0b0, 1);
 		if (li_menu == 1) li_menu = 2;   /* l'appui qui a ouvert le menu ne compte pas */
 		else if (ap & (PSP_CTRL_CIRCLE | PSP_CTRL_START)) li_menu = 0;

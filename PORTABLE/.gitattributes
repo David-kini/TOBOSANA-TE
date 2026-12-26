@@ -1,0 +1,10 @@
+# Fichiers PSP stockés sans LFS (le proxy refuse les envois LFS)
+* -filter -diff -merge
+*.c text
+*.h text
+*.py text
+*.md text
+*.sh text
+*.mjs text
+*.json text
+Makefile text

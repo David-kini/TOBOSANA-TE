@@ -15,6 +15,9 @@ void hud_anneau(float x, float y, float r0, float r1, u32 c);
    align : 0 gauche, 1 centre, 2 droite */
 void hud_texte(int x, int y, const char *t, int echelle, u32 c, int align);
 int hud_largeur(const char *t, int echelle);
+#ifdef PORTABLE
+void hud_texte_brut(int x, int y, const char *t, int echelle, u32 c, int align);   /* sans réécrire les noms de boutons */
+#endif
 /* image du jeu (data/logo.bin, outils/logo_psp.py) : 512 x 256, 256 couleurs, en mémoire principale. 0 si chargée. */
 int hud_logo_charger(const char *chemin);
 /* l'affiche en (x, y, w, h) avec l'opacité a (0-255) ; les caches de texture du décor et des personnages doivent ensuite être oubliés */

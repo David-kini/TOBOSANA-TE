@@ -1,11 +1,15 @@
 /* Fil réseau du mode en ligne : voir lan.h */
 #include <pspkernel.h>
+#include <psprtc.h>
+#ifdef PORTABLE   /* application Android : prise UDP tenue par le téléphone, une étape par image au lieu d'un fil */
+#include "portable.h"
+#else
 #include <pspnet_inet.h>
 #include <pspnet_apctl.h>
 #include <psputility_sysparam.h>
-#include <psprtc.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #include "lan.h"
@@ -22,19 +26,28 @@ static Salle salle; static Client client; static Annonce liste[LAN_LISTE]; stati
 static u32 cherche_ms, balaye_ms; static int balaye;
 
 static u32 ms(void) { return (u32)(sceKernelGetSystemTimeWide() / 1000); }
+#ifdef PORTABLE
+static void prendre(void) {} static void rendre(void) {}
+#else
 static void prendre(void) { sceKernelWaitSema(verrou, 1, 0); }
 static void rendre(void) { sceKernelSignalSema(verrou, 1); }
+#endif
 static u32 hasard(void) { u64 t; sceRtcGetCurrentTick(&t); static u32 k; k = k * 1664525u + 1013904223u; u32 v = (u32)(t ^ (t >> 21)) * 2654435761u ^ k ^ mon_ip; return v ? v : 1; }
 
+#ifdef PORTABLE
+static void envoyer_ip(u32 ip, u16 port, const u8 *b, int n) { if (sock >= 0) port_udp_envoyer(ip, port, b, n); }
+#else
 static void envoyer_ip(u32 ip, u16 port, const u8 *b, int n) {
 	struct sockaddr_in a; memset(&a, 0, sizeof a); a.sin_len = sizeof a; a.sin_family = AF_INET; a.sin_port = htons(port); a.sin_addr.s_addr = ip;
 	sceNetInetSendto(sock, b, n, 0, (struct sockaddr *)&a, sizeof a);
 }
+#endif
 /* adresse 0 = ce téléphone : la salle et son créateur se parlent directement */
 static void vers_salle(void *c, Adr a, const u8 *b, int n);
 static void vers_client(void *c, Adr a, const u8 *b, int n) { (void)c; if (a.ip) envoyer_ip(a.ip, a.port, b, n); else client_paquet(&client, a, b, n, ms()); }
 static void vers_salle(void *c, Adr a, const u8 *b, int n) { (void)c; if (a.ip) envoyer_ip(a.ip, a.port, b, n); else salle_paquet(&salle, a, b, n, ms(), vers_client, 0); }
 
+#ifndef PORTABLE
 static int ouvrir_prise(void) {
 	sock = sceNetInetSocket(AF_INET, SOCK_DGRAM, 0); if (sock < 0) { sock = -1; return RES_MODULES; }
 	int un = 1; sceNetInetSetsockopt(sock, SOL_SOCKET, SO_NONBLOQUANT, &un, sizeof un); sceNetInetSetsockopt(sock, SOL_SOCKET, SO_DIFFUSION, &un, sizeof un);
@@ -42,6 +55,7 @@ static int ouvrir_prise(void) {
 	if (sceNetInetBind(sock, (struct sockaddr *)&a, sizeof a) < 0) { sceNetInetClose(sock); sock = -1; return RES_MODULES; }
 	return RES_OK;
 }
+#endif
 /* se faire connaître : diffusion à tout le Wi-Fi, puis une adresse après l'autre (certains téléphones et certaines bornes jettent les diffusions).
    Le réseau du téléphone d'abord, puis les plus courants, au cas où PPSSPP donne l'adresse de la connexion mobile. */
 static void se_montrer(u32 t) {
@@ -62,9 +76,14 @@ static void noter_annonce(const Annonce *a, u32 t) {
 }
 static void recevoir(void) {
 	for (int i = 0; i < 24; i++) {
+#ifdef PORTABLE
+		static u8 b[1500]; Adr de; int n = port_udp_recevoir(b, sizeof b, &de.ip, &de.port); if (n < 0) return; Annonce an;
+#else
 		static u8 b[1500] __attribute__((aligned(16))); struct sockaddr_in a; socklen_t la = sizeof a; memset(&a, 0, sizeof a);
 		int n = (int)sceNetInetRecvfrom(sock, b, sizeof b, 0, (struct sockaddr *)&a, &la); if (n < 0) return;
-		Adr de = {a.sin_addr.s_addr, ntohs(a.sin_port)}; Annonce an; u32 t = ms();
+		Adr de = {a.sin_addr.s_addr, ntohs(a.sin_port)}; Annonce an;
+#endif
+		 u32 t = ms();
 		if (n > SALLE_PAQUET || !de.ip) continue;
 		prendre();
 		if (annonce_lire(b, n, &an)) { if (!hote || an.id != salle.id) { an.adr = de; noter_annonce(&an, t); } }
@@ -73,6 +92,17 @@ static void recevoir(void) {
 		rendre();
 	}
 }
+#ifdef PORTABLE
+void lan_tour(void) {   /* appelé à chaque image : le tour de boucle du fil de la PSP */
+	if (etat != LAN_PRET) return;
+	recevoir(); u32 t = ms();
+	if (client.phase == CL_REPOS || client.phase == CL_FINI ? !hote : 0) se_montrer(t);
+	else if (hote && salle_nombre(&salle) < salle.max) se_montrer(t);
+	client_tic(&client, t, vers_salle, 0);
+	if (hote) salle_tic(&salle, t, vers_client, 0);
+	for (int i = 0; i < nl; i++) if (t - liste[i].vu > OUBLI && (int)(t - liste[i].vu) > 0) { liste[i] = liste[--nl]; i--; }
+}
+#else
 static int boucle(SceSize n, void *p) {
 	(void)n; (void)p;
 	int r = reseau_ouvrir(); if (!r) r = ouvrir_prise();
@@ -95,24 +125,42 @@ static int boucle(SceSize n, void *p) {
 	sceKernelDelayThread(50000); sceNetInetClose(sock); sock = -1; reseau_fermer();
 	sceKernelExitThread(0); return 0;
 }
+#endif
 
 void lan_nommer(const char *nom) {
-	char s[64] = ""; strncpy(s, nom, sizeof s - 1); if (!s[0]) sceUtilityGetSystemParamString(PSP_SYSTEMPARAM_ID_STRING_NICKNAME, s, sizeof s - 1);
+	char s[64] = ""; strncpy(s, nom, sizeof s - 1); 
+#ifndef PORTABLE
+	if (!s[0]) sceUtilityGetSystemParamString(PSP_SYSTEMPARAM_ID_STRING_NICKNAME, s, sizeof s - 1);
+#endif
 	int k = 0; for (int i = 0; s[i] && k < SALLE_NOM - 1; i++) if (s[i] >= 32 && s[i] < 127) mon_nom[k++] = s[i];
 	mon_nom[k] = 0; if (!k) strcpy(mon_nom, "Joueur");
 }
 int lan_ouvrir(void) {
 	if (fil >= 0) return 0;
+#ifndef PORTABLE
 	if (verrou < 0) verrou = sceKernelCreateSema("lan", 0, 1, 1, 0);
+#else
+	verrou = 0;
+#endif
 	memset(&client, 0, sizeof client); hote = 0; nl = 0; mon_ip = 0; ip_txt[0] = 0; erreur = 0; fin_fil = 0; balaye = 0; cherche_ms = ms() - 1000; reseau_annuler = 0;
+#ifdef PORTABLE
+	fil = 0; sock = -1; int r = port_udp_ouvrir(SALLE_PORT, ip_txt, sizeof ip_txt); if (r) { etat = LAN_ERREUR; erreur = r == -2 ? RES_WIFI_COUPE : RES_MODULES; return -1; }
+	int q[4]; if (sscanf(ip_txt, "%d.%d.%d.%d", q, q + 1, q + 2, q + 3) == 4) mon_ip = (q[0] & 255) | (q[1] & 255) << 8 | (q[2] & 255) << 16 | (u32)(q[3] & 255) << 24;
+	sock = 0; etat = LAN_PRET; return 0;
+#else
 	etat = LAN_OUVERTURE;
 	fil = sceKernelCreateThread("en_ligne", boucle, 0x18, 0x10000, THREAD_ATTR_USER, 0);   /* plus prioritaire que le jeu : il ne fait que de courts travaux */
 	if (fil < 0) { etat = LAN_ERREUR; erreur = RES_MODULES; return -1; }
 	sceKernelStartThread(fil, 0, 0); return 0;
+#endif
 }
 void lan_fermer(void) {
 	if (fil < 0) { etat = LAN_ARRET; return; }
+#ifdef PORTABLE
+	client_partir(&client, vers_salle, 0); if (hote) salle_fermer(&salle, vers_client, 0); hote = 0; port_udp_fermer(); sock = -1; fil = -1; etat = LAN_ARRET; (void)fin_fil;
+#else
 	fin_fil = 1; reseau_annuler = 1; sceKernelWaitThreadEnd(fil, 0); sceKernelDeleteThread(fil); fil = -1; reseau_annuler = 0; etat = LAN_ARRET;
+#endif
 }
 void lan_creer(int mode, int ville, uint32_t carte, int par, int but) {
 	prendre(); hote = 1; balaye = 0; cherche_ms = ms() - 1000; salle_creer(&salle, hasard(), mode == MODE_DUEL ? 2 * par : SALLE_GROUPE, mode, ville, carte); if (but > 0) salle.d.but = but;
