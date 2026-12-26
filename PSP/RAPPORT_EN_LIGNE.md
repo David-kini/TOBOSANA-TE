@@ -95,3 +95,16 @@ Demandes de dev : garder le 1 contre 1, ajouter un mode équipe (4 joueurs par �
 - Protocole des salles 5 : tous les téléphones doivent avoir cette version.
 - Vérifié : règles de 2 contre 2 et 4 contre 4 avec un bon et un mauvais réseau (`essai_salle.c`) ; dans l'émulateur, 2 contre 2 à quatre joueurs, 1 contre 1 et défense à deux, 60 images par seconde.
 - Pas vérifié : téléphones, 3 contre 3 et 4 contre 4 avec de vrais jeux (six à huit appareils), vraie PSP.
+
+# Étape 6 : plusieurs équipes dans une salle (26/12/2026)
+
+Demande de dev : on rejoint une salle, puis dans la salle on crée son équipe (on en est le chef, on la nomme) ou on rejoint celle d'un autre ; plusieurs équipes, par exemple 4 de 4 ; une équipe peut être incomplète, jamais plus de 4.
+
+- « Créer une salle », mode ÉQUIPES : 2, 3 ou 4 joueurs par équipe au plus, puis la ville. Le 1 contre 1 et la défense ne changent pas.
+- Écran de la salle (`salon`, en_ligne.c) : les équipes côte à côte. Gauche / Droite, puis Croix : créer, rejoindre, ou changer le nom (chef seulement). Le créateur de la salle lance avec SELECT dès qu'il y a deux équipes ; salle pleine : départ après 10 s. Le chef qui part laisse sa place au suivant ; une équipe vide disparaît.
+- Combat : la dernière équipe debout gagne la manche ; au bout de 90 s, celle qui a le plus de joueurs debout, puis le plus de santé. Fin de partie : retour à l'écran des équipes. Celui qui arrive en cours de route choisit son équipe et joue à la manche suivante.
+- Terrains : 2 équipes, les départs déjà connus ; 3 ou 4 équipes, un cercle de 44 m et 4 départs éloignés (`grands_terrains.h`, calculé par `outils/essais_salle/grands_terrains.py`).
+- Réseau : protocole 6, 16 joueurs, messages de 512 octets au plus. Une demande d'équipe est répétée jusqu'à la réponse de la salle (`Demande`, `REP_...`).
+- Mesures (émulateur, `outils/essais_salle/joueurs_fictifs.c`) : le jeu sert de serveur à 15 autres joueurs, tous à l'écran : 51 à 56 images par seconde, aucune perte, environ 5,5 ko/s par joueur au rythme normal (85 ko/s envoyés par le créateur, calculé).
+- Essayé aussi : quatre vrais jeux, 3 équipes (2, 1, 1) ; 1 contre 1 et défense à deux ; règles de 4 équipes de 2, 3 et 4 avec un bon et un mauvais réseau.
+- Pas vérifié : téléphones, vraie PSP, 16 vrais jeux ensemble.
