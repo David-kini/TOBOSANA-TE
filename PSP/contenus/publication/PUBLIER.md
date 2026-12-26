@@ -13,3 +13,7 @@ Pour une nouvelle version des villes (l'étape 2 est déjà faite) :
 4. Ensuite seulement, livrer le zip léger : avant, il ne contient que Kivunda.
 
 Limites : toute personne qui a le jeu peut toujours copier une ville téléchargée. GitHub accepte 5 000 demandes par heure et par jeton : environ 400 ouvertures complètes du menu par heure.
+
+## Les deux versions du jeu (dev, 26/12)
+`livrer_leger.sh` fabrique toujours les deux avec le même EBOOT : `MAKILA_PSP.zip` (légère, 65 Mo, Kivunda seulement) et `MAKILA_PSP_complet.zip` (112 Mo, toutes les villes et tous les contenus en ligne). Les deux téléchargent les nouveautés et peuvent jouer ensemble. Dans la complète, les contenus qui ne sont pas des villes de `data/` sont dans `data/livre/` : lecture seule, une version plus récente téléchargée passe devant, une mission de l'histoire reste verrouillée jusqu'à son tour.
+La complète dépasse 100 Mio : elle ne peut pas aller dans un dépôt GitHub.

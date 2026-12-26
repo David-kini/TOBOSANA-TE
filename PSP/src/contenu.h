@@ -24,6 +24,7 @@ typedef struct {
 	int en_ligne;                       /* présent dans le dernier catalogue */
 	int installe, precedent, active, en_attente; u32 recu;   /* état local : versions (0 = aucune), remplacement appliqué, téléchargement commencé (2 : tout reçu), octets déjà reçus */
 	int dans_jeu;                       /* ville livrée avec le jeu (data/) : 1 la même, 2 une autre version */
+	int livre;                          /* fourni avec le jeu (data/livre/) : ni supprimé ni téléchargé */
 	int image_la;                       /* vignette déjà sur la carte */
 	int abime;                          /* un fichier manque ou est faux (contenu_verifier) */
 } Contenu;

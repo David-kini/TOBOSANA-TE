@@ -31,11 +31,11 @@ Contenu *contenus; int nb_contenus; char contenu_date[16]; int contenu_securite;
 volatile int ct_phase, ct_erreur, ct_statut, ct_hors; volatile u32 ct_fait, ct_total, ct_vitesse, ct_manque; char ct_nom_dep[64];
 /* Où ranger les téléchargements. D'abord à côté du jeu ; mais sur Android ce dossier peut être interdit d'écriture (copié par une autre application) :
    on essaie alors les suivants. Le troisième est celui des sauvegardes. Chemins absolus, fixés par contenu_init. */
-static char places[4][96] = {"telech"}, jeu[96]; static int nb_places = 1;
+static char places[4][96] = {"telech"}, jeu[96]; static int nb_places = 1, nb_livres;
 static const char *volatile racine = places[0];
 static char serveurs[2][128]; static int nb_serveurs;
 
-typedef struct { char id[32]; int version, precedent, active; } Installe;
+typedef struct { char id[32]; int version, precedent, active, livre; } Installe;   /* livre : fourni avec le jeu dans data/livre/, en lecture seule (version complète) */
 static Installe inst[CT_MAX]; static int nb_inst, inst_ok = 1;
 
 /* ------------------------------------------------------------------ fichiers */
@@ -50,6 +50,10 @@ static char *lire_texte(const char *c, int max) {   /* à libérer ; 0 si absent
 	char *b = malloc(n + 1); int r = b ? sceIoRead(f, b, n) : -1; sceIoClose(f);
 	if (r != n) { free(b); return 0; }
 	b[n] = 0; return b;
+}
+static const char *lire_ou_livre(char *c, const char *sous, const char *nom, const char *ext) {   /* fichier téléchargé, sinon celui fourni avec le jeu */
+	chem(c, sous, nom, ext); if (nb_livres && taille_de(c) < 0) { char d[224]; snprintf(d, sizeof d, "%s/data/livre/%s%s", jeu, nom, ext); if (taille_de(d) >= 0) strcpy(c, d); }
+	return c;
 }
 static int ecrire(const char *c, const void *b, int n) {
 	respirer();
@@ -172,13 +176,13 @@ static u32 poids(const FichierPack *p) { return p->zt ? p->zt : p->f.taille; }  
 /* ------------------------------------------------------------------ contenus installés */
 static Installe *inst_de(const char *id) { for (int i = 0; i < nb_inst; i++) if (!strcmp(inst[i].id, id)) return &inst[i]; return 0; }
 static int manifeste_disque(const char *id, int version, Manifeste *m) {
-	char n[48], c[224]; snprintf(n, sizeof n, "%s@%d", id, version); char *t = lire_texte(chem(c, "manifestes", n, ".json"), TAILLE_JSON);
+	char n[48], c[224]; snprintf(n, sizeof n, "%s@%d", id, version); char *t = lire_texte(lire_ou_livre(c, "manifestes", n, ".json"), TAILLE_JSON);
 	int ok = t && lire_manifeste(t, m) && !strcmp(m->id, id) && m->version == version; free(t); return ok;
 }
 static int inst_ecrire(void) {
 	contenu_modifie = 1;
 	cJSON *j = cJSON_CreateObject(), *a = cJSON_AddArrayToObject(j, "contenus"); cJSON_AddNumberToObject(j, "format", 1);
-	for (int i = 0; i < nb_inst; i++) { cJSON *e = cJSON_CreateObject(); cJSON_AddStringToObject(e, "id", inst[i].id); cJSON_AddNumberToObject(e, "version", inst[i].version); cJSON_AddNumberToObject(e, "precedent", inst[i].precedent); cJSON_AddNumberToObject(e, "active", inst[i].active); cJSON_AddItemToArray(a, e); }
+	for (int i = 0; i < nb_inst; i++) if (!inst[i].livre) { cJSON *e = cJSON_CreateObject(); cJSON_AddStringToObject(e, "id", inst[i].id); cJSON_AddNumberToObject(e, "version", inst[i].version); cJSON_AddNumberToObject(e, "precedent", inst[i].precedent); cJSON_AddNumberToObject(e, "active", inst[i].active); cJSON_AddItemToArray(a, e); }
 	char *t = cJSON_PrintUnformatted(j), c[224]; cJSON_Delete(j); if (!t) return -1;
 	int r = remplacer(chem(c, "", "installes", ".json"), t, strlen(t)); free(t); return r;
 }
@@ -186,10 +190,10 @@ static int inst_lire(const char *c) {   /* 1 lu, 0 absent, -1 illisible */
 	if (taille_de(c) < 0) return 0;
 	char *t = lire_texte(c, TAILLE_JSON); cJSON *j = t ? cJSON_Parse(t) : 0; free(t); const cJSON *a = cJSON_GetObjectItemCaseSensitive(j, "contenus"), *e; int ok = nbre(j, "format", 0) == 1 && cJSON_IsArray(a);
 	nb_inst = 0;
-	if (ok) cJSON_ArrayForEach(e, a) if (nb_inst < CT_MAX && bon_id(txt(e, "id")) && nbre(e, "version", 0) > 0) { Installe *i = &inst[nb_inst++]; strcpy(i->id, txt(e, "id")); i->version = (int)nbre(e, "version", 0); i->precedent = (int)nbre(e, "precedent", 0); i->active = (int)nbre(e, "active", 0) != 0; }
+	if (ok) cJSON_ArrayForEach(e, a) if (nb_inst < CT_MAX && bon_id(txt(e, "id")) && nbre(e, "version", 0) > 0) { Installe *i = &inst[nb_inst++]; memset(i, 0, sizeof *i); strcpy(i->id, txt(e, "id")); i->version = (int)nbre(e, "version", 0); i->precedent = (int)nbre(e, "precedent", 0); i->active = (int)nbre(e, "active", 0) != 0; }
 	cJSON_Delete(j); return ok ? 1 : -1;
 }
-static int fichiers_presents(const Manifeste *m) { char c[224]; for (int i = 0; i < m->nf; i++) if (taille_de(chem(c, "objets", m->f[i].f.sha, "")) != (long)m->f[i].f.taille) return 0; return 1; }
+static int fichiers_presents(const Manifeste *m) { char c[224]; for (int i = 0; i < m->nf; i++) if (taille_de(lire_ou_livre(c, "objets", m->f[i].f.sha, "")) != (long)m->f[i].f.taille) return 0; return 1; }
 static int reconstruire_un(const char *nom) {   /* liste perdue : on la refait à partir des manifestes dont tous les fichiers sont là */
 	char id[48]; int v; const char *a = strchr(nom, '@'); if (!a || a - nom > 31 || nb_inst >= CT_MAX) return 0;
 	memcpy(id, nom, a - nom); id[a - nom] = 0; v = atoi(a + 1); static Manifeste m;
@@ -230,13 +234,13 @@ static int complet(const char *id, int v, int prof) {   /* tous les fichiers son
 static int manifeste_attente(const char *id, Manifeste *m);
 static int tout_recu(const char *id, int prof, const Contenu *l, int n) {   /* tout est sur la carte et vérifié : il ne reste qu'à installer, sans Internet */
 	Manifeste *m = malloc(sizeof *m); char f[224]; int ok = m && prof < 5 && manifeste_attente(id, m), k = 0; while (k < n && strcmp(l[k].id, id)) k++; if (ok && (k == n || l[k].version != m->version)) ok = 0;
-	for (int i = 0; ok && i < m->nf; i++) ok = taille_de(chem(f, "objets", m->f[i].f.sha, ".ok")) == (long)m->f[i].f.taille || taille_de(chem(f, "objets", m->f[i].f.sha, "")) == (long)m->f[i].f.taille;
+	for (int i = 0; ok && i < m->nf; i++) ok = taille_de(chem(f, "objets", m->f[i].f.sha, ".ok")) == (long)m->f[i].f.taille || taille_de(lire_ou_livre(f, "objets", m->f[i].f.sha, "")) == (long)m->f[i].f.taille;
 	for (int i = 0; ok && i < m->nb_dep; i++) { Installe *s = inst_de(m->dep[i].id); if (!s || s->version < m->dep[i].min) ok = tout_recu(m->dep[i].id, prof + 1, l, n); }
 	free(m); return ok;
 }
 static u32 deja_recu(const char *id) {   /* octets de ce contenu déjà sur la carte */
 	Manifeste *m = malloc(sizeof *m); char c[224]; u32 t = 0;
-	if (m && manifeste_attente(id, m)) for (int i = 0; i < m->nf; i++) { const FichierWeb *w = &m->f[i].f; u32 p = poids(&m->f[i]); if (taille_de(chem(c, "objets", w->sha, "")) >= 0 || taille_de(chem(c, "objets", w->sha, ".ok")) >= 0) t += p; else { long d = taille_de(chem(c, "objets", w->sha, ".part")); if (d > 0 && d <= (long)p) t += d; } }
+	if (m && manifeste_attente(id, m)) for (int i = 0; i < m->nf; i++) { const FichierWeb *w = &m->f[i].f; u32 p = poids(&m->f[i]); if (taille_de(lire_ou_livre(c, "objets", w->sha, "")) >= 0 || taille_de(chem(c, "objets", w->sha, ".ok")) >= 0) t += p; else { long d = taille_de(chem(c, "objets", w->sha, ".part")); if (d > 0 && d <= (long)p) t += d; } }
 	free(m); return t;
 }
 static int livree(const Contenu *k) {   /* « ville_goma » : data/goma.mkw et ses fichiers sont-ils livrés avec le jeu ? 0 non, 1 les mêmes, 2 une autre version */
@@ -248,7 +252,7 @@ static int livree(const Contenu *k) {   /* « ville_goma » : data/goma.mkw et s
 }
 static void etat_local(Contenu *l, int n) {   /* reporte l'état de la carte sur la liste affichée */
 	char c[224];
-	for (int i = 0; i < n; i++) { Installe *s = inst_de(l[i].id); l[i].installe = s ? s->version : 0; l[i].precedent = s ? s->precedent : 0; l[i].active = s ? s->active : 0; l[i].en_attente = taille_de(chem(c, "temp", l[i].id, ".json")) > 0; l[i].abime = s && !complet(s->id, s->version, 0); l[i].dans_jeu = livree(&l[i]); l[i].image_la = l[i].image.taille && taille_de(chem(c, "images", l[i].image.sha, "")) == (long)l[i].image.taille; l[i].recu = l[i].en_attente ? deja_recu(l[i].id) : 0; }
+	for (int i = 0; i < n; i++) { Installe *s = inst_de(l[i].id); l[i].installe = s ? s->version : 0; l[i].livre = s && s->livre; l[i].precedent = s ? s->precedent : 0; l[i].active = s ? s->active : 0; l[i].en_attente = taille_de(chem(c, "temp", l[i].id, ".json")) > 0; l[i].abime = s && !complet(s->id, s->version, 0); l[i].dans_jeu = livree(&l[i]); l[i].image_la = l[i].image.taille && taille_de(chem(c, "images", l[i].image.sha, "")) == (long)l[i].image.taille; l[i].recu = l[i].en_attente ? deja_recu(l[i].id) : 0; }
 	for (int i = 0; i < n; i++) if (l[i].en_attente && tout_recu(l[i].id, 0, l, n)) l[i].en_attente = 2;   /* calculé ici, pas à chaque image : la carte mémoire est lente */
 }
 static int completer(Contenu *l, int n) {   /* contenus installés que le catalogue ne montre plus : toujours jouables */
@@ -277,11 +281,11 @@ const char *contenu_chemin(const char *base) {
 }
 int contenu_remplace(int k) { static Manifeste m; return contenus[k].installe && manifeste_disque(contenus[k].id, contenus[k].installe, &m) && m.nr > 0; }
 int contenu_manifeste(int k, Manifeste *m) { return k >= 0 && k < nb_contenus && contenus[k].installe && manifeste_disque(contenus[k].id, contenus[k].installe, m); }
-const char *contenu_objet(const char *sha) { static char c[224]; return *sha ? chem(c, "objets", sha, "") : ""; }
+const char *contenu_objet(const char *sha) { static char c[224]; return *sha ? lire_ou_livre(c, "objets", sha, "") : ""; }
 const char *contenu_fichier(int k, const char *nom) {
 	static char c[224]; static Manifeste m, d; if (!contenu_manifeste(k, &m)) return 0;
-	for (int i = 0; i < m.nf; i++) if (!strcmp(m.f[i].nom, nom)) return chem(c, "objets", m.f[i].f.sha, "");
-	for (int j = 0; j < m.nb_dep; j++) { Installe *s = inst_de(m.dep[j].id); if (s && manifeste_disque(s->id, s->version, &d)) for (int i = 0; i < d.nf; i++) if (!strcmp(d.f[i].nom, nom)) return chem(c, "objets", d.f[i].f.sha, ""); }
+	for (int i = 0; i < m.nf; i++) if (!strcmp(m.f[i].nom, nom)) return lire_ou_livre(c, "objets", m.f[i].f.sha, "");
+	for (int j = 0; j < m.nb_dep; j++) { Installe *s = inst_de(m.dep[j].id); if (s && manifeste_disque(s->id, s->version, &d)) for (int i = 0; i < d.nf; i++) if (!strcmp(d.f[i].nom, nom)) return lire_ou_livre(c, "objets", d.f[i].f.sha, ""); }
 	return 0;
 }
 
@@ -294,7 +298,7 @@ void contenu_villes(void) {
 }
 const char *contenu_data(const char *base) {
 	static char c[224]; if (strncmp(base, "data/", 5)) return base;
-	for (int i = 0; i < nb_villes; i++) if (!strcmp(villes[i].nom, base + 5)) return chem(c, "objets", villes[i].sha, "");
+	for (int i = 0; i < nb_villes; i++) if (!strcmp(villes[i].nom, base + 5)) return lire_ou_livre(c, "objets", villes[i].sha, "");
 	return base;
 }
 int contenu_present(const char *base) { return taille_de(contenu_data(base)) > 0; }
@@ -324,10 +328,21 @@ static int dossiers_ici(void) {
 static int dossiers(void) {
 	static int sur; if (sur) return 1;   /* une seule fois par partie : c'est long sur téléphone */
 	if (dossiers_ici()) return sur = 1;
-	if (nb_inst) return 0;   /* des contenus sont déjà installés là : on ne les abandonne pas pour un autre dossier */
+	for (int i = 0; i < nb_inst; i++) if (!inst[i].livre) return 0;   /* des contenus sont déjà installés là : on ne les abandonne pas pour un autre dossier */
 	const char *avant = racine;
 	for (int i = 0; i < nb_places; i++) if (places[i] != avant) { racine = places[i]; if (dossiers_ici()) return sur = 1; }
 	racine = avant; return 0;
+}
+static void ajouter_livres(void) {   /* data/livre/installes.json : contenus fournis avec la version complète du jeu */
+	char c[224]; snprintf(c, sizeof c, "%s/data/livre/installes.json", jeu); char *t = lire_texte(c, TAILLE_JSON); if (!t) return;
+	cJSON *j = cJSON_Parse(t); free(t); const cJSON *e; nb_livres = 0;
+	cJSON_ArrayForEach(e, cJSON_GetObjectItemCaseSensitive(j, "contenus")) {
+		const char *id = txt(e, "id"); int v = (int)nbre(e, "version", 0); if (!bon_id(id) || v <= 0) continue; nb_livres++;
+		Installe *s = inst_de(id); if (s && s->version >= v) continue;   /* une version téléchargée, égale ou plus récente, passe devant */
+		if (!s) { if (nb_inst >= CT_MAX) break; s = &inst[nb_inst++]; }
+		memset(s, 0, sizeof *s); strcpy(s->id, id); s->version = v; s->livre = 1;
+	}
+	cJSON_Delete(j);
 }
 static void choisir_place(void) {   /* au démarrage : là où des contenus sont installés, sinon là où un catalogue a été reçu, sinon à côté du jeu */
 	char c[224]; static const char *f[] = {"installes", "installes.json", "catalogue"};
@@ -352,11 +367,12 @@ void contenu_init(void) {
 	choisir_place();
 	configurer();
 	contenus = calloc(CT_MAX, sizeof(Contenu)); if (!contenus) return;
-	{ char *t = lire_texte("data/catalogue_depart.json", TAILLE_JSON); if (t) { int n = lire_catalogue(t, contenus, contenu_date); nb_contenus = n < 0 ? 0 : n; contenu_date[0] = 0; free(t); etat_local(contenus, nb_contenus); } }   /* livré avec le jeu : nom et taille des villes connus avant la première connexion */
+	{ char *t = lire_texte("data/catalogue_depart.json", TAILLE_JSON); if (t) { int n = lire_catalogue(t, contenus, contenu_date); nb_contenus = n < 0 ? 0 : n; contenu_date[0] = 0; free(t); ajouter_livres(); etat_local(contenus, nb_contenus); } }   /* livré avec le jeu : nom et taille des villes connus avant la première connexion */
 	if (taille_de(chem(c, "", "installes", ".json")) < 0 && taille_de(chem(c, "", "catalogue", ".json")) < 0) { snprintf(c, sizeof c, "%s/temp", racine); SceUID t = sceIoDopen(c); if (t < 0) return; sceIoDclose(t); }   /* jamais utilisé : on ne crée rien */
 	int r = inst_lire(chem(c, "", "installes", ".json"));
 	if (r != 1) { char v[232]; snprintf(v, sizeof v, "%s.old", c); int r2 = inst_lire(v); if (r2 == 1) r = 1; else if (r2 < 0) r = -1; }   /* coupure entre les deux renommages */
 	if (r < 0) { nb_inst = 0; balayer("manifestes", reconstruire_un); inst_ecrire(); }
+	ajouter_livres();
 	nettoyer();
 	/* packs de remplacement : si le démarrage précédent s'est arrêté en route, on les coupe tous */
 	int actifs = 0; for (int i = 0; i < nb_inst; i++) actifs |= inst[i].active;
@@ -421,7 +437,7 @@ static int deballer(const char *z, const char *sortie, const FichierWeb *w) {   
 }
 static int prendre_fichier(const FichierPack *p) {   /* ce qui voyage (w) est peut-être compressé ; les noms sur la carte sont ceux du fichier final */
 	const FichierWeb *fin = &p->f; static FichierWeb voyage; voyage = *fin; if (p->zt) { voyage.taille = p->zt; strcpy(voyage.sha, p->zsha); } const FichierWeb *w = &voyage;
-	char part[224], ok[224], obj[224]; chem(part, "objets", fin->sha, ".part"); chem(ok, "objets", fin->sha, ".ok"); chem(obj, "objets", fin->sha, "");
+	char part[224], ok[224], obj[224]; chem(part, "objets", fin->sha, ".part"); chem(ok, "objets", fin->sha, ".ok"); lire_ou_livre(obj, "objets", fin->sha, "");
 	if (taille_de(ok) == (long)fin->taille || taille_de(obj) == (long)fin->taille) { ct_fait += w->taille; return RES_OK; }
 	int r = CTE_CONFIG, faux = 0;
 	for (int essai = 0; essai < ESSAIS; essai++) {
@@ -478,14 +494,14 @@ static int installer(const Manifeste *m) {   /* tous les fichiers sont vérifié
 	for (int i = 0; i < m->nf; i++) {
 		const FichierWeb *w = &m->f[i].f; chem(a, "objets", w->sha, ".ok"); chem(b, "objets", w->sha, "");
 		if (taille_de(a) == (long)w->taille) { sceIoRemove(b); if (sceIoRename(a, b) < 0) return CTE_ECRITURE; }
-		if (taille_de(b) != (long)w->taille) return CTE_ECRITURE;
+		if (taille_de(lire_ou_livre(b, "objets", w->sha, "")) != (long)w->taille) return CTE_ECRITURE;
 	}
 	snprintf(n, sizeof n, "%s@%d", m->id, m->version); char *t = lire_texte(chem(a, "temp", m->id, ".json"), TAILLE_JSON); if (!t) return CTE_ECRITURE;
 	int r = remplacer(chem(b, "manifestes", n, ".json"), t, strlen(t)); free(t); if (r) return CTE_ECRITURE;
 	Installe avant[CT_MAX]; int nb_avant = nb_inst; memcpy(avant, inst, sizeof avant);
 	Installe *s = inst_de(m->id);
 	if (!s) { if (nb_inst >= CT_MAX) return CTE_ECRITURE; s = &inst[nb_inst++]; memset(s, 0, sizeof *s); strcpy(s->id, m->id); }
-	if (s->version != m->version) { s->precedent = s->version; s->version = m->version; }
+	if (s->version != m->version) { s->precedent = s->livre ? 0 : s->version; s->version = m->version; s->livre = 0; }
 	if (inst_ecrire()) { memcpy(inst, avant, sizeof avant); nb_inst = nb_avant; return CTE_ECRITURE; }
 	sceIoRemove(a);   /* le téléchargement n'est plus « en attente » */
 	return RES_OK;
@@ -517,7 +533,7 @@ static int faire_telechargement(const char *id) {
 		if (!manifeste_attente(plan[p], man_plan)) return CTE_MANIFESTE;
 		for (int i = 0; i < man_plan->nf; i++) {
 			const FichierWeb *w = &man_plan->f[i].f; u32 v = poids(&man_plan->f[i]); total += v; int vu = 0; for (int q = 0; q < ns; q++) vu |= !strcmp(sha[q], w->sha); if (vu) continue; if (ns < CT_FICH * 6) strcpy(sha[ns++], w->sha);
-			if (taille_de(chem(c, "objets", w->sha, "")) == (long)w->taille || taille_de(chem(c, "objets", w->sha, ".ok")) == (long)w->taille) continue;
+			if (taille_de(lire_ou_livre(c, "objets", w->sha, "")) == (long)w->taille || taille_de(chem(c, "objets", w->sha, ".ok")) == (long)w->taille) continue;
 			long d = taille_de(chem(c, "objets", w->sha, ".part")); if (d < 0 || d > (long)v) d = 0;
 			if (man_plan->f[i].zt) { besoin += w->taille; if (v - d > plus_gros) plus_gros = v - d; } else besoin += v - d;
 		}
@@ -601,6 +617,8 @@ int contenu_statut(int k, int terminees, int (*finie)(const char *id)) {
 	Contenu *c = &contenus[k];
 	if (occupe && !strcmp(cmd_id, c->id) && ct_phase >= PH_ANALYSE && ct_phase <= PH_INSTALLE) return ct_phase == PH_INSTALLE ? ST_INSTALLATION : ST_EN_COURS;
 	if (c->abime) return ST_ABIME;
+	int ferme = c->acces == CT_PROGRESSION && ((c->cond_missions > 0 && c->cond_missions <= 13 && (terminees & ((1 << c->cond_missions) - 1)) != (1 << c->cond_missions) - 1) || (c->cond_fin[0] && !(finie && finie(c->cond_fin))));
+	if (c->livre && ferme) return ST_VERROUILLE;   /* fournie avec le jeu, mais la suite de l'histoire se mérite */
 	if (c->installe && c->installe >= c->version) return ST_INSTALLE;
 	if (!c->actif) return c->installe ? ST_INSTALLE : ST_RETIRE;
 	if (c->jeu_min > JEU_VERSION) return c->installe ? ST_INSTALLE : ST_INCOMPATIBLE;
@@ -608,13 +626,13 @@ int contenu_statut(int k, int terminees, int (*finie)(const char *id)) {
 
 	if (c->installe || c->dans_jeu == 2) return ST_MISE_A_JOUR;
 	if (c->dans_jeu) return ST_INSTALLE;
-	if (c->acces == CT_PROGRESSION && ((c->cond_missions > 0 && c->cond_missions <= 13 && (terminees & ((1 << c->cond_missions) - 1)) != (1 << c->cond_missions) - 1) || (c->cond_fin[0] && !(finie && finie(c->cond_fin))))) return ST_VERROUILLE;
+	if (ferme) return ST_VERROUILLE;
 	return ST_DISPONIBLE;
 }
 int contenu_desinstaller(int k) {
 	static Manifeste m; Contenu *c = &contenus[k]; if (occupe) return CTE_ECRITURE;
 	for (int i = 0; i < nb_inst; i++) if (strcmp(inst[i].id, c->id) && manifeste_disque(inst[i].id, inst[i].version, &m)) for (int d = 0; d < m.nb_dep; d++) if (!strcmp(m.dep[d].id, c->id)) { copie(ct_nom_dep, m.nom[0], 64); return CTE_UTILISE; }
-	Installe *s = inst_de(c->id); if (!s) return 0;
+	Installe *s = inst_de(c->id); if (!s) return 0; if (s->livre) return CTE_UTILISE;
 	Installe garde = *s; int n = s - inst; memmove(s, s + 1, (nb_inst - n - 1) * sizeof *s); nb_inst--;
 	if (inst_ecrire()) { memmove(&inst[n + 1], &inst[n], (nb_inst - n) * sizeof *s); inst[n] = garde; nb_inst++; return CTE_ECRITURE; }
 	nettoyer(); etat_local(contenus, nb_contenus); c->abime = 0; return 0;
@@ -632,6 +650,6 @@ int contenu_activer(int k, int oui) {
 int contenu_verifier(int k) {   /* relecture complète : un fichier faux est supprimé, « Réparer » ne reprendra que lui */
 	static Manifeste m; if (occupe) return CTE_ECRITURE; if (!contenu_manifeste(k, &m)) { contenus[k].abime = 1; return CTE_EMPREINTE; }
 	int mauvais = 0; char c[224], x[65];
-	for (int i = 0; i < m.nf; i++) { mbedtls_sha256_context s; u8 h[32]; mbedtls_sha256_init(&s); mbedtls_sha256_starts_ret(&s, 0); int n = sha_fichier(chem(c, "objets", m.f[i].f.sha, ""), &s); mbedtls_sha256_finish_ret(&s, h); mbedtls_sha256_free(&s); hexa(h, x); if (n != (int)m.f[i].f.taille || strcmp(x, m.f[i].f.sha)) { sceIoRemove(c); mauvais++; contenu_modifie = 1; } }
+	for (int i = 0; i < m.nf; i++) { mbedtls_sha256_context s; u8 h[32]; mbedtls_sha256_init(&s); mbedtls_sha256_starts_ret(&s, 0); int n = sha_fichier(lire_ou_livre(c, "objets", m.f[i].f.sha, ""), &s); mbedtls_sha256_finish_ret(&s, h); mbedtls_sha256_free(&s); hexa(h, x); if (n != (int)m.f[i].f.taille || strcmp(x, m.f[i].f.sha)) { sceIoRemove(c); mauvais++; contenu_modifie = 1; } }
 	contenus[k].abime = mauvais > 0; return mauvais ? CTE_EMPREINTE : 0;
 }

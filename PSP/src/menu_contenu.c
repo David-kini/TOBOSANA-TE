@@ -103,7 +103,7 @@ static void mc_actions(int k, int s) {
 	if (s == ST_MISE_A_JOUR || (c->installe && c->installe < c->version && c->actif && s == ST_INTERROMPU)) mc_ajouter(A_MAJ);
 	if (c->abime) mc_ajouter(A_REPARER);
 	if (c->type != CT_MISSION && contenu_remplace(k)) mc_ajouter(A_ACTIVER);
-	mc_ajouter(A_VERIFIER); if (c->precedent) mc_ajouter(A_RETOUR); mc_ajouter(A_SUPPRIMER);
+	mc_ajouter(A_VERIFIER); if (c->precedent) mc_ajouter(A_RETOUR); if (!c->livre) mc_ajouter(A_SUPPRIMER);
 }
 static int mc_oui_non(u32 ap) {   /* 0 attente, 1 oui, 2 non */
 	if (ap & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT | PSP_CTRL_UP | PSP_CTRL_DOWN)) { mc_choix ^= 1; son_jouer(SON_VIDE, 0.3f, 0); }
@@ -198,7 +198,7 @@ static int ecran_contenu(float dt, u32 ap) {
 		if (!n) { mc_paragraphe(18, 52, mc_cat == CT_NB_TYPES ? L2("Rien n'est encore installé.", "Eloko moko te etiami.") : !nb_contenus && mc_hors ? L2("Le catalogue n'a pas encore été reçu. Triangle : réessayer.", "Liste ekomi naino te. Triangle : meka lisusu.") : L2("Rien dans cette catégorie pour le moment.", "Eloko te awa sikoyo."), 194, 3, 0xffd0d0d0); mc_cadre(226, 40, 246, 206); }
 		else {
 			int k = l[mc_sel], s = dl_statut(k); strcpy(mc_id, contenus[k].id); mc_fiche(k, s);
-			int gerer = contenus[k].installe > 0 || contenus[k].abime, prendre = !gerer && (s == ST_DISPONIBLE || s == ST_INTERROMPU || s == ST_TELECHARGE || (s == ST_MISE_A_JOUR && contenus[k].dans_jeu));
+			int gerer = s != ST_VERROUILLE && (contenus[k].installe > 0 || contenus[k].abime), prendre = !gerer && (s == ST_DISPONIBLE || s == ST_INTERROMPU || s == ST_TELECHARGE || (s == ST_MISE_A_JOUR && contenus[k].dans_jeu));
 			act = gerer ? L2("Croix : choisir   ", "Croix : pona   ") : s == ST_INTERROMPU ? L2("Croix : reprendre   Carré : effacer   ", "Croix : koba   Carré : longola   ") : s == ST_TELECHARGE ? L2("Croix : installer   ", "Croix : tya   ") : prendre ? L2("Croix : télécharger   ", "Croix : kitisa   ") : "";
 			if (bas & PSP_CTRL_CROSS) { if (contenu_occupe()) {} else if (gerer) mc_actions(k, s); else if (s == ST_TELECHARGE) mc_telecharger(k); else if (prendre) { mc_boite = MB_CONFIRMER; mc_choix = 0; } ap = 0; }
 			else if ((bas & PSP_CTRL_SQUARE) && s == ST_INTERROMPU && !gerer && !contenu_occupe()) { contenu_oublier(k); contenu_libre_revoir(); }

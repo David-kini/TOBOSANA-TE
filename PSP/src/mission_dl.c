@@ -158,7 +158,7 @@ static int dl_etat(const char *id, const u8 *t) { for (int i = 0; i < dl_nids; i
 static int dl_finie(const char *id) { return dl_etat(id, dl_finies); }
 static u16 dl_terminees(void) { return dl_en_cours ? camp_avant.terminees : camp.terminees; }
 static int dl_statut(int k) { return contenu_statut(k, dl_terminees(), dl_finie); }
-static int dl_jouable(int k) { return contenus[k].type == CT_MISSION && contenus[k].installe > 0 && !contenus[k].abime; }
+static int dl_jouable(int k) { return contenus[k].type == CT_MISSION && contenus[k].installe > 0 && !contenus[k].abime && dl_statut(k) != ST_VERROUILLE; }
 static int dl_suivante(void) {   /* première mission installée pas encore terminée, dans l'ordre de l'histoire ; -1 si aucune */
 	for (int i = 0; i < nb_contenus; i++) if (contenus[i].ordre < DL_HORS_HISTOIRE && dl_jouable(i) && !dl_finie(contenus[i].id) && !(dl_en_cours && !strcmp(contenus[i].id, dl_id))) return i;   /* pas celle qu'on vient de finir */
 	return -1;
