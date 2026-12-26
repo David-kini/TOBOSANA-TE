@@ -37,6 +37,7 @@ int monde_abri_tronc(float x, float z, float tx, float tz, float rayon, int grai
 int monde_abri(float x, float z, float tx, float tz, float rayon, float *ox, float *oz);
 float monde_couvert(float x, float z, float r, float *nx, float *nz, float *tx, float *tz, float *bp, float *bm);
 void monde_boite_ajouter(float cx, float cz, float hx, float hz, float a, float h);   /* obstacle temporaire de mission (44 au plus, abris compris) */
+void monde_boite_retirer(void);     /* enlève la dernière boîte ajoutée */
 void monde_boites_reset(void);   /* efface aussi les abris */
 /* 24/12 : abris posés aux postes de combat (abris.c) ; a = direction de la face avant */
 enum { AB_SACS, AB_MURET, AB_TRONC, AB_CAISSES, AB_MUNITIONS, NB_ABRIS };

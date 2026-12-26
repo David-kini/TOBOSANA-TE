@@ -10,7 +10,7 @@
 /* par mission : habitants autour de Patrick, intensité de la bataille (0 à 3), maisons ouvertes sur la carte */
 typedef struct { int foule, guerre, maisons; } Ville;
 static const Ville villes[M_DL + 1] =   /* la dernière case (mission téléchargée) reste à zéro : ses habitants sont décrits dans sa mission.dat */
-	 {{0, 0, 0}, {22, 1, 16}, {20, 3, 16}, {16, 2, 16}, {20, 2, 16}, {0, 0, 0}, {0, 1, 0}, {0, 0, 5}, {0, 1, 0}, {16, 2, 4}, {20, 1, 0}, {28, 3, 18}, {8, 1, 5}, {22, 2, 12}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {18, 0, 0}, {0, 2, 0}};
+	 {{0, 0, 0}, {22, 1, 16}, {20, 3, 16}, {16, 2, 16}, {20, 2, 16}, {0, 0, 0}, {0, 1, 0}, {0, 0, 5}, {0, 1, 0}, {16, 2, 4}, {20, 1, 0}, {28, 3, 18}, {8, 1, 5}, {22, 2, 12}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {18, 0, 0}, {0, 2, 0}, {0, 3, 0}};
 enum { H_LIBRE, H_VIE, H_FUITE, H_CACHE, H_BLESSE, H_MORT };
 typedef struct { Perso p; int etat, chef, rang, maison, passe; float bx, bz, dir, dir_t, cote, danger_t, dx, dz, attente, soin, reste; } Hab;
 static Hab foule[FOULE_MAX]; static int secourus, ville_feux, nb_panaches; static float panaches[5][3], conseil_t; static float ville_t, foule_cd, victime_cd, obus_cd, poste_cd;
@@ -116,6 +116,7 @@ static void hab_tomber(Hab *h, int mort) {   /* adultes seulement */
 }
 /* balle de (ax, az) vers (bx, bz) : renvoie 1 et le point touché si elle atteint un habitant */
 static int ville_balle(float ax, float az, float *bx, float *by, float *bz, int de_patrick) {
+	if (camp.mission == 19) return de_patrick ? b_fig_balle(ax, az, bx, by, bz) : 0;   /* bataille.c : les soldats du lointain */
 	float sx = *bx - ax, sz = *bz - az, L = sqrtf(sx * sx + sz * sz) + 1e-3f; Hab *t = 0; float tu = 1e9f; int enfant = 0;
 	for (int i = 0; i < FOULE_MAX; i++) {
 		Hab *h = &foule[i]; if (!h->etat || h->etat >= H_BLESSE) continue;
@@ -130,7 +131,7 @@ static int ville_balle(float ax, float az, float *bx, float *by, float *bz, int 
 	return 1;
 }
 static void ville_souffle(float x, float y, float z, int de_patrick) {
-	ville_alerte(x, z, 45);
+	ville_alerte(x, z, 45); if (camp.mission == 19) b_fig_souffle(x, z, de_patrick);
 	for (int i = 0; i < FOULE_MAX; i++) {
 		Hab *h = &foule[i]; if (!h->etat || h->etat >= H_BLESSE || est_enfant(&h->p)) continue; float d = jusqu_a(h->p.x, h->p.z, x, z);
 		if (d > 5.5f || !monde_vue_libre(x, y + 0.5f, z, h->p.x, h->p.y + 1.0f, h->p.z)) continue;
@@ -323,6 +324,7 @@ static int ville_visibles(Perso **l, float ex, float ez, float dx, float dz) {
 		while (k > 0 && d2[k - 1] > d) { d2[k] = d2[k - 1]; l[k] = l[k - 1]; k--; }
 		d2[k] = d; l[k] = &h->p;
 	}
+	if (camp.mission == 19) n += b_fig_visibles(l + n, ex, ez, dx, dz);
 	return n;
 }
 static void ville_hud(void) {   /* croix au-dessus des blessés proches, et progression quand Patrick aide */

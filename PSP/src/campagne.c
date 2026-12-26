@@ -48,7 +48,8 @@ static int depuis_octets(Campagne *c, const u8 *b, int n) {
 	t.x = (s32)g32(b, &o) / 100.0f; t.z = (s32)g32(b, &o) / 100.0f; t.a = (s32)g32(b, &o) / 1000.0f;
 	t.pv = (s16)g16(b, &o); t.munitions = (s16)g16(b, &o); t.reserve = (s16)g16(b, &o); t.morts = g16(b, &o); t.civils = g16(b, &o); t.objectifs = g16(b, &o);
 	if (ver == 3) { t.terminees |= g16(b, &o) << 16; t.objectifs |= g16(b, &o) << 16; }
-	else if (telechargee && t.mission == 14) {   /* la mission téléchargée portait le numéro 14 jusqu'à la version 2 */
+	if (ver == 3 && telechargee && t.mission == 19) { t.mission = MISSION_DL; if (t.terminees & 1 << 18) t.terminees = 1u << (MISSION_DL - 1); t.objectifs = t.terminees; }   /* 26/12, soir : la mission téléchargée portait le numéro 19 avant la bataille d'ouverture */
+	else if (ver < 3 && telechargee && t.mission == 14) {   /* la mission téléchargée portait le numéro 14 jusqu'à la version 2 */
 		t.mission = MISSION_DL; if (t.terminees & 1 << 13) t.terminees = 1u << (MISSION_DL - 1); t.objectifs = t.terminees;
 	}
 	if (ver == 1) {   /* v1.2-v1.3 : 6 missions ; les anciennes missions 2 à 6 sont devenues 9 à 13 (Kivunda 2012 = 1 à 8) */
@@ -58,7 +59,7 @@ static int depuis_octets(Campagne *c, const u8 *b, int n) {
 		if (t.mission == 1) { t.cp = 0; t.morts = 0; }   /* l'ancienne mission 1 n'existe plus sous cette forme : reprise au début */
 	}
 	/* valeurs plausibles : un fichier dont la somme est juste mais le contenu absurde est refusé aussi */
-	if (t.etat > CAMP_MISSION_TERMINEE || (telechargee ? t.mission != MISSION_DL : t.mission < 1 || t.mission > CAMP_NB_MISSIONS) || t.etat_mission > MISSION_TERMINEE || t.cp >= NB_CHECKPOINTS || t.arme > 8 || t.grenades > 9 ||
+	if (t.etat > CAMP_MISSION_TERMINEE || (telechargee ? t.mission != MISSION_DL : t.mission < 1 || t.mission > CAMP_NB_MISSIONS) || t.etat_mission > MISSION_TERMINEE || t.cp >= NB_CHECKPOINTS || t.arme > 10 || t.grenades > 9 ||
 	    t.pv < 1 || t.pv > 100 || t.munitions < 0 || t.munitions > 30 || t.reserve < 0 || t.reserve > 999 || !(fabsf(t.x) < 5000) || !(fabsf(t.z) < 5000)) return SAUV_SOMME;
 	*c = t; return SAUV_OK;
 }

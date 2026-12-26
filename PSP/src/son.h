@@ -16,6 +16,7 @@ enum { SON_TIR, SON_TIR_LOIN, SON_RECHARGE, SON_IMPACT, SON_VIDE, SON_TOUCHE, SO
        SON_MOTEUR_DIESEL, SON_MOTEUR_MOTO,   /* v1.6 : boucles de moteur (domasx2, CC0) */
        SON_CRI0, SON_CRI1, SON_CRI2, SON_COEUR, SON_GEMI, SON_PLEURS0, SON_PLEURS1, SON_KALUME0, SON_KALUME1, SON_BAHATI0, SON_BAHATI1, SON_TSHIBANGU0, SON_TSHIBANGU1,   /* 23/12 : morts de ceux qui restent, missions 6 et 7 (cris HaelDB CC0, pleurs refaits à partir de sa voix, cœur synthétisé ; outils/sons_mwamba.py) */
        SON_TIR_SNIPER, SON_TIR_SILENCE, SON_TIR_POMPE, SON_TIR_PISTOLET, SON_TIR_PM,   /* 26/12 : armes des FARDC (outils/sons_armes.py) */
+       SON_HELICO, SON_TIR_LASER, SON_TIR_MITR,   /* 26/12, soir : la bataille d'ouverture (outils/sons_bataille.py) */
        NB_SONS };
 int son_init(const char *chemin);
 /* volume 0..1, panoramique -1 (gauche) .. 1 (droite) */

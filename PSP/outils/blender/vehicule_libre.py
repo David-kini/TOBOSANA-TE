@@ -18,7 +18,7 @@ W = 256
 
 # ------------------------------------------------------------------ atlas : moitié gauche = peinture ; droite = 4 x 8 cases de 32 px
 CASES = ['chrome', 'metal', 'moteur', 'noir', 'caoutchouc', 'pneu', 'verre', 'phare', 'orange', 'rouge', 'cuir', 'interieur',
-         'acier', 'toile', 'jante', 'cadran', 'bois', 'laiton', 'plaque', 'boue', 'olive']
+         'acier', 'toile', 'jante', 'cadran', 'bois', 'laiton', 'plaque', 'boue', 'olive', 'drapeau']
 def rect(nom):
     k = CASES.index(nom); return 128 + (k % 4) * 32, (k // 4) * 32
 def lisse(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -51,6 +51,11 @@ def cases(img, jante=(92, 98, 66)):
     mettre('bois', uni((106, 76, 48), 18, 0.5, 10)); mettre('laiton', uni((168, 128, 58), 19, 0.3))
     mettre('plaque', uni((176, 170, 150), 20, 0.25)); mettre('boue', uni((126, 88, 56), 21, 0.4))
     mettre('olive', uni((78, 84, 54), 22, 0.35))
+    # drapeau de la RDC : bleu ciel, diagonale rouge bordée de jaune, étoile en haut à la hampe (rangée 0 = bas)
+    d = np.abs(yy - xx) / math.sqrt(2); dr = np.broadcast_to(np.array((0, 118, 232)) / 255, (32, 32, 3)).copy()
+    dr[d < .19] = np.array((250, 212, 30)) / 255; dr[d < .125] = np.array((206, 16, 33)) / 255
+    ang = np.arctan2(yy - .74, xx - .24); ray = np.hypot(yy - .74, xx - .24); pic = np.abs((ang - math.pi / 2 + math.pi / 5) % (2 * math.pi / 5) - math.pi / 5) / (math.pi / 5); dr[ray < .21 * (1 - .55 * pic)] = np.array((250, 212, 30)) / 255
+    mettre('drapeau', dr)
 
 CAMO = {   # (fond, taches...) teintes délavées
     'fardc': ((122, 130, 84), (70, 86, 50), (140, 112, 72), (48, 50, 38)),
@@ -142,6 +147,19 @@ def uv_final(z, v, n, uv, h_ref, ech=0.16):
     if mode in ('plat',):
         a0, b0 = math.floor(min(q[0] for q in r)), math.floor(min(q[1] for q in r)); r = [[q[0] - a0, q[1] - b0] for q in r]
     return [((x + 1.5 + 29 * min(max(q[0], 0), 1)) / W, (y + 1.5 + 29 * min(max(q[1], 0), 1)) / W) for q in r]
+
+def drapeau(A, c, axe, l, h, nu=4, nv=3, tour=0):
+    """drapeau de la RDC (l x h m) posé sur la tôle : grille projetée depuis l'extérieur le long de « axe » (x+, x-, z+), à 1 cm de la surface"""
+    bvh = BVHTree.FromPolygons([tuple(p) for t in A.v for p in t], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(A.v))]); c = Vector(c)
+    n = {'x+': Vector((1, 0, 0)), 'x-': Vector((-1, 0, 0)), 'z+': Vector((0, 0, 1))}[axe]; hv = Vector((0, 0, 1)) if axe[0] == 'x' else Vector((0, 1, 0)); du = hv.cross(n)   # du : vers la droite de qui regarde
+    def pt(i, j):
+        p = c + du * (i / nu - .5) * l + hv * (j / nv - .5) * h; r = bvh.ray_cast(p + n * 1.5, -n, 2.5); return (r[0] if r[0] is not None and abs((r[0] - c).dot(n)) < .35 else p) + n * .012
+    G = [[pt(i, j) for j in range(nv + 1)] for i in range(nu + 1)]
+    for i in range(nu):
+        for j in range(nv):
+            q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            for t in ((0, 1, 2), (0, 2, 3)):
+                A.v.append([G[q[k][0]][q[k][1]].copy() for k in t]); A.n.append([n.copy()] * 3); A.uv.append([(q[k][0] / nu, q[k][1] / nv) for k in t]); A.z.append(('drapeau', 'uv')); A.os.append(0)
 
 def ombrage(A, h_boue, rayon=0.55, nb=26, force=0.62):
     """AO par sommet (rayons) + teinte de poussière vers le bas"""
@@ -348,6 +366,54 @@ def camion(f_jeep):
             A.ajouter(me, lambda nm, c=c: ('pneu', 'roue', (c.y, c.z)) if 'rubber' in nm else ('jante',), lambda _c, n=n: n, angle=35)
     return A, noms, tetes
 
+def helico():
+    """hélicoptère de transport armé des FARDC, construit ici (aucun modèle repris) : soute à deux portes ouvertes, bancs, paniers à roquettes, rotors sur des os.
+    Avant +X, origine au sol au centre ; plancher à 0,80 m, portes de x = -0,9 à 1,3"""
+    g = R.Geo(); S = [(5.0, .28, .95, 1.35), (4.62, .72, .74, 1.78), (3.9, .98, .62, 2.25), (3.05, 1.10, .55, 2.62), (2.4, 1.15, .55, 2.75), (1.3, 1.15, .55, 2.75), (-.9, 1.15, .55, 2.75), (-1.5, 1.15, .55, 2.75), (-2.6, .84, .92, 2.68), (-3.5, .46, 1.50, 2.52), (-5.2, .32, 1.76, 2.44), (-7.1, .20, 2.0, 2.40)]
+    def anneau(x, w, b, t): h = t - b; q = [(.55 * w, b), (w, b + .11 * h), (w, b + .5 * h), (w, b + .86 * h), (.58 * w, t)]; return [(x, y, z) for y, z in q] + [(x, -y, z) for y, z in q[::-1]]
+    An = [anneau(*s) for s in S]
+    for i in range(len(S) - 1):
+        for k in range(10):
+            k2 = (k + 1) % 10; cote = k if k < 5 else 8 - k
+            if i == 5 and cote in (1, 2): continue                                    # les deux portes
+            z = 'verre' if (i in (1, 2) and cote in (2, 3)) or (i == 3 and cote == 2) or (i == 1 and k == 4) else 'peinture'
+            p = [An[i][k], An[i][k2], An[i + 1][k2], An[i + 1][k]]; m = Vector(sum((Vector(q) for q in p), Vector()) / 4); g.face(p, z, normale=Vector((.15 if i < 4 else 0, m.y, m.z - (S[i][2] + S[i][3]) / 2)))
+    g.face(An[0], 'peinture', normale=Vector((1, 0, 0))); g.face(An[-1][::-1], 'peinture', normale=Vector((-1, 0, 0)))
+    # soute vue de l'intérieur : plancher, plafond, cloisons, montants de porte, bancs
+    g.boite((.45, 0, .765), 1.95, 1.12, .035, 'acier'); g.boite((.45, 0, 2.47), 1.95, 1.05, .03, 'toile'); g.boite((-1.47, 0, 1.6), .03, 1.1, .85, 'toile'); g.boite((2.36, 0, 1.6), .03, 1.1, .85, 'toile')
+    for s in (-1, 1):
+        for x in (-.94, 1.34): g.boite((x, s * 1.11, 1.62), .05, .05, .84, 'olive_sombre')
+        g.boite((-1.2, s * 1.10, 1.62), .25, .02, .84, 'toile'); g.boite((1.85, s * 1.10, 1.62), .48, .02, .84, 'toile'); g.boite((.2, s * 1.11, 2.42), 1.1, .05, .05, 'olive_sombre')
+    g.boite((2.05, 0, 1.12), .22, .9, .03, 'toile'); g.boite((-1.2, 0, 1.12), .22, .9, .03, 'toile')
+    # turbines, mât, ailerons à roquettes, train, empennage
+    g.boite((.1, 0, 2.95), 1.5, .52, .24, 'peinture'); g.boite((-1.7, 0, 2.86), .45, .40, .16, 'peinture')
+    for s in (-1, 1):
+        g.cylindre((.5, s * .46, 3.0), (1, 0, 0), .27, 2.3, 8, 'peinture', zone_bouts='noir'); g.cylindre((-.95, s * .62, 3.02), (-1, s * .5, 0), .17, .5, 8, 'noir')
+        g.boite((-1.75, s * 1.55, 1.42), .32, .62, .045, 'peinture')
+        g.cylindre((-1.65, s * 1.85, 1.18), (1, 0, 0), .20, 1.35, 8, 'olive_sombre', zone_bouts='noir'); g.boite((-1.75, s * 1.85, 1.36), .1, .03, .06, 'acier')
+        g.cylindre((-1.0, s * 1.22, .30), (0, 1, 0), .30, .18, 10, 'caoutchouc'); g.cylindre((-1.0, s * 1.05, .52), (0, s * .5, -.6), .045, .55, 6, 'acier')
+        g.boite((-6.55, s * .62, 2.24), .30, .55, .03, 'peinture')
+    g.cylindre((3.7, 0, .24), (0, 1, 0), .24, .26, 10, 'caoutchouc'); g.cylindre((3.7, 0, .5), (0, 0, 1), .045, .4, 6, 'acier')
+    g.prisme([(-6.4, 2.35), (-7.1, 2.3), (-7.75, 3.65), (-7.25, 3.65)], -.07, .07, 'peinture'); g.cylindre((.2, 0, 3.32), (0, 0, 1), .10, .36, 8, 'acier')
+    r = R.Geo(); r.cylindre((.2, 0, 3.5), (0, 0, 1), .22, .16, 8, 'acier')
+    for k in range(5):
+        a = 2 * math.pi * k / 5; M = Matrix.Rotation(a, 3, 'Z'); r.boite(Vector((.2, 0, 3.53)) + M @ Vector((2.75, 0, 0)), 2.6, .16, .018, 'noir', M); r.boite(Vector((.2, 0, 3.535)) + M @ Vector((5.15, 0, 0)), .2, .161, .02, 'jaune', M)
+    q = R.Geo(); C = Vector((-7.45, .22, 3.45)); q.cylindre(C, (0, 1, 0), .09, .2, 6, 'acier')
+    for k in range(3): M = Matrix.Rotation(2 * math.pi * k / 3, 3, 'Y'); q.boite(C + Vector((0, .06, 0)) + M @ Vector((.52, 0, 0)), .5, .015, .09, 'noir', M)
+    A = Assemblage(); T = {**{k: (v,) for k, v in TABLE.items()}, 'peinture': ('peinture',), 'verre': ('verre', 'haut')}; tour = Matrix.Rotation(-math.pi / 2, 4, 'Z')
+    for n, o in enumerate((g, r, q)): o.transformer(tour); A.geo(o, n, T)
+    for s in ('x+', 'x-'): x = 1 if s == 'x+' else -1; drapeau(A, (x * 1.15, -1.86, 1.55), s, .84, .58); drapeau(A, (x * .5, 3.4, 2.05), s, 1.0, .62)
+    return A, ['Racine', 'Rotor', 'RotorAr'], [(0, 0, 0), tuple(tour @ Vector((.2, 0, 3.5))), tuple(tour @ C)]
+def clip_voler(ao, nom):
+    """rotor principal : 2 tours par seconde ; rotor arrière : 4 (une boucle = un tour du grand rotor)"""
+    ao.animation_data_create(); ao.animation_data.action = None
+    for k in range(0, 13):
+        for r, axe, t in (('Rotor', 'Z', 1), ('RotorAr', 'X', 2)):
+            pb = ao.pose.bones[r]; Mr = pb.bone.matrix_local; h = Mr.to_translation(); pb.matrix_basis = Mr.inverted() @ Matrix.Translation(h) @ Matrix.Rotation(2 * math.pi * t * k / 12, 4, axe) @ Matrix.Translation(-h) @ Mr; q = pb.rotation_quaternion.copy()
+            if k and sum(a * b for a, b in zip(q, pb['q'])) < 0: q.negate(); pb.rotation_quaternion = q
+            pb['q'] = list(pb.rotation_quaternion); pb.keyframe_insert('rotation_quaternion', frame=1 + k); pb.keyframe_insert('location', frame=1 + k)
+    ao.animation_data.action.name = nom; lineaire(ao.animation_data.action)
+
 TABLE = {'acier': 'acier', 'noir': 'noir', 'olive_sombre': 'olive', 'jaune': 'laiton', 'bois': 'bois', 'toile': 'toile', 'rouille': 'boue', 'caoutchouc': 'caoutchouc'}
 
 if __name__ == '__main__':
@@ -356,6 +422,8 @@ if __name__ == '__main__':
         A, img, noms, tetes, clips, h = honda(f, int(opt.get('tris', 4500))); finir(A, img, out, h, noms, tetes, clips, 0.6)
     if quoi == 'jeep':
         A, camo, noms, tetes, h = jeep(f, opt.get('camo', 'fardc')); img = np.zeros((W, W, 3), np.float32); cases(img, (84, 90, 60)); peinture_camo(img, camo, 7)
+        if opt.get('logo'):
+            for q in opt['logo'].split(';'): v = q.split(','); drapeau(A, [float(x) for x in v[1:4]], v[0], float(v[4]), float(v[5]))
         finir(A, img, out, h, noms, tetes, [('Repos', clip_repos), ('Rouler', clip_rouler(noms[1:]))])
     if quoi == 'pickup':
         A, noms, tetes = pickup(f, opt['jeep'], int(opt.get('tris', 6500))); img = np.zeros((W, W, 3), np.float32); cases(img, (150, 140, 118)); peinture_camo(img, opt.get('camo', 'm23'), 23)
@@ -370,10 +438,17 @@ if __name__ == '__main__':
         for k in range(7): g.boite((-0.98, -0.60 + k * 0.20, Y - 0.02 + 0.004 * (k % 2)), 1.10, 0.096, 0.02, 'bois')
         for x, y, h in ((-1.62, 0.52, 0.16), (-1.55, -0.50, 0.13)): g.boite((x, y, Y + h), 0.24, 0.17, h, 'bois')
         g.cylindre((-1.75, 0.02, Y + 0.20), (0, 0, 1), 0.13, 0.40, 8, 'olive_sombre'); g.transformer(Matrix.Rotation(-math.pi / 2, 4, 'Z')); A.geo(g, 0, {k: (v,) for k, v in TABLE.items()})
+        if opt.get('logo'):   # drapeaux de la RDC : axe,x,y,z,largeur,hauteur ; séparés par « ; »
+            for q in opt['logo'].split(';'): v = q.split(','); drapeau(A, [float(x) for x in v[1:4]], v[0], float(v[4]), float(v[5]))
         finir(A, img, out, 1.95, noms, tetes, [('Repos', clip_repos), ('Rouler', clip_rouler(noms[1:]))])
     if quoi == 'mitrailleuse':
         bpy.ops.wm.read_factory_settings(use_empty=True); A = Assemblage(); A.geo(mitrailleuse(), 0, {k: (v,) for k, v in TABLE.items()}); img = np.zeros((W, W, 3), np.float32); cases(img)
         finir(A, img, out, 1.5, ['Racine'], [(0, 0, 0)], [('Repos', clip_repos)], 0.1)
     if quoi == 'camion':
-        A, noms, tetes = camion(f); img = np.zeros((W, W, 3), np.float32); cases(img, (84, 90, 60)); peinture_camo(img, 'fardc', 41)
+        A, noms, tetes = camion(f); img = np.zeros((W, W, 3), np.float32); cases(img, (84, 90, 60)); peinture_camo(img, opt.get('camo', 'fardc'), 41)
+        if opt.get('logo'):
+            for q in opt['logo'].split(';'): v = q.split(','); drapeau(A, [float(x) for x in v[1:4]], v[0], float(v[4]), float(v[5]))
         finir(A, img, out, 2.6, noms, tetes, [('Repos', clip_repos), ('Rouler', clip_rouler(noms[1:]))], 1.1)
+    if quoi == 'helico':
+        bpy.ops.wm.read_factory_settings(use_empty=True); A, noms, tetes = helico(); img = np.zeros((W, W, 3), np.float32); cases(img, (84, 90, 60)); peinture_camo(img, 'fardc', 63)
+        finir(A, img, out, 3.3, noms, tetes, [('Repos', clip_repos), ('Voler', clip_voler)], .5)

@@ -29,6 +29,8 @@ static Visee visees[NB_ARMES] = {
 	{VISEE_METAL, 45.0f, 0.05f, 1.3f, 0.153f, 0.280f, 0.06f, 0},             /* Scorpion */
 	{VISEE_METAL, 45.0f, 0.05f, 1.3f, 0.153f, 0.301f, 0.06f, 0},             /* pistolet */
 	{VISEE_SIMPLE, 48.0f, 0.05f, 1.1f, 0, 0, 0, 0},                          /* bombe */
+	{VISEE_METAL,  38.0f, 0.10f, 1.1f, 0.1441f, 0.0153f, -0.10f, -0.0258f},  /* fusil laser : même mire que l'AK, un peu plus grossi */
+	{VISEE_SIMPLE, 40.0f, 0, 1.0f, 0, 0, 0, 0},                              /* mitrailleuse de bord */
 };
 static int visee_on;         /* Patrick vise (L) */
 static float visee_k;        /* 0 = arme à la hanche, 1 = arme en position de visée (progressif) */

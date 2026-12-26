@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """armes_mkm.py (26/12/2026) : range toutes les armes tenues de la même façon dans UN fichier avec UNE seule paire de mains.
-  data/bras_armes_long.mkm = mains de bras_v13 + AK (1) + Dragunov (2) + VSS (3) + fusil à pompe (4)
+  data/bras_armes_long.mkm = mains de bras_v13 + AK (1) + Dragunov (2) + VSS (3) + fusil à pompe (4) + fusil laser (5)
   data/bras_armes_main.mkm = mains de bras_machette_v13 + machette (1) + grenade (2) + pistolet (3) + bombe (4) + pistolet-mitrailleur (5)
 Chaque partie porte le numéro de son arme : le jeu montre celle de Modele.arme (perso.c). Mémoire : environ 200 Ko par arme au lieu de 600.
 Usage : armes_mkm.py DOSSIER_NPZ   (fichiers faits par blender/armes_fps.py)"""
@@ -33,7 +33,7 @@ def base(f, numero):
     return M
 L = base('bras_v13.mkm', 1)
 ajouter(L, 'svd', 2, (-.1445, -.190, .212)); ajouter(L, 'vss', 3, (-.1445, -.190, .212)); ajouter(L, 'pompe', 4, (-.1445, -.168, .185))
-ecrire(os.path.join(D, 'bras_armes_long.mkm'), L)
+# 26/12 : fusil laser (5) = le même AK (perso.c : arme_aussi montre aussi l'arme 1), avec un boîtier laser sous le canon et une lentille rouge
 C = base('bras_machette_v13.mkm', 1); G = base('bras_grenade_v13.mkm', 2)
 for p in G['parts']:
     if p['arme'] == 2: C['parts'].append(p)   # grenade : couleurs seules, sans texture
@@ -49,6 +49,8 @@ def boites(M, numero, prise, L):   # L : (centre, demi-tailles, couleur ABGR)
                 I += [b, b + 1, b + 2, b, b + 2, b + 3]
     s = np.zeros(len(P), DV); s['w'][:, 0] = 128; s['p'] = [p for p, _, _ in P]; s['n'] = [n for _, n, _ in P]; s['c'] = [c for _, _, c in P]
     M['parts'].append(dict(os=[ARME], arme=numero, tex=-1, s=s, i=np.array(I, '<u2')))
+boites(L, 5, (-.143, -.128, .800), [((0, 0, 0), (.017, .015, .070), 0xff202428), ((0, 0, .072), (.011, .010, .004), 0xff2020ff), ((0, .018, -.02), (.008, .006, .030), 0xff343a40), ((.019, 0, -.02), (.003, .006, .020), 0xff2828d0)])
+ecrire(os.path.join(D, 'bras_armes_long.mkm'), L)
 boites(C, 6, (-.152, -.360, .150), [((0, .02, 0), (.017, .075, .013), 0xff30363a), ((0, .099, 0), (.009, .006, .008), 0xff2020d0), ((.011, .15, 0), (.0022, .06, .0022), 0xff181818), ((0, .06, -.0135), (.010, .012, .0012), 0xff40a040)])
 ecrire(os.path.join(D, 'bras_armes_main.mkm'), C)
 for f in ('long', 'main'): print(f, os.path.getsize(os.path.join(D, 'bras_armes_%s.mkm' % f)) // 1024, 'Ko')

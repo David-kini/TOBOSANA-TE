@@ -25,8 +25,8 @@ RUINES = os.environ.get('MAKILA_RUINES') == '1' and ZONE == 'mabila'   # Mabila 
 NOM_SORTIE = ZONE + ('_ruines' if RUINES else '')
 PLAN = sys.argv[1] if len(sys.argv) > 1 else ('/home/user/tobosana-te/PLANS/zone_kivunda_plan.json' if ZONE == 'kivunda' else os.path.join(RACINE, 'monde', 'plan_%s.json' % NOM_SORTIE))
 TERR = os.path.join(RACINE, 'monde', '%s_terrain.json' % ZONE)
-# 26/12 : cartes de la fin de la première partie ; elles se construisent comme une carte existante, plus leur propre décor (decor_passage.py, decor_camp_siege.py)
-ZONE_REELLE = ZONE; ZONE = {'passage': 'fuite', 'camp_siege': 'camps'}.get(ZONE, ZONE)
+# 26/12 : cartes de la fin de la première partie ; elles se construisent comme une carte existante, plus leur propre décor (decor_passage.py, decor_camp_siege.py, decor_kibati.py)
+ZONE_REELLE = ZONE; ZONE = {'passage': 'fuite', 'camp_siege': 'camps', 'kibati': 'camps'}.get(ZONE, ZONE)
 SORTIE = os.environ.get('MAKILA_SORTIE') or os.path.join(RACINE, 'data', '%s.mkw' % NOM_SORTIE)
 
 plan = json.load(open(PLAN))
@@ -65,6 +65,8 @@ if LUM04:   # côté ombre un peu plus sombre, dessus inchangés ; régions touj
     AMB, DIF, OMBRE_K = (0.61, 0.46, 0.72) if ZONE in ('mabila', 'goma') else (0.57, 0.52, 0.80)
 if ZONE == 'couchant':   # quartier d'essai au couchant : soleil bas et doré, ombres bleutées longues
     SOLEIL = np.array([-0.84, 0.44, -0.16]); SOLEIL /= np.linalg.norm(SOLEIL); CIEL_COUVERT = False; AMB, DIF, OMBRE_K = 0.42, 0.78, 1.0
+if ZONE_REELLE == 'kibati':   # 26/12 : la bataille d'ouverture : soleil presque couché, devant le joueur (nord-ouest) ; même direction dans src/climat.c (C_COUCHANT)
+    SOLEIL = np.array([-0.55, 0.30, -0.78]); SOLEIL /= np.linalg.norm(SOLEIL); AMB, DIF, OMBRE_K = 0.62, 0.86, 1.0
 ECLAIRAGE_V11 = True   # False = éclairage v1.0 (un seul facteur gris)
 # v1.1 : éclairage hémisphérique cuit dans les couleurs de sommets (coût nul sur la PSP) : lumière du soleil chaude,
 # ombre froide (ciel), rebond rougeâtre de la terre sur les faces tournées vers le sol. Moyenne ≈ v1.0 : la luminosité ne bouge pas.
@@ -75,6 +77,7 @@ else:
 if ZONE == 'couchant':
     TEINTE_SOLEIL = np.array([1.34, 1.04, 0.62]); TEINTE_CIEL = np.array([0.82, 0.90, 1.08]); TEINTE_SOL = np.array([1.08, 0.94, 0.80])
 if CLIMAT04: TEINTE_SOLEIL = np.array([1.08, 1.01, 0.88]); TEINTE_CIEL = np.array([0.92, 0.98, 1.08]); TEINTE_SOL = np.array([1.08, 0.96, 0.84])
+if ZONE_REELLE == 'kibati': TEINTE_SOLEIL = np.array([1.36, 1.00, 0.60]); TEINTE_CIEL = np.array([0.90, 0.92, 1.08]); TEINTE_SOL = np.array([1.12, 0.94, 0.80])
 def eclaire(c, n):
     sun = max(0.0, float(np.dot(n, SOLEIL)))
     if not ECLAIRAGE_V11:

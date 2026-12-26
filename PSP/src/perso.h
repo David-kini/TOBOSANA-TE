@@ -15,6 +15,7 @@ typedef struct Modele_ {
 	struct Modele_ *loin;   /* version allégée (LOD) : même squelette, animations et textures partagées ; 0 si aucune */
 	struct Modele_ *proche; /* version détaillée de près (v0.8) : fichier complet à part (ses propres animations) ; 0 si aucune */
 	int arme;               /* 24/12 : arme montrée quand le fichier contient les deux (glb_vers_psp.py --armes) */
+	int arme_aussi;         /* 26/12 : deuxième numéro montré (fusil laser = AK + boîtier) */
 	struct Modele_ *moyen;  /* v1.0 : version moyenne d'un modèle _v10 (9-16 m) ; son ->loin = version éloignée (> 16 m) */
 } Modele;
 

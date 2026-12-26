@@ -7,7 +7,7 @@ enum { CAMP_NOUVELLE, CAMP_ACTIVE, CAMP_MISSION_TERMINEE };
 enum { MISSION_NON_COMMENCEE, MISSION_BRIEFING, MISSION_EN_COURS, MISSION_EN_PAUSE, MISSION_ECHOUEE, MISSION_TERMINEE };
 enum { OBJ_LIBERER_KIVUNDA = 1, OBJ_LIBERER_MABILA = 2 };
 enum { SAUV_OK, SAUV_ABSENTE, SAUV_INCOMPLETE, SAUV_VERSION, SAUV_SOMME, SAUV_ERREUR_LECTURE, SAUV_ERREUR_ECRITURE };
-#define CAMP_NB_MISSIONS 18       /* 26/12 : numéros internes 1 à 18 (l'ordre du jeu est dans main.c) ; 19 = mission téléchargée */
+#define CAMP_NB_MISSIONS 19       /* 26/12 : numéros internes 1 à 19 (l'ordre du jeu est dans main.c ; 19 = la bataille d'ouverture) ; 20 = mission téléchargée */
 #define NB_CHECKPOINTS 4          /* 0 = départ de mission, 1 à 3 = 4, 8 et 12 combattants éliminés */
 typedef struct {
 	u32 id;                       /* identifiant de la campagne */

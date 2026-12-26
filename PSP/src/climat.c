@@ -17,7 +17,7 @@
 #define NUIT_H {0.27f, 0.31f, 0.40f}, {0.28f, 0.32f, 0.42f}
 #define NUIT_V {0.26f, 0.34f, 0.44f}, {0.34f, 0.40f, 0.54f}
 #define DIFFUS {0.93f, 0.95f, 0.97f}
-enum { C_KIVUNDA, C_KIVUNDA_COUVERT, C_MABILA, C_PINGA_COUVERT, C_CAMPS, C_MABILA_RUINES, C_CAMPS_PLUIE, C_GOMA, C_PINGA, C_LAC, C_NUIT, C_NUIT_PLUIE, C_GROTTE, C_AUBE_PLUIE, C_SOIR };
+enum { C_KIVUNDA, C_KIVUNDA_COUVERT, C_MABILA, C_PINGA_COUVERT, C_CAMPS, C_MABILA_RUINES, C_CAMPS_PLUIE, C_GOMA, C_PINGA, C_LAC, C_NUIT, C_NUIT_PLUIE, C_GROTTE, C_AUBE_PLUIE, C_SOIR, C_COUCHANT };
 static const Climat CLIMATS[] = {
 	[C_KIVUNDA] = {"journée normale", 0x4f7fb2, 0x86adcf, 0xc2d1da, 0xf6f6f2, 0xa2abb8, 0.62f, 0.30f, 0.88f, 0x9c9480, 0x2c3a4c, 0x503626, 0xa0a2a6, 0x64796f, 58, 126, SEC, NEUTRE, NEUTRE, 1.0f, 0},
 	[C_KIVUNDA_COUVERT] = {"journée couverte", 0x7590a8, 0xa0b2c0, 0xc0cacf, 0xdfe3e5, 0xacb5be, 0.08f, 0.74f, 0.88f, 0x7c7c76, 0x363e48, 0x443026, 0xa6a8aa, 0x68786f, 52, 126, FRAIS, DIFFUS, DIFFUS, 0.70f, 0},
@@ -34,10 +34,11 @@ static const Climat CLIMATS[] = {
 	[C_GROTTE] = {"grotte", 0x030405, 0x040506, 0x07090b, 0x0a0c0e, 0x050607, 0.0f, 0.5f, 1.0f, 0x6a5a44, 0x20242a, 0x1c1610, 0x4c463e, 0x050608, 7, 42, {0.62f, 0.56f, 0.50f}, {0.62f, 0.56f, 0.50f}, {0.40f, 0.40f, 0.40f}, {0.66f, 0.60f, 0.54f}, 0.10f, 0},
 	[C_AUBE_PLUIE] = {"aube, pluie", 0x46566a, 0x68798a, 0x98a2a6, 0xb0b8bc, 0x5a6673, 0.03f, 0.72f, 0.90f, 0x7a7c80, 0x2e3844, 0x30281f, 0x86898e, 0x44545c, 34, 118, {0.62f, 0.62f, 0.66f}, {0.56f, 0.56f, 0.60f}, {0.62f, 0.68f, 0.70f}, {0.66f, 0.70f, 0.75f}, 0.40f, 2},
 	[C_SOIR] = {"soir au camp", 0x38405e, 0x86685e, 0xd09062, 0xe0a57c, 0x5c4a56, 0.45f, 0.40f, 0.82f, 0xa87448, 0x343650, 0x3a2820, 0x9a8478, 0x40404e, 46, 130, {0.86f, 0.74f, 0.68f}, {0.88f, 0.76f, 0.70f}, {0.76f, 0.70f, 0.64f}, {0.86f, 0.75f, 0.70f}, 0.85f, 0},
+	[C_COUCHANT] = {"soleil couchant sur la plaine", 0x3c4a74, 0xa87a70, 0xf2a860, 0xf6bc88, 0x6a4c58, 0.42f, 0.42f, 0.84f, 0xd89450, 0x363a58, 0x40281c, 0x988078, 0x5c4a4c, 62, 146, {1.06f, 0.88f, 0.74f}, {1.08f, 0.90f, 0.76f}, {1.00f, 0.86f, 0.66f}, {1.02f, 0.88f, 0.76f}, 1.0f, 0, {-0.55f, 0.30f, -0.78f}},
 	[C_LAC] = {"journée normale, rive du lac", 0x4a80b8, 0x84b0d2, 0xc4d6de, 0xf8f8f4, 0xa6b0bc, 0.68f, 0.28f, 0.86f, 0x9c9684, 0x2e3e50, 0x504430, 0xa2a4a8, 0x5e8086, 65, 140, SEC, NEUTRE, NEUTRE, 1.0f, 0},
 };
 /* le temps suit l'histoire : beau temps, puis couvert à l'arrivée du char (03 et 04) ; averse passée avant la mission 10 */
-static const signed char CLIMAT_MISSION[CLIMAT_DL] = {-1, C_KIVUNDA, C_KIVUNDA, C_KIVUNDA_COUVERT, C_KIVUNDA_COUVERT, C_MABILA, C_MABILA, C_PINGA_COUVERT, C_CAMPS, C_MABILA_RUINES, C_CAMPS_PLUIE, C_GOMA, C_PINGA, C_LAC, C_NUIT, C_NUIT_PLUIE, C_NUIT_PLUIE, C_CAMPS, C_KIVUNDA_COUVERT};
+static const signed char CLIMAT_MISSION[CLIMAT_DL] = {-1, C_KIVUNDA, C_KIVUNDA, C_KIVUNDA_COUVERT, C_KIVUNDA_COUVERT, C_MABILA, C_MABILA, C_PINGA_COUVERT, C_CAMPS, C_MABILA_RUINES, C_CAMPS_PLUIE, C_GOMA, C_PINGA, C_LAC, C_NUIT, C_NUIT_PLUIE, C_NUIT_PLUIE, C_CAMPS, C_KIVUNDA_COUVERT, C_COUCHANT};
 const Climat *climat; u32 climat_lointain;
 
 /* pack 04, éclairage : part du relief dans la couleur du lointain (0,30 avant : les derniers arbres étaient plus pâles que les collines derrière eux) */
@@ -87,7 +88,8 @@ static void preparer(void) {
 	for (int j = 0; j < ANN; j++) for (int i = 0; i <= SECT; i++) {
 		float a = i * 6.2831853f / SECT, e = EL[j] * 0.01745329f, x = cosf(a) * cosf(e), y = sinf(e), z = sinf(a) * cosf(e);
 		float t = EL[j] <= 0 ? 0 : EL[j] / 80.0f; u32 col = t < 0.28f ? mel(ho, mi, t / 0.28f) : mel(mi, ze, (t - 0.28f) / 0.72f);
-		float s = x * 0.45f + y * 0.80f + z * 0.40f; if (s > 0.6f && c->g_ombre > 0.8f) col = mel(col, 0xfff0f6f8, (s - 0.6f) * 0.55f);   /* ciel un peu plus clair du côté du soleil */
+		if (c->dir[1] > 0) { float q = x * c->dir[0] + y * c->dir[1] + z * c->dir[2]; if (q > 0) col = mel(col, 0xff58b4ff, q * q * q * 0.75f); }   /* le ciel s'embrase autour du soleil couchant */
+		float s = x * 0.45f + y * 0.80f + z * 0.40f; if (s > 0.6f && c->g_ombre > 0.8f && c->dir[1] <= 0) col = mel(col, 0xfff0f6f8, (s - 0.6f) * 0.55f);   /* ciel un peu plus clair du côté du soleil */
 		S *o = &fond[j * (SECT + 1) + i], *n = &nues[j * (SECT + 1) + i];
 		*o = (S){0, 0, col, x * 440, y * 440, z * 440}; *n = *o; n->u = (float)i * 2 / SECT; n->v = 1 - EL[j] / ELEV_MAX;
 		float al = EL[j] < 2 ? 0 : EL[j] < 7 ? 0.45f : EL[j] < 13 ? 0.85f : EL[j] < 50 ? 1 : EL[j] < 65 ? 0.7f : 0;   /* les nuages s'effacent dans le lointain et au zénith */
@@ -104,7 +106,7 @@ static void preparer(void) {
 
 int climat_dl = -1;   /* climat de la mission téléchargée */
 int climat_nomme(const char *nom) {   /* noms utilisables dans mission.dat, dans l'ordre de l'énumération */
-	static const char *const noms[] = {"beau", "couvert", "mabila", "foret", "plaine", "ruines", "apres_pluie", "goma", "collines", "lac", "nuit", "orage", "grotte", "aube", "soir"};
+	static const char *const noms[] = {"beau", "couvert", "mabila", "foret", "plaine", "ruines", "apres_pluie", "goma", "collines", "lac", "nuit", "orage", "grotte", "aube", "soir", "couchant"};
 	for (int i = 0; i < (int)(sizeof noms / sizeof *noms); i++) if (!strcmp(noms[i], nom)) return i;
 	return -1;
 }
@@ -120,6 +122,19 @@ static void climat_poser(int k) {
 	monde_climat(climat);
 }
 
+static void soleil_dessiner(const float *dl) { const float d[3] = {dl[0] * 1.03f, dl[1] * 0.52f, dl[2] * 1.03f};   /* dessiné plus bas que la lumière : il touche presque les collines */
+   /* disque du soleil et ses deux halos, face à l'œil */
+	typedef struct { u32 c; float x, y, z; } V; enum { N = 20 };
+	static const struct { float r; u32 c, b; } K[3] = {{120, 0x702878f0, 0x002878f0}, {48, 0xa040a8ff, 0x0040a8ff}, {15, 0xffc8f0ff, 0xf080d8ff}};
+	float l = sqrtf(d[0] * d[0] + d[2] * d[2]), ux = -d[2] / l, uz = d[0] / l, vx = -d[0] / l * d[1], vy = l, vz = -d[2] / l * d[1], X = d[0] * 425, Y = d[1] * 425, Z = d[2] * 425;
+	sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffffff);
+	for (int k = 0; k < 3; k++) {
+		V *v = sceGuGetMemory((N + 2) * sizeof(V)); v[0] = (V){K[k].c, X, Y, Z};
+		for (int i = 0; i <= N; i++) { float a = i * 6.2831853f / N, c = cosf(a) * K[k].r, s = sinf(a) * K[k].r; v[i + 1] = (V){K[k].b, X + ux * c + vx * s, Y + vy * s, Z + uz * c + vz * s}; }
+		sceGuDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, N + 2, 0, v);
+	}
+	sceGuDisable(GU_BLEND);
+}
 void climat_ciel(float ex, float ey, float ez) {
 	const int F = GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D | GU_INDEX_16BIT;
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); ScePspFVector3 t = {ex, ey, ez}; sceGumTranslate(&t); sceGumUpdateMatrix();
@@ -134,5 +149,6 @@ void climat_ciel(float ex, float ey, float ez) {
 		sceGuTexOffset(0, 0); sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_BLEND);
 		monde_tex_oublier();
 	}
+	if (climat->dir[1] > 0) soleil_dessiner(climat->dir);
 	sceGuDepthMask(GU_FALSE); sceGuEnable(GU_FOG); sceGuEnable(GU_CULL_FACE);
 }

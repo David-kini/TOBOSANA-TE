@@ -140,8 +140,10 @@ static void tourner_vers(Perso *p, float cible, float vitesse, float dt) {
 
 /* ------------------------------------------------------------------ effets : traçantes et éclairs */
 typedef struct { float ax, ay, az, bx, by, bz, vie; u32 c; } Trace;
-#define MAX_TRACES 48
+#define MAX_TRACES 96
 #define TRACE_PATRICK 0xc060e0ff   /* couleur des tirs de Patrick */
+#define TRACE_MITR 0xc030a0fe      /* mitrailleuse de l'hélicoptère : un trait doré jusqu'au sol */
+#define TRACE_LASER 0xc02020ff     /* fusil laser : un trait rouge continu */
 static Trace traces[MAX_TRACES];
 static void ajouter_trace(float ax, float ay, float az, float bx, float by, float bz, u32 c) {
 	for (int i = 0; i < MAX_TRACES; i++) if (traces[i].vie <= 0) {
@@ -220,6 +222,9 @@ static int explosion_decor;   /* 24/12 : obus d'une cinématique : le bruit et l
 static int as_actif; static float as_x, as_z; static float as_g[4][2];   /* as_g : camp à quatre portes, k_assaut = 2 + numéro de la porte */   /* 24/12 : porte que les assaillants veulent atteindre (postes.c) */
 
 static int k12_sans_ak;
+static int k12_helico;   /* 26/12, soir : Patrick tire à la porte de l'hélicoptère (bataille.c) */
+static int b_tues;       /* M23 abattus par Patrick pendant la grande bataille */
+static void b_rail(void); static int b_tir_helico(float bx, float by, float bz); static int b_fig_balle(float ax, float az, float *bx, float *by, float *bz); static int b_fig_visibles(Perso **l, float ex, float ez, float dx, float dz); static void b_fig_souffle(float x, float z, int de_patrick); static void b_charger(void); static void b_rendre(void); static void b_faisceau(float ex, float ez, float dx, float dz);
 #include "armes.c"   /* 26/12 : table des armes, armes données par les FARDC */
 #ifdef TEST_MEM
 #include <malloc.h>
@@ -251,12 +256,13 @@ static void k12_souffle(float x, float z); static void k12_peupler(void); static
 #endif
 /* 26/12, dev : « on ne saute pas d'étapes ». Les nouvelles missions gardent des numéros internes à la suite (14 à 18) pour ne rien décaler
    (sauvegardes, villes en ligne, voix) ; cette table donne l'ordre du jeu, et le rang affiché au joueur. Chapitres : voir CHAPITRES (kivunda2012.c). */
-static const signed char ORDRE_JEU[NB_MISSIONS] = {1, 2, 3, 4, 5, 6, 7, 14, 15, 16, 8, 17, 18, 9, 10, 11, 12, 13};
-static int m_rang(int m) { for (int i = 0; i < NB_MISSIONS; i++) if (ORDRE_JEU[i] == m) return i + 1; return m; }   /* numéro affiché */
-static int m_suivante(int m) { int r = m_rang(m); return m >= 1 && m <= NB_MISSIONS && r < NB_MISSIONS ? ORDRE_JEU[r] : 0; }   /* 0 : dernière mission du jeu, ou mission téléchargée */
+static const signed char ORDRE_JEU[NB_MISSIONS] = {19, 1, 2, 3, 4, 5, 6, 7, 14, 15, 16, 8, 17, 18, 9, 10, 11, 12, 13};
+static int m_rang(int m) { for (int i = 0; i < NB_MISSIONS; i++) if (ORDRE_JEU[i] == m) return i; return m; }   /* numéro affiché ; 0 = le prologue (mission 19, la bataille d'ouverture) : les autres gardent leur numéro */
+static const char *m_nom(int m) { static char b[24]; if (m_rang(m)) sprintf(b, "Mission %02d", m_rang(m)); else strcpy(b, "Prologue"); return b; }
+static int m_suivante(int m) { int r = m_rang(m) + 1; return m >= 1 && m <= NB_MISSIONS && r < NB_MISSIONS ? ORDRE_JEU[r] : 0; }   /* 0 : dernière mission du jeu, ou mission téléchargée */
 static int m_finie(u32 terminees, int m) { return terminees >> (m - 1) & 1; }
-static int m_ouverte(u32 terminees, int m) { int r = m_rang(m); return r == 1 || m_finie(terminees, m) || m_finie(terminees, ORDRE_JEU[r - 2]); }
-#define DL_RANG(n) ((n) + NB_MISSIONS - 13)   /* les missions téléchargées ont été numérotées à partir de 14, après les treize premières */
+static int m_ouverte(u32 terminees, int m) { int r = m_rang(m); return r <= 1 || m_finie(terminees, m) || m_finie(terminees, ORDRE_JEU[r - 1]); }
+#define DL_RANG(n) ((n) + NB_MISSIONS - 14)   /* les missions téléchargées ont été numérotées à partir de 14, après les treize premières */
 #define ETAPE_V16 0x4000    /* missions 09-13 : marque les points de contrôle du nouveau scénario (les anciennes sauvegardes y rangeaient un masque de M23) */
 #ifdef TEST_ANCIENNE_M1
 #define K12(m) (((m) >= 2 && (m) <= K12_DERNIERE) || (m) == M_DL)
@@ -298,6 +304,8 @@ static InfoMission info[NB_MISSIONS + 3] = {   /* la case M_DL est remplie par m
 	{"data/fuite.mkw", "data/fuite_feux.bin", "Sur la piste...", "Mission 10 : La piste sous l'orage.", "Conduis sous l'orage", "Le camion a tenu jusqu'au bout", {0, 0}, 0xff30241a, 0},
 	{"data/camp_siege.mkw", "data/camp_siege_feux.bin", "Le camp...", "Mission 12 : Derrière la clôture.", "Entre dans le camp", "Le camp ne se rend pas", {0, 0}, 0xff8ea4b0, 0},
 	{"data/camp_siege.mkw", "data/camp_siege_feux.bin", "Le camp assiégé...", "Mission 13 : Les quatre portes.", "Défends les quatre portes", "Fin de la première partie", {0, 0}, 0xff8ea4b0, 0},
+	/* 26/12, soir : la grande bataille d'ouverture (bataille.c), jouée avant tout le reste */
+	{"data/kibati.mkw", "data/kibati_feux.bin", "La plaine de Kibati...", "Prologue : la plaine de Kibati.", "La bataille de Goma", "La plaine est reprise", {0, 0}, 0xff5a7ab0, 0},
 };
 static int balade, balade_haut; static Campagne camp_avant;   /* quartier d'essai : la campagne est mise de côté puis rendue telle quelle */
 static int dl_en_cours, dl_echec, dl_sauv_avant; static void dl_sortir(void);   /* mission téléchargée : campagne mise de côté dans camp_avant */
@@ -431,7 +439,7 @@ static void blesser(Perso *p, int degats, float depuis_x, float depuis_z) {
 #endif
 	if (p->pv <= 0) {
 		p->pv = 0; p->etat = E_MORT; p->sang_t = 0;
-		if (p->type == T_M23) { jouer(p, cs_ennemi(p)->mort); m23_restants--; }
+		if (p->type == T_M23) { jouer(p, cs_ennemi(p)->mort); m23_restants--; if (depuis_x == patrick->x && depuis_z == patrick->z) b_tues++; }
 		else if (p->type == T_CIVIL) jouer(p, cc[(int)p->vit].chute);
 		else jouer(p, cs_patrick.mort);
 		p->melange = 0.3f;
@@ -520,6 +528,7 @@ static void bouche(const Perso *p, float *x, float *y, float *z) {
 	float fx = sinf(p->a), fz = cosf(p->a);
 	if (p == patrick && vue_fps) {
 		float cp = cosf(tangage), sp = sinf(tangage);
+		if (k12_helico) { *x = p->x + fx * cp * 2.0f; *z = p->z + fz * cp * 2.0f; *y = p->y + oeil_h - 0.38f + sp * 2.0f; return; }
 		*x = p->x + pench_x + fx * cp * 1.05f - fz * 0.16f; *z = p->z + pench_z + fz * cp * 1.05f + fx * 0.16f; *y = p->y + oeil_h - 0.18f + sp * 1.05f;
 		return;
 	}
@@ -552,6 +561,7 @@ static void tir_patrick(int visee) {
 	enum { vise_main = 0, vise_seul = 0 };
 #endif
 	if (en_ligne) { ligne_tir(visee); return; }
+	if (k12_helico) { float hx, hy, hz; bouche(patrick, &hx, &hy, &hz); tir_degats = ARMES[A_MITR].degats; b_tir_helico(hx, hy, hz); return; }
 	const Arme *w = &ARMES[arme]; tir_degats = w->degats;
 	const int lunette = visee_lunette();
 	float bx, by, bz; bouche(patrick, &bx, &by, &bz);
@@ -611,7 +621,7 @@ static void tir_patrick(int visee) {
 			ex = p->x + (alea() - 0.5f) * 2.0f; ey = p->y + 0.5f + alea() * 1.8f; ez = p->z + (alea() - 0.5f) * 2.0f;
 		}
 	} else if (!k12_tir_engin(bx, by, bz, &ex, &ey, &ez)) {   /* v1.4 : motos et char (missions 2012) */
-		ex = bx + sinf(patrick->a) * 60; ez = bz + cosf(patrick->a) * 60; ey = by + (alea() - 0.4f) * 1.5f;
+		const float loin = camp.mission == 19 ? 115 : 60; ex = bx + sinf(patrick->a) * loin; ez = bz + cosf(patrick->a) * loin; ey = by + (alea() - 0.4f) * 1.5f;
 	}
 	/* un civil sur la trajectoire ? */
 	float sx = ex - bx, sz = ez - bz, L = sqrtf(sx * sx + sz * sz) + 0.001f;
@@ -632,7 +642,7 @@ static void tir_patrick(int visee) {
 		bx += cosf(patrick->a) * 0.16f * visee_k; bz -= sinf(patrick->a) * 0.16f * visee_k; by += 0.12f * visee_k;
 		if (t < 0 && visee_levee()) ey += sinf(tangage) * 60;   /* sans cible, l'impact suit le regard */
 	}
-	ajouter_trace(bx, by, bz, ex, ey, ez, TRACE_PATRICK);
+	ajouter_trace(bx, by, bz, ex, ey, ez, arme == A_LASER ? TRACE_LASER : TRACE_PATRICK);
 	if (arme == A_POMPE) for (int i = 0; i < 4; i++) { float o = 0.05f * sqrtf((ex - bx) * (ex - bx) + (ez - bz) * (ez - bz)); ajouter_trace(bx, by, bz, ex + (alea() - 0.5f) * 2 * o, ey + (alea() - 0.5f) * o, ez + (alea() - 0.5f) * 2 * o, TRACE_PATRICK); }
 	if (marque_touche > 0.14f) impact(ex, ey, ez, 1);
 	else { impact(ex, monde_sol(ex, ez) + 0.05f > ey - 1.5f ? monde_sol(ex, ez) + 0.05f : ey, ez, 0); }
@@ -693,7 +703,7 @@ static void tir_m23(Perso *p) {
 static void maj_couvert(Perso *p, int visee, int tire, float dt) {
 	float nx, nz, tx, tz, bp, bm, h = 0;
 	int c = 0;
-	if (p->etat != E_MORT && p->vit < 4.0f) h = monde_couvert(p->x, p->z, 0.9f, &nx, &nz, &tx, &tz, &bp, &bm);
+	if (p->etat != E_MORT && p->vit < 4.0f && !k12_helico) h = monde_couvert(p->x, p->z, 0.9f, &nx, &nz, &tx, &tz, &bp, &bm);
 	if (h > 0.6f) c = h < 1.75f ? 1 : 2;
 	float but_oeil = 1.62f, but_px = 0, but_pz = 0, but_roulis = 0;
 	int sortir = visee || tire;
@@ -885,8 +895,8 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 			tour = tour_l; haut = haut_l;
 		}
 		p->a += tour * vt * dt; tangage += haut * vt * 0.6f * dt;
-		if (tangage > 0.7f) tangage = 0.7f; if (tangage < -0.6f) tangage = -0.6f;
-		if (!regard && !haut && !visee) tangage *= 1.0f - dt * 0.8f;       /* le regard revient doucement à l'horizon */
+		if (tangage > 0.7f) tangage = 0.7f; if (tangage < (k12_helico ? -1.05f : -0.6f)) tangage = k12_helico ? -1.05f : -0.6f;
+		if (!regard && !haut && !visee && !k12_helico) tangage *= 1.0f - dt * 0.8f;       /* le regard revient doucement à l'horizon */
 		course = course_t > 0.4f && !visee;
 	} else {
 		course = ((pad->Buttons & PSP_CTRL_CROSS) || course_t > 0.4f) && !visee && !accroupi && ay < 0;
@@ -907,7 +917,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 				if (q->type != T_M23 || q->etat == E_MORT) continue;
 				float dx = q->x - p->x, dz = q->z - p->z, d = sqrtf(dx * dx + dz * dz);
 				const int lun = visees[arme].type >= VISEE_OPTIQUE && !en_ligne;
-				if (d > (lun ? 105 : 48)) continue;
+				if (d > (k12_helico ? 125 : lun ? 105 : 48)) continue;
 				float c = (dx * fx + dz * fz) / (d + 0.01f);
 				float score = lun ? (1 - c) * 2000 + d * 0.1f : d * (2.0f - c);   /* lunette : l'ennemi vers lequel on regarde déjà, même loin */
 				if (c > (lun ? 0.94f : 0.35f) && score < meilleur && monde_vue_libre(p->x + pench_x, p->y + oeil_h - 0.1f, p->z + pench_z, q->x, q->y + 1.4f, q->z)) { meilleur = score; cible = i; }
@@ -953,7 +963,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	p->x += vx * dt; p->z += vz * dt;
 	if (k12_lac && monde_sol(p->x, p->z) < LAC_Y - 0.45f) { p->x -= vx * dt; p->z -= vz * dt; if (monde_sol(p->x, p->z) < LAC_Y - 0.45f) p->z -= 2 * dt; }   /* v1.6 : on ne marche pas dans le lac */
 	monde_pousser(&p->x, &p->z, 0.5f);
-	p->y = monde_sol(p->x, p->z) - (k12_ralenti < 1 ? 0.35f : 0);
+	p->y = monde_sol(p->x, p->z) - (k12_ralenti < 1 ? 0.35f : 0); if (k12_helico) b_rail();
 	p->vit = sqrtf(vx * vx + vz * vz);
 	/* arme */
 	static float tir_t; if (appuye & PSP_CTRL_RTRIGGER) tir_t = 0.22f; else if (tir_t > 0) tir_t -= dt; const u32 appuye_tir = tir_t > 0 ? PSP_CTRL_RTRIGGER : 0;   /* coup par coup : un appui un peu en avance compte */
@@ -1092,7 +1102,7 @@ static void m23_egare(Perso *p, float dt) {
 #ifdef TEST_TIREUR
 	if ((int)(temps_scene / 10) != (int)((temps_scene - dt) / 10)) { FILE *f = fopen("ms0:/dernier.txt", "a"); if (f) { fprintf(f, "t=%.0f %.1f,%.1f etat=%d abri=%d couv=%d mach=%d ass=%d loin=%.0f av=%.1f pv=%d egare=%.1f touche=%.1f\n", temps_scene, p->x, p->z, p->etat, p->abri, p->k_couv, p->k_mach, p->k_assaut, p->k_loin, p->k_avance, p->pv, egare[p - persos], p->touche); fclose(f); } }
 #endif
-	float *e = &egare[p - persos]; if (camp.mission == 6 || camp.mission == 7 || (camp.mission >= 14 && camp.mission <= 18) || p->k_vise || p->k_mont || cine_actif) { *e = 0; return; }
+	float *e = &egare[p - persos]; if (camp.mission == 6 || camp.mission == 7 || (camp.mission >= 14 && camp.mission <= 19) || p->k_vise || p->k_mont || cine_actif) { *e = 0; return; }
 	float dx = patrick->x - p->x, dz = patrick->z - p->z, d2 = dx * dx + dz * dz;
 	*e += dt; if (*e < 1) return;
 	if (((int)(*e * 4) != (int)((*e - dt) * 4)) && d2 < 50 * 50 && monde_vue_libre(p->x, p->y + 1.5f, p->z, patrick->x, patrick->y + 1.5f, patrick->z)) { *e = 0; return; }
@@ -1273,10 +1283,16 @@ static void lumieres(void) {
 		sceGuLightColor(1, GU_DIFFUSE, 0xff4c3830); sceGuAmbient(0xff787884);
 	}
 #endif
+	if (climat && climat->dir[1] > 0) { ScePspFVector3 bas = {climat->dir[0], climat->dir[1] + 0.12f, climat->dir[2]}; sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE, &bas); }   /* soleil couchant */
 	if (climat) { sceGuLightColor(0, GU_DIFFUSE, climat_abgr(climat->soleil)); sceGuLightColor(1, GU_DIFFUSE, climat_abgr(climat->ciel)); sceGuLightColor(2, GU_DIFFUSE, climat_abgr(climat->terre)); sceGuAmbient(climat_abgr(climat->ambiance)); }
 	sceGuColorMaterial(GU_AMBIENT | GU_DIFFUSE);
 }
 
+static void ruban(float ax, float ay, float az, float bx, float by, float bz, float l, float l2, u32 c, float dx, float dz) {   /* l, l2 : demi-largeurs aux deux bouts. trait épais : deux rubans croisés, l'un debout, l'autre à plat */
+	SommetC *v = sceGuGetMemory(12 * sizeof(SommetC)); float w = l2 / l;
+	for (int k = 0; k < 2; k++) { float x = k ? 0 : -dz * l, y = k ? l : 0, z = k ? 0 : dx * l; SommetC p[4] = {{c, ax - x, ay - y, az - z}, {c, ax + x, ay + y, az + z}, {c, bx + x * w, by + y * w, bz + z * w}, {c, bx - x * w, by - y * w, bz - z * w}}; static const char I[6] = {0, 1, 2, 0, 2, 3}; for (int i = 0; i < 6; i++) v[k * 6 + i] = p[(int)I[i]]; }
+	sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, v);
+}
 static int nb_morceaux_vus;
 /* position écran d'un point 3D (caméra de la dernière image) ; 0 si derrière */
 static int projeter(float x, float y, float z, int *sx, int *sy) {
@@ -1402,6 +1418,9 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	for (int i = 0; i < MAX_TRACES; i++) {
 		Trace *t = &traces[i];
 		if (t->vie <= 0) continue;
+		if (t->c == TRACE_MITR) { bouche(patrick, &t->ax, &t->ay, &t->az);   /* part du canon, même si l'hélicoptère a avancé */
+			ruban(t->ax, t->ay, t->az, t->bx, t->by, t->bz, 0.03f, 0.22f, 0x9030a0ff, dx, dz); ruban(t->ax, t->ay, t->az, t->bx, t->by, t->bz, 0.01f, 0.07f, 0xffa0f0ff, dx, dz); continue; }
+		if (t->c == TRACE_LASER) { ruban(t->ax, t->ay, t->az, t->bx, t->by, t->bz, 0.03f, 0.16f, 0xb02020ff, dx, dz); ruban(t->ax, t->ay, t->az, t->bx, t->by, t->bz, 0.01f, 0.05f, 0xffb0b0ff, dx, dz); continue; }
 		SommetC *v = sceGuGetMemory(2 * sizeof(SommetC) + 6 * sizeof(SommetC));
 		/* traçante : seulement un segment de 6 m qui avance */
 		float k = 1.0f - t->vie / 0.07f, lx = t->bx - t->ax, ly = t->by - t->ay, lz = t->bz - t->az;
@@ -1416,6 +1435,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 			sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, e);
 		}
 	}
+	if (arme == A_LASER && vue_fps && scene == S_JEU && !cine_actif && patrick->etat != E_MORT && recharge_t <= 0 && !balade) b_faisceau(ex, ez, dx, dz);
 	/* impacts */
 	{
 		float rx = -dz * 0.06f, rz = dx * 0.06f; int n = 0;
@@ -1524,7 +1544,7 @@ static void dessiner_bras(float dt, int visee) {
 	Modele *mb = &mod_bras;
 	if (recharge_t > 0) c = cs_bras.recharge;
 	else c = cs_bras.tir;   /* arme épaulée : l'AK reste dans le champ de vision */
-	if (bras_neufs) { const Arme *w = &ARMES[arme]; if (w->court) { mb = &mod_bras_m; c = clip_bras_m; } mb->arme = arme == A_BOMBE && charge.posee ? NUM_DETONATEUR : w->num; }
+	if (bras_neufs) { const Arme *w = &ARMES[arme]; if (w->court) { mb = &mod_bras_m; c = clip_bras_m; } mb->arme = arme == A_BOMBE && charge.posee ? NUM_DETONATEUR : w->num; mb->arme_aussi = arme == A_LASER ? 1 : 0; }
 	else if (arme == 1 && bras_m_ok) { mb = &mod_bras_m; c = clip_bras_m; }
 	else if (arme == 2 && bras_g_ok) { mb = &mod_bras_g; c = clip_bras_g; }
 	c += 1000 * arme;   /* clip_bras identifie (arme, clip) : t_bras repart à 0 au changement d'arme */
@@ -1542,6 +1562,7 @@ static void dessiner_bras(float dt, int visee) {
 	{   /* les lumières sont données dans le monde : on les tourne dans le repère de l'arme (même éclairage qu'avant) */
 		float ca = cosf(p->a), sa = sinf(p->a), ct = cosf(-tangage), st = sinf(-tangage);
 		ScePspFVector3 *lv[3]; ScePspFVector3 soleil = {0.45f, 0.8f, 0.4f}, ciel = {-0.5f, 0.55f, -0.45f}, sol_r = {0.0f, -1.0f, 0.0f};
+		if (climat && climat->dir[1] > 0) soleil = (ScePspFVector3){climat->dir[0], climat->dir[1] + 0.12f, climat->dir[2]};
 		lv[0] = &soleil; lv[1] = &ciel; lv[2] = &sol_r;
 		for (int i = 0; i < 3; i++) {
 			float x = lv[i]->x, y = lv[i]->y, z = lv[i]->z;
@@ -1557,6 +1578,16 @@ static void dessiner_bras(float dt, int visee) {
 	}
 	sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+	if (arme == A_MITR) {   /* mitrailleuse à la porte de l'hélicoptère : elle suit le regard */
+		static float km; if (p->rafale == 6) km = 1; else if (km > 0 && (km -= dt * 12) < 0) km = 0;
+		sceGumTranslate(&(ScePspFVector3){0, -1.62f, -0.62f + 0.035f * km}); sceGumRotateY(PI); sceGumUpdateMatrix(); modele_dessiner(&mod_mitr, 0, 0); sceGuDisable(GU_LIGHTING);
+		if (p->rafale > 3) {
+			sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffffff); float s = 0.13f + alea() * 0.09f, y = 1.16f, z = 1.42f; SommetC *e = sceGuGetMemory(12 * sizeof(SommetC));
+			for (int k = 0; k < 4; k++) { float a = k * 1.5708f + alea(), c = cosf(a) * s, q = sinf(a) * s; e[k * 3] = (SommetC){0xf0a0f0ff, 0, y, z}; e[k * 3 + 1] = (SommetC){0x002080ff, c, y + q, z}; e[k * 3 + 2] = (SommetC){0xa040a0ff, c * 0.4f - q * 0.25f, y + q * 0.4f + c * 0.25f, z}; }
+			sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, e); sceGuDisable(GU_BLEND);
+		}
+		return;
+	}
 	{   /* v1.1 : gestes de l'arme, dans le repère de la caméra (autour de la main) : changement, coup de machette, lancer de grenade */
 		float dy = 0, rz = 0, ry = 0, rx = 0, tx = 0, tz = 0;
 		if (chg_t > 0) { float k = chg_t / CHG_DUREE; dy -= 0.28f * k * k; }   /* 26/12 : l'arme choisie est déjà là, elle monte */
@@ -1763,6 +1794,8 @@ static void hud_silhouette(int a, u32 c) {   /* même place que l'AK : 48 x 16 e
 	switch (a) {
 	case A_SVD: hud_rect(344, 246, 12, 2, bois); hud_rect(344, 246, 3, 7, bois); hud_rect(344, 252, 11, 2, bois); hud_rect(355, 245, 13, 4, c); hud_rect(368, 245, 10, 4, bois); hud_rect(378, 246, 16, 1, c); hud_rect(362, 249, 4, 5, c); hud_rect(354, 240, 12, 3, c); hud_rect(359, 243, 2, 2, c); break;
 	case A_VSS: hud_rect(344, 246, 12, 2, bois); hud_rect(344, 246, 3, 7, bois); hud_rect(344, 252, 11, 2, bois); hud_rect(355, 245, 12, 4, c); hud_rect(367, 245, 21, 3, c); hud_rect(363, 249, 4, 4, c); hud_rect(354, 240, 12, 3, c); hud_rect(359, 243, 2, 2, c); break;
+	case A_LASER: hud_rect(346, 242, 10, 6, c); hud_rect(344, 242, 3, 9, c); hud_rect(356, 241, 22, 5, c); hud_rect(378, 242, 10, 2, c); hud_rect(363, 246, 4, 9, c); hud_rect(370, 246, 9, 4, 0xe0303030); hud_rect(379, 247, 14, 2, 0xff3030ff); break;
+	case A_MITR: break;
 	case A_POMPE: hud_rect(344, 246, 9, 7, bois); hud_rect(352, 245, 5, 4, bois); hud_rect(357, 243, 10, 5, c); hud_rect(367, 243, 25, 2, c); hud_rect(370, 245, 11, 4, bois); break;
 	case A_PM: hud_rect(352, 242, 22, 6, c); hud_rect(374, 244, 7, 2, c); hud_rect(353, 248, 5, 8, bois); hud_rect(364, 248, 4, 9, c); break;
 	case A_PISTOLET: hud_rect(354, 242, 20, 5, c); hud_rect(355, 247, 6, 9, 0xe0686868); hud_rect(363, 247, 4, 3, 0x90d8d8d8); break;
@@ -1792,7 +1825,8 @@ static void hud_arme(int visee) {
 			hud_disque(362, 248, 7, ic, 0xe0a8a8a8); hud_rect(358, 238, 8, 3, 0xe0909090); hud_rect(367, 238, 7, 2, 0xe0909090);
 		}
 		hud_texte(346, 228, w->nom, 1, 0xc0e0e0e0, 0);
-		if (feu) {
+		if (arme == A_MITR) { hud_texte(346, 246, "Bande sans fin", 1, 0xffb8b8b8, 0); }
+		else if (feu) {
 			u32 cm = !bas ? 0xffffffff : mun ? hud_alpha(0xff6090ff, 0.55f + 0.45f * pulse) : HUD_ROUGE;
 			sprintf(b, "%d", mun); hud_texte(432, 233, b, 2, cm, 2);
 			sprintf(b, "/ %d", res); hud_texte(437, 242, b, 1, 0xffb8b8b8, 0);
@@ -1883,7 +1917,7 @@ static void dessiner_hud(int visee) {
 		static float t_o; float d_o = temps_scene - t_o; if (d_o < 0 || d_o > 0.2f) d_o = 0.016f; t_o = temps_scene;
 		if (obj_t > 0) obj_t -= d_o; if (ok_t > 0) ok_t -= d_o;
 		const char *nom = k12m ? k12_objectif_txt(bo) : info[camp.mission < 1 || camp.mission > NB_MISSIONS ? 1 : camp.mission].objectif;
-		if (k12m) { int np = 0; for (int i = 0; i < nb_persos; i++) if (persos[i].k_prot) np++; if (camp.mission >= 14 && camp.mission <= 18) np = 0;   /* 26/12 : personne d'autre à perdre dans ces missions */
+		if (k12m) { int np = 0; for (int i = 0; i < nb_persos; i++) if (persos[i].k_prot) np++; if (camp.mission >= 14 && camp.mission <= 19) np = 0;   /* 26/12 : personne d'autre à perdre dans ces missions */
 			if (np) { sprintf(b, "HABITANTS PERDUS  %d / %d", k12_prot_morts, k12_prot_max); hud_rect(9, 47, hud_largeur(b, 1) + 12, 13, 0x70000000); hud_texte(15, 47, b, 1, k12_prot_morts ? HUD_ROUGE : 0xffa0a0a0, 0); } postes_hud(); }
 		else if (info[camp.mission].civils_max) { sprintf(b, "HABITANTS TOUCHÉS  %d / %d", civils_touches, info[camp.mission].civils_max); hud_rect(9, 47, hud_largeur(b, 1) + 12, 13, 0x70000000); hud_texte(15, 47, b, 1, civils_touches ? HUD_ROUGE : 0xffa0a0a0, 0); }
 		if (obj_t <= 0 && ok_t <= 0) {   /* v1.4 : la ligne d'objectif attend la fin de la notification centrale (sinon les deux textes se chevauchent) */
@@ -1903,8 +1937,8 @@ static void dessiner_hud(int visee) {
 	/* ---- ennemis restants (haut droite) : nombre réel de M23 encore en vie dans la mission */
 	if (m23_restants > 0 || !K12(camp.mission)) {   /* v1.5 : caché dans les scènes calmes des missions 2012 */
 	hud_cadre(350, 8, 122, 34, m23_restants > 0 ? HUD_BORD : hud_alpha(0xff90d0a0, 0.6f));
-	hud_texte(358, 11, "ENNEMIS RESTANTS", 1, 0xc0b8b8b8, 0);
-	sprintf(b, "%d", m23_restants); hud_texte(466, 20, b, 2, m23_restants > 0 ? 0xffffffff : 0xff90d0a0, 2);
+	hud_texte(358, 11, camp.mission == 19 ? "M23 ABATTUS" : "ENNEMIS RESTANTS", 1, 0xc0b8b8b8, 0);   /* bataille d'ouverture : ils viennent sans fin */
+	sprintf(b, "%d", camp.mission == 19 ? b_tues : m23_restants); hud_texte(466, 20, b, 2, m23_restants > 0 ? 0xffffffff : 0xff90d0a0, 2);
 	hud_rect(358, 30, 4, 4, 0xff3030ff);   /* pastille rouge : ce sont les ennemis */
 	}
 	if (!k12_volant) hud_arme(visee);
@@ -2132,7 +2166,7 @@ static int menu_principal(float t, u32 ap) {
 	hud_rect(312, 122, 168, 2, ORANGE);
 	liste_menu(326, 126, pas, items, act, nb, menu_sel, 0);
 	if (menu_sous == 0) TOUCHER_LISTE(326, 126, 168, pas, nb, menu_sel)
-	if (valide) { char b[56]; if (camp.etat_mission == MISSION_TERMINEE) sprintf(b, "Mission %02d terminée", m_rang(camp.mission)); else sprintf(b, "Mission %02d : point %d/3", m_rang(camp.mission), camp.cp); hud_texte(318, 107, b, 1, 0xffffffff, 0); }   /* au-dessus du panneau : il a une ligne de plus qu'avant */
+	if (valide) { char b[56]; if (camp.etat_mission == MISSION_TERMINEE) sprintf(b, "%s terminée", m_nom(camp.mission)); else sprintf(b, "%s : point %d/3", m_nom(camp.mission), camp.cp); hud_texte(318, 107, b, 1, 0xffffffff, 0); }   /* au-dessus du panneau : il a une ligne de plus qu'avant */
 	else if (sauv_etat != SAUV_ABSENTE) hud_texte(318, 107, "Sauvegarde invalide", 1, 0xff4c54b0, 0);
 	int r = 0;
 	if (menu_sous == 5) {   /* liste des niveaux jouables : déjà terminés, en cours, ou le suivant */
@@ -2204,10 +2238,11 @@ static void reprendre_partie(void) {
 	if (camp.etat_mission == MISSION_TERMINEE) commencer_mission(camp.terminees, 0, camp.mission); else restaurer_checkpoint();
 	scene = S_JEU; temps_scene = 0; { char b[64]; sprintf(b, "Partie reprise : point de contrôle %d", camp.cp); annoncer(b, 4); }
 }
+static int partie_neuve = 1;   /* 1 : l'écran de mission ouvre une nouvelle campagne (progression à zéro) */
 static void aller_mission(int m, int reprise) {   /* la mission, ou d'abord le téléchargement de sa ville si elle manque */
 	if (!mission_ok[m]) { mc_ouvrir_ville(info[m].mkw, m, reprise); scene = S_CONTENU; }
 	else if (reprise) { reprendre_partie(); return; }
-	else { intro_mission = m; scene = S_INTRO; }
+	else { partie_neuve = 0; intro_mission = m; scene = S_INTRO; }
 	temps_scene = 0;
 }
 #ifdef TEST_ARENE
@@ -2436,6 +2471,7 @@ int main(void) {
 			static int musique_cour = -1; int veut = scene == S_TITRE || scene == S_CONTENU || scene == S_LIGNE ? 0 : (scene == S_HYMNE || scene == S_HISTOIRE || scene == S_FIN || (scene == S_INTRO && intro_mission == 1 && musique_cour == 2)) ? 2 : scene == S_INTRO ? (musique_cour < 0 ? 0 : musique_cour) : 1;
 			if (veut != musique_cour) { musique_cour = veut; if (veut == 0) son_musique("data/musique_menu.bin"); else if (veut == 2) son_musique("data/musique_hymne.bin"); else son_musique2("data/musique_jeu.bin", "data/musique_hymne.bin"); }
 			son_musique_maj();
+			if (scene != S_JEU || camp.mission != 19) son_moteur(SON_HELICO, 0, 0);
 			if (scene != S_JEU) { son_moteur(SON_MOTEUR_DIESEL, 0, 0); son_moteur(SON_MOTEUR_MOTO, 0, 0); }   /* v1.6 : pas de moteur dans les menus ni en pause */
 		}
 		{   /* v1.1 : pas de temps lissé (la durée d'image oscille entre 16 et 33 ms : sans lissage, la marche et la caméra saccadent) */
@@ -2565,7 +2601,8 @@ int main(void) {
 					if (r == 1 && TEST_MISSION >= 100) annonce_menu = dl_lancer(TEST_MISSION - 100, 1); else   /* test : 100 = mission 14, 101 = patrouille */
 #endif
 					if (r == 1) {   /* v1.4 : l'intro historique remplace la séquence d'images de l'hymne (toujours dans le code : S_HYMNE) */
-						intro_mission = 1; scene = S_HISTOIRE; temps_scene = 0; k12_intro_reset();
+						partie_neuve = 1; if (mission_ok[19]) { intro_mission = 19; scene = S_INTRO; temps_scene = 0; } else   /* 26/12, soir : le jeu s'ouvre sur la grande bataille ; l'histoire de Kivunda vient après elle */
+						{ intro_mission = 1; scene = S_HISTOIRE; temps_scene = 0; k12_intro_reset(); }
 #ifdef TEST_MISSION
 						intro_mission = TEST_MISSION;
 #endif
@@ -2591,7 +2628,7 @@ int main(void) {
 				 if (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS)) { scene = S_INTRO; temps_scene = 0; }
 #endif
 				 }
-			else { ecran_intro(temps_scene); if (temps_scene > 3.0f && (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS))) { scene = S_JEU; temps_scene = 0; if (intro_mission >= 2 || niveau_dispo_direct) { niveau_dispo_direct = 0; commencer_mission(camp.terminees, 0, intro_mission); } else {
+			else { ecran_intro(temps_scene); if (temps_scene > 3.0f && (appuye & (PSP_CTRL_START | PSP_CTRL_CROSS))) { scene = S_JEU; temps_scene = 0; if (intro_mission >= 2 || niveau_dispo_direct || !partie_neuve) { int neuve = partie_neuve && !niveau_dispo_direct; partie_neuve = niveau_dispo_direct = 0; commencer_mission(neuve ? 0 : camp.terminees, neuve, intro_mission); } else { partie_neuve = 0;
 #ifdef TEST_MISSION   /* test : « nouvelle partie » démarre directement la mission TEST_MISSION */
 				commencer_mission(0, 1, TEST_MISSION); intro_mission = TEST_MISSION;
 #else
@@ -2706,7 +2743,7 @@ int main(void) {
 						if (k12_echec_prot) { echec_civils = 1; scene = S_MORT; temps_scene = 0; camp.etat_mission = MISSION_ECHOUEE; cine_actif = 0; }
 						else if (k12_fini && !cine_actif) {
 							valider_mission(); son_voix_stop(); voix_attente = 0;
-							if (k12_enchainer && m_suivante(camp.mission) && mission_ok[m_suivante(camp.mission)]) { intro_mission = m_suivante(camp.mission); scene = S_INTRO; temps_scene = 0; }
+							if (k12_enchainer && m_suivante(camp.mission) && mission_ok[m_suivante(camp.mission)]) { partie_neuve = 0; intro_mission = m_suivante(camp.mission); scene = S_INTRO; temps_scene = 0; if (camp.mission == 19) { scene = S_HISTOIRE; k12_intro_reset(); } }
 							else if (k12_fin_partie) { scene = S_FIN; temps_scene = 0; k12_fin_t = 0; k12_fin_i = -1; }
 							else { scene = S_VICTOIRE; temps_scene = 0; }
 						}
@@ -2820,7 +2857,7 @@ int main(void) {
 			}
 			if (scene == S_VICTOIRE && temps_scene > 1.0f) {
 				int fin = !m_suivante(camp.mission), dl = camp.mission == M_DL, suite = fin ? dl_suivante() : -1;   /* dernière mission du jeu ou mission téléchargée */
-				char tm[32]; if (dl && dl_num >= DL_HORS_HISTOIRE) strcpy(tm, "MISSION TERMINÉE"); else sprintf(tm, "MISSION %02d TERMINÉE", dl ? DL_RANG(dl_num) : m_rang(camp.mission));
+				char tm[32]; if (dl && dl_num >= DL_HORS_HISTOIRE) strcpy(tm, "MISSION TERMINÉE"); else if (camp.mission == 19) strcpy(tm, "PROLOGUE TERMINÉ"); else sprintf(tm, "MISSION %02d TERMINÉE", dl ? DL_RANG(dl_num) : m_rang(camp.mission));
 				hud_rect(0, 70, 480, fin ? 148 : 120, 0xb0000000); hud_texte(240, 76, tm, 2, ORANGE, 1);
 				hud_texte(240, 104, info[camp.mission].libere, 2, 0xff6ea08a, 1);
 				if (dl) hud_texte(240, 134, k12_prot_morts ? "Des habitants sont tombés..." : "Patrick tient bon.", 1, 0xffffffff, 1);

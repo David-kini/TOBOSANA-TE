@@ -589,15 +589,17 @@ static void ombre_ell(float x, float z, float ax, float az, float la, float lw, 
 }
 float monde_fondu(float d2, float debut, float fin) { float t = (fin - sqrtf(d2)) / (fin - debut); return t < 0 ? 0 : t > 1 ? 1 : t; }
 /* pack 04 : véhicule = deux ombres de contact le long de la caisse + une ombre portée à l'opposé du soleil (même nombre de triangles que les trois ronds d'avant) */
+static float ombre_sx = -0.747f, ombre_sz = -0.664f, ombre_l = 1;   /* sens et longueur des ombres : à l'opposé du soleil (0,45 ; 0,8 ; 0,4) des cartes, ou du soleil bas du climat */
+static void ombres_diriger(void) { ombre_sx = -0.747f; ombre_sz = -0.664f; ombre_l = 1; if (climat && climat->dir[1] > 0) { float l = sqrtf(climat->dir[0] * climat->dir[0] + climat->dir[2] * climat->dir[2]); ombre_sx = -climat->dir[0] / l; ombre_sz = -climat->dir[2] / l; ombre_l = 2.2f; } }
 void monde_ombre_engin(float x, float z, float a, float demi_l, float demi_w, float hauteur, float k) {
 	float s = sinf(a), c = cosf(a), l = demi_l * 0.5f, d = hauteur * 0.75f * 0.5f;
 	/* la texture d'ombre est très douce vers le bord : ellipses 1,5 fois plus grandes que la caisse pour que le bord visible tombe au bon endroit */
 	for (int i = -1; i <= 1; i += 2) ombre_ell(x + s * l * i, z + c * l * i, s, c, demi_l * 0.85f, demi_w * 1.45f, (demi_w < 0.5f ? 0.45f : 0.62f) * k);
-	ombre_ell(x - 0.747f * d, z - 0.664f * d, s, c, demi_l * 1.35f + d * 0.5f, (demi_w + d * 0.6f) * 1.55f, 0.58f * k);
+	ombres_diriger(); d *= ombre_l; ombre_ell(x + ombre_sx * d, z + ombre_sz * d, s, c, demi_l * 1.35f + d * 0.5f, (demi_w + d * 0.6f) * 1.55f, 0.58f * k);
 }
 void monde_ombre_perso(float x, float z, float hauteur, float pente, float k) {
-	const float sx = -0.747f, sz = -0.664f;   /* à l'opposé du soleil (0,45 ; 0,8 ; 0,4), sur le sol */
-	float L = hauteur * pente;                  /* longueur de l'ombre portée */
+	ombres_diriger(); const float sx = ombre_sx, sz = ombre_sz;
+	float L = hauteur * pente * ombre_l;                  /* longueur de l'ombre portée */
 	ombre_ell(x + sx * L * 0.5f, z + sz * L * 0.5f, sx, sz, L * 0.5f + 0.25f, climat ? 0.42f : 0.32f, (climat ? 0.52f : 0.34f) * k);
 	ombre_ell(x, z, 1, 0, 0.42f, 0.34f, (climat ? 0.50f : 0.42f) * k);   /* contact sous les pieds */
 }
@@ -640,6 +642,7 @@ void monde_boite_ajouter(float cx, float cz, float hx, float hz, float a, float 
 	if (!boites || nb_boites >= nb_boites_carte + BOITES_EXTRA) return;
 	boites[nb_boites++] = (Boite){cx, cz, hx, hz, cosf(a), sinf(a), h};
 }
+void monde_boite_retirer(void) { if (nb_boites > nb_boites_carte) nb_boites--; }
 void monde_boites_reset(void) { nb_boites = nb_boites_carte; nb_abris = 0; }
 
 int monde_boite(int k, Boite *b) { if (k < 0 || k >= nb_boites) return nb_boites; *b = boites[k]; return nb_boites; }

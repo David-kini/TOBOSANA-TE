@@ -3,7 +3,9 @@
    2. Dès que les FARDC sont là (fin de la mission 03), Patrick a neuf armes : deux fusils de précision, fusil à pompe, pistolet, pistolet-mitrailleur, bombe.
    Une arme = une ligne dans ARMES[] et une ligne dans visees[] (visee.c). L'AK garde exactement ses chiffres d'avant.
    munitions / reserve restent celles de l'AK (sauvegarde, en ligne, ramassage) ; balles[] / stock[] sont celles des autres armes. */
-enum { A_AK, A_MACHETTE, A_GRENADE, A_SVD, A_VSS, A_POMPE, A_PM, A_PISTOLET, A_BOMBE, NB_ARMES };
+enum { A_AK, A_MACHETTE, A_GRENADE, A_SVD, A_VSS, A_POMPE, A_PM, A_PISTOLET, A_BOMBE,
+       A_LASER, A_MITR,   /* 26/12, soir : bataille d'ouverture seulement : fusil à visée laser, et mitrailleuse à la porte de l'hélicoptère (cartouches sans fin) */
+       NB_ARMES };
 #define CHG_DUREE 0.18f   /* l'arme est déjà la nouvelle ; elle finit de monter à l'écran */
 typedef struct {
 	const char *nom;
@@ -28,17 +30,20 @@ static const Arme ARMES[NB_ARMES] = {
 	{"FUSIL À POMPE", 0, 4,  7,  35, 0, 0.80f, 2.8f, 170,  24, 0.98f, 90, 1.00f, 110, 60, SON_TIR_POMPE, 1.0f, 2.4f, -0.1445f, -0.108f, 1.00f, -0.02f, -0.05f, -0.05f},
 	{"SCORPION",      1, 5, 20, 120, 1, 0.075f, 1.7f, 26,  38, 0.74f, 60, 0.92f, 70,  45, SON_TIR_PM, 0.8f, 0.7f, -0.153f, -0.303f, 0.45f, 0.0f, 0.20f, 0.22f},
 	{"PISTOLET",      1, 3,  8,  48, 0, 0.17f, 1.4f,  45,  42, 0.72f, 60, 0.95f, 80,  45, SON_TIR_PISTOLET, 0.9f, 1.1f, -0.153f, -0.315f, 0.36f, 0.0f, 0.20f, 0.25f},
-	{"BOMBE",         1, 4,  0,   0, 0, 0.60f, 0,    320,  11, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0, -0.10f, 0.13f, 0.36f},
+	[A_BOMBE] = {"BOMBE",         1, 4,  0,   0, 0, 0.60f, 0,    320,  11, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0, -0.10f, 0.13f, 0.36f},
+	{"FUSIL LASER",   0, 5, 30, 210, 1, 0.10f, 1.9f,  42,  95, 0.92f, 170, 1.00f, 260, 65, SON_TIR_LASER, 0.55f, 0.7f, -0.139f, -0.117f, 1.10f, -0.02f, -0.07f, -0.05f},
+	{"MITRAILLEUSE",  0, 1, 30, 999, 1, 0.085f, 2.0f, 80, 170, 1.0f, 900, 1.0f, 900, 90, SON_TIR_MITR, 0.75f, 1.0f, 0, 0, 1.2f, 0, 0, 0},
 };
 #define NUM_DETONATEUR 6   /* une fois la bombe posée, la main tient le détonateur */
 /* ordre à la croix : armes à feu, puis lame et explosifs */
-static const signed char ORDRE[NB_ARMES] = {A_AK, A_SVD, A_VSS, A_POMPE, A_PM, A_PISTOLET, A_MACHETTE, A_GRENADE, A_BOMBE};
+static const signed char ORDRE[NB_ARMES] = {A_LASER, A_AK, A_SVD, A_VSS, A_POMPE, A_PM, A_PISTOLET, A_MACHETTE, A_GRENADE, A_BOMBE, A_MITR};
 static int balles[NB_ARMES], stock[NB_ARMES], bombes;
 static struct { int posee; float x, y, z, a, t; } charge;   /* la bombe au sol */
 static int armes_fardc;                                     /* 1 : les FARDC ont armé Patrick */
 static float armes_annonce;                                 /* message d'arrivée, attend la fin des cinématiques */
 static int bras_neufs;                                      /* data/bras_armes_long.mkm et bras_armes_main.mkm chargés ; sinon : les trois armes d'avant */
 
+static int armes_laser;                                     /* 1 : Patrick a le fusil laser (bataille.c) */
 static int est_feu(int a) { return ARMES[a].chargeur > 0; }
 static int *arme_balles(int a) { return a == A_AK ? &munitions : &balles[a]; }
 static int *arme_stock(int a) { return a == A_AK ? &reserve : &stock[a]; }
@@ -46,14 +51,17 @@ static void armes_remplir(void) {   /* début de mission, reprise, caisse de mun
 	for (int a = 0; a < NB_ARMES; a++) if (a != A_AK && est_feu(a)) { balles[a] = ARMES[a].chargeur; stock[a] = ARMES[a].stock; }
 	bombes = 3;
 }
-static void armes_fin(void) { armes_fardc = 0; armes_annonce = 0; bombes = 0; memset(&charge, 0, sizeof charge); memset(balles, 0, sizeof balles); memset(stock, 0, sizeof stock); }
+static void armes_fin(void) { armes_fardc = armes_laser = 0; armes_annonce = 0; bombes = 0; memset(&charge, 0, sizeof charge); memset(balles, 0, sizeof balles); memset(stock, 0, sizeof stock); }
 static void armes_donner(int prevenir) {
 	if (!bras_neufs) return;
 	if (!armes_fardc) { armes_remplir(); if (grenades < 4) grenades = 4; }
 	armes_fardc = 1; if (prevenir) armes_annonce = 6;
 }
 static int arme_possedee(int a) {
+	if (k12_helico) return a == A_MITR;
 	switch (a) {
+	case A_MITR: return 0;
+	case A_LASER: return armes_fardc && armes_laser;
 	case A_AK: return !k12_sans_ak;
 	case A_MACHETTE: return bras_m_ok;
 	case A_GRENADE: return bras_g_ok && grenades > 0;

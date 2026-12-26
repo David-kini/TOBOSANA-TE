@@ -204,7 +204,7 @@ void modele_dessiner_melange(const Modele *m, int ca, float ta, int cb, float tb
 	}
 	for (int i = 0; i < m->nb_parties; i++) {
 		const PartiePeau *p = &m->p[i];
-		if (p->arme && p->arme != m->arme) continue;
+		if (p->arme && p->arme != m->arme && p->arme != m->arme_aussi) continue;
 		if (nb_coupes) { int vu = 0; for (int j = 0; j < p->nb_os; j++) { int c = 0; while (c < nb_coupes && !(coupes[c].caches >> p->os[j] & 1)) c++; if (c == nb_coupes) vu = 1; } if (!vu) continue; }   /* morceau entièrement caché */
 		perso_stat_tris += p->nb_index / 3; perso_stat_appels++;
 		for (int j = 0; j < p->nb_os; j++) {   /* 24/12 : les places sans os gardent leur matrice (poids nul) */

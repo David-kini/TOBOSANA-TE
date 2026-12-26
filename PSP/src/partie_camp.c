@@ -15,7 +15,7 @@ static float camp_arbre_x, camp_arbre_z, camp_arbre_a;
 static struct { int actif; float etat, t; } portes[4]; static int portes_hud_on;
 static void camp_reset(void) {
 	eclair_t = 0; eclair_cd = 6; tonnerre_t = 0; camp_pierres = camp_arbre = camp_barrieres = 0; memset(portes, 0, sizeof portes); portes_hud_on = 0; k12_echec_txt = 0;
-	if (camp.mission >= 14 && camp.mission <= 18) climat_change(0);
+	if (camp.mission >= 14 && camp.mission <= 19) climat_change(0);
 }
 /* ---- pluie et orage */
 static void orage_maj(float dt) {
@@ -46,6 +46,7 @@ static void pluie_dessiner(float ex, float ey, float ez, float dx, float dz) {  
 static void chapitre_titre(int m, float t) {
 	static const signed char CH[19] = {0, 1, 1, 1, 1, 2, 2, 2, 3, 0, 0, 0, 0, 0, 2, 2, 2, 3, 3}, ETAPE[19] = {0, 1, 2, 3, 4, 1, 2, 3, 1, 0, 0, 0, 0, 0, 4, 5, 6, 2, 3}, SUR[4] = {0, 4, 6, 3};
 	static const char *const NOM[2][4] = {{0, "CHAPITRE 1 : KIVUNDA RÉSISTE", "CHAPITRE 2 : LA FUITE", "CHAPITRE 3 : L'ESPOIR EST NÉ"}, {0, "CHAPITRE 1 : KIVUNDA ETELEMI", "CHAPITRE 2 : KOKIMA", "CHAPITRE 3 : ELIKYA EBOTAMI"}};
+	if (m == 19) { hud_tape(40, 44, langue ? "EBANDELI : BITUMBA YA GOMA" : "PROLOGUE : LA BATAILLE DE GOMA", t * 30, 1, 0xff9ab4c4, 0); return; }
 	int c = m >= 1 && m <= 18 ? CH[m] : 0; if (!c) return; char b[72]; sprintf(b, "%s   %d / %d", NOM[langue ? 1 : 0][c], ETAPE[m], SUR[c]); hud_tape(40, 44, b, t * 30, 1, 0xff9ab4c4, 0);
 }
 /* ---- le groupe : sept enfants, Makwala et Joel */

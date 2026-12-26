@@ -76,6 +76,8 @@ static float k12_but_x, k12_but_z, k12_but_r;   /* v1.5 : but affiché à l'écr
 static void k12_but(float x, float z, float r) { k12_but_x = x; k12_but_z = z; k12_but_r = r; }
 static int but_actif(void);   /* un but est posé et Patrick n'y est pas encore */
 static int k12_bidon; static float k12_bidon_x, k12_bidon_z;   /* mission 08 : bidon d'eau posé au sol */
+static int k12_compte, k12_compte_max;      /* 26/12 : compteur affiché avec l'objectif (0 = aucun) */
+static void b_hud(void); static void b_dessiner(float ex, float ez, float dx, float dz);   /* bataille.c */
 static float k12_noir_fin;                  /* fondu au noir en fin de mission */
 
 /* ------------------------------------------------------------------ fil d'Ariane de Patrick (pour ceux qui le suivent) */
@@ -101,6 +103,8 @@ static int c_peur(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].
 static inline int c_tir(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].peur : p->type == T_PATRICK ? cs_patrick.tir : p->type == T_FARDC ? cs_fardc.tir : cs_ennemi(p)->tir; }
 static inline int c_pan(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].panique : c_cou(p); }
 
+static Modele mod_b_fardc, mod_b_fardc_loin, mod_b_tech, mod_b_camion, mod_b_camion23, mod_b_helico;   /* 26/12, soir : bataille.c : chargés pour la mission 19, rendus après */
+static int b_pro, b_tech_ok, b_camion_ok, b_camion23_ok, b_helico_ok, b_clip_tech, b_clip_cam, b_clip_cam23, b_clip_vol;
 /* ------------------------------------------------------------------ personnages : création, retrait */
 #define CORPS_MAX 10
 static Perso *k12_nouveau(int type, float x, float z, float a) {
@@ -121,7 +125,7 @@ static Perso *k12_nouveau(int type, float x, float z, float a) {
 	p->type = type; p->x = p->ox = p->bx = x; p->z = p->oz = p->bz = z; p->a = a; monde_pousser(&p->x, &p->z, 0.4f); p->y = monde_sol(p->x, p->z);
 	p->t = alea() * 3.0f; p->k_ci = -2;
 	if (type == T_M23) { tenue_tirer(p); p->m = m23_modele(p, 0); p->pv = DIF->pv; p->clip = cs_m23.arme; m23_restants++; nb_m23_total++; }
-	else if (type == T_FARDC) { p->m = fardc_ok ? &mod_fardc : &mod_m23; p->pv = 100; p->clip = cs_fardc.arme; }
+	else if (type == T_FARDC) { p->m = b_pro ? &mod_b_fardc : fardc_ok ? &mod_fardc : &mod_m23; p->pv = 100; p->clip = cs_fardc.arme; }
 	p->clip_ant = p->clip;
 	return p;
 }
@@ -159,7 +163,7 @@ static void scr_tenir(Perso *p, int clip) { if (!p) return; p->etat = E_SCRIPT; 
 static void scr_regarder(Perso *p, float x, float z) { if (p) p->a = angle_vers(x - p->x, z - p->z); }
 
 /* ------------------------------------------------------------------ engins : char, camion, motos */
-enum { EN_CHAR, EN_CAMION, EN_MOTO, EN_JEEP, EN_PICKUP, EN_BARQUE };   /* v1.5 : 4x4 des FARDC, pick-up à mitrailleuse du M23 */
+enum { EN_CHAR, EN_CAMION, EN_MOTO, EN_JEEP, EN_PICKUP, EN_BARQUE, EN_HELICO };   /* v1.5 : 4x4 des FARDC, pick-up à mitrailleuse du M23 */
 typedef struct { int type, actif, detruit, pv; float x, y, z, a, tr, v, s, lat, roul, tir_cd, t, chute; int chemin; float roue; int boucle, seul, rafale, tireur, boite; int role, ph, coups; float pt, cote, choc; } Engin;   /* role, ph... : convoi.c */
 /* roue : tours de roue parcourus ; boucle : chemin fermé (motos qui tournent autour d'un point) ; seul : moto garée sans pilote ; tireur : personnage à la mitrailleuse + 1 */
 #define MAX_ENGINS 22
@@ -194,7 +198,7 @@ static void chemin_pos(int k, float s, float *x, float *z, float *a) {
 static Engin *k12_engin(int type, float x, float z, float a) {
 	for (int i = 0; i < MAX_ENGINS; i++) if (!engins[i].actif) {
 		Engin *e = &engins[i]; memset(e, 0, sizeof *e); e->type = type; e->actif = 1; e->x = x; e->z = z; e->a = a; e->y = monde_sol(x, z);
-		e->pv = type == EN_MOTO ? 60 : type == EN_PICKUP ? 520 : 1000; e->chemin = -1; return e;
+		e->pv = type == EN_HELICO ? 9999 : type == EN_MOTO ? 60 : type == EN_PICKUP ? 520 : 1000; e->chemin = -1; return e;
 	}
 	return 0;
 }
@@ -204,7 +208,7 @@ static void monter(Perso *p, Engin *e, float lx, float lz) { if (!p || !e) retur
 static void engin_local(const Engin *e, float lx, float lz, float *x, float *z) { float c = cosf(e->a), s = sinf(e->a); *x = e->x + lz * s + lx * c; *z = e->z + lz * c - lx * s; }
 #define PLATEAU_Y 1.3f
 #define PICKUP_Y 1.05f
-static float plateau_y(const Engin *e) { return e->type == EN_PICKUP ? PICKUP_Y : e->type == EN_BARQUE ? 0.32f : PLATEAU_Y; }
+static float plateau_y(const Engin *e) { return e->type == EN_PICKUP ? PICKUP_Y : e->type == EN_BARQUE ? 0.32f : e->type == EN_HELICO ? 0.80f : PLATEAU_Y; }
 
 /* ------------------------------------------------------------------ cinématiques */
 typedef struct { int rep; float duree; void (*fn)(float t, float T, int debut); } Plan;
@@ -279,8 +283,8 @@ static void tir_fardc(Perso *p, Perso *c) {
 static int k12_tir_engin(float bx, float by, float bz, float *ex, float *ey, float *ez) {
 	float fx = sinf(patrick->a), fz = cosf(patrick->a); int best = -1; float bd = 1e9f;
 	for (int i = 0; i < MAX_ENGINS; i++) {
-		Engin *e = &engins[i]; if (!e->actif || e->detruit || (e->type == EN_CAMION && e->role != 2) || e->type == EN_JEEP || e->type == EN_BARQUE || e->seul) continue;
-		float dx = e->x - bx, dz = e->z - bz, d = sqrtf(dx * dx + dz * dz); if (d > 90 || d < 0.5f) continue;
+		Engin *e = &engins[i]; if (!e->actif || e->detruit || e->role == 1 || e->type == EN_HELICO || (e->type == EN_CAMION && e->role != 2) || e->type == EN_JEEP || e->type == EN_BARQUE || e->seul) continue;
+		float dx = e->x - bx, dz = e->z - bz, d = sqrtf(dx * dx + dz * dz); if (d > (camp.mission == 19 ? 130 : 90) || d < 0.5f) continue;
 		float cs = (dx * fx + dz * fz) / d, larg = e->type == EN_CHAR ? 3.2f : e->type == EN_PICKUP ? 1.7f : e->type == EN_CAMION ? 1.9f : 1.3f;
 		if (cs < 0 || sqrtf(1 - cs * cs) * d > larg + d * 0.03f) continue;
 		if (d < bd) { bd = d; best = i; }
@@ -416,13 +420,13 @@ static void obus(Engin *e, float tx, float tz) {
 	secousse = secousse < 0.6f ? 0.6f : secousse;
 }
 static int k12_calme(void) { return en_ligne || (K12(camp.mission) && m23_restants <= 0); }   /* v1.5 : aucun ennemi en vie : ni conseils de couvert, ni voix de combat */
-static int engin_ennemi(const Engin *g) { return g->actif && !g->detruit && !g->seul && (g->role == 2 || g->type == EN_MOTO || g->type == EN_PICKUP || g->type == EN_CHAR); }   /* véhicules du M23 */
+static int engin_ennemi(const Engin *g) { return g->actif && !g->detruit && !g->seul && g->role != 1 && (g->role == 2 || g->type == EN_MOTO || g->type == EN_PICKUP || g->type == EN_CHAR); }   /* véhicules du M23 */
 static int moto_vivantes(void) { int n = 0; for (int i = 0; i < MAX_ENGINS; i++) if (engins[i].actif && engins[i].type == EN_MOTO && !engins[i].detruit && !engins[i].seul) n++; return n; }
 static int motos_abattues;
 /* souffle d'une explosion sur les engins légers (grenade de Patrick : appelé par exploser) */
 static void k12_souffle(float x, float z) {
 	for (int i = 0; i < MAX_ENGINS; i++) {
-		Engin *e = &engins[i]; if (!e->actif || e->detruit || e->seul || (e->type != EN_MOTO && e->type != EN_PICKUP && e->role != 2)) continue;
+		Engin *e = &engins[i]; if (!e->actif || e->detruit || e->seul || e->role == 1 || (e->type != EN_MOTO && e->type != EN_PICKUP && e->role != 2)) continue;
 		float dx = e->x - x, dz = e->z - z, d = sqrtf(dx * dx + dz * dz); if (d < souffle_r) e->pv -= (int)(420 * souffle_d / 160 * (1 - d / (souffle_r + 2)));
 	}
 }
@@ -458,11 +462,11 @@ static void maj_pickup(Engin *e, float dt) {
 	else { ex = patrick->x + (alea() - 0.5f) * 3.5f; ez = patrick->z + (alea() - 0.5f) * 3.5f; ey = patrick->y + alea() * 1.8f; if (alea() < 0.4f) impact(ex, monde_sol(ex, ez) + 0.05f, ez, 0); }
 	ajouter_trace(bx, by, bz, ex, ey, ez, 0xc040a0ff); k12_trace_son(e->x, e->z, 1);
 }
-static void ambiance_engins(float dt);
+static void ambiance_engins(float dt); static int b_engin_maj(Engin *e, float dt);   /* bataille.c */
 static void maj_engins(float dt) {
 	for (int i = 0; i < MAX_ENGINS; i++) {
 		Engin *e = &engins[i]; if (!e->actif) continue;
-		e->t += dt;
+		e->t += dt; if (camp.mission == 19 && b_engin_maj(e, dt)) continue;
 		if (e->type == EN_PICKUP) { maj_pickup(e, dt); continue; }
 		if (e->type == EN_BARQUE) {   /* v1.6 : flotte ; glisse le long de son chemin une fois partie */
 			if (e->chemin >= 0) { e->s += e->v * dt; float x, z, a; chemin_pos(e->chemin, e->s, &x, &z, &a); e->x = x; e->z = z; e->a += ecart_angle(e->a, a) * dt * 0.8f; }
@@ -525,10 +529,10 @@ static void maj_engins(float dt) {
 /* v1.6 : poussière derrière les roues et bruit de moteur (un diesel et une moto au plus : les engins les plus proches de la caméra) */
 static float oe[3], ov[3];   /* caméra de la dernière image (main.c) */
 static void ambiance_engins(float dt) {
-	static const unsigned int terre[CAMP_NB_MISSIONS + 1] = {0, 0x7090b4, 0x7090b4, 0x7090b4, 0x7090b4, 0x566c8c, 0x566c8c, 0x7090a4, 0x94b0c8, 0x566c8c, 0x94b0c8, 0x969a9e, 0x7090a4, 0xa8bcc8, 0x2c3440, 0x2c3440, 0x2c3440, 0x94b0c8, 0x6c7e8c};   /* couleur du sol de chaque mission (BVR) */
+	static const unsigned int terre[CAMP_NB_MISSIONS + 1] = {0, 0x7090b4, 0x7090b4, 0x7090b4, 0x7090b4, 0x566c8c, 0x566c8c, 0x7090a4, 0x94b0c8, 0x566c8c, 0x94b0c8, 0x969a9e, 0x7090a4, 0xa8bcc8, 0x2c3440, 0x2c3440, 0x2c3440, 0x94b0c8, 0x6c7e8c, 0x5078b0};   /* couleur du sol de chaque mission (BVR) */
 	static float reste[MAX_ENGINS]; float vol[2] = {0, 0}, pan[2] = {0, 0};
 	for (int i = 0; i < MAX_ENGINS; i++) {
-		Engin *e = &engins[i]; if (!e->actif || e->detruit || e->type == EN_BARQUE || (e->type == EN_MOTO && e->seul)) continue;
+		Engin *e = &engins[i]; if (!e->actif || e->detruit || e->type == EN_BARQUE || e->type == EN_HELICO || (e->type == EN_MOTO && e->seul)) continue;
 		float qx = e->x - oe[0], qz = e->z - oe[2], d = sqrtf(qx * qx + qz * qz);
 		float v = e->type == EN_CHAR ? (e->chemin >= 0 ? e->v : 0) : e->v;
 		if (v > 2.0f && d < 60) {
@@ -652,7 +656,7 @@ static void modele_rigide(const Modele *m, float x, float y, float z, float a, f
 }
 static void k12_ombres_engins(float ex, float ez) {   /* v1.5 : ombre de contact sous les véhicules (ils semblaient flotter) */
 	for (int i = 0; i < MAX_ENGINS; i++) {
-		Engin *e = &engins[i]; if (!e->actif || e->type == EN_BARQUE) continue;
+		Engin *e = &engins[i]; if (!e->actif || e->type == EN_BARQUE || e->type == EN_HELICO) continue;
 		float qx = e->x - ex, qz = e->z - ez; if (qx * qx + qz * qz > 60 * 60) continue;
 		static const float L[5] = {2.6f, 2.8f, 0.7f, 1.4f, 1.5f}, W[5] = {2.6f, 1.9f, 0.6f, 1.5f, 1.5f};   /* demi-longueur, rayon */
 		if (climat) {   /* pack 04 : du côté opposé au soleil, et effacée peu à peu avant 60 m */
@@ -664,9 +668,9 @@ static void k12_ombres_engins(float ex, float ez) {   /* v1.5 : ombre de contact
 }
 static void k12_dessiner_engins(float ex, float ez, float dx, float dz) {
 	for (int i = 0; i < MAX_ENGINS; i++) {
-		Engin *e = &engins[i]; if (!e->actif) continue;
+		Engin *e = &engins[i]; if (!e->actif || e->y < -100) continue;   /* y < -100 : l'hélicoptère attend son entrée */
 		float qx = e->x - ex, qz = e->z - ez; if (qx * qx + qz * qz > 110 * 110 || qx * dx + qz * dz < -8) continue;
-		sceGuAmbient(e->detruit && e->type != EN_MOTO ? (e->type == EN_CHAR ? 0xff303030 : 0xff50585c) : climat ? climat_ambiante(qx * qx + qz * qz, e->type == EN_CHAR ? 0 : 20) : (qx * qx + qz * qz > 18 * 18 ? 0xffd0d0d0 : e->type == EN_CHAR ? 0xff9a9a9a : 0xffb8b8b8));
+		sceGuAmbient(e->detruit && e->type != EN_MOTO ? (e->type == EN_CHAR ? 0xff303030 : 0xff50585c) : climat ? climat_ambiante(qx * qx + qz * qz, e->type == EN_CHAR ? 0 : 20) : (qx * qx + qz * qz > 18 * 18 ? 0xffd0d0d0 : e->type == EN_CHAR ? 0xff9a9a9a : 0xffb8b8b8)); if (camp.mission == 19) sceGuLightColor(0, GU_DIFFUSE, e->detruit ? 0xff182028 : climat_abgr(climat->soleil));   /* carcasse noircie */
 		if (e->type == EN_CHAR) {
 			if (char_ok) modele_rigide(&mod_char, e->x, e->y, e->z, e->a, 0, 0, 0);
 			if (tourelle_ok) { float c = cosf(e->a), s = sinf(e->a); (void)c; (void)s; modele_rigide(&mod_tourelle, e->x, e->y + 1.75f, e->z, e->a + e->tr, 0, 0, 0); }
@@ -690,14 +694,18 @@ static void k12_dessiner_engins(float ex, float ez, float dx, float dz) {
 		} else if (e->type == EN_PICKUP) {
 			sceGuDisable(GU_CULL_FACE);
 			if (pickup_ok) {
-				modele_rigide(&mod_pickup, e->x, e->y, e->z, e->a, 0, clip_pk_r, e->roue);
+				if (e->role == 1 && b_tech_ok) modele_rigide(&mod_b_tech, e->x, e->y, e->z, e->a, 0, b_clip_tech, e->roue); else modele_rigide(&mod_pickup, e->x, e->y, e->z, e->a, 0, clip_pk_r, e->roue);
 				float px, pz; engin_local(e, 0, -0.85f, &px, &pz); modele_rigide(&mod_mitr, px, e->y + PICKUP_Y, pz, e->a + e->tr, 0, 0, 0);
 			} else if (camion_ok) modele_rigide(&mod_camion, e->x, e->y, e->z, e->a, 0, 0, 0);
 			sceGuEnable(GU_CULL_FACE);
+		} else if (e->type == EN_HELICO) {
+			if (b_helico_ok) { sceGuDisable(GU_CULL_FACE); modele_rigide(&mod_b_helico, e->x, e->y, e->z, e->a, e->roul, b_clip_vol, e->roue); sceGuEnable(GU_CULL_FACE); }
 		} else if (e->type == EN_BARQUE) {
 			if (barque_ok) { sceGuDisable(GU_CULL_FACE); modele_rigide(&mod_barque, e->x, e->y, e->z, e->a, e->roul, 0, 0); sceGuEnable(GU_CULL_FACE); }
 		} else if (e->type == EN_CAMION) {
-			if (camion_ok) { sceGuDisable(GU_CULL_FACE); modele_rigide(e->role >= 2 && cm23_ok ? &mod_camion_m23 : &mod_camion, e->x, e->y, e->z, e->a, e->roul, clip_cam_r, e->roue); sceGuEnable(GU_CULL_FACE); }
+			if (camp.mission == 19 && e->role == 1 && b_camion_ok) { sceGuDisable(GU_CULL_FACE); modele_rigide(&mod_b_camion, e->x, e->y, e->z, e->a, e->roul, b_clip_cam, e->roue); sceGuEnable(GU_CULL_FACE); }
+			else if (camp.mission == 19 && e->role == 2 && b_camion23_ok) { sceGuDisable(GU_CULL_FACE); modele_rigide(&mod_b_camion23, e->x, e->y, e->z, e->a, e->roul, b_clip_cam23, e->roue); sceGuEnable(GU_CULL_FACE); }
+			else if (camion_ok) { sceGuDisable(GU_CULL_FACE); modele_rigide(e->role >= 2 && cm23_ok ? &mod_camion_m23 : &mod_camion, e->x, e->y, e->z, e->a, e->roul, clip_cam_r, e->roue); sceGuEnable(GU_CULL_FACE); }
 			else {
 				sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D); sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumUpdateMatrix();
 				u32 olive = 0xff2e4a42;
@@ -728,7 +736,7 @@ static void k12_dessiner_engins(float ex, float ez, float dx, float dz) {
 			}
 		}
 	}
-	camp_dessiner(ex, ez);
+	camp_dessiner(ex, ez); if (camp.mission == 19) b_dessiner(ex, ez, dx, dz);
 	if (k12_bidon == 2) {   /* v1.6 : caisse de soins (bois clair, couvercle, bande et croix vertes) */
 		sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D); sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumUpdateMatrix();
 		float x = k12_bidon_x, z = k12_bidon_z, y = monde_sol(x, z);
@@ -1077,8 +1085,9 @@ static void plateau(int avec_patrick) {   /* Patrick, Joel, Kalume et les enfant
 	if (avec_patrick) k12_rail = engin_num(conv) + 1;
 }
 static float rail_lz = -2.2f;   /* place de Patrick sur le plateau (m) */
+static void b_rail(void);   /* bataille.c : à la porte de l'hélicoptère */
 static void maj_rail(void) {   /* Patrick suit le plateau ; rotation libre de la vue */
-	if (!k12_rail) return;
+	if (!k12_rail) return; if (k12_helico) { b_rail(); return; }
 	Engin *e = &engins[k12_rail - 1]; float x, z; engin_local(e, 0.0f, rail_lz, &x, &z);
 	patrick->x = patrick->ox = x; patrick->z = patrick->oz = z; patrick->y = e->y + plateau_y(e) - (e->type == EN_BARQUE ? 0.35f : 0); patrick->vit = 0;   /* dans une barque, il tire accroupi */
 	static float a_cam; static int rail_av; float da = ecart_angle(a_cam, e->a); a_cam = e->a;   /* la vue tourne avec le camion, sinon chaque virage laisse Patrick face aux murs */
@@ -1819,11 +1828,13 @@ static void m8_maj(float dt) {
 
 /* ================================================================== aiguillage */
 
+static void ruban(float ax, float ay, float az, float bx, float by, float bz, float l, float l2, u32 c, float dx, float dz); static int foule_vue; static float b_us;   /* temps de calcul de la bataille */
+#include "bataille.c"      /* 26/12, soir : mission 19, la grande bataille d'ouverture */
 #include "mission_dl.c"   /* missions téléchargées */
 static void k12_peupler(void) {
 	memset(engins, 0, sizeof engins); monde_boites_reset(); feu_vider_extra(); k12_prot_max = 3; k12_but_r = 0; k12_bidon = 0; k12_lac = 0; lac_z0 = 56; lac_clair = 1; postes_reset(); camp_reset();
 	k12_fini = k12_echec_prot = 0; k12_prot_morts = 0; k12_obj = -1; k12_minuteur = -1; k12_t = 0; k12_tp = 0; k12_sans_ak = 0; k12_ak_pose = 0;
-	k12_echo_t = 0; k12_nfile = 0; k12_ligne = -1; k12_enchainer = 0; k12_rail = 0; k12_volant = 0; k12_riviere = 0; k12_ralenti = 1; k12_noir_fin = 0; k12_fin_partie = 0;
+	k12_echo_t = 0; k12_nfile = 0; k12_ligne = -1; k12_enchainer = 0; k12_rail = 0; k12_volant = 0; k12_riviere = 0; k12_ralenti = 1; k12_noir_fin = 0; k12_fin_partie = 0; k12_compte = k12_compte_max = 0; k12_helico = 0; if (camp.mission == 19) b_charger(); else b_rendre();
 	cine_actif = 0; cine_noir = 0; fov = 55; son_voix_stop(); rail_lz = -2.2f;
 	k12_etape = k12_etape_depart;
 	patrick->k_invuln = 0;
@@ -1831,7 +1842,7 @@ static void k12_peupler(void) {
 	case 1: m1_peupler(k12_etape); break; case 2: m2_peupler(k12_etape); break; case 3: m3_peupler(k12_etape); break; case 4: m4_peupler(k12_etape); break;
 	case 5: m5_peupler(k12_etape); break; case 6: m6_peupler(k12_etape); break; case 7: m7_peupler(k12_etape); break; case 8: m8_peupler(k12_etape); break;
 	case 9: m9_peupler(k12_etape); break; case 10: m10_peupler(k12_etape); break; case 11: m11_peupler(k12_etape); break; case 12: m12_peupler(k12_etape); break; case 13: m13_peupler(k12_etape); break;
-	case 14: m14_peupler(k12_etape); break; case 15: m15_peupler(k12_etape); break; case 16: m16_peupler(k12_etape); break; case 17: m17_peupler(k12_etape); break; case 18: m18_peupler(k12_etape); break; case M_DL: dl_peupler(k12_etape); break;
+	case 14: m14_peupler(k12_etape); break; case 15: m15_peupler(k12_etape); break; case 16: m16_peupler(k12_etape); break; case 17: m17_peupler(k12_etape); break; case 18: m18_peupler(k12_etape); break; case 19: m19_peupler(k12_etape); break; case M_DL: dl_peupler(k12_etape); break;
 	}
 	k12_prot_max += DIF->pertes;
 	monde_pousser(&patrick->x, &patrick->z, 0.5f); patrick->y = monde_sol(patrick->x, patrick->z); patrick->ox = patrick->x; patrick->oz = patrick->z;
@@ -1859,7 +1870,8 @@ static void auto_chemin(float *gx, float *gz) {
 	if (best > 1 && best != 0xffff) { *gx = bi * 2 - 159; *gz = bj * 2 - 159; }
 }
 static void k12_test_auto(float dt) {
-	{ static float der = -9; if (fabsf(k12_t - der) > 2) { der = k12_t; FILE *fa = fopen("ms0:/auto.txt", "a"); if (fa) { fprintf(fa, "AUTO m%d e%d ph%d t=%.1f tp=%.1f pos=%.0f,%.0f but=%.0f,%.0f m23=%d pv=%d perdus=%d cine=%d min=%.0f persos=%d\n", camp.mission, k12_etape, p2_phase, k12_t, k12_tp, patrick->x, patrick->z, k12_but_x, k12_but_z, p2_ennemis(), patrick->pv, k12_prot_morts, cine_actif, k12_minuteur, nb_persos); fclose(fa); } } }
+	{ static float der = -9; if (fabsf(k12_t - der) > 2) { der = k12_t; FILE *fa = fopen("ms0:/auto.txt", "a"); if (fa) { fprintf(fa, "AUTO m%d e%d ph%d t=%.1f tp=%.1f pos=%.0f,%.0f but=%.0f,%.0f m23=%d pv=%d perdus=%d cine=%d min=%.0f persos=%d ips=%.0f tues=%d bat=%.0f persos=%d/%d decor=%d/%d foule=%d\n", camp.mission, k12_etape, p2_phase, k12_t, k12_tp, patrick->x, patrick->z, k12_but_x, k12_but_z, p2_ennemis(), patrick->pv, k12_prot_morts, cine_actif, k12_minuteur, nb_persos, ips_lisse, b_tues, b_us, perso_stat_tris, perso_stat_appels, monde_stat_tris, monde_stat_appels, foule_vue); fclose(fa); } } }
+	if (camp.mission == 19) m19_auto(dt);
 	if (cine_actif || k12_fini || k12_rail || k12_volant) {
 		if (k12_rail && camp.mission == 14) m14_auto(dt);
 		else if (k12_rail && (camp.mission == 6 || camp.mission == 11)) {   /* rail : abattre les motos */
@@ -1886,7 +1898,7 @@ static void k12_test_auto(float dt) {
 	case 8: if (k12_etape == 1) { bouger = 0; for (int i = 0; i < MAX_ENGINS; i++) if (engins[i].actif && engins[i].type == EN_MOTO && !engins[i].detruit && k12_tp > 9 + i * 3) engins[i].pv = 0; } else if (k12_but_r > 0) { gx = k12_but_x; gz = k12_but_z; } else bouger = 0; break;
 	default:   /* missions 09 à 13 : va au but affiché ; les véhicules tombent après un délai */
 		if (k12_but_r > 0 && (k12_but_r < 20 || but_actif())) { gx = k12_but_x; gz = k12_but_z; } else bouger = 0;
-		for (int i = 0; i < MAX_ENGINS; i++) if (engins[i].actif && !engins[i].detruit && !engins[i].seul && (engins[i].type == EN_MOTO || engins[i].type == EN_PICKUP)) { float ax = engins[i].x - patrick->x, az = engins[i].z - patrick->z; if (ax * ax + az * az < 45 * 45 && engins[i].t > 9 + i) engins[i].pv = 0; }
+		for (int i = 0; i < MAX_ENGINS; i++) if (engins[i].actif && !engins[i].detruit && !engins[i].seul && engins[i].role != 1 && (engins[i].type == EN_MOTO || engins[i].type == EN_PICKUP)) { float ax = engins[i].x - patrick->x, az = engins[i].z - patrick->z; if (ax * ax + az * az < 45 * 45 && engins[i].t > 9 + i) engins[i].pv = 0; }
 		if (bouger && (fabsf(gx - patrick->x) + fabsf(gz - patrick->z) > 1.5f)) auto_chemin(&gx, &gz);
 		{ static float bx, bz, bt; bt += dt; if (bt > 1.5f) { if (fabsf(bx - patrick->x) + fabsf(bz - patrick->z) < 0.6f && bouger) { patrick->x = gx; patrick->z = gz; } bx = patrick->x; bz = patrick->z; bt = 0; } }
 	}
@@ -1956,6 +1968,7 @@ static int allie_utile(const Perso *c) { return c->k_invuln || (c->k_nom && c->k
 static void allie_touche(Perso *c, int d) {   /* appelé par tir_m23_sur : 1 balle */
 	if (c->k_terre > 0 || c->etat == E_MORT || cine_actif || c->k_heros || c->k_mont || c->etat == E_SCRIPT) return;
 	c->k_degats += d; impact(c->x, c->y + 1.2f, c->z, 1); c->k_repit = 0; if (c->k_degats < TERRE_SANTE) return;
+	if (camp.mission == 19) { if (allie_utile(c)) c->k_degats = 0; else blesser(c, 999, c->x, c->z); return; }   /* la grande bataille : les hommes tombent, d'autres arrivent */
 	if (++c->k_chutes > 2 && !allie_utile(c)) { c->k_invuln = 0; blesser(c, 999, c->x, c->z); annoncer("Un de tes hommes est mort.", 3); return; }
 	c->k_terre = 0.01f; c->k_soin = 0; c->t = 0; jouer(c, cs_fardc.mort); son_jouer(SON_GEMI, dist_p(c) < 40 ? 0.9f : 0.4f, 0); if (dist_p(c) < 60) { char b[80]; sprintf(b, "%s est à terre ! Reste près de lui pour le relever.", c->k_nom ? k12_noms[c->k_nom] : "Un soldat"); annoncer(b, 4); }
 }
@@ -1995,7 +2008,7 @@ static void k12_maj(float dt, u32 appuye) {
 	case 1: m1_maj(dt); break; case 2: m2_maj(dt); break; case 3: m3_maj(dt); break; case 4: m4_maj(dt); break;
 	case 5: m5_maj(dt); break; case 6: m6_maj(dt); break; case 7: m7_maj(dt); break; case 8: m8_maj(dt); break;
 	case 9: m9_maj(dt); break; case 10: m10_maj(dt); break; case 11: m11_maj(dt); break; case 12: m12_maj(dt); break; case 13: m13_maj(dt); break;
-	case 14: m14_maj(dt); break; case 15: m15_maj(dt); break; case 16: m16_maj(dt); break; case 17: m17_maj(dt); break; case 18: m18_maj(dt); break; case M_DL: dl_maj(dt); break;
+	case 14: m14_maj(dt); break; case 15: m15_maj(dt); break; case 16: m16_maj(dt); break; case 17: m17_maj(dt); break; case 18: m18_maj(dt); break; case 19: m19_maj(dt); break; case M_DL: dl_maj(dt); break;
 	}
 	reperes_maj();
 	if (k12_rail) maj_rail();
@@ -2064,6 +2077,7 @@ static void k12_hud_noms(void) {   /* noms au-dessus des enfants et des soldats 
 		}
 		char b[16]; sprintf(b, "%d m", (int)d); hud_texte(sx, sy + 9, b, 1, 0xf0ffffff, 1);
 	}
+	if (camp.mission == 19) b_hud();
 	if (k12_ak_pose) {
 		int sx, sy; if (projeter(k12_ak_x, monde_sol(k12_ak_x, k12_ak_z) + 0.4f, k12_ak_z, &sx, &sy) && dist_p(patrick) >= 0) {
 			float dx = k12_ak_x - patrick->x, dz = k12_ak_z - patrick->z; if (dx * dx + dz * dz < 20 * 20) { hud_disque(sx, sy, 3, 0xe04cc8e8, 0x004cc8e8); hud_texte(sx, sy - 16, "Fusil : marche dessus", 1, 0xe0ffffff, 1); }
@@ -2079,6 +2093,7 @@ static void k12_hud_cine(void) {   /* bandes noires 16:9 et fondu */
 }
 static const char *k12_objectif_txt(char *b) {
 	if (k12_obj < 0) return info[camp.mission].objectif;
+	if (k12_compte_max > 0) { sprintf(b, "%s  %d/%d", T(k12_obj), k12_compte, k12_compte_max); return b; }
 	if (k12_minuteur > 0) { sprintf(b, "%s (%d s)", T(k12_obj), (int)k12_minuteur + 1); return b; }
 	return T(k12_obj);
 }
@@ -2139,8 +2154,8 @@ static void ecran_mission_k12(int m, float t) {
 			for (int i = 0; i < 4; i++) hud_texte(240, 176 + i * 14, c[i], 1, 0xffe0e0e0, 1);
 		}
 	} else {
-		static const int ecran[CAMP_NB_MISSIONS + 1] = {0, 0, R_M2_ECRAN, R_M3_ECRAN, R_M4_ECRAN, R_M5_ECRAN, R_M6_ECRAN, R_M7_ECRAN, R_M8_ECRAN, R_M9_ECRAN, R_M10_ECRAN, R_M11_ECRAN, R_M12_ECRAN, R_M13_ECRAN, R_M14_ECRAN, R_M15_ECRAN, R_M16_ECRAN, R_M17_ECRAN, R_M18_ECRAN};
-		static const char *lieu[CAMP_NB_MISSIONS + 1] = {0, 0, "KIVUNDA - JUILLET 2012", "KIVUNDA - JUILLET 2012", "KIVUNDA - JUILLET 2012", "SUR LA ROUTE - JUILLET 2012", "ROUTE DE MABILA - JUILLET 2012", "FORÊT - JUILLET 2012", "ZONE DE REGROUPEMENT FARDC - JUILLET 2012", "MABILA", "CAMPS DE DÉPLACÉS - OUEST DE GOMA", "GOMA", "HAUTEURS DE PINGA", "RIVE DU LAC KIVU - MINOVA", "PRÈS DU LAC - LA NUIT", "SOUS LA COLLINE - AVANT L'AUBE", "PISTE DE LA FORÊT - LA NUIT SUIVANTE", "LE CAMP DES FARDC - LE LENDEMAIN", "LE CAMP DES FARDC - À L'AUBE"};
+		static const int ecran[CAMP_NB_MISSIONS + 1] = {0, 0, R_M2_ECRAN, R_M3_ECRAN, R_M4_ECRAN, R_M5_ECRAN, R_M6_ECRAN, R_M7_ECRAN, R_M8_ECRAN, R_M9_ECRAN, R_M10_ECRAN, R_M11_ECRAN, R_M12_ECRAN, R_M13_ECRAN, R_M14_ECRAN, R_M15_ECRAN, R_M16_ECRAN, R_M17_ECRAN, R_M18_ECRAN, R_M19_ECRAN};
+		static const char *lieu[CAMP_NB_MISSIONS + 1] = {0, 0, "KIVUNDA - JUILLET 2012", "KIVUNDA - JUILLET 2012", "KIVUNDA - JUILLET 2012", "SUR LA ROUTE - JUILLET 2012", "ROUTE DE MABILA - JUILLET 2012", "FORÊT - JUILLET 2012", "ZONE DE REGROUPEMENT FARDC - JUILLET 2012", "MABILA", "CAMPS DE DÉPLACÉS - OUEST DE GOMA", "GOMA", "HAUTEURS DE PINGA", "RIVE DU LAC KIVU - MINOVA", "PRÈS DU LAC - LA NUIT", "SOUS LA COLLINE - AVANT L'AUBE", "PISTE DE LA FORÊT - LA NUIT SUIVANTE", "LE CAMP DES FARDC - LE LENDEMAIN", "LE CAMP DES FARDC - À L'AUBE", "NORD DE GOMA - 28 AOÛT 2013, AU COUCHER DU SOLEIL"};
 		chapitre_titre(m, t);
 		hud_tape(40, 70, lieu[m], t * v, 1, 0xff6894b0, 0);
 		hud_tape(40, 92, T(ecran[m]), (t - 1.2f) * v, 2, 0xffe8e8e8, 0);

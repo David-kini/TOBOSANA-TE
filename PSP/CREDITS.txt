@@ -23,6 +23,8 @@ Les créations de MAKILA appartiennent à David Kini (voir [LICENCE.txt](LICENCE
 - Moteurs : domasx2 (OpenGameArt), https://opengameart.org/content/racing-car-engine-sound-loops
 - Cris : HaelDB (OpenGameArt), https://opengameart.org/content/male-gruntyelling-sounds
 
+- Bataille d'ouverture (hélicoptère, camion à logo, module laser, sons d'hélicoptère, de laser et de mitrailleuse) : faits pour MAKILA
+
 ## Autres sources
 
 - Animations : The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

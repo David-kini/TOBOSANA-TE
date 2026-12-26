@@ -19,6 +19,7 @@ ap.add_argument('entree'); ap.add_argument('sortie')
 ap.add_argument('--textures-dir', required=True)
 ap.add_argument('--recadrage', type=float, default=0.5)
 ap.add_argument('--beret', default='0.50,0.04,0.04', help='couleur du béret (facteurs 0-1, comme les autres persos)')
+ap.add_argument('--pro', action='store_true', help='soldat professionnel (mission 19) : casque et gilet verts gardés, drapeau de la RDC dans le dos, pas de béret')
 a = ap.parse_args()
 
 b = open(a.entree, 'rb').read()
@@ -53,7 +54,7 @@ def ajouter_acc(arr, type_, ct, cible=None, minmax=False):
 noeud = {n['name']: i for i, n in enumerate(J['nodes'])}
 
 # --- 1. tenue : on retire casque et gilets (le gilet tactique et le casque sont la marque du M23 dans le jeu)
-for nom in ('Casque', 'Gilet', 'GiletSimple'):
+for nom in ('GiletSimple',) if a.pro else ('Casque', 'Gilet', 'GiletSimple'):
     if nom in noeud: J['nodes'][noeud[nom]].pop('mesh', None)
 
 # --- 2. camouflage FARDC à la place du camo M23 (même image partagée par Veste, VesteTorse et Pantalon)
@@ -65,6 +66,48 @@ def camo(fichier):
     im = im.crop((int(w * 0.25), int(h * 0.25), int(w * 0.25 + w * k), int(h * 0.25 + h * k))).resize((512, 512), Image.LANCZOS)
     f = io.BytesIO(); im.save(f, 'JPEG', quality=92); return f.getvalue()
 J['images'][img_idx] = {'name': 'fardc_feuilles', 'mimeType': 'image/jpeg', 'bufferView': ajouter_vue(camo('fardc_feuilles.jpg'))}
+
+def ecrire():
+    J['buffers'][0]['byteLength'] = len(bin_)
+    js = json.dumps(J, separators=(',', ':')).encode(); js += b' ' * ((4 - len(js) % 4) % 4)
+    while len(bin_) % 4: bin_.append(0)
+    with open(a.sortie, 'wb') as f:
+        f.write(struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(js) + 8 + len(bin_)))
+        f.write(struct.pack('<I4s', len(js), b'JSON') + js)
+        f.write(struct.pack('<I4s', len(bin_), b'BIN\0') + bytes(bin_))
+    print('écrit', a.sortie)
+
+def soldat_pro():
+    """casque et gilet vert FARDC (couleurs unies : pas de texture de plus), drapeau de la RDC rigide, cousu dans le dos du gilet"""
+    def uni(nom, col):
+        J['materials'].append({'name': nom, 'pbrMetallicRoughness': {'baseColorFactor': [*col, 1], 'metallicFactor': 0, 'roughnessFactor': .9}}); return len(J['materials']) - 1
+    for nom, col in (('Casque', (.17, .20, .10)), ('Gilet', (.21, .24, .14))):
+        m = uni('Pro' + nom, col)
+        for pr in J['meshes'][J['nodes'][noeud[nom]]['mesh']]['primitives']: pr['material'] = m
+    skin = J['skins'][J['nodes'][noeud['Gilet']]['skin']]; ibm = acc(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1); os_ = noeud['UpperChest']
+    G = ibm[skin['joints'].index(os_)]
+    P = np.concatenate([acc(p['attributes']['POSITION']) for p in J['meshes'][J['nodes'][noeud['Gilet']]['mesh']]['primitives']])
+    D = P[P[:, 2] < np.median(P[:, 2])]; X, Y0, HT = .165, 1.16, .225                      # demi-largeur, bas, hauteur (m) : lisible à 10 m sur le petit écran
+    zone = D[(np.abs(D[:, 0]) < X) & (D[:, 1] > Y0) & (D[:, 1] < Y0 + HT)]; cour = np.polyfit(zone[:, 1], zone[:, 2], 1); recul = (zone[:, 2] - np.polyval(cour, zone[:, 1])).min() - .012
+    print('dos du gilet : %d sommets, z %.3f à %.3f' % (len(zone), zone[:, 2].min(), zone[:, 2].max()))
+    # u : 0 (hampe) -> 1 ; vu de dos, la hampe est à gauche, donc du côté +X -> l'avant du soldat est +Z, sa gauche +X : vu de dos la gauche de l'image est sa gauche
+    pt = lambda u, v, d: (X - 2 * X * u, Y0 + HT * v, float(np.polyval(cour, Y0 + HT * v)) + recul - d)
+    prims = []
+    def ajouter(polys, m, d):
+        V = []; I = []
+        for p in polys:
+            b0 = len(V); V += [pt(u, v, d) for u, v in p]
+            for k in range(1, len(p) - 1): I += [b0, b0 + k, b0 + k + 1]
+        V = np.array(V, np.float32); I = np.array(I, np.uint16).reshape(-1, 3); g = np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]); I[g[:, 2] > 0] = I[g[:, 2] > 0][:, [0, 2, 1]]
+        N = np.tile(np.array([[0, .1, -.995]], np.float32), (len(V), 1))
+        prims.append({'attributes': {'POSITION': ajouter_acc(V, 'VEC3', 5126, 34962, True), 'NORMAL': ajouter_acc(N, 'VEC3', 5126, 34962)}, 'indices': ajouter_acc(I.ravel(), 'SCALAR', 5123, 34963), 'material': m})
+    def bande(l): return [[(0, 0), (l, 0), (1, 1 - l), (1, 1), (1 - l, 1), (0, l)]]                     # la diagonale, du bas de la hampe au haut du bout
+    etoile = [[(.2, .74)] + [(.2 + r * .68 * math.cos(math.pi / 2 + k * 2 * math.pi / 5 + t), .74 + r * math.sin(math.pi / 2 + k * 2 * math.pi / 5 + t)) for r, t in ((.09, -.63), (.22, 0), (.09, .63))] for k in range(5)]
+    ajouter([[(0, 0), (1, 0), (1, 1), (0, 1)]], uni('DrapeauBleu', (.02, .30, .92)), 0)
+    jaune = uni('DrapeauJaune', (.95, .76, .06)); ajouter(bande(.30), jaune, .004); ajouter(etoile, jaune, .004); ajouter(bande(.20), uni('DrapeauRouge', (.72, .02, .05)), .008)
+    J['meshes'].append({'name': 'Drapeau', 'primitives': prims}); J['nodes'].append({'name': 'Drapeau', 'mesh': len(J['meshes']) - 1, 'matrix': G.T.ravel().tolist()})
+    J['nodes'][os_].setdefault('children', []).append(len(J['nodes']) - 1)
+if a.pro: soldat_pro(); ecrire(); raise SystemExit
 
 # --- 3. béret : maillage rigide rattaché à l'os de la tête (le convertisseur le suit comme le casque)
 skin = J['skins'][0]; joints = skin['joints']
@@ -163,11 +206,4 @@ G = np.linalg.inv(B_tete)
 J['nodes'].append({'name': 'Beret', 'mesh': len(J['meshes']) - 1, 'matrix': G.T.ravel().tolist()})
 J['nodes'][noeud['Head']].setdefault('children', []).append(len(J['nodes']) - 1)
 
-J['buffers'][0]['byteLength'] = len(bin_)
-js = json.dumps(J, separators=(',', ':')).encode(); js += b' ' * ((4 - len(js) % 4) % 4)
-while len(bin_) % 4: bin_.append(0)
-with open(a.sortie, 'wb') as f:
-    f.write(struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(js) + 8 + len(bin_)))
-    f.write(struct.pack('<I4s', len(js), b'JSON') + js)
-    f.write(struct.pack('<I4s', len(bin_), b'BIN\0') + bytes(bin_))
-print('écrit', a.sortie)
+ecrire()
