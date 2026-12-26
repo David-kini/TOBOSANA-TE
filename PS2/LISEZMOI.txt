@@ -1,0 +1,22 @@
+MAKILA - L'EST N'OUBLIE PAS, version PS2
+Toutes les villes et toutes les missions sont dedans. Rien à télécharger, pas d'Internet.
+
+VRAIE PS2, CLÉ USB (Open PS2 Loader)
+1. Clé USB en FAT32.
+2. Copier le dossier DVD de ce zip à la racine de la clé. S'il y a déjà un dossier DVD, mettre seulement
+   le fichier MAKI_000.01.MAKILA.iso dedans. Ne pas changer son nom. Aucune conversion.
+3. Brancher la clé, ouvrir Open PS2 Loader, choisir MAKILA dans la liste USB.
+Si ton lancement passe par un autre programme (USB Advance, USBExtreme), convertis MAKILA_PS2.iso avec ton outil habituel.
+Si l'écran reste noir : dans les réglages du jeu d'Open PS2 Loader, essayer le Mode 1, puis le Mode 3.
+
+ÉMULATEUR (PCSX2, Play!, AetherSX2)
+Ouvrir MAKILA_PS2.iso.
+
+SAUVEGARDE : carte mémoire PS2 dans la première fente, enregistrement automatique.
+
+COMMANDES
+Stick gauche : avancer, à fond courir      Stick droit : regarder et tourner
+L1 ou L2 : viser                           R1 ou R2 : tirer, frapper, lancer
+Croix directionnelle : haut changer d'arme, bas s'accroupir, gauche et droite fiches des armes
+Carré / Rond : tourner                     Triangle / Croix : regarder en haut, en bas
+SELECT : recharger                         START : pause

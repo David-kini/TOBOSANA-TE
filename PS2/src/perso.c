@@ -32,8 +32,10 @@ static void res_rendre(int g, const void *cle) { for (int i = 0; i < MAX_RES; i+
 typedef struct { char id[4]; u32 np, nos, ncl, ntex, m3; float ep, eu; u32 op, oc, taille, _r[5]; struct { u32 h, t; } tex[]; } Entete;
 typedef struct { u8 os[8]; u8 nb_os, arme; s16 tex; u32 paq; u16 qwc, quatre; u32 tris; float dens; u32 _r; } PartieF;
 typedef struct { char nom[16]; u16 h[4]; u32 emp, taille; } ClipF;
+u8 *monde_reste(u32 *n); void monde_reste_pris(u32 n); int monde_dans_reserve(const void *p);   /* monde.c */
 static int geometrie(Modele *m, const char *chemin, int clips) {
-	char c[80]; strncpy(c, chemin, 79); c[79] = 0; char *q = strrchr(c, '.'); if (q) strcpy(q, ".mkp"); u32 taille; Entete *e = pak_charger(c, &taille); if (!e) return -1;
+	char c[80]; strncpy(c, chemin, 79); c[79] = 0; char *q = strrchr(c, '.'); if (q) strcpy(q, ".mkp"); u32 taille, libre = 0; u8 *place = clips < 0 ? monde_reste(&libre) : 0;
+	Entete *e = pak_charger_dans(c, place, libre, &taille); if (!e) return -1; if (place && (u8 *)e == place) monde_reste_pris(taille);
 	if (memcmp(e->id, "MKP1", 4)) { free(e); return -2; }
 	if (!m->paresseux) m->paresseux = strdup(chemin);
 	SyncDCache(e, (u8 *)e + taille - 1); perso_octets += taille;
@@ -50,7 +52,7 @@ static int geometrie(Modele *m, const char *chemin, int clips) {
 int modele_charger(Modele *m, const char *chemin) { return geometrie(m, chemin, 1); }
 static void rendre_geo(Modele *m) {
 	gu_attendre(); for (int i = 0; i < m->nb_tex; i++) if (m->tx[i]) res_rendre(0, m->tx[i]); free(m->tx); m->tx = 0; m->nb_tex = 0;
-	if (m->blob) { perso_octets -= malloc_usable_size(m->blob); free(m->blob); m->blob = 0; } for (int i = 0; i < m->nb_parties && m->p; i++) m->p[i].qwc = 0;
+	if (m->blob) { if (!monde_dans_reserve(m->blob)) { perso_octets -= malloc_usable_size(m->blob); free(m->blob); } m->blob = 0; } for (int i = 0; i < m->nb_parties && m->p; i++) m->p[i].qwc = 0;
 }
 void modele_vider(Modele *m) { if (m->blob) rendre_geo(m); }
 void modele_endormir(Modele *m) { for (Modele *q = m; q; q = q == m ? m->loin : 0) if (q->blob && q->paresseux) { rendre_geo(q); q->dort = 1; } }

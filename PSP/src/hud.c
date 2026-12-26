@@ -133,6 +133,10 @@ void hud_texte(int x, int y, const char *t, int e, u32 c, int align) { hud_appel
 
 /* ---- image du jeu (écran titre) */
 static u8 *logo_px_[3]; static u32 *logo_clut_[3];   /* v1.3 : 2 images : 0 = affiche du titre, 1 = photo d'ambiance des menus */
+#ifdef PS2   /* les grandes images des menus rendent leur mémoire pendant les missions ; hud_image les relit */
+void gu_attendre(void); static char image_nom[3][40];
+void hud_images_rendre(void) { gu_attendre(); for (int i = 0; i < 3; i++) if (logo_px_[i]) { free(logo_px_[i]); free(logo_clut_[i]); logo_px_[i] = 0; logo_clut_[i] = 0; } }
+#endif
 int hud_image_charger(int slot, const char *chemin) {
 	FILE *f = fopen(chemin, "rb"); if (!f) return -1;
 	char tag[4]; u16 d[2];
@@ -142,11 +146,17 @@ int hud_image_charger(int slot, const char *chemin) {
 	gu_swizzle8(px, tmp, 512, 256); free(tmp);
 	sceKernelDcacheWritebackRange(clut, 1024); sceKernelDcacheWritebackRange(px, 512 * 256);
 	logo_clut_[slot] = clut; logo_px_[slot] = px;
+#ifdef PS2
+	if (chemin != image_nom[slot]) snprintf(image_nom[slot], sizeof image_nom[slot], "%s", chemin);
+#endif
 	return 0;
 }
 int hud_logo_charger(const char *chemin) { return hud_image_charger(0, chemin); }
 void hud_logo(int x, int y, int w, int h, int a) { hud_image(0, x, y, w, h, a); }
 void hud_image(int slot, int x, int y, int w, int h, int a) {
+#ifdef PS2
+	if (!logo_px_[slot] && image_nom[slot][0]) hud_image_charger(slot, image_nom[slot]);
+#endif
 	u8 *logo_px = logo_px_[slot]; u32 *logo_clut = logo_clut_[slot];
 	if (!logo_px) return;
 	sceGuEnable(GU_TEXTURE_2D);

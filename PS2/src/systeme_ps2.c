@@ -129,9 +129,9 @@ void ps2_demarrer(int argc, char **argv) {
 	pad_ok = padInit(0) >= 0; padPortOpen(0, 0, pad_mem[0]);
 	if (!disque && !strncmp(prog, "mass", 4)) { CHARGER(iomanX); CHARGER(fileXio); fileXioInit(); CHARGER(bdm); CHARGER(bdmfs_fatfs); CHARGER(usbd); CHARGER(usbmass_bd); }
 	if (rom("rom0:LIBSD") < 0) CHARGER(freesd);
-	CHARGER(audsrv); printf("[1]\n");
-	int f = open("rom0:ROMVER", O_RDONLY); char v[16] = {0}; if (f >= 0) { read(f, v, 14); close(f); } gu_pal = v[4] == 'E'; printf("[2] %s\n", v);
-	ee_sema_t q = {.init_count = 1, .max_count = 1}; sem_bloc = CreateSema(&q); q.init_count = 0; sem_ecrire = CreateSema(&q); blocs_lire(); printf("[3]\n");
+	CHARGER(audsrv);
+	int f = open("rom0:ROMVER", O_RDONLY); char v[16] = {0}; if (f >= 0) { read(f, v, 14); close(f); } gu_pal = v[4] == 'E';
+	ee_sema_t q = {.init_count = 1, .max_count = 1}; sem_bloc = CreateSema(&q); q.init_count = 0; sem_ecrire = CreateSema(&q); blocs_lire();
 	ee_thread_t th = {.func = fil_ecriture, .stack = pile_s, .stack_size = sizeof pile_s, .gp_reg = &_gp, .initial_priority = 30}; int id = CreateThread(&th); if (id >= 0) StartThread(id, 0);
-	ps2_erreur_pak = pak_ouvrir(prog); printf("[4] %d\n", ps2_erreur_pak); if (ps2_erreur_pak) printf("MAKILA.PAK introuvable (%d)\n", ps2_erreur_pak);
+	ps2_erreur_pak = pak_ouvrir(prog); if (ps2_erreur_pak) printf("MAKILA.PAK introuvable (%d)\n", ps2_erreur_pak);
 }

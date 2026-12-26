@@ -124,9 +124,14 @@ static u8 *paquet_liste(const SommetT *v, int nv, const float ce[3], float ech, 
 
 static u8 *tampon; static u32 tampon_n;   /* place réservée une fois pour toutes à la plus grande carte */
 void monde_reserver(void) { u32 *t = pak_charger("tailles", 0); if (t) { tampon_n = t[0]; free(t); tampon = memalign(64, tampon_n + 64); if (!tampon) printf("memoire : cartes\n"); } }
+static u32 reste_deb;   /* sous la plus grande carte, la place réservée n'est pas pleine : les véhicules s'y installent */
+u8 *monde_reste(u32 *n) { *n = tampon && carte == tampon && tampon_n > reste_deb + 64 ? tampon_n - reste_deb : 0; return *n ? tampon + reste_deb : 0; }
+void monde_reste_pris(u32 n) { reste_deb += (n + 1 + 63) & ~63; }
+int monde_dans_reserve(const void *p) { return tampon && (const u8 *)p >= tampon && (const u8 *)p < tampon + tampon_n; }
 int monde_charger(const char *chemin) {
 	char c[80]; strncpy(c, chemin, 79); c[79] = 0; char *q = strrchr(c, '.'); if (q) strcpy(q, ".mkv"); u32 taille = 0; if (!tampon) monde_reserver();
 	carte = pak_charger_dans(c, tampon, tampon_n, &taille); if (!carte) return -1;
+	reste_deb = carte == tampon ? (taille + 1 + 63) & ~63 : 0;
 	const u32 *h = (const u32 *)carte; const float *hf = (const float *)carte; if (memcmp(carte, "MKV1", 4)) { carte = 0; return -2; }
 	nm = h[1]; x0 = hf[2]; z0 = hf[3]; pas = hf[4]; n = h[5]; cm = h[6]; mat_herbe = h[7]; v4 = h[8]; nb_tex = h[9]; monde_demi = -x0 - 2.0f;
 	haut = (const float *)(carte + h[10]); herbe = v4 ? carte + h[11] : 0; couleurs = (const u16 *)(carte + h[12]); morceaux = (MorceauV *)(carte + h[14]); groupes = (GroupeV *)(carte + h[15]);

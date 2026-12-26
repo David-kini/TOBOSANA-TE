@@ -42,7 +42,7 @@ static int16_t touche(unsigned port, unsigned dev, unsigned idx, unsigned id) {
 		int m = 0; for(auto &a : appuis) if(image_cour >= a.image && image_cour < a.image + a.duree) m |= a.masque;
 		return id == RETRO_DEVICE_ID_JOYPAD_MASK ? m : (m >> id) & 1;
 	}
-	if((dev & 0xff) == RETRO_DEVICE_ANALOG) for(auto &s : sticks) if(image_cour >= s.image && image_cour < s.image + s.duree && idx < 2) return s.v[idx * 2 + id];
+	if((dev & 0xff) == RETRO_DEVICE_ANALOG) for(auto &s : sticks) if(image_cour >= s.image && image_cour < s.image + s.duree && idx < 2) return s.v[idx * 2 + id] <= 0 ? -32512 : (s.v[idx * 2 + id] - 128) * 256;   // -32768 déborde dans Play!
 	return 0;
 }
 static size_t audio(const int16_t *d, size_t n) { if(son) fwrite(d, 4, n, son); return n; }

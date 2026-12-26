@@ -315,6 +315,9 @@ static void coupe_reset(void); static void ville_reset(void); static void ville_
 static int ville_balle(float ax, float az, float *bx, float *by, float *bz, int de_patrick); static void ville_souffle(float x, float y, float z, int de_patrick); static int ville_visibles(Perso **l, float ex, float ez, float dx, float dz);
 static void nouvelle_partie(void) {
 	monde_ruine_reset();   /* la maison détruite en mission 03 est remise debout */
+#ifdef PS2
+	hud_images_rendre();
+#endif
 	charger_carte(camp.mission);
 	feu_charger(contenu_data(info[carte_chargee].feux));   /* v1.3 : flammes animées, remises à neuf à chaque partie (fichier absent = aucun feu) */
 	nb_persos = 0; m23_restants = 0; cine_seuls = 0; groupe_serre = 0; plan_proche = 0.3f; civils_touches = 0; cible = -1; couvert = 0; oeil_h = 1.62f; pench_x = pench_z = roulis = 0; cible_y = 1.4f;
@@ -1961,8 +1964,11 @@ static int niveau_libre, niveau_choisi, niveau_dispo_direct;   /* 21/12 : choix 
 #define NB_MENU 8
 #endif
 static int menu_principal(float t, u32 ap) {
+#ifndef TEST_FINIES
+#define TEST_FINIES 0x7
+#endif
 #ifdef TEST_NIVEAUX
-	if (!menu_init) { camp_nouvelle(&camp, 1, 0x7); camp.mission = 3; camp.etat_mission = MISSION_TERMINEE; sauv_etat = SAUV_OK; }
+	if (!menu_init) { camp_nouvelle(&camp, 1, TEST_FINIES); camp.mission = 3; camp.etat_mission = MISSION_TERMINEE; sauv_etat = SAUV_OK; }
 #endif
 	int valide = sauv_etat == SAUV_OK;
 	if (!menu_init) { menu_init = 1; menu_sel = valide ? 1 : 0; }

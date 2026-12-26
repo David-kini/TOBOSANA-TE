@@ -21,6 +21,7 @@ int hud_logo_charger(const char *chemin);
 void hud_logo(int x, int y, int w, int h, int a);
 /* v1.3 : deux images (0 = affiche du titre, 1 = photo d'ambiance des menus, data/menu_fond.bin) */
 int hud_image_charger(int slot, const char *chemin);
+void hud_images_rendre(void);   /* PS2 */
 void hud_image(int slot, int x, int y, int w, int h, int a);
 /* vignette 128 x 64, 256 couleurs (fichier « VIGN » du menu de téléchargement) : une seule en mémoire ; 0 si chargée */
 int hud_vignette_charger(const char *chemin);
