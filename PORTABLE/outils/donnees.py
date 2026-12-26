@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""donnees.py DOSSIER_JEU SORTIE [--utiles LISTE] : prépare les données de la version portable à partir de celles de la PSP.
+"""donnees.py DOSSIER_JEU SORTIE : prépare les données de la version portable à partir de celles de la PSP.
 DOSSIER_JEU : dossier MAKILA/data de la version PSP complète (lu, jamais modifié). Chaque fichier est compressé (gzip) ou, pour les musiques, encodé en MP3.
 SORTIE/liste.json : version, ordre de démarrage, et pour chaque fichier [taille, empreinte des cartes, nom publié, octets à recevoir].
---utiles : noms des fichiers dont le jeu se sert (outils/utiles.txt) ; les anciens modèles gardés comme solution de repli n'ont pas à voyager."""
+outils/laisses.txt : anciens modèles que le jeu garde comme solution de repli et n'ouvre jamais quand les nouveaux sont là ; ils restent dans le dépôt et ne voyagent pas.
+outils/demarrage.txt : fichiers ouverts avant le menu, dans l'ordre."""
 import gzip, hashlib, json, os, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
@@ -10,7 +11,8 @@ from PIL import Image
 ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PSP = os.path.join(ICI, '..', 'PSP')
 LIVRE = {'1c9c514ff6b2fd6cac54d9226b886ee4b3837528e5986899c8246f4f405adbcc': 'mission_014.dat',
-         'd62651dc593733bb0c826fa6416d811b2a28c279711fac662adf83f661e42951': 'patrouille_est.dat'}
+         'd62651dc593733bb0c826fa6416d811b2a28c279711fac662adf83f661e42951': 'patrouille_est.dat',
+         '56083a34bbf3393f7b714e2f8e12d7fe1a6d46b3561fca8bf0bbbdc552858bec': 'pack03.mkw'}   # la carte du quartier est (src/contenu_port.c)
 
 
 def empreinte(d):
@@ -42,7 +44,7 @@ def publier(a):
 
 def main():
     src, sortie = sys.argv[1:3]
-    utiles = set(open(sys.argv[sys.argv.index('--utiles') + 1]).read().split()) if '--utiles' in sys.argv else None
+    laisses = set(open(os.path.join(ICI, 'outils', 'laisses.txt')).read().split())
     os.makedirs(sortie, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         fichiers = {n: os.path.join(src, n) for n in os.listdir(src)
@@ -63,7 +65,7 @@ def main():
         image(im.crop((0, y, im.width, y + int(im.width * 272 / 480))), 'logo.jpg', 1600)
         fichiers.update({n: os.path.join(tmp, n) for n in os.listdir(tmp)})
 
-        noms = sorted(n for n in fichiers if utiles is None or n in utiles or n.endswith('.jpg') or n == 'police_hd.bin')
+        noms = sorted(n for n in fichiers if n not in laisses)
         with ProcessPoolExecutor(4) as e:
             liste = dict(e.map(publier, [(fichiers[n], n, sortie) for n in noms]))
     publies = {v[2] for v in liste.values()}

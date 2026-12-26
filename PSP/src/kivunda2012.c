@@ -351,6 +351,9 @@ static void maj_civil_k12(Perso *p, float dt) {   /* états E_SUIT et E_ABRI ; r
 		float tx, tz; fil_point(2 + p->k_suit * 2, &tx, &tz);
 		tx += ((p->k_suit % 3) - 1) * 0.9f; tz += ((p->k_suit % 2) ? 0.6f : -0.6f);
 		suivre_pas(p, dt, tx, tz, combat_proche(p->x, p->z));
+		/* coincé derrière un mur pendant que Patrick s'éloigne : au bout de 12 s il réapparaît dans la file, sinon l'escorte ne finit jamais (vu en mission 14) */
+		float ex = patrick->x - p->x, ez = patrick->z - p->z; if (ex * ex + ez * ez < 30 * 30) p->k_perdu = 0;
+		else if ((p->k_perdu += dt) > 12) { p->k_perdu = 0; p->x = tx; p->z = tz; p->y = monde_sol(tx, tz); }
 		return;
 	}
 	/* E_ABRI : court se cacher au point (bx, bz), puis reste accroupi, terrifié */

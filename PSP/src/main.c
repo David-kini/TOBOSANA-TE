@@ -77,6 +77,7 @@ typedef struct Perso_ {
 	int abri; float cote_t, cote;   /* M23 : 0 cherche un abri, 1 y court, 2 en position ; pas de côté */
 	/* v1.4 : missions de Kivunda 2012 */
 	int k_suit;             /* rang dans le groupe qui suit Patrick (0 = ne suit pas) */
+	float k_perdu;          /* secondes passées loin de Patrick alors qu'il doit le suivre */
 	int k_prot;             /* habitant protégé : sa mort compte pour l'échec de la mission */
 	int k_invuln;           /* ne peut pas mourir (personnage de l'histoire, ou Patrick pendant une cinématique) */
 	int k_nom;              /* nom affiché au-dessus de la tête (indice + 1 dans k12_noms ; 0 = aucun) */
@@ -2439,6 +2440,9 @@ int main(void) {
 				if (annonce_menu) { message_boite(annonce_menu, 0); if (appuye & (PSP_CTRL_CROSS | PSP_CTRL_CIRCLE | PSP_CTRL_START)) annonce_menu = 0; } else
 				{   /* v1.2 : menu principal sur l'affiche */
 					int r = menu_principal(temps_scene, appuye);
+#if defined(PORTABLE) && defined(TEST_MISSION)
+					if (r == 1 && TEST_MISSION >= 100) annonce_menu = dl_lancer(TEST_MISSION - 100, 1); else   /* test : 100 = mission 14, 101 = patrouille */
+#endif
 					if (r == 1) {   /* v1.4 : l'intro historique remplace la séquence d'images de l'hymne (toujours dans le code : S_HYMNE) */
 						intro_mission = 1; scene = S_HISTOIRE; temps_scene = 0; k12_intro_reset();
 #ifdef TEST_MISSION

@@ -20,7 +20,7 @@ EM_JS(int, js_existe, (const char *nom), { return MK.liste[UTF8ToString(nom)] ? 
 EM_JS(int, js_taille, (const char *nom), { return MK.liste[UTF8ToString(nom)][0]; });
 EM_JS(int, js_pret, (const char *nom), { const f = MK.recus.get(UTF8ToString(nom)); return f instanceof Uint8Array ? f.length : 0; });
 EM_ASYNC_JS(int, js_attendre_fichier, (const char *nom), { try { return (await MK.fichier(UTF8ToString(nom))).length; } catch (e) { console.error(e); return 0; } });
-EM_JS(void, js_prendre, (const char *nom, void *ou), { const n = UTF8ToString(nom); HEAPU8.set(MK.recus.get(n), ou); MK.recus.delete(n); });
+EM_JS(void, js_prendre, (const char *nom, void *ou), { const n = UTF8ToString(nom); HEAPU8.set(MK.recus.get(n), ou); MK.recus.delete(n); if (MK.vus) MK.vus.add(n); });
 EM_JS(int, js_sauv_taille, (const char *nom), { const s = MK.sauvLire(UTF8ToString(nom)); return s ? s.length : -1; });
 EM_JS(void, js_sauv_lire, (const char *nom, void *ou), { HEAPU8.set(MK.sauvLire(UTF8ToString(nom)), ou); });
 EM_JS(void, js_sauv_ecrire, (const char *nom, const void *d, int n), { MK.sauvEcrire(UTF8ToString(nom), n < 0 ? null : HEAPU8.slice(d, d + n)); });
@@ -84,7 +84,14 @@ int sceIoRename(const char *a, const char *b) {
 int sceIoMkdir(const char *f, int droits) { (void)f; (void)droits; return 0; }
 
 /* ------------------------------------------------------------------ horloge, arrêt */
+#ifdef TEST_AUTO   /* essais (outils/essai.js) : le temps du jeu avance d'un pas fixe par image, sans attendre l'écran */
+EM_JS(double, js_horloge, (void), { return MK.horloge(); });
+unsigned long long sceKernelGetSystemTimeWide(void) { return (unsigned long long)(js_horloge() * 1000.0); }
+int port_dessiner(void) { return EM_ASM_INT({ return MK.dessiner() ? 1 : 0; }); }
+int port_mission(void) { return EM_ASM_INT({ return MK.mission; }); }
+#else
 unsigned long long sceKernelGetSystemTimeWide(void) { return (unsigned long long)(emscripten_get_now() * 1000.0); }
+#endif
 unsigned int sceKernelGetSystemTimeLow(void) { return (unsigned int)sceKernelGetSystemTimeWide(); }
 int sceRtcGetCurrentTick(u64 *t) { *t = sceKernelGetSystemTimeWide(); return 0; }
 EM_JS(void, sceKernelExitGame, (void), { MK.quitter(); });
@@ -119,7 +126,8 @@ int port_appareil(void) { return EM_ASM_INT({ return MK.appareil; }); }
 #define DANS(p) ((p).etat && (p).x >= x && (p).x < x + l && (p).y >= y && (p).y < y + h)
 int port_touche(int x, int y, int l, int h) { if (!DANS(tape)) return 0; tape.etat = 0; return 1; }
 int port_survole(int x, int y, int l, int h) { return DANS(souris); }
-void port_scene(int s, int en_ligne, int conduite, int cine) { static int av = -1; int v = s | en_ligne << 8 | conduite << 9 | cine << 10; if (v != av) { av = v; EM_ASM({ MK.scene($0, $1, $2, $3); }, s, en_ligne, conduite, cine); } }
+static int en_action;   /* pendant l'action, les doigts commandent Patrick : pas de boutons dans les phrases */
+void port_scene(int s, int en_ligne, int conduite, int cine) { static int av = -1; en_action = s == 2 && !cine; int v = s | en_ligne << 8 | conduite << 9 | cine << 10; if (v != av) { av = v; EM_ASM({ MK.scene($0, $1, $2, $3); }, s, en_ligne, conduite, cine); } }
 int port_reglage(int k) { return EM_ASM_INT({ return MK.reglage($0); }, k); } void port_regler(int k, int v) { EM_ASM({ MK.regler($0, $1); }, k, v); }
 int port_quitter_possible(void) { return EM_ASM_INT({ return MK.android ? 1 : 0; }); }
 
@@ -145,7 +153,7 @@ int port_aide(int x, int y, const char *t, int e, u32 c, int align) {
 		n++;
 	}
 	if (!trouve) return 0;
-	int bouton = app == APP_TACTILE, ec = bouton ? 22 : 14, tot = -ec; for (int i = 0; i < n; i++) tot += hud_largeur(g[i].s, 1) + ec; int gx = align == 1 ? x - tot / 2 : align == 2 ? x - tot : x;
+	int bouton = app == APP_TACTILE && !en_action, ec = bouton ? 22 : 14, tot = -ec; for (int i = 0; i < n; i++) tot += hud_largeur(g[i].s, 1) + ec; int gx = align == 1 ? x - tot / 2 : align == 2 ? x - tot : x;
 	for (int i = 0; i < n; i++) {
 		int l = hud_largeur(g[i].s, 1), my = bouton ? 5 : 2; if (bouton && (g[i].b || g[i].cote)) { hud_rect(gx - 8, y - 3, l + 16, 21, 0xb0302820); hud_rect(gx - 8, y + 17, l + 16, 1, 0xff6894b0); }
 		hud_texte_brut(gx, y, g[i].s, 1, c, 0);

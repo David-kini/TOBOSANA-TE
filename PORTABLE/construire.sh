@@ -12,8 +12,8 @@ un() {
 }
 P=()
 for f in main lan salle feu campagne perso monde climat hud images_villes son; do un "$J/$f.c" -DJEU_PSP -include "$ICI/compat/fichiers.h" "$@" & P+=($!); done
-un "$ICI/src/gu_gl.c" & P+=($!)
-for f in systeme contenu_port; do un "$ICI/src/$f.c" -include "$ICI/compat/fichiers.h" & P+=($!); done
+un "$ICI/src/gu_gl.c" "$@" & P+=($!)
+for f in systeme contenu_port; do un "$ICI/src/$f.c" -include "$ICI/compat/fichiers.h" "$@" & P+=($!); done
 for p in "${P[@]}"; do wait "$p"; done
 emcc -O2 "$O"/*.o -o "$S/jeu.js" -sUSE_ZLIB=1 -sMAX_WEBGL_VERSION=2 -sMIN_WEBGL_VERSION=2 -sASYNCIFY -sASYNCIFY_IGNORE_INDIRECT=1 -sASYNCIFY_STACK_SIZE=131072 -sSTACK_SIZE=1048576 \
 	-sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=134217728 -sMAXIMUM_MEMORY=1073741824 -sEXPORTED_FUNCTIONS=_main,_port_son -sEXPORTED_RUNTIME_METHODS=callMain -sENVIRONMENT=web -sEXIT_RUNTIME=0 ${LIEN:-}

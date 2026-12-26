@@ -21,6 +21,9 @@ int  port_survole(int x, int y, int l, int h);   /* 1 si la souris vient de boug
 /* phrase d'aide « Croix : jouer   Rond : retour » : réécrite pour l'appareil et rendue cliquable ; 0 si ce n'en est pas une */
 int  port_aide(int x, int y, const char *t, int e, u32 c, int align);
 void port_scene(int scene, int en_ligne, int conduite, int cine);   /* pour afficher les bons boutons tactiles */
+#ifdef TEST_AUTO
+int port_mission(void);                /* mission demandée par outils/essai.js (-DTEST_MISSION=port_mission()) */
+#endif
 /* --- réglages gardés avec les sauvegardes du navigateur */
 enum { REG_REGARD, REG_IMAGE };        /* sensibilité (5 à 30, 10 = normal) ; image : 0 automatique, 1 fine, 2 économe */
 int  port_reglage(int k); void port_regler(int k, int v);

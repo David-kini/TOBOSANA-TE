@@ -360,4 +360,9 @@ void gu_debut_image(unsigned int ciel) {
 	port_taille(&el, &eh); float r = (float)el / (eh > 0 ? eh : 1); vl = r > 2.4f ? 2.4f * EH : r * EH; if (vl < EL) vl = EL;
 	clair_c = ciel; nc = nm = no = nl = ns = arene_n = 0; sale_m = sale_o = sale_l = 1; t_sale = 1; image_no++; if (image_no % 300 == 0) nettoyer(); sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
 }
-void gu_fin_image(void) { executer(); port_image_finie(); }
+#ifdef TEST_AUTO
+int port_dessiner(void);
+#else
+#define port_dessiner() 1
+#endif
+void gu_fin_image(void) { if (port_dessiner()) executer(); port_image_finie(); }
