@@ -520,12 +520,21 @@ static void porte_assaut(int g, int n) {   /* des combattants sortent de la rout
 	vague_mach = 5; vague(e, 4, n, 4); vague_mach = 3; as_actif = 1;
 	for (int i = 0; i < vague_n; i++) { Perso *q = vague_p[i]; if (!q) continue; q->a = angle_vers(-p[2], -p[3]); q->k_retard = 0; if (q->k_mach) continue; if (i % 4 == 3) { q->k_loin = 22; continue; } q->k_assaut = 2 + g; q->k_loin = 0; }
 }
-static void porte_ouvrir_attaque(int g, float duree, int n) { portes[g].actif = 1; portes[g].t = duree; if (portes[g].etat < 60) portes[g].etat = 60; m18_cd[g] = 14; porte_assaut(g, n); char b[48]; sprintf(b, "ATTAQUE : PORTE %s", PORTE_NOM[g]); annoncer(b, 3); }
+static void porte_ouvrir_attaque(int g, float duree, int n) { portes[g].actif = 1; portes[g].t = duree; if (portes[g].etat < 60) portes[g].etat = 60; 
+#ifdef TEST_PORTE   /* essais : une porte presque cassée */
+	portes[g].etat = TEST_PORTE;
+#endif
+	m18_cd[g] = 14; porte_assaut(g, n); char b[48]; sprintf(b, "ATTAQUE : PORTE %s", PORTE_NOM[g]); annoncer(b, 3); }
+static int portes_attaquees(void) { int n = 0; for (int g = 0; g < 4; g++) n += portes[g].actif; return n; }
 static void portes_maj(float dt) {
 	static float cri; if (cri > 0) cri -= dt; float bas = 1e9f; int but = -1;
 	for (int g = 0; g < 4; g++) {
 		const float *p = PORTES[g]; int n = 0; for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->type != T_M23 || q->etat == E_MORT || q->x > 4000) continue; float dx = q->x - p[0], dz = q->z - p[1]; if (dx * dx + dz * dz < 4.4f * 4.4f) n++; }
-		if (n) portes[g].etat -= (1.6f + 1.9f * n) * dt; else if (portes[g].etat < 100) portes[g].etat += 0.9f * dt; if (portes[g].etat > 100) portes[g].etat = 100;
+		/* sans Patrick à moins de 24 m, la garnison plie : une porte laissée seule tombe avant la fin de son chronomètre ; avec lui, elle est réparée peu à peu */
+		float dx = patrick->x - p[0], dz = patrick->z - p[1]; int la = dx * dx + dz * dz < 24 * 24;
+		if (n) portes[g].etat -= (1.6f + 1.9f * n) * dt; else if (la || !portes[g].actif) portes[g].etat += 1.5f * dt;
+		if (!la && portes[g].actif && porte_assaillants(g)) portes[g].etat -= (portes_attaquees() > 1 ? 1.6f : 1.9f) * dt;
+		if (portes[g].etat > 100) portes[g].etat = 100;
 		if (n && portes[g].etat < 45 && cri <= 0) { cri = 7; char b[64]; sprintf(b, "La porte %s va céder !", g == PN ? "du nord" : g == PE ? "de l'est" : g == PS ? "du sud" : "de l'ouest"); annoncer(b, 2.5f); }
 #ifdef TEST_INVULN
 		if (portes[g].etat < 20) portes[g].etat = 20;
@@ -539,7 +548,6 @@ static void portes_maj(float dt) {
 	}
 	if (but >= 0) k12_but(PORTES[but][0] - PORTES[but][2] * 5, PORTES[but][1] - PORTES[but][3] * 5, 9); else k12_but_r = 0;
 }
-static int portes_attaquees(void) { int n = 0; for (int g = 0; g < 4; g++) n += portes[g].actif; return n; }
 static const Plan M18_A[] = {{R_M18_A1, 3.8f, p2_plan}, {R_M18_A2, 3.6f, p2_plan}, {R_M18_A3, 2.8f, p2_plan}, {-1, 3.2f, p2_plan}};
 static const P2Cam M18_A_CAM[] = {P2_DUO(N_ILUNGA, 0), P2_DUO(N_MAKWALA, 0), P2_DUO(0, N_MAKWALA), P2_TRAV(0, {26, 20, 30, 0, 2, -20}, {14, 15, 22, 0, 2, -40})};
 static void m18_places(void) { p2_tenir(N_ILUNGA, 1.6f, 40.2f, 0); p2_tenir(N_MAKWALA, -2.0f, 40.4f, 0); p2_tenir(N_JOEL, 2.0f, -40.2f, PI); p2_tenir(N_MBAYO, 50.6f, -1.8f, PI2); fil_reset(); fil_maj(); }
