@@ -15,10 +15,10 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; background: #0b0a09; color: #eee6da; font-family: Barlow, system-ui, sans-serif; overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none; touch-action: none; }
-#jeu { position: fixed; inset: 0; outline: 0; }
+#jeu { position: fixed; top: 0; right: 0; bottom: 0; left: 0; outline: 0; }
 #ecran { width: 100%; height: 100%; display: block; }
-#accueil { position: fixed; inset: 0; z-index: 5; display: grid; place-items: end center; background: #0b0a09 url(fond.jpg) center 28% / cover; transition: opacity .45s; }
-#accueil::before { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 35%, #0b0a09e6 88%); }
+#accueil { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 5; display: grid; place-items: end center; background: #0b0a09 url(fond.jpg) center 28% / cover; transition: opacity .45s; }
+#accueil::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(transparent 35%, #0b0a09e6 88%); }
 #accueil.parti { opacity: 0; pointer-events: none; }
 #accueil > div { position: relative; width: min(440px, 84vw); padding-bottom: max(6vh, env(safe-area-inset-bottom)); text-align: center; }
 .barre { height: 4px; background: #ffffff2e; overflow: hidden; }
@@ -32,7 +32,7 @@ html, body { margin: 0; height: 100%; background: #0b0a09; color: #eee6da; font-
 #b-plein { position: fixed; right: 10px; top: 10px; z-index: 3; width: 34px; height: 34px; border: 0; padding: 7px; background: #0b0a0980; color: #eee6da; cursor: pointer; opacity: .55; }
 #b-plein:hover, #b-plein:focus-visible { opacity: 1; } .en-jeu #b-plein, .tactile #b-plein, .android #b-plein { display: none; }
 svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-#mains { display: none; position: absolute; inset: 0; pointer-events: none; }
+#mains { display: none; position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
 .tactile.en-jeu #mains { display: block; }
 #mains b { position: absolute; border-radius: 50%; background: #14110e66; border: 1.5px solid #ffffff59; color: #fffffff0; width: calc(var(--t) * var(--u)); height: calc(var(--t) * var(--u)); right: calc(var(--d) * var(--u) + env(safe-area-inset-right)); bottom: calc(var(--b) * var(--u)); padding: calc(var(--t) * var(--u) * .24); }
 #mains b.tenu { background: #b0544cb3; border-color: #fff; }
@@ -41,13 +41,13 @@ svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColo
 #b-pause { --t: 28; --d: 10; --b: 194; } #b-fiche { --t: 28; --d: 48; --b: 194; }
 #b-gaz { --t: 66; --d: 16; --b: 30; } #b-frein { --t: 52; --d: 92; --b: 24; }
 #mains #b-gaz, #mains #b-frein { display: none; font: 700 calc(12 * var(--u)) Oswald, sans-serif; padding: 0; place-items: center; }
-.conduite #mains #b-gaz, .conduite #mains #b-frein { display: grid; } .conduite :is(#b-tir, #b-visee, #b-accroupi, #b-recharge, #b-arme, #b-fiche) { display: none; }
-.en-ligne :is(#b-arme, #b-fiche) { display: none; }
+.conduite #mains #b-gaz, .conduite #mains #b-frein { display: grid; } .conduite #b-tir, .conduite #b-visee, .conduite #b-accroupi, .conduite #b-recharge, .conduite #b-arme, .conduite #b-fiche { display: none; }
+.en-ligne #b-arme, .en-ligne #b-fiche { display: none; }
 #stick { position: absolute; width: calc(96 * var(--u)); height: calc(96 * var(--u)); border-radius: 50%; background: #14110e59; border: 1.5px solid #ffffff4d; display: grid; place-items: center; }
 #stick i { width: 42%; height: 42%; border-radius: 50%; background: #ffffff8c; }
 #pouce { position: absolute; left: calc(34 * var(--u) + env(safe-area-inset-left)); bottom: calc(24 * var(--u)); width: calc(78 * var(--u)); height: calc(78 * var(--u)); border-radius: 50%; border: 1.5px dashed #ffffff40; }
 #stick:not([hidden]) ~ #pouce { opacity: 0; }
-#tourner { display: none; position: fixed; inset: 0; z-index: 9; background: #0b0a09; place-content: center; justify-items: center; gap: 18px; text-align: center; font-size: 19px; }
+#tourner { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; background: #0b0a09; place-content: center; justify-items: center; gap: 18px; text-align: center; font-size: 19px; }
 #tourner svg { width: 72px; height: 72px; color: var(--terre); }
 @media (orientation: portrait) and (pointer: coarse) { #tourner { display: grid; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

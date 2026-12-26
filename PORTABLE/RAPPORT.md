@@ -26,5 +26,7 @@ Jeu à plusieurs sur le même Wi-Fi : APK seulement, un navigateur ne peut pas o
 - Duel entre deux pages avec un réseau simulé ; classe Java `Reseau` essayée sur une vraie prise UDP (JVM).
 - Code Android compilé aussi contre la bibliothèque d'Android 14 ; signatures v2 et v3 vérifiées. Serveur du lanceur essayé avec PowerShell 7 sous Linux.
 
+- Émulateur Android 11 (WebView 83, sans accélération, donc très lent) : installation, chargement, menus au doigt, introduction, mission 1 affichée. Cet essai a montré que l'ancienne WebView refusait `??=`, `inset` et `:is()` : corrigé (esbuild pour Chrome 80, CSS réécrit).
+
 ## Pas essayé
-Un vrai téléphone ou un émulateur Android, un vrai PC Windows, Firefox et Safari, une manette, la fluidité réelle, les sons à l'oreille, une partie entre deux vrais téléphones, l'équipe et la défense de Goma.
+Un vrai téléphone, un vrai PC Windows, Firefox et Safari, une manette, la fluidité réelle, les sons à l'oreille, une partie entre deux vrais téléphones, l'équipe et la défense de Goma.
