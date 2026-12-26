@@ -114,7 +114,7 @@ void sceKernelExitGame(void) {
 	gu_attendre(); static char *arg[1] = {0}; LoadExecPS2("rom0:OSDSYS", 0, arg); for (;;) SleepThread();
 }
 
-void ps2_memoire(const char *ou) { struct mallinfo m = mallinfo(); extern int perso_octets; printf("memoire %s : pris %d Ko, tas %d Ko, personnages %d Ko, liste %d o, envois %d o, dessins %d\n", ou, (int)m.uordblks >> 10, (int)m.arena >> 10, perso_octets >> 10, gu_stat_chaine, gu_stat_envois, gu_stat_dessins); }
+void ps2_memoire(const char *ou) { struct mallinfo m = mallinfo(); extern int perso_octets; printf("memoire %s : pris %d Ko, tas %d Ko, personnages %d Ko, liste %d o, envois %d o, dessins %d, libre %d Ko\n", ou, (int)m.uordblks >> 10, (int)m.arena >> 10, perso_octets >> 10, gu_stat_chaine, gu_stat_envois, gu_stat_dessins, (int)(((u32)EndOfHeap() - (u32)sbrk(0)) >> 10) + ((int)m.fordblks >> 10)); }
 /* ---- démarrage */
 int ps2_erreur_pak;
 static int charger_irx(const char *nom, void *d, u32 n) { int r = 0, id = SifExecModuleBuffer(d, n, 0, 0, &r); if (id < 0) printf("module %s : %d\n", nom, id); return id; }

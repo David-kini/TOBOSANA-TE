@@ -20,7 +20,7 @@
 #define BLOC_Z (2 * BLOC_FB)
 #define BLOC_TEX (BLOC_Z + BLOC_FB / 2)
 #define NB_BLOCS 16384
-#define TAILLE_LISTE (640 * 1024)
+#define TAILLE_LISTE (768 * 1024)
 #define TAILLE_MEM (320 * 1024)
 
 extern u32 vu_debut[] __attribute__((section(".vutext"))), vu_fin[] __attribute__((section(".vutext")));
@@ -101,6 +101,7 @@ static ScePspFMatrix4 mats[4]; static int mat_c; static float pv[16]; static int
 
 /* ce que le GS a déjà reçu */
 static u64 gs_ant[8]; static int gs_connu;
+static int sale = 1;   /* un réglage a changé depuis le dernier dessin 3D */
 
 /* ------------------------------------------------------------------ mémoire de textures */
 typedef struct { const void *cle; int bloc, nb, bp[7], bw[7], niv; } EntTex;
@@ -177,7 +178,13 @@ static const EntTex *tex_charger(void) {
 /* ------------------------------------------------------------------ registres du GS : seulement ce qui a changé */
 static int log2i(int v) { int n = 0; while ((1 << n) < v) n++; return n; }
 /* renvoie les bits TME, FGE et ABE de PRIM */
+static int niveau_k(float densite) {   /* niveau de détail = log2(distance) + K ; K vient du nombre de texels par mètre ; log2 approché, au quart de niveau */
+	union { float f; u32 i; } b = {densite * (1 / 300.0f)}; int ex = (int)(b.i >> 23) - 127; b.i = (b.i & 0x7fffff) | 0x3f800000;
+	int k = (int)((ex + (b.f - 1) * (1.3465f - 0.3465f * (b.f - 1)) + tx.biais) * 4 + 1000.5f) * 4 - 4000; return k < -2047 ? -2047 : k > 2047 ? 2047 : k;
+}
 static int regler_gs(float densite, int plat) {
+	static int prim_av, ki_av, dens_av; int ki = 0, avec = densite > 0; if (!plat && avec && tx.niv > 0) ki = niveau_k(densite);
+	if (!sale && !plat && gs_connu && ki == ki_av && avec == dens_av) return prim_av;   /* même matière que le dessin précédent : rien à envoyer, pas d'attente du VU1 */
 	u64 r[8]; int prim = 0; static const u8 num[8] = {R_TEX0, R_TEX1, R_CLAMP, R_MIPTBP1, R_TEST, R_ALPHA, R_ZBUF, R_FOGCOL};
 	int tex = etat[GU_TEXTURE_2D] && tx.px[0]; memcpy(r, gs_ant, sizeof r); r[1] &= ~0ull;
 	int avant = n_envois; tag_fermer(); tag_ouvrir(V_FLUSH, V_NOP);   /* tout ce que le VU1 a envoyé est dessiné avant de changer quoi que ce soit */
@@ -186,8 +193,8 @@ static int regler_gs(float densite, int plat) {
 		int t8 = tx.psm == GU_PSM_T8, mip = tx.niv > 0 && !plat && densite > 0;
 		r[0] = (u64)e->bp[0] | (u64)e->bw[0] << 14 | (u64)(t8 ? 0x13 : 0) << 20 | (u64)log2i(tx.w[0]) << 26 | (u64)log2i(tx.h[0]) << 30 | (u64)(tx.cc == GU_TCC_RGBA) << 34 | (u64)(tx.fonc == GU_TFX_REPLACE) << 35 | (u64)cb << 37 | (t8 ? 1ull << 61 : 0);
 		int lin = tx.mag == GU_LINEAR || plat; r[1] = (u64)lin << 5 | (u64)lin << 6;
-		if (mip) {   /* niveau de détail = log2(distance) + K ; K vient du nombre de texels par mètre */
-			float k = (logf(densite / 300.0f) * 1.442695f + tx.biais) * 16; int ki = k < -2047 ? -2047 : k > 2047 ? 2047 : (int)k; int mx = tx.niv > 3 ? 3 : tx.niv;
+		if (mip) {
+			int mx = tx.niv > 3 ? 3 : tx.niv;
 			r[1] = (u64)mx << 2 | 1ull << 5 | 4ull << 6 | (u64)(ki & 0xfff) << 32;
 			r[3] = 0; for (int l = 1; l <= mx; l++) r[3] |= ((u64)e->bp[l] | (u64)e->bw[l] << 14) << (20 * (l - 1));
 		}
@@ -206,7 +213,7 @@ static int regler_gs(float densite, int plat) {
 		for (int i = 0; i < 8; i++) if (!gs_connu || r[i] != gs_ant[i]) ad(num[i], r[i]);
 		direct_fermer(); memcpy(gs_ant, r, sizeof r); gs_connu = 1;
 	}
-	return prim;
+	sale = plat; prim_av = prim; ki_av = ki; dens_av = avec; return prim;
 }
 
 /* ------------------------------------------------------------------ matrices */
@@ -216,9 +223,10 @@ static void mul(ScePspFMatrix4 *r, const ScePspFMatrix4 *a, const ScePspFMatrix4
 	*r = t;
 }
 void gumLoadIdentity(ScePspFMatrix4 *m) { memset(m, 0, sizeof *m); m->x.x = m->y.y = m->z.z = m->w.w = 1; }
-#define TOUCHE() (pv_change |= mat_c != GU_MODEL)
+static int mod_neutre;   /* la matrice du modèle est l'identité (décor) */
+#define TOUCHE() (mat_c != GU_MODEL ? (pv_change = 1) : (mod_neutre = 0))
 void sceGumMatrixMode(int m) { mat_c = m; }
-void sceGumLoadIdentity(void) { gumLoadIdentity(&mats[mat_c]); TOUCHE(); }
+void sceGumLoadIdentity(void) { gumLoadIdentity(&mats[mat_c]); TOUCHE(); if (mat_c == GU_MODEL) mod_neutre = 1; }
 void sceGumLoadMatrix(const ScePspFMatrix4 *m) { mats[mat_c] = *m; TOUCHE(); }
 void sceGumTranslate(const ScePspFVector3 *t) { ScePspFMatrix4 *m = &mats[mat_c]; m->w.x += m->x.x * t->x + m->y.x * t->y + m->z.x * t->z; m->w.y += m->x.y * t->x + m->y.y * t->y + m->z.y * t->z; m->w.z += m->x.z * t->x + m->y.z * t->y + m->z.z * t->z; TOUCHE(); }
 void sceGumScale(const ScePspFVector3 *s) { ScePspFMatrix4 *m = &mats[mat_c]; float *f = (float *)m; for (int i = 0; i < 4; i++) { f[i] *= s->x; f[4 + i] *= s->y; f[8 + i] *= s->z; } TOUCHE(); }
@@ -238,12 +246,13 @@ void sceGumLookAt(ScePspFVector3 *o, ScePspFVector3 *v, ScePspFVector3 *h) {
 	ScePspFMatrix4 m = {{s[0], u[0], -f[0], 0}, {s[1], u[1], -f[1], 0}, {s[2], u[2], -f[2], 0}, {0, 0, 0, 1}};
 	mul(&mats[mat_c], &mats[mat_c], &m); ScePspFVector3 t = {-o->x, -o->y, -o->z}; sceGumTranslate(&t); TOUCHE();
 }
-static void projection(float *out) {   /* projection x vue x modèle, colonnes prêtes pour le VU1 */
+static void projeter_vue(void) {   /* projection x vue x modèle, colonnes prêtes pour le VU1 */
 	if (pv_change) {
 		ScePspFMatrix4 t; mul(&t, &mats[GU_PROJECTION], &mats[GU_VIEW]); memcpy(pv, &t, sizeof pv); pv_change = 0;
 		for (int c = 0; c < 4; c++) { pv[c * 4] /= GARDE_X; pv[c * 4 + 1] /= GARDE_Y; }
 	}
-	mul((ScePspFMatrix4 *)out, (const ScePspFMatrix4 *)pv, &mats[GU_MODEL]);
+}
+static void projection(float *out) { projeter_vue(); mul((ScePspFMatrix4 *)out, (const ScePspFMatrix4 *)pv, &mats[GU_MODEL]);
 }
 
 /* ------------------------------------------------------------------ dessin par le VU1 */
@@ -271,6 +280,10 @@ static void constantes(int prog, int prim, const float *m, float eu, float ev, f
 }
 void gu_decor(int prog, const void *paquet, int qwc, const float centre[3], float s, float eu, float ev, float densite, int prim) {
 	if (!qwc || !place(4096)) return;
+	if (mod_neutre) {   /* décor : seulement un décalage et une échelle */
+		float M[16]; projeter_vue(); for (int l = 0; l < 4; l++) { M[l] = pv[l] * s; M[4 + l] = pv[4 + l] * s; M[8 + l] = pv[8 + l] * s; M[12 + l] = pv[l] * centre[0] + pv[4 + l] * centre[1] + pv[8 + l] * centre[2] + pv[12 + l]; }
+		constantes(prog, prim, M, eu, ev, densite, (etat[GU_TEXTURE_2D] ? 128.0f : 255.0f) / 248.0f); tag_ref(paquet, qwc, V_NOP, V_NOP); return;
+	}
 	ScePspFMatrix4 garde = mats[GU_MODEL], *m = &mats[GU_MODEL]; float M[16]; int mc = mat_c; mat_c = GU_MODEL;
 	ScePspFVector3 t = {centre[0], centre[1], centre[2]}, e = {s, s, s}; sceGumTranslate(&t); sceGumScale(&e); projection(M); *m = garde; mat_c = mc;
 	constantes(prog, prim, M, eu, ev, densite, (etat[GU_TEXTURE_2D] ? 128.0f : 255.0f) / 248.0f);
@@ -359,22 +372,22 @@ void sceGuDrawArray(int prim, int type, int n, const void *index, const void *so
 }
 
 /* ------------------------------------------------------------------ réglages simples */
-void sceGuEnable(int e) { etat[e] = 1; }
-void sceGuDisable(int e) { etat[e] = 0; }
-void sceGuBlendFunc(int op, int s, int d, unsigned int fs, unsigned int fd) { (void)op; (void)s; (void)fs; (void)fd; bl_op = d == GU_ONE_MINUS_SRC_ALPHA; }
-void sceGuAlphaFunc(int f, int r, int m) { (void)m; at_f = f; at_ref = r; }
-void sceGuDepthMask(int m) { zmasque = m; }
-void sceGuDepthOffset(int o) { zdecal = o; }
-void sceGuFog(float p, float l, unsigned int c) { fog_b = 1 / (l - p); fog_a = l * fog_b; fog_c = c; }
-void sceGuTexMode(int psm, int niv, int a, int s) { (void)a; (void)s; tx.psm = psm; tx.niv = niv > 6 ? 6 : niv; }
-void sceGuTexImage(int l, int lw, int h, int bw, const void *px) { (void)bw; if (l < 7) { tx.w[l] = lw; tx.h[l] = h; tx.px[l] = px; } }
-void sceGuTexFunc(int f, int cc) { tx.fonc = f; tx.cc = cc; }
-void sceGuTexFilter(int mi, int ma) { tx.min = mi; tx.mag = ma; }
-void sceGuTexWrap(int u, int v) { tx.wu = u; tx.wv = v; }
-void sceGuTexScale(float u, float v) { tx.su = u; tx.sv = v; }
-void sceGuTexOffset(float u, float v) { tx.ou = u; tx.ov = v; }
-void sceGuTexLevelMode(int m, float b) { (void)m; tx.biais = b; }
-void sceGuClutLoad(int b, const void *c) { (void)b; tx.clut = c; }
+void sceGuEnable(int e) { if (!etat[e]) { etat[e] = 1; sale = 1; } }
+void sceGuDisable(int e) { if (etat[e]) { etat[e] = 0; sale = 1; } }
+void sceGuBlendFunc(int op, int s, int d, unsigned int fs, unsigned int fd) { sale = 1; (void)op; (void)s; (void)fs; (void)fd; bl_op = d == GU_ONE_MINUS_SRC_ALPHA; }
+void sceGuAlphaFunc(int f, int r, int m) { sale = 1; (void)m; at_f = f; at_ref = r; }
+void sceGuDepthMask(int m) { sale = 1; zmasque = m; }
+void sceGuDepthOffset(int o) { sale = 1; zdecal = o; }
+void sceGuFog(float p, float l, unsigned int c) { sale = 1; fog_b = 1 / (l - p); fog_a = l * fog_b; fog_c = c; }
+void sceGuTexMode(int psm, int niv, int a, int s) { sale = 1; (void)a; (void)s; tx.psm = psm; tx.niv = niv > 6 ? 6 : niv; }
+void sceGuTexImage(int l, int lw, int h, int bw, const void *px) { sale = 1; (void)bw; if (l < 7) { tx.w[l] = lw; tx.h[l] = h; tx.px[l] = px; } }
+void sceGuTexFunc(int f, int cc) { sale = 1; tx.fonc = f; tx.cc = cc; }
+void sceGuTexFilter(int mi, int ma) { sale = 1; tx.min = mi; tx.mag = ma; }
+void sceGuTexWrap(int u, int v) { sale = 1; tx.wu = u; tx.wv = v; }
+void sceGuTexScale(float u, float v) { sale = 1; tx.su = u; tx.sv = v; }
+void sceGuTexOffset(float u, float v) { sale = 1; tx.ou = u; tx.ov = v; }
+void sceGuTexLevelMode(int m, float b) { sale = 1; (void)m; tx.biais = b; }
+void sceGuClutLoad(int b, const void *c) { sale = 1; (void)b; tx.clut = c; }
 static void rgb(float *o, u32 c) { o[0] = (c & 255) / 255.0f; o[1] = (c >> 8 & 255) / 255.0f; o[2] = (c >> 16 & 255) / 255.0f; }
 void sceGuLight(int i, int t, int c, const ScePspFVector3 *p) { (void)t; (void)c; if (i > 2) return; float l = 1 / (sqrtf(p->x * p->x + p->y * p->y + p->z * p->z) + 1e-9f); dir[i][0] = p->x * l; dir[i][1] = p->y * l; dir[i][2] = p->z * l; }
 void sceGuLightColor(int i, int c, unsigned int v) { if (i < 3 && c == GU_DIFFUSE) rgb(coul[i], v); }
@@ -426,6 +439,7 @@ void gu_debut_image(unsigned int ciel) {
 	w = deb = listes[li]; mem_pos = 0; gs_connu = 0; n_envois = n_dessins = 0; tag_ouvrir(V_FLUSH, V_NOP); ciel_c = ciel; effacer(1, ciel); etat[GU_DEPTH_TEST] = 1;
 }
 static u32 us(void) { return sceKernelGetSystemTimeLow(); }
+unsigned int gu_chrono_us[6]; void gu_chrono(int k) { static u32 av; u32 t = us(); if (k >= 0) gu_chrono_us[k] += t - av; av = t; }
 void gu_fin_image(void) {
 	tag_fermer(); tag_ouvrir(V_FLUSH, V_NOP); direct_ouvrir(); mot64(TAG_AD(1)); mot64(0x0e); ad(R_FINISH, 0); direct_fermer(); tag_fermer(); tag[0] = 0x70000000 | (tag[0] & 0xffff);
 	gu_stat_chaine = (u8 *)w - (u8 *)deb; gu_stat_envois = n_envois; gu_stat_dessins = n_dessins;

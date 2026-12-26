@@ -211,6 +211,7 @@ static void vent_matrice(float sol, float force) {
 	sceGumLoadMatrix(&v);
 }
 #define MAX_VUS 128
+#define MAX_RANG 2048
 static short vus[MAX_VUS]; static float vus_d2[MAX_VUS];
 static int lod_visible(int lod, float d2, float r) {
 	int pres = d2 < (LOD_PRES + r) * (LOD_PRES + r), tres = d2 < (20 + r) * (20 + r);
@@ -233,14 +234,19 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 	for (int h = 0; h < (v4 ? 2 : 1); h++) { choisir_tex(h ? mat_herbe : 1);
 		for (int j = 0; j < nb; j++) { MorceauV *m = &morceaux[vus[j]]; int l = (vus_d2[j] < (lp + m->r) * (lp + m->r) ? 100 : 102) + h; for (int g = 0; g < 4 && g < m->ng; g++) if (groupes[m->g0 + g].lod == l) groupe(m, &groupes[m->g0 + g]); } }
 	sol_pres(px, pz);
+	/* les groupes visibles sont rangés une fois par matière, au lieu de relire tous les morceaux pour chaque matière */
+	static struct { short j, suite; int g; } rang[MAX_RANG]; static short prem[MAX_TEX + 2], dern[MAX_TEX + 2]; int nr = 0; memset(prem, -1, sizeof prem);
+	for (int j = 0; j < nb; j++) { const MorceauV *m = &morceaux[vus[j]]; for (int g = 0; g < m->ng && nr < MAX_RANG; g++) {
+		const GroupeV *gr = &groupes[m->g0 + g]; int q = gr->mat; if (gr->lod >= 100 || q < 0 || q > nb_tex || !lod_visible(gr->lod, vus_d2[j], m->r)) continue;
+		rang[nr].j = j; rang[nr].g = m->g0 + g; rang[nr].suite = -1; if (prem[q] < 0) prem[q] = nr; else rang[dern[q]].suite = nr; dern[q] = nr++; } }
 	for (int phase = 0; phase < 4; phase++) {   /* 0 posés sur le sol, 1 opaques, 2 découpés, 3 mélangés */
 		if (!phase) sceGuDepthOffset(24);
 		for (int mat = 0; mat <= nb_tex; mat++) {
 			int dr = mat ? tex[mat - 1].drapeau : 0, vent = dr == 3; if ((dr == 4 ? 0 : dr == 0 ? 1 : dr == 2 ? 3 : 2) != phase) continue; int pris = 0;
-			for (int j = 0; j < nb; j++) {
-				MorceauV *m = &morceaux[vus[j]]; int pres = vus_d2[j] < (LOD_PRES + m->r) * (LOD_PRES + m->r), pose = 0;
-				for (int g = 0; g < m->ng; g++) {
-					const GroupeV *gr = &groupes[m->g0 + g]; if (gr->mat != mat || gr->lod >= 100 || !lod_visible(gr->lod, vus_d2[j], m->r)) continue;
+			for (int e = prem[mat]; e >= 0;) {
+				int j = rang[e].j; MorceauV *m = &morceaux[vus[j]]; int pres = vus_d2[j] < (LOD_PRES + m->r) * (LOD_PRES + m->r), pose = 0;
+				for (; e >= 0 && rang[e].j == j; e = rang[e].suite) {
+					const GroupeV *gr = &groupes[rang[e].g];
 					if (!pris) { choisir_tex(mat); pris = 1; } if (vent && pres && !pose) { vent_matrice(monde_sol(m->cx, m->cz), 0.012f); pose = 1; }
 					groupe(m, gr);
 				}

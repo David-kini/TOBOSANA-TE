@@ -15,4 +15,5 @@ extern int gu_format_large;          /* 1 : téléviseur 16/9 */
 extern float gu_ky;                  /* hauteur d'image vue, par rapport à la PSP (0,75 en 4/3) */
 extern int gu_stat_chaine, gu_stat_envois, gu_stat_dessins; extern unsigned int gu_stat_cpu, gu_stat_gpu;
 extern int gu_pal;
+extern unsigned int gu_chrono_us[6]; void gu_chrono(int k);   /* essais : temps passé depuis l'appel précédent, ajouté au poste k (-1 : départ) */
 #endif

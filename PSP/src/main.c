@@ -1205,6 +1205,11 @@ static int projeter(float x, float y, float z, int *sx, int *sy) {
 	return 1;
 }
 
+#if defined(PS2) && defined(DEBUG)
+#define CHRONO(k) gu_chrono(k);
+#else
+#define CHRONO(k)
+#endif
 static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float cz) {
 	oe[0] = ex; oe[1] = ey; oe[2] = ez; ov[0] = cx; ov[1] = cy; ov[2] = cz;
 #ifdef TEST_SANS3D   /* mesures d'équilibre : rien à dessiner, l'essai va plus vite */
@@ -1240,7 +1245,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	float dx = cx - ex, dz = cz - ez, l = sqrtf(dx * dx + dz * dz) + 1e-4f; dx /= l; dz /= l;
 	sceGuEnable(GU_FOG);
 	monde_tan_h = tanf(fov * 0.5f * PI / 180.0f) * (480.0f / 272.0f);
-	nb_morceaux_vus = monde_dessiner(ex, ez, dx, dz, vue_m); monde_abris_dessiner(ex, ez, dx, dz);
+	CHRONO(0) nb_morceaux_vus = monde_dessiner(ex, ez, dx, dz, vue_m); CHRONO(1) monde_abris_dessiner(ex, ez, dx, dz);
 	dessiner_lac(ex, ez); dessiner_riviere(ex, ez);   /* v1.4 : mission 07 */
 	/* ombres rondes sous les personnages (avant eux : mélangées sur le sol) */
 	Perso *vus[MAX_PERSOS + 32]; int nb_vus = nb_persos; for (int i = 0; i < nb_persos; i++) vus[i] = &persos[i];
@@ -1260,7 +1265,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	k12_ombres_engins(ex, ez); monde_abris_ombres(ex, ez);
 	monde_ombres_fin();
 	/* personnages */
-	lumieres(); perso_tex_oublier(); perso_stat_tris = perso_stat_appels = 0;
+	CHRONO(2) lumieres(); perso_tex_oublier(); perso_stat_tris = perso_stat_appels = 0;
 	for (int i = 0; i < nb_vus; i++) {
 		Perso *p = vus[i];
 		if (p == patrick && k12_volant) continue;   /* dans la cabine */
@@ -1304,7 +1309,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		else modele_dessiner(mo, p->clip, p->t);
 		modele_couper(0, 0); modele_accroupir(0); modele_simple(0);
 	}
-	coupe_dessiner(ex, ez);
+	coupe_dessiner(ex, ez); CHRONO(3)
 	sceGuEnable(GU_CULL_FACE);
 	k12_dessiner_engins(ex, ez, dx, dz);   /* v1.4 : char, camion, motos, fusil au sol */
 	sceGuAmbient(0xff9a9a9a);
@@ -2702,12 +2707,13 @@ int main(void) {
 			}
 		}
 #if defined(PS2) && defined(DEBUG)
-		{ static int n; static u32 pire; if (gu_stat_cpu > pire) pire = gu_stat_cpu; if (++n % 60 == 0) { printf("scene %d m%d e%d ips %.1f cpu %u us (pire %u) decor %d/%d persos %d/%d ", scene, camp.mission, k12_etape, ips_lisse, gu_stat_cpu, (unsigned)pire, monde_stat_tris, monde_stat_appels, perso_stat_tris, perso_stat_appels); ps2_memoire(""); pire = 0; } }
+		CHRONO(4)
+		{ static int n; static u32 pire; if (gu_stat_cpu > pire) pire = gu_stat_cpu; if (++n % 60 == 0) { printf("scene %d m%d e%d ips %.1f cpu %u us (pire %u) decor %d/%d persos %d/%d ", scene, camp.mission, k12_etape, ips_lisse, gu_stat_cpu, (unsigned)pire, monde_stat_tris, monde_stat_appels, perso_stat_tris, perso_stat_appels); printf("jeu %u decor %u ombres %u persos %u reste %u us ", gu_chrono_us[0] / 60, gu_chrono_us[1] / 60, gu_chrono_us[2] / 60, gu_chrono_us[3] / 60, gu_chrono_us[4] / 60); memset(gu_chrono_us, 0, sizeof gu_chrono_us); ps2_memoire(""); pire = 0; } }
 #endif
 #ifdef DEBUG
 		{ static int n; if (++n % 60 == 0 && scene == S_JEU) printf("DBG t=%.1f pos=%.1f,%.1f a=%.2f Lx=%d Ly=%d b=%x pv=%d m23=%d mun=%d morceaux=%d\n", temps_scene, patrick->x, patrick->z, patrick->a, pad.Lx, pad.Ly, pad.Buttons, patrick->pv, m23_restants, munitions, nb_morceaux_vus); }
 #endif
-		gu_fin_image();
+		gu_fin_image(); CHRONO(-1)
 	}
 #ifndef PS2
 	sceGuTerm();
