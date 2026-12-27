@@ -10,7 +10,8 @@ Branche `psp-bataille-prairie` (part de `psp-modernisation`, avec `psp-prairie-c
 - La prairie d'origine fait 132 x 92 m ; la bataille en demande davantage. Le plateau continue vers le sud : 132 x 154 m, 147 000 touffes, une piste, deux buttes de tireurs, une butte pour le mortier, dix cratères, l'aire de l'hélicoptère. La crête et la vallée dans la brume n'ont pas bougé.
 - Au milieu du champ de bataille, l'herbe s'arrête au genou, sinon elle cachait les ennemis.
 - Déroulement inchangé : poste avancé submergé à la machette, convoi, six tâches (tenir la ligne, quatre tireurs, camion qui barre la route, deux voitures armées, mortier, tenir jusqu'aux renforts), fuite du M23, course vers l'hélicoptère, tir depuis la porte, fin, puis Kivunda 2012.
-- Le M23 arrive par la pente du nord, de plus près qu'avant (24 à 46 m du front au lieu de 36 à 56), et il est un peu plus nombreux : 9, 15 ou 18 combattants autour de Patrick selon la difficulté (8, 13 ou 16 avant).
+- Le M23 arrive par la pente du nord, de plus près qu'avant (24 à 46 m du front au lieu de 36 à 56); toujours 8, 13 ou 16 combattants autour de Patrick selon la difficulté.
+- Blocage corrigé : la tâche du mortier pouvait ne jamais finir. Le corps d'un servant mort resservait à un nouveau combattant, que la tâche comptait comme un servant vivant (`b_mortier_maj`).
 - Les blindés contournent les épaves et les cratères. Patrick reste sur le plateau : près du bord, la pente le ramène.
 - Les soldats, véhicules et armes reçoivent la lumière du crépuscule (`C_CREPUSCULE` dans `climat.c`).
 - Une sauvegarde faite dans la bataille sur l'ancien terrain reprend à la même étape, à la place prévue sur la prairie.
@@ -30,13 +31,20 @@ Mesuré à l'émulateur : 49,4 Mo pendant la mission 19, puis 50,7 Mo à Kivunda
 
 ## Fluidité (émulateur, pas une vraie PSP)
 
-Au premier essai, la mission tournait à 30 images par seconde. Calculs de brume et de vent faits une seule fois par image, tri de l'herbe allégé vu d'en haut, herbe écartée une image sur deux quand il y a foule. Résultat :
+Au premier essai, la mission tournait à 30 images par seconde. Calculs de brume et de vent faits une seule fois par image, tri de l'herbe allégé vu d'en haut, herbe écartée une image sur deux quand il y a foule. Brume de la vallée et arbres gardés d'une image à l'autre. Résultat :
 
-| Passage | Images par seconde (moyenne de l'essai) |
-|---|---|
-| Au sol, étapes 1 à 6 | 41 à 56 |
-| Hélicoptère | 43 à 50 |
-| Scènes filmées | environ 30 à 40 |
+| Passage (bataille jouée d'une traite par le pilote automatique) | Moyenne | Minimum relevé |
+|---|---|---|
+| Tâche 1, première vague | 39 | 33 |
+| Tâche 2, tireurs embusqués | 33 | 30 |
+| Tâche 3, camion barrage | 42 | 30 |
+| Tâches 4 et 5 | 51 à 54 | 35 |
+| Tâche 6, renforts | 38 | 35 |
+| Poursuite | 49 | 36 |
+| Hélicoptère | 33 | 30 |
+| Scènes filmées | 40 à 59 | 30 |
+
+Des essais courts, étape par étape, donnent des chiffres plus hauts (environ 50) : il y a alors moins de soldats à l'écran. Ce tableau est celui de la partie continue. Le reste du temps passe surtout dans les soldats (jusqu'à 48), l'herbe et leurs décisions.
 
 L'herbe lointaine s'allège toute seule quand la console peine, puis revient.
 

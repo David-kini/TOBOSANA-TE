@@ -44,6 +44,11 @@ int cam_voit(float x, float y, float z, float r) {
 	float a = fabsf(x * cam.dr.x + y * cam.dr.y + z * cam.dr.z), b = fabsf(x * cam.ht.x + y * cam.ht.y + z * cam.ht.z);
 	return a <= d * cam.th + r * cam_mh && b <= d * cam.tv + r * cam_mv;
 }
+float pr_atan2(float y, float x) {      /* rapide, à 0,3 degré près : couleur de la brume et ordre de l'herbe, des centaines de fois par image */
+	float ax = fabsf(x), ay = fabsf(y), a, r; if (ax + ay < 1e-9f) return 0;
+	if (ax > ay) { a = ay / ax; r = a * (.7853982f + .273f * (1 - a)); } else { a = ax / ay; r = PI / 2 - a * (.7853982f + .273f * (1 - a)); }
+	if (x < 0) r = PI - r; return y < 0 ? -r : r;
+}
 static u32 graine = 12345;
 float alea(void) { graine = graine * 1664525u + 1013904223u; return (graine >> 8) * (1.0f / 16777216.0f); }
 float borner(float x, float a, float b) { return x < a ? a : x > b ? b : x; }

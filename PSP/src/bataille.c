@@ -14,7 +14,7 @@ static void tir_patrick(int bombe);
 #define B_VOL 95.0f           /* séquence en hélicoptère, au plus */
 #define FIG_MAX 26            /* figurants ; le nombre dessiné suit la fluidité */
 static const float B_FRONT[8] = {60, 54, 40, 29, 19, 13, -6, -20};   /* ligne de front (z) à chaque étape : elle ne bouge presque pas pendant les six tâches */
-static const int B_M23[3] = {9, 15, 18};                              /* M23 vivants autour de Patrick, selon la difficulté */
+static const int B_M23[3] = {8, 13, 16};                              /* M23 vivants autour de Patrick, selon la difficulté */
 #define B_LZ_X 0.0f
 #define B_LZ_Z (-18.0f)
 #define B_MORT_X (-51.0f)
@@ -294,7 +294,7 @@ static void b_mortier_creer(void) { static const float P[3][2] = {{1.5f, 0.6f}, 
 static int b_servants(void) { int n = 0; for (int i = 0; i < 3; i++) if (b_vivant(b_serv[i])) n++; return n; }
 static struct { float t, x, z; } b_tombe[3];   /* obus de mortier en l'air */
 static void b_mortier_maj(float dt) {
-	for (int i = 0; i < 3; i++) if (b_serv[i] && b_vivant(b_serv[i]) && b_serv[i]->etat != E_SCRIPT) scr_tenir(b_serv[i], cs_m23.tir);
+	for (int i = 0; i < 3; i++) if (!b_vivant(b_serv[i])) b_serv[i] = 0; else if (b_serv[i]->etat != E_SCRIPT) scr_tenir(b_serv[i], cs_m23.tir);      /* un mort est oublié tout de suite : son corps peut resservir à un nouveau combattant */
 	for (int i = 0; i < 3; i++) if (b_tombe[i].t > 0 && (b_tombe[i].t -= dt) <= 0) { float x = b_tombe[i].x, z = b_tombe[i].z, y = monde_sol(x, z); ajouter_trace(x - 6, y + 42, z - 5, x, y, z, 0xc0a0d0ff); ennemi_explose = 1; exploser(x, y + 0.2f, z); ennemi_explose = 0; obus_tomber(x, z); }
 	if (!b_servants() || (b_cd_mort -= dt) > 0) return; b_cd_mort = b_alea(4.2f, 6.5f) * DIF->attente;
 	for (int i = 0; i < 3; i++) if (b_tombe[i].t <= 0) { float a = alea() * 6.28f, r = b_alea(5.5f, 12); b_tombe[i].t = 1.7f; b_tombe[i].x = patrick->x + sinf(patrick->a) * patrick->vit + sinf(a) * r; b_tombe[i].z = patrick->z + cosf(patrick->a) * patrick->vit + cosf(a) * r; son_jouer(SON_BOUM, 0.18f, -0.5f); impact(B_MORT_X, monde_sol(B_MORT_X, B_MORT_Z) + 1.6f, B_MORT_Z, 0); break; }

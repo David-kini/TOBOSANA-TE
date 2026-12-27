@@ -13,7 +13,8 @@ typedef struct { s16 tex, na, ne, genre; float R, az0, az1, el0, el1, u0, u1, v0
 typedef struct { PanFichier p; SommetD *s; int nb; float azc, demi; } Panneau;
 typedef struct { float x, y, z, l, h; u8 image, miroir, pied, _p; u32 c; } Arbre;                                   /* 28 octets */
 static Tex *tex; static Panneau *pan; static Arbre *arb; static u16 *arb_ordre; static int nb_tex, nb_pan, nb_arb, tex_arbre = -1, tex_brume = -1;
-static u32 brume[64], bas[64], zenith[65]; static SommetD *cap, *jupe; static int nappe_prete, arb_tri;
+static u32 brume[64], bas[64], zenith[65]; static SommetD *cap, *jupe; static int nappe_prete, arb_tri; static SommetD *nap;
+static struct { SommetD *v; int cap, n; V3 pos, av; float tv; } arb_s[2];      /* bois et lisière : triangles gardés tant que l'oeil bouge peu */
 
 static V3 direction(float az, float el) { float c = cosf(el); return (V3){sinf(az) * c, sinf(el), -cosf(az) * c}; }
 
@@ -61,11 +62,11 @@ int decor_charger(const char *chemin) {
 
 void decor_rendre(void) {
 	for (int i = 0; tex && i < nb_tex; i++) tex_rendre(&tex[i]); for (int i = 0; pan && i < nb_pan; i++) free(pan[i].s);
-	free(tex); free(pan); free(arb); free(arb_ordre); free(cap); free(jupe); tex = 0; pan = 0; arb = 0; arb_ordre = 0; cap = jupe = 0; nb_tex = nb_pan = nb_arb = 0; tex_arbre = tex_brume = -1; nappe_prete = arb_tri = 0;
+	free(tex); free(pan); free(arb); free(arb_ordre); free(cap); free(jupe); free(nap); nap = 0; for (int i = 0; i < 2; i++) { free(arb_s[i].v); arb_s[i].v = 0; arb_s[i].cap = arb_s[i].n = 0; } tex = 0; pan = 0; arb = 0; arb_ordre = 0; cap = jupe = 0; nb_tex = nb_pan = nb_arb = 0; tex_arbre = tex_brume = -1; nappe_prete = arb_tri = 0;
 }
 
 u32 decor_brume(float dx, float dz) {
-	float a = atan2f(dx, -dz) * (32 / PI) + 32; int i = (int)a; float k = a - i; return meler(brume[i & 63], brume[(i + 1) & 63], k);
+	float a = pr_atan2(dx, -dz) * (32 / PI) + 32; int i = (int)a; float k = a - i; return meler(brume[i & 63], brume[(i + 1) & 63], k);
 }
 
 static int devant(const Panneau *q) {   /* le panneau est-il dans le champ ? (cap du nord vers l'est) */
@@ -99,17 +100,24 @@ void decor_fond(float t) {
 }
 
 /* nappes de brume couchées dans la vallée : anneaux autour du plateau, image de brume qui glisse lentement */
-
-static void nappe(float y, float opac, float dx, float dz, float ech) {
-	enum { NA = 32, NR = 5 }; static const float ray[NR + 1] = {52, 78, 115, 175, 270, 420}, al[NR + 1] = {0, .75f, 1, 1, .8f, 0};
-	SommetD *v = sceGuGetMemory(NR * (NA + 1) * 2 * sizeof(SommetD)); SommetD *s = v;
-	static float cer[NA + 1][2]; static u32 col[NA + 1];      /* directions et couleurs calculées une fois (jeu : 2 ms de moins par image) */
-	if (!nappe_prete) { nappe_prete = 1; for (int k = 0; k <= NA; k++) { float a = k * 2 * PI / NA; cer[k][0] = sinf(a); cer[k][1] = -cosf(a); col[k] = decor_brume(cer[k][0], cer[k][1]) & 0xffffff; } }
-	float ie = 1 / ech; for (int r = 0; r < NR; r++) {
-		u32 op[2] = {(u32)(255 * opac * al[r]) << 24, (u32)(255 * opac * al[r + 1]) << 24};
-		for (int k = 0; k <= NA; k++) for (int m = 0; m < 2; m++) { float x = cer[k][0] * ray[r + m], z = cer[k][1] * ray[r + m]; *s++ = (SommetD){(x + dx) * ie, (z + dz) * ie, col[k] | op[m], x, y, z}; }
+#define NAP_A 32
+#define NAP_R 5
+#define NAP_S (NAP_R * (NAP_A + 1) * 2)
+/* quatre nappes préparées une fois ; seule l'image glisse (décalage de texture) */
+static void nappe(int n, float y, float opac, float dx, float dz, float ech) {
+	static const float ray[NAP_R + 1] = {52, 78, 115, 175, 270, 420}, al[NAP_R + 1] = {0, .75f, 1, 1, .8f, 0};
+	if (!nap && !(nap = memalign(16, 4 * NAP_S * sizeof(SommetD)))) return;
+	SommetD *v = nap + n * NAP_S;
+	if (!(nappe_prete >> n & 1)) {
+		nappe_prete |= 1 << n; SommetD *s = v;
+		for (int r = 0; r < NAP_R; r++) for (int k = 0; k <= NAP_A; k++) for (int m = 0; m < 2; m++) {
+			float a = k * 2 * PI / NAP_A, sa = sinf(a), ca = -cosf(a), R = ray[r + m]; u32 c = decor_brume(sa, ca) & 0xffffff;
+			*s++ = (SommetD){sa * R / ech, ca * R / ech, c | (u32)(255 * opac * al[r + m]) << 24, sa * R, y, ca * R};
+		}
+		sceKernelDcacheWritebackRange(v, NAP_S * sizeof(SommetD));
 	}
-	for (int r = 0; r < NR; r++) dessin(GU_TRIANGLE_STRIP, TYPE_D, (NA + 1) * 2, 0, v + r * (NA + 1) * 2);
+	sceGuTexOffset(fmodf(dx / ech, 1), fmodf(dz / ech, 1));
+	for (int r = 0; r < NAP_R; r++) dessin(GU_TRIANGLE_STRIP, TYPE_D, (NAP_A + 1) * 2, 0, v + r * (NAP_A + 1) * 2);
 }
 /* arbres tournés vers l'oeil, du plus loin au plus près ; leur pied se dissout dans la brume selon l'altitude (aucune ligne d'eau) */
 static u8 arb_vu[900]; 
@@ -124,15 +132,21 @@ void decor_arbres(int lisiere) {
 	}
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGuDisable(GU_CULL_FACE); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); sceGuDisable(GU_LIGHTING);
 	tex_mettre(&tex[tex_arbre + lisiere], GU_TFX_MODULATE, GU_CLAMP, GU_CLAMP, -.3f); sceGuEnable(GU_FOG); sceGuEnable(GU_ALPHA_TEST); sceGuAlphaFunc(GU_GREATER, 8, 0xff); sceGuDepthMask(1);
-	int vus = 0; for (int i = 0; i < n; i++) { const Arbre *a = &arb[i]; if ((arb_vu[i] = (a->image > 7) == lisiere && cam_voit(a->x, a->y + a->h / 2, a->z, a->h * .5f + a->l * .3f))) vus++; }
-	SommetD *v = sceGuGetMemory((vus + 1) * 18 * sizeof(SommetD)); int m = 0;
+	V3 q = cam.pos, w = cam.av; float ex = q.x - arb_s[lisiere].pos.x, ez = q.z - arb_s[lisiere].pos.z, ey = q.y - arb_s[lisiere].pos.y, co = w.x * arb_s[lisiere].av.x + w.y * arb_s[lisiere].av.y + w.z * arb_s[lisiere].av.z;
+	SommetD *v = arb_s[lisiere].v; int m = arb_s[lisiere].n;
+	if (!v || ex * ex + ey * ey + ez * ez > 1 || co < .9985f || cam.tv != arb_s[lisiere].tv) {      /* l'oeil a tourné de trois degrés ou bougé d'un mètre */
+	int vus = 0; for (int i = 0; i < n; i++) { const Arbre *a = &arb[i]; if ((arb_vu[i] = (a->image > 7) == lisiere && cam_voit(a->x, a->y + a->h / 2, a->z, a->h * .5f + a->l * .3f + .06f * (fabsf(a->x - cam.pos.x) + fabsf(a->z - cam.pos.z))))) vus++; }
+	if (vus > arb_s[lisiere].cap) { free(v); arb_s[lisiere].cap = vus + 60; v = arb_s[lisiere].v = memalign(64, arb_s[lisiere].cap * 18 * sizeof(SommetD) + 64); if (!v) { arb_s[lisiere].cap = arb_s[lisiere].n = 0; vus = 0; } }
+	m = 0;
 	static const float niv[4] = {0, .28f, .60f, 1};
-	for (int i = 0; i < n; i++) {
+	if (v) for (int i = 0; i < n; i++) {
 		const Arbre *a = &arb[arb_ordre[i]]; if (!arb_vu[arb_ordre[i]]) continue;
 		float dx = a->x - cam.pos.x, dz = a->z - cam.pos.z, d = sqrtf(dx * dx + dz * dz) + .01f, rx = -dz / d * a->l / 2, rz = dx / d * a->l / 2, pas = lisiere ? .5f : .25f;
 		int col = lisiere ? 1 : 3, im = a->image & 7; float u0 = (im & col) * pas + .003f, u1 = u0 + pas - .006f, v0 = (im >> (lisiere ? 1 : 2)) * .5f + .003f, dv = .494f; if (a->miroir) { float w = u0; u0 = u1; u1 = w; }
 		SommetD s[4][2]; for (int k = 0; k < 4; k++) { float y = a->y + a->h * niv[k], w = v0 + dv * (1 - niv[k]); u32 c = (a->c & 0xffffff) | (u32)(255 * (k || !a->pied ? densite(y) : 0)) << 24; s[k][0] = (SommetD){u0, w, c, a->x - rx, y, a->z - rz}; s[k][1] = (SommetD){u1, w, c, a->x + rx, y, a->z + rz}; }
 		for (int k = 0; k < 3; k++) { v[m++] = s[k][0]; v[m++] = s[k][1]; v[m++] = s[k + 1][1]; v[m++] = s[k][0]; v[m++] = s[k + 1][1]; v[m++] = s[k + 1][0]; }
+	}
+	if (v) sceKernelDcacheWritebackRange(v, m * sizeof(SommetD) + 63); arb_s[lisiere].n = m; arb_s[lisiere].pos = q; arb_s[lisiere].av = w; arb_s[lisiere].tv = cam.tv;
 	}
 	sceGuFog(20, lisiere ? 480 : 560, decor_brume(cam.av.x, cam.av.z)); if (m) dessin(GU_TRIANGLES, TYPE_D, m, 0, v);
 	sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_FOG); sceGuDisable(GU_BLEND); sceGuEnable(GU_CULL_FACE); sceGuDepthMask(0);
@@ -141,6 +155,6 @@ void decor_vallee(float t) {
 	if (tex_brume < 0) return;
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGuDisable(GU_CULL_FACE); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); sceGuDisable(GU_LIGHTING);
 	tex_mettre(&tex[tex_brume], GU_TFX_MODULATE, GU_REPEAT, GU_REPEAT, 0); sceGuDepthMask(1); sceGuDisable(GU_FOG);
-	nappe(-26, .85f, t * .55f, t * .10f, 120); nappe(-21, .60f, -t * .40f, t * .22f, 95); nappe(-16.5f, .42f, t * .75f, -t * .16f, 80); nappe(-12.5f, .24f, -t * .60f, t * .30f, 64);
+	nappe(0, -26, .85f, t * .55f, t * .10f, 120); nappe(1, -21, .60f, -t * .40f, t * .22f, 95); nappe(2, -16.5f, .42f, t * .75f, -t * .16f, 80); nappe(3, -12.5f, .24f, -t * .60f, t * .30f, 64); sceGuTexOffset(0, 0);
 	sceGuDepthMask(0); sceGuDisable(GU_BLEND); sceGuEnable(GU_CULL_FACE);
 }
