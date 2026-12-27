@@ -44,26 +44,27 @@ def drapeau_dos(img):
     return Image.fromarray(im.clip(0, 255).astype(np.uint8))
 
 
-def en_repos(P, N, Q):
+def en_repos(P, N, Q, S=None):
     """de la pose de modelage à la pose de repos du squelette : inverse exact du mélange d'os, avec les poids arrondis du fichier"""
-    M = np.einsum('nb,bij->nij', Q / 128., S20); R = np.linalg.inv(M); return np.einsum('nij,nj->ni', R[:, :3, :3], P) + R[:, :3, 3], unit(np.einsum('nij,nj->ni', R[:, :3, :3], N))
+    M = np.einsum('nb,bij->nij', Q / 128., S20 if S is None else S); R = np.linalg.inv(M); return np.einsum('nij,nj->ni', R[:, :3, :3], P) + R[:, :3, 3], unit(np.einsum('nij,nj->ni', R[:, :3, :3], N))
 
 
-def piece(nom, P, N, W, F, U, tex, fus=None):
-    """découpe un maillage en morceaux de 8 os au plus et les range ; rend leurs numéros. W : 20 os, ou None pour une arme (P, N dans son repère)"""
+def piece(nom, P, N, W, F, U, tex, fus=None, autres=None):
+    """découpe un maillage en morceaux de 8 os au plus et les range ; rend leurs numéros. W : 20 os, ou None pour une arme (P, N dans son repère) ;
+    autres : os en plus après les 20, (matrices de la pose de modelage, numéros) : visage_cri.py"""
     if W is None:
         g = LIE[ARME]; p = P[F.reshape(-1)] @ g[:3, :3].T + g[:3, 3]; n = N.reshape(-1, 3) @ g[:3, :3].T; Q = np.zeros((len(p), 21), int); Q[:, 20] = 128; num = I + [ARME]
     else:
         if fus is not None: V = np.zeros_like(W); np.add.at(V.T, fus, W.T); W = V
-        q = poids8(W); fp = F.reshape(-1); p, n = en_repos(P[fp], N[fp] if N.ndim == 2 else N.reshape(-1, 3), q[fp]); Q = np.c_[q[fp], np.zeros(len(fp), int)]; num = I + [ARME]
+        q = poids8(W); fp = F.reshape(-1); p, n = en_repos(P[fp], N[fp] if N.ndim == 2 else N.reshape(-1, 3), q[fp], None if autres is None else np.concatenate([S20, autres[0]])); Q = np.c_[q[fp], np.zeros(len(fp), int)]; num = I + (autres[1] if autres else []) + [ARME]
     u = np.clip(np.round(U.reshape(-1, 2) * 32768), 0, 32767).astype(int); p = np.clip(np.round(p / ECH * 32768), -32767, 32767).astype(int); n = np.clip(np.round(n * 127), -127, 127).astype(int)
     S, inv = np.unique(np.c_[Q, u, n, p], axis=0, return_inverse=True); T = inv.reshape(-1, 3); T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; r = []
-    for g, os_ in morceaux(T, S[:, :21]):
+    for g, os_ in morceaux(T, S[:, :Q.shape[1]]):
         t = T[g]; ids, rg = [], {}; b = bandes(t)
         for k in b:
             if k not in rg: rg[k] = len(ids); ids.append(k)
         v = S[ids]; nw = max(2, (len(os_) + 1) // 2 * 2); w = np.zeros((len(v), nw), np.uint8); w[:, :len(os_)] = v[:, os_]; assert (w.sum(1) == 128).all()
-        s = np.zeros(len(v), np.dtype([('w', 'u1', nw), ('u', '<i2', 2), ('n', 'i1', 4), ('p', '<i2', 3)])); s['w'] = w; s['u'] = v[:, 21:23]; s['n'][:, :3] = v[:, 23:26]; s['p'] = v[:, 26:29]
+        s = np.zeros(len(v), np.dtype([('w', 'u1', nw), ('u', '<i2', 2), ('n', 'i1', 4), ('p', '<i2', 3)])); s['w'] = w; s['u'] = v[:, -8:-6]; s['n'][:, :3] = v[:, -6:-3]; s['p'] = v[:, -3:]
         PIECES.append((nom, [num[o] for o in os_], nw, s, np.array([rg[k] for k in b], '<u2'), len(g), tex)); r.append(len(PIECES) - 1)
     return r
 
@@ -87,6 +88,16 @@ def assembler(L):
     k = 0; R = [[], [], [], [], []]
     for P, N, W, F, U in L: [R[i].append(x) for i, x in enumerate((P, N, W, F + k, U))]; k += len(P)
     return [np.concatenate(x) for x in R]
+
+
+def ecrire_formes(f):
+    """les textures puis les morceaux ; rend les deux positions de fin"""
+    for nom, nv, pal in TEX: psptex.ecrire_t8(f, nv, pal, 1., .010)
+    n1 = f.tell()
+    for nom, os_, nw, s, ix, tri, tex in PIECES:
+        f.write(struct.pack('<8B5Hh', *(os_ + [0] * 8)[:8], len(os_), nw, len(s), len(ix), tri, tex))
+        for o in (s.tobytes(), ix.tobytes()): f.write(o + b'\0' * (-len(o) % 4))
+    return n1, f.tell()
 
 
 if __name__ == '__main__':
@@ -117,15 +128,10 @@ if __name__ == '__main__':
         e = lire('tete', n); t = texture(e.img, T_TETE, 'tete_' + n, True)
         for d in range(4): P, N, W, F, U = finesse(e, CIBLE['tete'][d]); donner(None, d, piece('tete_' + n, P, N, W, F, U if d < 2 else (np.clip(U, .02, .98) + [i % 4, i // 4]) / 4, t if d < 2 else t_tetes, None if d < 2 else F_SIL if d == 3 else None), 0, n)
     # ---- fichier
-    rang = np.array([GESTES_OS.index(H54[OS[VERS[i]]]) if n != 'Arme' else 0 for i, n in enumerate(NOMS)], np.uint8); noms = [str(n) for n in GE['clips']]; o_ = lambda n: b'\0' * (-n % 4)
+    rang = np.array([GESTES_OS.index(H54[OS[VERS[i]]]) if n != 'Arme' else 0 for i, n in enumerate(NOMS)], np.uint8); noms = [str(n) for n in GE['clips']]
     with open(sys.argv[2], 'wb') as f:
         f.write(b'SOL1' + struct.pack('<5If', len(TEX), len(PIECES), len(ALLURES), len(noms), len(GESTES_OS), ECH) + rang.tobytes() + b'\0' * 14); n0 = f.tell()
-        for nom, nv, pal in TEX: psptex.ecrire_t8(f, nv, pal, 1., .010)
-        n1 = f.tell()
-        for nom, os_, nw, s, ix, tri, tex in PIECES:
-            f.write(struct.pack('<8B6H', *(os_ + [0] * 8)[:8], len(os_), nw, len(s), len(ix), tri, tex))
-            for o in (s.tobytes(), ix.tobytes()): f.write(o + o_(len(o)))
-        n2 = f.tell()
+        n1, n2 = ecrire_formes(f)
         for nom, camp, c, t in ALLURES:
             f.write(struct.pack('<16sI', nom.encode(), camp))
             for l in allures[nom]: f.write(struct.pack('<I', len(l)) + b''.join(struct.pack('<2H', k, a) for k, a in l))

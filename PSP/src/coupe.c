@@ -10,8 +10,8 @@
 #define OS_BRAS (OS_ENTRE(37, 53) | 1ULL << 1)
 #define OS_MAIN (OS_ENTRE(38, 53) | 1ULL << 1)   /* main droite, doigts et arme */
 #define OS_BAS OS_ENTRE(2, 10)                   /* bassin et jambes */
-#define OS_HAUT (OS_ENTRE(11, 55) | 1ULL << 1)
-#define OS_TOUS OS_ENTRE(0, 55)   /* 54 et 55 : mâchoire et larmes de mwamba_fin.mkm */
+#define OS_HAUT (OS_ENTRE(11, 63) | 1ULL << 1)
+#define OS_TOUS (~0ULL)   /* 54 à 58 : os du visage (visages.bin ; mâchoire et larmes de mwamba_fin.mkm) */
 /* ce qu'on cache, l'os qui reste au bord de la coupe, le point de coupe et la direction du moignon (pose de repos, en m) */
 typedef struct { Coupe c; float ax[3], r1, r2; } Bord;
 static const Bord B_SANS_MAIN = {{OS_MAIN, 37, {-0.552f, 1.115f, 0.042f}}, {-0.74f, -0.57f, 0.35f}, 0.036f, 0.036f};
@@ -21,7 +21,7 @@ static const Bord B_BRAS = {{OS_TOUS & ~OS_BRAS, 37, {-0.365f, 1.26f, -0.045f}},
 static const Bord B_JAMBES = {{OS_HAUT, 2, {0, 1.03f, -0.015f}}, {0, 1, 0}, 0.16f, 0.115f};
 static const Bord B_BUSTE = {{OS_BAS, 11, {0, 1.03f, -0.015f}}, {0, -1, 0}, 0.16f, 0.115f};
 
-#define OS_TETE (1ULL << 34 | OS_ENTRE(54, 55))   /* tête, mâchoire, larmes ; le cou (33) reste au corps */
+#define OS_TETE (1ULL << 34 | OS_ENTRE(54, 63))   /* tête et os du visage ; le cou (33) reste au corps */
 static const Bord B_SANS_TETE = {{OS_TETE, 33, {0, 1.545f, -0.012f}}, {0, 1, 0}, 0.058f, 0.058f};
 /* 26/12 : les habitants (hommes, 53 os) : la tête est l'os 33, le cou l'os 32 ; les modèles de femmes ont 85 os, jamais coupés */
 static const Bord B_SANS_TETE_C = {{1ULL << 33, 32, {0, 1.565f, -0.005f}}, {0, 1, 0}, 0.055f, 0.055f};
@@ -105,7 +105,7 @@ static void maj_coupe(float dt) {
 	}
 	for (int i = 0; i < MAX_BOUTS; i++) {
 		Bout *q = &bouts[i]; if (!q->actif) continue;
-		q->t += dt; float sol = monde_sol(q->x, q->z) + (q->buste ? 0.13f : q->b == &B_TETE || q->b == &B_TETE_C ? 0.03f : 0.05f);
+		q->t += dt; float sol = monde_sol(q->x, q->z) + (q->buste ? 0.13f : q->b == &B_TETE || q->b == &B_TETE_C ? 0.07f : 0.05f);   /* tête : le menton descend plus bas que la coupe, et le sang est dessiné 5 cm au-dessus du sol */
 		if (q->y > sol || q->vy > 0) {
 			q->vy -= 9.0f * dt; q->x += q->vx * dt; q->y += q->vy * dt; q->z += q->vz * dt; q->inc += q->vinc * dt;
 			if (q->y <= sol) { q->y = sol; if (q->vy < -2.5f) son_jouer(SON_PAS1, q->buste ? 0.9f : 0.4f, 0); q->vy = q->vy < -2.5f && !q->buste ? -q->vy * 0.25f : 0; q->vx *= 0.3f; q->vz *= 0.3f; tacher(q->x, q->z, q->buste ? 0.3f : 0.12f); }

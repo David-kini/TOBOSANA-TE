@@ -344,7 +344,7 @@ static void charger_carte(int mission) {
 	if (!strcmp(fichier, mkw_charge)) { carte_chargee = voulue; regler_climat(voulue); return; }
 	gu_fin_image();   /* on est au milieu d'une image : on la termine, on affiche l'écran de chargement, puis on rouvre une image vide */
 	gu_debut_image(0xff000000); hud_debut(); hud_texte(240, 130, info[voulue].chargement, 1, 0xffffffff, 1); gu_fin_image();
-	monde_liberer(); lointain_liberer(); monde_tex_oublier(); perso_tex_oublier();
+	monde_liberer(); lointain_liberer(); monde_tex_oublier(); perso_tex_oublier(); visages_liberer();
 	if (voulue != 19) b_rendre();   /* les modèles de la bataille d'ouverture partent AVANT la carte suivante : Kivunda ne tient pas en mémoire à côté d'eux */
 	/* 27/12 : la bataille d'ouverture se passe sur la prairie (pr_*.c). Elle prend la place des habitants ; tout revient avec la carte suivante */
 	if (pr_active) { pr_liberer(); gu_vram_reset(); }
@@ -2766,6 +2766,16 @@ int main(void) {
 					  if (tv > 1 && !fixe) for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_M23) { if (!fixe) { fixe = &persos[i]; fixe->pv = 400; } else persos[i].x = persos[i].ox = persos[i].bx = 4500; }
 					  if (fixe && fixe->etat != E_MORT) { fixe->x = fixe->ox = patrick->x + sinf(TEST_VA) * TEST_VISEE + 1.5f * cosf(TEST_VA); fixe->z = fixe->oz = patrick->z + cosf(TEST_VA) * TEST_VISEE; fixe->y = monde_sol(fixe->x, fixe->z); fixe->a = TEST_VA + PI; }
 					  { static int f; if (tv > 1 && !f) { f = 1; patrick->a = TEST_VA; } } }
+#endif
+#ifdef TEST_COUPE   /* test (mission 12 : la machette est déjà en main) : après 1 s, un seul M23 reste, immobile, à TEST_COUPE mètres devant Patrick ; TEST_GENOU : un genou à terre ; R frappe pour de vrai */
+					if (!cine_actif) { static float tc; static Perso *fixe; tc += dt;
+					  if (tc > 1 && !fixe) { patrick->a = 0; for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_M23) { if (!fixe) { fixe = &persos[i]; fixe->k_tenue = 1; fixe->m = m23_modele(fixe, 0); fixe->k_mach = 0; } else persos[i].x = persos[i].ox = persos[i].bx = 4500; } }
+					  for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_FARDC) persos[i].x = persos[i].ox = persos[i].bx = 4500;   /* les compagnons ne tirent pas dessus */
+					  if (fixe && fixe->etat != E_MORT && !fixe->k_coupe) { fixe->pv = 100; fixe->x = fixe->ox = patrick->x; fixe->z = fixe->oz = patrick->z + TEST_COUPE; fixe->y = monde_sol(fixe->x, fixe->z); fixe->a = PI; fixe->etat = E_ALERTE;
+#ifdef TEST_GENOU
+						fixe->acc = 0.85f;
+#endif
+					  } }
 #endif
 #ifdef TEST_SANG   /* test : à 2 s, Patrick se place à 4 m du M23 le plus proche, tourné vers lui ; on le touche (sang), à 4 s il tombe (flaque) */
 					{ static float ts; static int etape; static Perso *fixe; ts += dt; Perso *m = 0; float dm = 1e9f;

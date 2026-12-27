@@ -35,6 +35,7 @@ Les créations de MAKILA appartiennent à David Kini (voir [LICENCE.txt](LICENCE
 
 ## Autres sources
 
+- Corps et visages de base des soldats FARDC et M23 : Human ZBuilder v1, Tsvetomir Georgiev (TurboSquid), très allégés. Tenues, bérets, casquettes, cagoule, keffiehs, écussons, drapeau, textures et tenue des armes : faits pour MAKILA.
 - Animations : The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 - Tirs : « Gunshot » de Universfield et « Machine Gun » de Dragon Studio. Leur licence reste à confirmer.
 

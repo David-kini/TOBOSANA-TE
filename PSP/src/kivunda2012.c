@@ -1175,9 +1175,11 @@ static void m5_peupler(int e) {
 	(void)e;
 }
 static void m5_maj(float dt) { if (!m5_dehors) maj_rail(); convoi_maj(dt); if (!cine_actif && !k12_fini && k12_t > 0.05f) cine_lancer(M5_CINE, sizeof M5_CINE / sizeof *M5_CINE, m5_fin); }
-static void ami_charger(void) {   /* le modèle vu de près sert aux quatre hommes qui restent (même tenue, même visage dans le jeu) */
+static void ami_charger(void) {   /* les quatre hommes qui restent, vus de tout près : chacun garde son visage et sa tenue (visages.bin) ; sans ce fichier, un seul modèle pour tous, comme avant */
+	if (visages_charger()) { cl_cri = modele_clip(&so_vis[0], "mw_cri"); cl_sol = modele_clip(&so_vis[0], "mw_sol"); return; }
 	if (!mod_mwamba.nb_parties && modele_charger(&mod_mwamba, "data/mwamba_fin.mkm") == 0) { cl_cri = modele_clip(&mod_mwamba, "mw_cri"); cl_sol = modele_clip(&mod_mwamba, "mw_sol"); }
 }
+static Modele *ami_modele(const Perso *p) { return vis_ok ? &so_vis[p->k_tenue % SO_M23] : &mod_mwamba; }
 static int m7_de_pres(void); static int ami_pret(const Perso *r); static void ami_mourir(Perso *r, int coupe, int cri0, int cri1, int phrase);   /* scène de mort, plus bas */
 /* ---------------------------------------------------------------- mission 07 : les hommes qui restent (forêt et collines de Pinga) */
 static Perso *m7_reste; static float m7_combat;
@@ -1353,8 +1355,8 @@ static void m7_f3(float t, float T, int d) {   /* plus de balles : ils lâchent 
 static void m7_f3b(float t, float T, int d) {   /* à genoux, encerclé : d'abord les coups, puis il crie, puis il pleure ; la caméra vient jusqu'à son visage */
 	if (!m7_de_pres()) { cine_T = 0; return; }   /* plan sauté */
 	static const float c[5] = {0.55f, 1.25f, 2.20f, 3.10f, 7.00f};   /* COUPS_CRI, CRIS et PLEURE de mwamba_glb.py ; le dernier coup le met à terre */
-	if (d) { groupe_serre = 1; m7_ra = 0.47f; m7_reste->a = m7_ra; m7_reste->m = &mod_mwamba; scr_tenir(m7_reste, cl_cri); m7_reste->clip = cl_cri; m7_reste->melange = 0; m7_cercle(1.4f); }
-	m7_reste->t = t < 7.1f ? t : 7.1f; m7_reste->melange = 0;
+	if (d) { groupe_serre = 1; m7_ra = 0.47f; m7_reste->a = m7_ra; m7_reste->m = ami_modele(m7_reste); scr_tenir(m7_reste, cl_cri); m7_reste->clip = cl_cri; m7_reste->melange = 0; m7_cercle(1.4f); }
+	m7_reste->t = t < 7.1f ? t : 7.1f; m7_reste->melange = 0; visage_larmes(m7_reste->m, (t - 4.2f) / 2.0f);
 	if (t > T + 0.5f) return;   /* scène passée avec START */
 	int h = m7_coups(t, c, 5); static float sec; if (d) sec = 0; if (h) sec = 1; else sec *= 0.9f;
 	if (EV(1.25f) && (ami_coupe & (C_MAIN | C_BRAS))) { Perso av = *m7_reste; couper_membre(m7_reste, &av, ami_coupe & (C_MAIN | C_BRAS), sinf(m7_ra + 1.2f), cosf(m7_ra + 1.2f)); }   /* le deuxième coup tranche ; il hurle */
@@ -1371,7 +1373,7 @@ static void m7_f3c(float t, float T, int d) {   /* à terre, par ses yeux : eux 
 	if (!m7_de_pres()) { cine_T = 0; return; }
 	static const float c[3] = {0.47f, 1.35f, 2.30f};   /* COUPS_SOL de mwamba_glb.py */
 	static float sec; static int partis;
-	if (d) { sec = 0; partis = 0; groupe_serre = 1; m7_reste->a = m7_ra; m7_reste->m = &mod_mwamba; scr_tenir(m7_reste, cl_sol); m7_reste->clip = cl_sol; m7_reste->melange = 0; m7_reste->k_saigne = 0; m7_cercle(1.25f); }
+	if (d) { sec = 0; partis = 0; groupe_serre = 1; m7_reste->a = m7_ra; m7_reste->m = ami_modele(m7_reste); visage_larmes(m7_reste->m, 1); scr_tenir(m7_reste, cl_sol); m7_reste->clip = cl_sol; m7_reste->melange = 0; m7_reste->k_saigne = 0; m7_cercle(1.25f); }
 	m7_reste->t = t < 5.8f ? t : 5.8f; m7_reste->melange = 0;   /* mw_sol dure 6 s : il ne bouge plus ensuite */
 	if (t > T + 0.5f) return;
 	if (!partis) { if (m7_coups(t, c, 3)) sec = 1; }
@@ -1581,6 +1583,10 @@ static void m7_maj(float dt) {
 		return;
 	}
 	if (k12_etape == 2) {
+#ifdef TEST_FIN7   /* essais : aller droit à la fin de la mission 7 (Mwamba) */
+		if (m7_combat < 400 && k12_tp > 0.5f) { patrick->x = M7_COL_X; patrick->z = M7_COL_Z + 6; m7_combat = 409.9f; }
+		else if (m7_combat >= 500 && m7_combat < 600) { patrick->x = M7_FIN_X; patrick->z = M7_FIN_Z; }
+#endif
 		if (m7_combat < 400 && zone(M7_COL_X, M7_COL_Z, 30)) {
 			m7_combat = 400;
 			static const float a[3][2] = {{-14, -16}, {-8, -26}, {-22, -6}};

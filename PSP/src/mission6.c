@@ -277,7 +277,7 @@ static float tr_t, tr_cam[3];
 static void m6_t1(float t, float T, int d) {   /* au bord de la route : la voiture passe, puis lui */
 	if (d) {
 		m6_retirer_m23(); m6_retirer_motos(); conv->chemin = 0; conv->v = 10.5f; if (m6_pk) { m6_pk->s = vo_s - 55; m6_pk->v = 10.5f; m6_pk->chemin = 0; route_pos(m6_pk->s, 0, &m6_pk->x, &m6_pk->z, &m6_pk->a); }
-		ami_charger(); m6_corde = 1; tr_t = 0; tr_sec = 0; if (m6_kal && m7_de_pres()) m6_kal->m = &mod_mwamba;
+		ami_charger(); m6_corde = 1; tr_t = 0; tr_sec = 0; if (m6_kal && m7_de_pres()) { m6_kal->m = ami_modele(m6_kal); visage_larmes(m6_kal->m, 1); }
 		route_pos(vo_s - 55 + 27, 3.1f, &tr_cam[0], &tr_cam[2], 0);
 	}
 	if (t > T + 0.5f) return; tr_t += 1 / 60.0f; m6_trainer(tr_t);
