@@ -126,7 +126,7 @@ static int pose_simple;
 void modele_simple(int oui) { pose_simple = oui; }
 /* matrice de l'os j interpolée entre deux images du clip */
 static void pose_os(const Modele *m, int clip, float t, int j, float *out) {
-	const Clip *c = &m->clips[clip];
+	const Clip *c = &m->clips[clip]; int larg = m->nb_os; if (m->rang) { j = m->rang[j]; larg = m->os_clip; }
 	float pos = t * c->ips;
 	int f0, f1; float u;
 	if (!c->boucle && pos >= c->nb - 1) { f0 = f1 = c->nb - 1; u = 0; }
@@ -136,8 +136,8 @@ static void pose_os(const Modele *m, int clip, float t, int j, float *out) {
 		f0 %= c->nb; f1 = (f0 + 1) % c->nb;
 		if (!c->boucle && f1 < f0) f1 = f0;
 	}
-	if (pose_simple) { memcpy(out, c->m + ((u < 0.5f ? f0 : f1) * m->nb_os + j) * 12, 48); return; }
-	const float *a = c->m + (f0 * m->nb_os + j) * 12, *b = c->m + (f1 * m->nb_os + j) * 12;
+	if (pose_simple) { memcpy(out, c->m + ((u < 0.5f ? f0 : f1) * larg + j) * 12, 48); return; }
+	const float *a = c->m + (f0 * larg + j) * 12, *b = c->m + (f1 * larg + j) * 12;
 	for (int k = 0; k < 12; k++) out[k] = a[k] + (b[k] - a[k]) * u;
 }
 
@@ -150,6 +150,15 @@ static void charger_os(int i, const float *M) {
 	sceGuBoneMatrix(i, &b);
 }
 
+static void charger_os_ech(int i, const float *M, float e) {   /* sommets compacts : l'échelle des positions est dans la matrice (la puce graphique remet les normales à 1) */
+	ScePspFMatrix4 b;
+	b.x.x = M[0] * e; b.x.y = M[4] * e; b.x.z = M[8] * e;  b.x.w = 0;
+	b.y.x = M[1] * e; b.y.y = M[5] * e; b.y.z = M[9] * e;  b.y.w = 0;
+	b.z.x = M[2] * e; b.z.y = M[6] * e; b.z.z = M[10] * e; b.z.w = 0;
+	b.w.x = M[3]; b.w.y = M[7]; b.w.z = M[11]; b.w.w = 1;
+	sceGuBoneMatrix(i, &b);
+}
+
 static const Coupe *coupes; static int nb_coupes;
 void modele_couper(const Coupe *c, int n) { coupes = c; nb_coupes = n; }
 static void os_melange(const Modele *m, int ca, float ta, int cb, float tb, float k, int os, float *A) {
@@ -157,7 +166,11 @@ static void os_melange(const Modele *m, int ca, float ta, int cb, float tb, floa
 	if (k > 0.001f) { float B[12]; pose_os(m, cb, tb, os, B); for (int q = 0; q < 12; q++) A[q] += (B[q] - A[q]) * k; }
 }
 /* même transition que le dessin des personnages : ca = animation en cours, cb = précédente, k = p->melange (1 -> 0) */
-void modele_os(const Modele *m, int ca, float ta, int cb, float tb, float k, int os, float *M) { if (k > 1) k = 1; if (k < 0) k = 0; os_melange(m, ca, ta, cb, tb, k * k * (3 - 2 * k), os, M); }
+static void os_neuf(const Modele *m, int ca, float ta, int cb, float tb, float k, int os, float *M);
+void modele_os(const Modele *m, int ca, float ta, int cb, float tb, float k, int os, float *M) {
+	if (k > 1) k = 1; if (k < 0) k = 0; k = k * k * (3 - 2 * k);
+	if (m->rang) os_neuf(m, ca, ta, cb, tb, k, os, M); else os_melange(m, ca, ta, cb, tb, k, os, M);
+}
 
 /* ---- accroupi : bassin abaissé, jambes repliées par le calcul (deux segments, genou vers l'avant) */
 static float acc_k; static float acc_h; static float acc_m[4][12];   /* corrections : cuisse et tibia gauches, puis droits */
@@ -192,38 +205,69 @@ static void acc_os(int os, float *A) {
 	memcpy(A, B, sizeof B);
 }
 
+/* ---- 27/12, soldats de la prairie : un genou à terre (vraie posture, pas un calcul), recul du tir, jambes dans le sens de la marche.
+   La pose est un mélange d'au plus six gestes : en cours, précédent, leurs versions basses, recul debout et bas. */
+static float rec_k, han_a; void modele_recul(float k) { rec_k = k; } void modele_hanches(float a) { han_a = a; }
+typedef struct { int clip; float t, k; } Vue; static Vue vues[6]; static int nb_vues_pose; static float han_c, han_s, han_x, han_z;
+static void vue_ajouter(int clip, float t, float k) { if (k > 0.004f) vues[nb_vues_pose++] = (Vue){clip, t, k}; }
+static void vue_geste(const Modele *m, int c, float t, float k, float bas) {
+	int q = bas > 0 ? m->bas[c] : -1; if (q < 0) { vue_ajouter(c, t, k); return; }
+	const Clip *a = &m->clips[c], *b = &m->clips[q]; float u = t; if (a->boucle) { float r = (float)b->nb * a->ips / ((float)a->nb * b->ips); if (r > 0.6f && r < 1.7f) u *= r; }   /* les deux marches restent en phase */
+	vue_ajouter(c, t, k * (1 - bas)); vue_ajouter(q, u, k * bas);
+}
+static void vue_os(const Modele *m, int os, float *A) {
+	pose_os(m, vues[0].clip, vues[0].t, os, A);
+	if (nb_vues_pose > 1) {
+		float s = vues[0].k; for (int q = 0; q < 12; q++) A[q] *= s;
+		for (int i = 1; i < nb_vues_pose; i++) { float B[12], k = vues[i].k; s += k; pose_os(m, vues[i].clip, vues[i].t, os, B); for (int q = 0; q < 12; q++) A[q] += B[q] * k; }
+		if (s < 0.9995f) { s = 1 / s; for (int q = 0; q < 12; q++) A[q] *= s; }
+	}
+}
+static void vue_hanches(int os, float *A) {   /* rotation autour de la verticale du bassin : entière pour les jambes, partagée le long du dos */
+	if (os < 2 || os > 12) return; float c = han_c, s = han_s; if (os > 10) { float a = han_a * (os == 11 ? 0.55f : 0.18f); c = cosf(a); s = sinf(a); }
+	for (int j = 0; j < 4; j++) { float x = A[j] - (j == 3 ? han_x : 0), z = A[8 + j] - (j == 3 ? han_z : 0); A[j] = x * c + z * s + (j == 3 ? han_x : 0); A[8 + j] = z * c - x * s + (j == 3 ? han_z : 0); }
+}
+static void vues_preparer(const Modele *m, int ca, float ta, int cb, float tb, float k) {
+	float b = acc_k / 0.85f; b = b > 1 ? 1 : b < 0 ? 0 : b; b = b * b * (3 - 2 * b); nb_vues_pose = 0; float r = m->recul >= 0 && rec_k > 0.02f ? rec_k : 0; if (r > 1) r = 1;
+	vue_geste(m, ca, ta, (1 - k) * (1 - r), b); if (k > 0.001f) vue_geste(m, cb, tb, k * (1 - r), b); if (r > 0) vue_geste(m, m->recul, 0, r, b);
+	if (fabsf(han_a) > 0.02f) { float A[12]; vue_os(m, 2, A); han_c = cosf(han_a); han_s = sinf(han_a); static const float o[3] = {0, 0.95f, 0}; float p[3]; os_point(A, o, p); han_x = p[0]; han_z = p[2]; }
+}
+
+static void os_neuf(const Modele *m, int ca, float ta, int cb, float tb, float k, int os, float *M) { vues_preparer(m, ca, ta, cb, tb, k); vue_os(m, os, M); if (fabsf(han_a) > 0.02f) vue_hanches(os, M); }
+
 /* 24/12 : chaque os est calculé une seule fois par personnage dessiné (un même os sert à plusieurs morceaux du corps) */
 #define OS_MAX 96
 static float os_fait[OS_MAX][12]; static u8 os_ok[OS_MAX];
 void modele_dessiner_melange(const Modele *m, int ca, float ta, int cb, float tb, float k) {
 	int garder = m->nb_os <= OS_MAX; if (garder) memset(os_ok, 0, m->nb_os);
-	float A[12], P[2][3]; int acc = acc_k > 0.01f && m->nb_os >= 54; if (acc) acc_preparer(m, ca, ta, cb, tb, k);
+	float A[12], P[2][3]; const int neuf = m->rang != 0, han = neuf && fabsf(han_a) > 0.02f; int acc = !neuf && acc_k > 0.01f && m->nb_os >= 54; if (acc) acc_preparer(m, ca, ta, cb, tb, k); if (neuf) { vues_preparer(m, ca, ta, cb, tb, k); sceGuColor(0xffffffff); }
 	for (int c = 0; c < nb_coupes; c++) {   /* point de coupe dans la pose en cours */
-		os_melange(m, ca, ta, cb, tb, k, coupes[c].os, A); const float *r = coupes[c].p;
+		if (neuf) { vue_os(m, coupes[c].os, A); if (han) vue_hanches(coupes[c].os, A); } else os_melange(m, ca, ta, cb, tb, k, coupes[c].os, A);
+		const float *r = coupes[c].p;
 		for (int i = 0; i < 3; i++) P[c][i] = A[i * 4] * r[0] + A[i * 4 + 1] * r[1] + A[i * 4 + 2] * r[2] + A[i * 4 + 3];
 	}
 	for (int i = 0; i < m->nb_parties; i++) {
 		const PartiePeau *p = &m->p[i];
 		if (p->arme && p->arme != m->arme && p->arme != m->arme_aussi) continue;
 		if (nb_coupes) { int vu = 0; for (int j = 0; j < p->nb_os; j++) { int c = 0; while (c < nb_coupes && !(coupes[c].caches >> p->os[j] & 1)) c++; if (c == nb_coupes) vu = 1; } if (!vu) continue; }   /* morceau entièrement caché */
-		perso_stat_tris += p->nb_index / 3; perso_stat_appels++;
+		perso_stat_tris += p->poids ? p->tri : p->nb_index / 3; perso_stat_appels++;
 		for (int j = 0; j < p->nb_os; j++) {   /* 24/12 : les places sans os gardent leur matrice (poids nul) */
 			{
 				int c = 0; while (c < nb_coupes && !(coupes[c].caches >> p->os[j] & 1)) c++;
 				if (c < nb_coupes) { memset(A, 0, sizeof A); A[3] = P[c][0]; A[7] = P[c][1]; A[11] = P[c][2]; }
 				else {
 					int o = p->os[j];
-					if (garder && os_ok[o]) { charger_os(j, os_fait[o]); continue; }
-					os_melange(m, ca, ta, cb, tb, k, o, A); if (acc) acc_os(o, A);
+					if (garder && os_ok[o]) { if (p->poids) charger_os_ech(j, os_fait[o], m->ech); else charger_os(j, os_fait[o]); continue; }
+					if (neuf) { vue_os(m, o, A); if (han) vue_hanches(o, A); } else { os_melange(m, ca, ta, cb, tb, k, o, A); if (acc) acc_os(o, A); }
 					if (garder) { memcpy(os_fait[o], A, sizeof A); os_ok[o] = 1; }
 				}
 			}
-			charger_os(j, A);
+			if (p->poids) charger_os_ech(j, A, m->ech); else charger_os(j, A);
 		}
 		if (p->tex >= 0 && p->tex < m->nb_tex) {
 			TexPerso *t = &m->tex[p->tex];
 			sceGuEnable(GU_TEXTURE_2D);
-			if (t != tex_chargee) {
+			if (!tex_chargee || t->px[0] != tex_chargee->px[0]) {
 				tex_chargee = t;
 				sceGuClutMode(GU_PSM_8888, 0, 0xff, 0); sceGuClutLoad(256 / 8, t->clut);
 				sceGuTexMode(GU_PSM_T8, t->niv - 1, 0, 1);
@@ -233,7 +277,8 @@ void modele_dessiner_melange(const Modele *m, int ca, float ta, int cb, float tb
 				sceGuTexLevelMode(GU_TEXTURE_AUTO, 0.0f); sceGuTexWrap(GU_REPEAT, GU_REPEAT);
 				sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0, 0);
 			}
-			sceGuDrawArray(GU_TRIANGLES, GU_WEIGHTS(8) | GU_WEIGHT_8BIT | GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF |
+			if (p->poids) sceGuDrawArray(GU_TRIANGLE_STRIP, GU_WEIGHTS(p->poids) | GU_WEIGHT_8BIT | GU_TEXTURE_16BIT | GU_NORMAL_8BIT | GU_VERTEX_16BIT | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->nb_index, p->index, p->s);
+			else sceGuDrawArray(GU_TRIANGLES, GU_WEIGHTS(8) | GU_WEIGHT_8BIT | GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF |
 				GU_VERTEX_32BITF | GU_INDEX_16BIT | GU_TRANSFORM_3D, p->nb_index, p->index, p->s);
 			sceGuDisable(GU_TEXTURE_2D);
 		} else if (m->m3)

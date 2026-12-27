@@ -99,6 +99,7 @@ typedef struct Perso_ {
 	float k_terre, k_degats, k_soin, k_repit; int k_chutes;   /* soldat allié : à terre depuis (s), coups encaissés, soins de Patrick, temps depuis la dernière balle, nombre de chutes */
 	int k_couv, k_cyc; float k_cache, k_cherche, k_avance, k_retard, k_tirt;   /* M23 : abri (1 mur ou véhicule, 2 tronc), cycles, temps caché, recherche d'un angle de tir, avance, départ retardé, dernier tir */
 	int k_coupe; float k_saigne;   /* 23/12 : coupé par la machette de Patrick (coupe.c) : bit 0 main, bit 1 corps ; temps depuis la coupe */
+	float k_ax, k_az, k_v, k_tp, k_han, k_recul;   /* 27/12 (soldats.c) : place et temps à l'image précédente, vitesse réelle, jambes tournées, recul du dernier tir */
 } Perso;
 
 static Modele mod_patrick, mod_m23, mod_civ[6], mod_civ_hd[6]; static int nb_mod_civ;   /* v1.4 : indice 4 = fillette (fille.mkm ou, à défaut, garçon) */
@@ -124,6 +125,8 @@ static Modele mod_mwamba; static int cl_cri = -1, cl_sol = -1;   /* 23/12 : Mwam
 static float plan_proche = 0.3f;   /* distance minimale visible ; plus courte quand on voit par les yeux de Mwamba (ses mains) */
 static int cine_seuls;   /* scène où seuls les personnages filmés bougent : le reste de la carte attend */
 static int groupe_serre;   /* cinématique avec six combattants tout près : modèle moyen pour chacun, et aucun n'est écarté du champ */
+static float ecart_angle(float a, float b);
+#include "soldats.c"   /* 27/12 : les personnages de la prairie, à la place des soldats d'avant */
 #include "tenues.c"   /* 24/12 : singlet, torse nu, chapeau : plusieurs allures de M23 */
 static void a_la_machette(Perso *p); static void au_fusil(Perso *p);
 static const ClipsSoldat *cs_ennemi(const Perso *p) { return p->k_mach ? &cs_m23m : &cs_m23; }
@@ -131,6 +134,7 @@ static void jouer(Perso *p, int clip) {
 	if (p->clip == clip) return;
 	p->clip_ant = p->clip; p->t_ant = p->t; p->melange = 1.0f;
 	p->clip = clip; p->t = 0;
+	if (so_ok && p->acc > 0.5f && p->m && p->m->rang && (clip == cs_m23.mort || clip == cs_m23m.mort)) p->t = SO_MORT_GENOU;   /* il avait un genou à terre : il ne se relève pas pour tomber */
 }
 
 static int i_hash(int v) { v ^= v >> 7; v *= 2654435761u; return v ^ (v >> 13); }
@@ -180,7 +184,7 @@ static void impact(float x, float y, float z, int sang) {
 
 /* ------------------------------------------------------------------ état du jeu */
 enum { S_TITRE, S_INTRO, S_JEU, S_PAUSE, S_MORT, S_VICTOIRE, S_HYMNE, S_HISTOIRE, S_FIN, S_ARMES, S_CONTENU, S_LIGNE };   /* S_ARMES (fiche des armes, 24/12) : retirée le 26/12 à la demande de dev ; la place reste, la version web lit ces numéros */   /* v1.4 : S_HISTOIRE = intro historique (voix off), S_FIN = fin de la première partie */   /* S_HYMNE : séquence d'images avant l'intro, avec l'hymne */
-static int scene = S_TITRE; static float temps_scene;
+static int scene = S_TITRE; static float temps_scene, dt_image = 1 / 60.0f;
 static int munitions, reserve; static float recharge_t, dernier_coup, flash_rouge, marque_touche;
 static int cible = -1; static int m23_restants, civils_touches;
 #define CIVILS_MAX_M2 3   /* v1.3 : mission 02 : à la 3e personne civile touchée, la mission est perdue (retour au checkpoint) */
@@ -551,6 +555,8 @@ static void bouche(const Perso *p, float *x, float *y, float *z) {
 		*x = p->x + pench_x + fx * cp * 1.05f - fz * 0.16f; *z = p->z + pench_z + fz * cp * 1.05f + fx * 0.16f; *y = p->y + oeil_h - 0.18f + sp * 1.05f;
 		return;
 	}
+	if (p->m && p->m->rang) {   /* 27/12 : soldats de la prairie : vraie place du canon, debout ou un genou à terre ; cette fonction n'est appelée qu'au moment d'un tir */
+		const int bas = p->acc > 0.5f && !p->k_mont; *x = p->x + fx * 0.63f - fz * 0.13f; *z = p->z + fz * 0.63f + fx * 0.13f; *y = p->y + (bas ? 1.0f : 1.47f); ((Perso *)p)->k_recul = 1; return; }
 	*x = p->x + fx * 0.75f - fz * 0.12f; *z = p->z + fz * 0.75f + fx * 0.12f; *y = p->y + 1.38f;
 	if (p == patrick) { *x += pench_x; *z += pench_z; *y += oeil_h - 1.62f; }
 }
@@ -1175,7 +1181,7 @@ static void maj_m23(Perso *p, float dt) {
 		tourner_vers(p, p->bx, 0.8f, dt);
 		float cv = (dx * sinf(p->a) + dz * cosf(p->a)) / (d + 0.01f);
 		if (!p->k_sourd && vue && (d < (accroupi ? 7 : 12) || (d < (accroupi ? 24 : 38) && cv > 0.3f))) { p->etat = E_ALERTE; alerter(p->x, p->z, 30); }
-		jouer(p, cs_ennemi(p)->arme);
+		jouer(p, so_ok && p->k_mach ? so_calme : cs_ennemi(p)->arme);
 		return;
 	}
 	if (c->etat == E_MORT) { jouer(p, cs_m23.arme); return; }
@@ -1401,6 +1407,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	/* ombres rondes sous les personnages (avant eux : mélangées sur le sol) */
 	Perso *vus[MAX_PERSOS + 32]; int nb_vus = nb_persos; for (int i = 0; i < nb_persos; i++) vus[i] = &persos[i];
 	nb_vus += ville_visibles(vus + nb_persos, ex, ez, dx, dz);   /* 24/12 : la foule */
+	if (so_ok) for (int i = 0; i < nb_vus; i++) if (vus[i]->type == T_M23 || vus[i]->type == T_FARDC) soldat_rythme(vus[i], dt_image);
 	monde_ombres_debut();
 	for (int i = 0; i < nb_vus; i++) {
 		Perso *p = vus[i];
@@ -1452,14 +1459,14 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		}
 		if (d2 < 12 * 12) sceGuDisable(GU_CULL_FACE); else sceGuEnable(GU_CULL_FACE);   /* v1.5 : de près, recto-verso (cols, manches et bottes laissaient voir des trous) */
 		Coupe cp[2]; modele_couper(cp, coupe_du_perso(p, cp));
-		modele_accroupir(p->etat == E_MORT || p->k_mont ? 0 : p->acc);
+		modele_accroupir((p->etat == E_MORT && !mo->rang) || p->k_mont ? 0 : p->acc); modele_hanches(p->k_han); modele_recul(p->k_recul);
 		modele_simple(d2 > (p->taille > 0 ? 13 * 13 : 22 * 22) && !cine_actif);
 		if (p->melange > 0 && d2 < (p->taille > 0 ? 13 * 13 : 30 * 30)) {   /* v0.9 : transition adoucie (courbe en S, 0,28 s) au lieu d'un fondu linéaire de 0,2 s */
 			float k = p->melange > 1 ? 1 : p->melange; k = k * k * (3 - 2 * k);
 			modele_dessiner_melange(mo, p->clip, p->t, p->clip_ant, p->t_ant, k);
 		}
 		else modele_dessiner(mo, p->clip, p->t);
-		modele_couper(0, 0); modele_accroupir(0); modele_simple(0);
+		modele_couper(0, 0); modele_accroupir(0); modele_simple(0); modele_hanches(0); modele_recul(0);
 	}
 	coupe_dessiner(ex, ez);
 	sceGuEnable(GU_CULL_FACE);
@@ -2342,6 +2349,22 @@ static int ia_vue(float dt) {
 	return 0;
 }
 #endif
+#ifdef TEST_SOLDATS   /* essai : les soldats en rang ; ms0:/banc.txt, une vue par ligne (0,25 s chacune, à partir de TEST_SOLDATS secondes) :
+   allure nombre écart distance hauteur angle geste temps arme accroupi hanches recul champ cible_y geste_avant melange */
+static void soldats_banc(void) {
+	static char l[96][160]; static int nl = -1; if (nl < 0) { nl = 0; FILE *f = fopen("ms0:/banc.txt", "r"); while (f && nl < 96 && fgets(l[nl], 160, f)) if (l[nl][0] > ' ') nl++; if (f) fclose(f); }
+	int k = (int)floorf((sceKernelGetSystemTimeLow() * 1e-6f - TEST_SOLDATS) * 4); k = k < 0 ? 0 : k >= nl ? nl - 1 : k; if (nl <= 0) return;
+	int a0 = 0, n = 1, w = 0; float e = 1, d = 3, h = 1.4f, an = 0, t = 0, ac = 0, ha = 0, re = 0, ch = 55, cy = 1, ml = 0; char g[24] = "arme", ga[24] = "arme";
+	sscanf(l[k], "%d %d %f %f %f %f %23s %f %d %f %f %f %f %f %23s %f", &a0, &n, &e, &d, &h, &an, g, &t, &w, &ac, &ha, &re, &ch, &cy, ga, &ml);
+	for (int i = 0; i < nb_persos; i++) persos[i].x = persos[i].ox = 5000;
+	const float X = TEST_SX, Z = TEST_SZ; an *= PI / 180;
+	for (int i = 0; i < n && i < nb_persos - 1; i++) {
+		Perso *p = &persos[i + 1]; memset(p, 0, sizeof *p); p->type = (a0 + i) % NB_ALLURES < SO_M23 ? T_FARDC : T_M23; p->m = &so[(a0 + i) % NB_ALLURES][w][0]; p->x = p->k_ax = X + (i - (n - 1) * 0.5f) * e; p->z = p->k_az = Z; p->y = monde_sol(p->x, p->z);
+		p->clip = so_geste(g); p->t = p->k_tp = t; p->acc = ac; p->k_han = ha / 0.85f; p->k_recul = re; p->clip_ant = so_geste(ga); p->melange = ml; if (p->clip < 0) p->clip = 0; if (p->clip_ant < 0) p->clip_ant = 0;
+	}
+	fov = ch; const float y = monde_sol(X, Z); dessiner_3d(X + sinf(an) * d, y + h, Z + cosf(an) * d, X, y + cy, Z);
+}
+#endif
 static void maj_perso(Perso *p, float dt) {
 	if (p->etat == E_MORT && p->k_mont) k12_mort_monte(p);
 	if (p->etat == E_SCRIPT) maj_script(p, dt);
@@ -2378,12 +2401,13 @@ int main(void) {
 	regler_climat(1);
 	chargement_boot(0.50f, "Chargement des personnages");
 	ok &= modele_charger(&mod_patrick, "data/patrick.mkm") == 0;
-	ok &= modele_charger(&mod_m23, "data/m23.mkm") == 0;
+	const int neufs = soldats_charger();   /* 27/12 : soldats de la prairie ; sans data/soldats.bin, ceux d'avant */
+	if (!neufs) ok &= modele_charger(&mod_m23, "data/m23.mkm") == 0;
 	habitants_charger();   /* memoire.c */
-	int m23m = ok && modele_charger(&mod_m23m, "data/m23_machette.mkm") == 0;
+	int m23m = !neufs && ok && modele_charger(&mod_m23m, "data/m23_machette.mkm") == 0;
 	if (m23m) tenues_charger();
 	if (nb_tenues) { mod_m23.proche = &tenues[0][0][0]; clips_machette(&mod_m23m, &cs_m23m); }   /* les anciens modèles ne servent alors plus qu'à leurs animations */
-	if (!nb_tenues) {
+	if (!nb_tenues && !neufs) {
 	if (ok && (modele_charger(&mod_m23_v10, "data/m23_v10.mkm") == 0 || modele_charger(&mod_m23_hd, "data/m23_hd.mkm") == 0)) {
 		Modele *q = mod_m23_v10.nb_parties ? &mod_m23_v10 : &mod_m23_hd; if (q->nb_clips == mod_m23.nb_clips) mod_m23.proche = q; }
 	if (ok && !(mod_m23.proche == &mod_m23_v10 && lod_v10(&mod_m23_v10, "data/m23_v10_moyen.mkm", "data/m23_v10_loin.mkm")))
@@ -2407,13 +2431,15 @@ int main(void) {
 		while (running()) { gu_debut_image(0xff000040); hud_debut(); hud_texte(240, 120, "Fichiers du jeu manquants :", 1, 0xffffffff, 1); hud_texte(240, 136, "copie le dossier data/ à côté de EBOOT.PBP", 1, 0xffffffff, 1); gu_fin_image(); }
 		sceKernelExitGame(); return 0;
 	}
-	clips_soldat(&mod_patrick, &cs_patrick); clips_soldat(&mod_m23, &cs_m23);
+	clips_soldat(&mod_patrick, &cs_patrick); if (neufs) soldats_gestes(); else clips_soldat(&mod_m23, &cs_m23);
 #ifdef TEST_VISEE_TYPE   /* test : l'AK essaie une autre visée (2 = optique, 3 = précision) ; aucune arme du jeu n'a de lunette aujourd'hui */
 	visees[0].type = TEST_VISEE_TYPE; visees[0].fov = TEST_VISEE_TYPE == 3 ? 14 : 28; visees[0].rotation = TEST_VISEE_TYPE == 3 ? 0.45f : 0.8f;
 #endif
 	/* v1.4 : modèles de Kivunda 2012 (tous facultatifs) */
+	if (!neufs) {
 	int f11 = modele_charger(&mod_fardc, "data/fardc_v12.mkm") == 0; fardc_ok = f11 || modele_charger(&mod_fardc, "data/fardc.mkm") == 0;
 	if (fardc_ok) { modele_charger_loin(&mod_fardc, f11 ? "data/fardc_v12_loin.mkm" : "data/fardc_loin.mkm"); if (f11 && mod_fardc.loin) { static Modele s; const Modele *t[2] = {&mod_fardc, mod_fardc.loin}; if (modele_charger_tenue(&s, "data/fardc_v12_silhouette.mkm", &mod_fardc, t, 2) == 0) { s.arme = mod_fardc.loin->arme; mod_fardc.loin->loin = &s; } } clips_soldat(&mod_fardc, &cs_fardc); } else cs_fardc = cs_m23;
+	}
 	/* 22/12 : char T-55 détaillé sans branches (dev : « les branches ne sont pas obligées ») ; repli : char camouflé puis char simple */
 	char_ok = modele_charger(&mod_char, "data/char_v3.mkm") == 0 || modele_charger(&mod_char, "data/char_camoufle.mkm") == 0 || modele_charger(&mod_char, "data/char.mkm") == 0;
 	tourelle_ok = modele_charger(&mod_tourelle, "data/char_tourelle_v3.mkm") == 0 || modele_charger(&mod_tourelle, "data/char_tourelle_camoufle.mkm") == 0 || modele_charger(&mod_tourelle, "data/char_tourelle.mkm") == 0;
@@ -2490,6 +2516,7 @@ int main(void) {
 			if (scene == S_JEU && !cine_actif) dt *= TEST_VITE;
 #endif
 		}
+		dt_image = dt;
 		sceCtrlPeekBufferPositive(&pad, 1);
 		u32 appuye = pad.Buttons & ~avant; avant = pad.Buttons;
 		temps_scene += dt;
@@ -2572,6 +2599,8 @@ int main(void) {
 #else
 			  dessiner_3d(ex, monde_sol(ex, ez) + 2.6f, ez, vx, monde_sol(vx, vz) + 0.8f, vz); }
 #endif
+#elif defined(TEST_SOLDATS)
+			soldats_banc();
 #elif defined(TEST_PORTRAIT)   /* test : la caméra tourne autour d'un M23 puis d'un habitant */
 			{ int k = -1, quel = 2;
 			  #ifdef TEST_PORTRAIT_M23
@@ -2600,7 +2629,7 @@ int main(void) {
 			dessiner_3d(ex, monde_sol(ex, ez) + 7, ez, 24, monde_sol(24, 24) + 1, 24);
 #endif
 			if (scene == S_TITRE) {
-#if !defined(TEST_PORTRAIT) && !defined(TEST_VEHICULES) && !defined(TEST_MAISON) && !defined(TEST_VUES) && !defined(TEST_LISTE)
+#if !defined(TEST_PORTRAIT) && !defined(TEST_SOLDATS) && !defined(TEST_VEHICULES) && !defined(TEST_MAISON) && !defined(TEST_VUES) && !defined(TEST_LISTE)
 				ecran_titre(temps_scene);
 				if (annonce_menu) { message_boite(annonce_menu, 0); if (appuye & (PSP_CTRL_CROSS | PSP_CTRL_CIRCLE | PSP_CTRL_START)) annonce_menu = 0; } else
 				{   /* v1.2 : menu principal sur l'affiche */

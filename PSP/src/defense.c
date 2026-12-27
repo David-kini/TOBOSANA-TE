@@ -37,12 +37,12 @@ static void def_abris(void) {   /* le même poste à chaque quartier, chez tous 
 
 /* ---- M23 : ce qui est commun à tous les téléphones */
 static void def_naitre(Perso *p, const M23 *m) {   /* même tenue partout : elle dépend du numéro du combattant */
-	int i = p - li_m23; memset(p, 0, sizeof *p); p->type = T_M23; int r = (m->gen * 37 + i * 61) % 100, t = 0; if (nb_tenues) { while (t < nb_tenues - 1 && r >= TENUE_PART[t]) r -= TENUE_PART[t++]; p->k_tenue = t; }
+	int i = p - li_m23; memset(p, 0, sizeof *p); p->type = T_M23; int r = (m->gen * 37 + i * 61) % 100, t = 0; if (so_ok) p->k_tenue = (m->gen * 5 + i) % (NB_ALLURES - SO_M23); else if (nb_tenues) { while (t < nb_tenues - 1 && r >= TENUE_PART[t]) r -= TENUE_PART[t++]; p->k_tenue = t; }
 	p->k_mach = m->mach && mod_m23m.nb_parties; p->m = m23_modele(p, p->k_mach); p->clip = p->clip_ant = cs_ennemi(p)->arme; p->pv = DEF_PV; p->etat = E_ALERTE; p->k_ci = -1; p->k_loin = 12 + (m->gen * 7 + i * 5) % 14; p->t = (i % 7) * 0.3f; def_gen[i] = m->gen;
 }
 static void def_tomber(Perso *p) { if (p->etat == E_MORT) return; p->etat = E_MORT; p->sang_t = 0; p->k_coup = 0; jouer(p, cs_ennemi(p)->mort); p->melange = 0.3f; }
 static void def_balle(Perso *p, Perso *c, int touche) {   /* trait et bruit d'une balle du M23 p vers c (0 : tout droit) */
-	float bx, by, bz, ex, ey, ez; bouche(p, &bx, &by, &bz); by -= 0.5f * p->acc;
+	float bx, by, bz, ex, ey, ez; bouche(p, &bx, &by, &bz); if (!p->m->rang) by -= 0.5f * p->acc;
 	if (!c) { ex = p->x + sinf(p->a) * 50; ez = p->z + cosf(p->a) * 50; ey = p->y + 1; }
 	else if (touche) { ex = c->x; ey = c->y + 1.2f - 0.4f * c->acc; ez = c->z; }
 	else { ex = c->x + (alea() - 0.5f) * 4; ez = c->z + (alea() - 0.5f) * 4; ey = monde_sol(ex, ez) + 0.05f; if (alea() < 0.5f) impact(ex, ey, ez, 0); if (c == patrick && alea() < 0.3f) son_jouer(SON_IMPACT, 0.5f, 0); }

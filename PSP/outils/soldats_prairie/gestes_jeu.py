@@ -1,0 +1,131 @@
+"""Gestes des soldats de la prairie pour les missions du jeu PSP (27/12).
+Les gestes de la prairie (anim.npz : attente, marche, course, visée, genou à terre, machette) sont repris tels quels ; ceux qui manquent au jeu sont
+faits ici avec les mêmes outils (la main reste exactement sur la poignée) : touché, mort, changement d'arme, recul du tir, coups de machette au rythme du jeu.
+Usage : gestes_jeu.py soldat.glb anim.npz sortie.npz"""
+import sys, os
+ICI = os.path.dirname(os.path.abspath(__file__)); PR = os.path.join(ICI, '..', '..', 'prairie', 'outils', 'persos'); sys.path.insert(0, os.path.abspath(PR))
+GLB, ANIM, SORTIE = sys.argv[1:4]; sys.argv = ['anim.py', GLB, SORTIE + '.tmp.npz']
+import numpy as np
+from gestes import *
+import gestes as GE, anim as AN, os
+os.remove(SORTIE + '.tmp.npz')
+Z = np.load(ANIM); R = {}                                    # nom dans le jeu : (matrices globales, images par seconde, boucle)
+MORT, IPS = 3.34, 15                                         # au-delà, le corps ne bouge plus
+
+
+def garder(nom, L, ips, boucle, e=0): R[nom] = (np.stack([p.G for p in L]), ips, boucle); print('%-16s %3d images à %.2f i/s, écart des mains %.4f m' % (nom, len(L), ips, e))
+def reprendre(nom, src): R[nom] = (Z['m_' + src], float(Z['i_' + src][0]), int(Z['i_' + src][1])); print('%-16s %3d images à %.2f i/s (prairie : %s)' % (nom, len(R[nom][0]), R[nom][1], src))
+def instants(src, duree=None, ips=IPS): d = min(duree or 99, S.duree(src)); n = int(round(d * ips)) + 1; return S.echantillon(src, np.linspace(0, d, n)), n
+
+
+def phase(m):
+    """image où le pied gauche passe devant : sert à accorder la marche debout et la marche accroupie"""
+    z = m[:, I['LeftFoot'], 2, 3] - m[:, I['RightFoot'], 2, 3]; return int(np.argmax(z))
+
+
+# ---------------------------------------------------------------- fusil
+for a, b in (('arme', 'repos'), ('marche', 'marche'), ('course', 'course'), ('tir', 'vise'), ('bas_arme', 'accroupi'), ('bas_marche', 'acc_marche'), ('bas_tir', 'genou')): reprendre(a, b)
+m, i, b = R['bas_marche']; R['bas_marche'] = (np.roll(m, round(phase(R['marche'][0]) / len(R['marche'][0]) * len(m)) - phase(m), 0), i, b)
+
+(T, Q), n = instants('debout_changer_arme'); L = []; e = 0
+for f in range(n): P = Pose(T[f], Q[f]); e = max(e, tenir_droite(P, P.G[I['Arme']].copy(), None, None, AN.MAINS['Right'])); L.append(P)
+garder('changer', L, IPS, 0, e)
+
+(T, Q), n = instants('HitReaction'); L = []; e = 0
+for f in range(n): P = Pose(T[f], Q[f]); e = max(e, tenir(P, P.G[I['Arme']].copy(), epaule=.6)); L.append(P)
+garder('touche', L, IPS, 0, e)
+
+
+# ---- la chute. Dans l'animation d'origine, le corps finit à plat ventre, mais les mains et l'arme passent sous la terre : ici le gilet repose sur le sol,
+# le bras droit part devant avec l'arme couchée à côté de lui, la main gauche tombe à plat près de la tête
+def monte(a, b, t): u = np.clip((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u)
+def relever(P, t, h=.085):
+    """le gilet et ses poches sont épais : le bassin remonte, les pieds restent posés, le visage descend"""
+    k = monte(2.25, 2.62, t)
+    if k > 0:
+        pieds = {c: P.G[I[c + 'Foot']].copy() for c in ('Left', 'Right')}; b = I['Hips']; P.T[b] += inv((S.dessus if S.pere[b] < 0 else P.G[S.pere[b]])[:3, :3]) @ [0, h * k, 0]; P.maj()
+        for c, m in pieds.items(): m[1, 3] -= .035 * k; jambe(P, c, m)
+        lever_tete(P, -13 * k)
+def reperes():
+    """le corps au sol : tête, épaule droite, direction de la tête, côté droit (à plat)"""
+    (T, Q), n = instants('Death', MORT); P = Pose(T[-1], Q[-1]); relever(P, MORT); H = P.G[I['Head'], :3, 3]; u = H - P.G[I['Chest'], :3, 3]; u[1] = 0; u = unit(u); return H * [1, 0, 1], P.G[I['RightUpperArm'], :3, 3] * [1, 0, 1], u, np.array([-u[2], 0, u[0]])
+TETE, EPAULE, HAUT, COTE = reperes(); Y = np.array([0, 1., 0])
+SOL_G = main_(TETE - COTE * .235 + HAUT * .075 + Y * .040, HAUT * .85 + COTE * .30 - Y * .06, COTE - Y * .12, 'Left')
+SOL_AK = feu(EPAULE + HAUT * .340 + COTE * .150 + Y * .058, HAUT + COTE * .10 - Y * .02, -COTE + Y * .10)
+SOL_LAME = lame(EPAULE + HAUT * .330 + COTE * .165 + Y * .050, HAUT * .80 - COTE * .60 - Y * .02, HAUT * .60 + COTE * .80)
+def entre_mat(A, B, k): M = np.eye(4); M[:3, :3] = slerp_mat(A[:3, :3], B[:3, :3], k); M[:3, 3] = A[:3, 3] * (1 - k) + B[:3, 3] * k; return M
+def coude_vers(P, c, but, k): a = unit(P.G[I[c + 'LowerArm'], :3, 3] - P.G[I[c + 'UpperArm'], :3, 3]); return a * (1 - k) + np.asarray(but) * k
+def bras_au_sol(P, t, arme, sol, main_g, q_g, q_d):
+    """du geste en cours (arme, main gauche) à la position au sol"""
+    k, g = monte(1.90, 2.56, t), monte(1.90, 2.50, t); a = coude_vers(P, 'Right', COTE - Y * .25 - HAUT * .1, k); b = coude_vers(P, 'Left', -COTE - Y * .25, g)
+    e = tenir_droite(P, entre_mat(arme, sol, k), a, .6 * (1 - k), q_d); return max(e, gauche(P, entre_mat(main_g, SOL_G, g), b, .6 * (1 - g), slerp(q_g, LIBRE, g)))
+
+
+(T, Q), n = instants('Death', MORT); L = []; e = 0
+for f in range(n):
+    P = Pose(T[f], Q[f]); t = f / IPS; relever(P, t)
+    if t < 1.85: e = max(e, tenir(P, P.G[I['Arme']].copy(), epaule=.6))
+    else: a = P.G[I['Arme']].copy(); e = max(e, bras_au_sol(P, t, a, SOL_AK, a @ PRISE['Left'], AN.MAINS['Left'], AN.MAINS['Right']))
+    L.append(P)
+garder('mort', L, IPS, 0, e)
+
+
+def recul(P, a, buste_=2.4, arriere=.026, leve=2.6):
+    """la même visée au moment du coup : l'épaule encaisse, le canon se lève"""
+    for os_ in ('Spine', 'Chest', 'UpperChest'): P.rotation_globale(I[os_], rot([1, 0, 0], -buste_ / 3) @ P.G[I[os_], :3, :3])
+    a = a.copy(); c = a[:3, 3] + a[:3, :3] @ np.array([0, -.10, 0]); r = rot(a[:3, 0], leve); a[:3, :3] = r @ a[:3, :3]; a[:3, 3] = c + r @ (a[:3, 3] - c) - a[:3, 1] * arriere + np.array([0, .004, 0]); return a
+
+
+def pose_de(m):
+    """pose modifiable à partir de matrices globales"""
+    T, Q = np.zeros((N, 3)), np.zeros((N, 4))
+    for k in range(N): l = inv(S.dessus if S.pere[k] < 0 else m[S.pere[k]]) @ m[k]; T[k] = l[:3, 3]; Q[k] = mat_quat(droit(l[:3, :3]))
+    return Pose(T, Q)
+
+
+for nom, src in (('recul', 'tir'), ('bas_recul', 'bas_tir')):
+    P = pose_de(R[src][0][0]); a = recul(P, P.G[I['Arme']]); garder(nom, [P], 10, 0, tenir(P, a, coudes=([.35, -1, .1], [-.75, -.75, -.25]), epaule=.2))
+
+# touché, un genou à terre : le buste de « touché » sur les jambes de la visée à genou
+def touche_bas(base, prise):
+    (T, Q), n = instants('HitReaction'); L = []; e = 0; g = pose_de(base); G0 = S.directe(T[:1], Q[:1])[0]; C = S.directe(T, Q)
+    for f in range(n):
+        P = Pose(g.T, g.Q); f1 = min(1, (n - 1 - f) / 4)
+        for os_ in ('Spine', 'Chest', 'UpperChest', 'Neck', 'Head'):
+            k = I[os_]; d = mat_quat(C[f, k, :3, :3] @ inv(G0[k, :3, :3])); d = slerp(np.array([0, 0, 0, 1.]), d, .8 * f1); P.rotation_globale(k, quat_mat(d) @ g.G[k, :3, :3])
+        e = max(e, prise(P, buste(P) @ inv(buste(g)))); L.append(P)
+    return L, e
+g0 = R['bas_tir'][0][0]; L, e = touche_bas(g0, lambda P, b: tenir(P, b @ g0[I['Arme']], coudes=([.35, -1, .1], [-.75, -.75, -.25]), epaule=.35)); garder('bas_touche', L, IPS, 0, e)
+
+# ---------------------------------------------------------------- machette
+for a, b in (('m_arme', 'vise_m'), ('m_calme', 'repos_m'), ('m_marche', 'marche_m'), ('m_course', 'course_m'), ('m_bas_arme', 'genou_m')): reprendre(a, b)
+# les coups de la prairie au rythme du jeu (src/machette.c) : il lève le bras jusqu'à 0,40 s, la lame touche à 0,47 s, il se remet en garde ; 1,0 s en tout
+CLES = {'coup_d_m': (0, .33, .47, .55, .68, 1.0), 'coup_h_m': (0, .34, .47, .55, .68, 1.0), 'coup_g_m': (0, .33, .47, .55, .68, 1.0)}; anciens = dict(GE.COUPS); GE.COUPS.clear()
+for nom, t in CLES.items():
+    q, c = anciens[nom]; assert len(c) == len(t), (nom, len(c)); GE.COUPS[nom] = (q, [(u, *x[1:]) for u, x in zip(t, c)])
+AN.CLIPS.clear(); coups(30)
+for a, b in (('m_coup', 'coup_d_m'), ('m_coup2', 'coup_h_m'), ('m_coup3', 'coup_g_m')): R[a] = (AN.CLIPS[b][0][:-1], 30, 1)          # première et dernière images identiques : un tour d'une seconde, comme mach_coup
+
+ETATS = {'garde': (GARDES['machette'][0], GARDES['machette'][1]),        # repère du buste au repos : (poing, lame, tranchant), (main gauche, doigts, pouce)
+         'pend': (([-.345, .985, .080], [.12, -.62, .78], [.10, -.78, -.62]), ([.335, .960, .060], [.02, -.98, .18], [-.42, .1, 1]))}
+def bras_etat(P, k):
+    """bras entre deux états : k = {état: part} ; les bras suivent le buste"""
+    b = buste(P); s = sum(k.values()); p, d, t = (sum(np.array(ETATS[n][0][j], float) * v for n, v in k.items()) / s for j in range(3)); g, f, z = (sum(np.array(ETATS[n][1][j], float) * v for n, v in k.items()) / s for j in range(3))
+    e = tenir_droite(P, b @ lame(p, d, t), b[:3, :3] @ [-.8, -.5, -.3], .5, POING); return max(e, gauche(P, b @ main_(g, f, z, 'Left'), b[:3, :3] @ [.8, -.5, -.3], .5, LIBRE))
+def parts(t, cles):
+    k = [c[0] for c in cles]; i = int(np.clip(np.searchsorted(k, t, side='right') - 1, 0, len(k) - 2)); u = np.clip((t - k[i]) / (k[i + 1] - k[i]), 0, 1); u = u * u * (3 - 2 * u); r = {}
+    for n, v in ((cles[i][1], 1 - u), (cles[i + 1][1], u)): r[n] = r.get(n, 0) + v
+    return r
+for nom, src, d, cles in (('m_touche', 'HitReaction', None, [(0, 'garde'), (.30, 'pend'), (.70, 'pend'), (1.10, 'garde')]), ('m_mort', 'Death', MORT, [(0, 'garde'), (.55, 'pend'), (9, 'pend')])):
+    (T, Q), n = instants(src, d); L = []; e = 0
+    for f in range(n):
+        P = Pose(T[f], Q[f]); t = f / IPS
+        if d: relever(P, t)
+        r = bras_etat(P, parts(t, cles))
+        if d and t > 1.85: r = bras_au_sol(P, t, P.G[I['Arme']].copy(), SOL_LAME, P.G[I['LeftHand']].copy(), LIBRE, POING)
+        e = max(e, r); L.append(P)
+    garder(nom, L, IPS, 0, e)
+
+a = R['tir'][0][0][I['Arme']]; b = R['bas_tir'][0][0][I['Arme']]; lm = S.lie[I['Arme'], :3, :3]
+print('bouche du canon debout', np.round((a @ [.0, .64, .0, 1])[:3], 3), 'un genou à terre', np.round((b @ [.0, .64, .0, 1])[:3], 3)); print('pose de repos : canon', np.round(lm @ [0, 1, 0], 3), 'lame', np.round(lm @ AXE, 3))
+np.savez(SORTIE, noms=np.array(S.noms), clips=np.array(list(R)), **{'m_' + k: v[0] for k, v in R.items()}, **{'i_' + k: np.array([v[1], v[2]], float) for k, v in R.items()}); print('images', sum(len(v[0]) for v in R.values()))

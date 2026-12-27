@@ -5,8 +5,8 @@
    (parties de 8 os au plus, GU_WEIGHTS), animations précalculées (matrices 3x4 par os et par image). */
 typedef struct { u8 w[8]; u32 c; float nx, ny, nz; float x, y, z; } SommetPeau;   /* 36 octets */
 typedef struct { u8 w[8]; float u, v; u32 c; float nx, ny, nz; float x, y, z; } SommetPeauT;   /* 44 octets, avec texture */
-typedef struct { u8 os[8]; u16 nb_os, nb_sommets, nb_index; s16 tex; void *s; u16 *index; u16 arme; } PartiePeau;   /* arme : 0 toujours visible, 1 fusil, 2 machette */
-typedef struct { int w, niv; u32 *clut; u8 *px[4]; } TexPerso;
+typedef struct { u8 os[8]; u16 nb_os, nb_sommets, nb_index; s16 tex; void *s; u16 *index; u16 arme; u16 poids, tri; } PartiePeau;   /* arme : 0 toujours visible, 1 fusil, 2 machette ; poids : 0 sommets de 36 ou 44 octets, sinon sommets compacts en bandes (soldats.c) */
+typedef struct { int w, niv; u32 *clut; u8 *px[5]; } TexPerso;
 typedef struct { char nom[16]; u16 nb, ips, boucle, _r; float *m; } Clip;           /* m : nb x nb_os x 12 */
 typedef struct Modele_ {
 	int nb_parties, nb_os, nb_clips;
@@ -17,6 +17,10 @@ typedef struct Modele_ {
 	int arme;               /* 24/12 : arme montrée quand le fichier contient les deux (glb_vers_psp.py --armes) */
 	int arme_aussi;         /* 26/12 : deuxième numéro montré (fusil laser = AK + boîtier) */
 	struct Modele_ *moyen;  /* v1.0 : version moyenne d'un modèle _v10 (9-16 m) ; son ->loin = version éloignée (> 16 m) */
+	/* 27/12 : soldats de la prairie (soldats.c) */
+	const u8 *rang; int os_clip;   /* gestes écrits pour os_clip os seulement : ligne de chacun des 54 os ; 0 : un os par ligne */
+	float ech;              /* positions compactes : 32767 = ech mètres */
+	const s8 *bas; int recul;      /* geste un genou à terre qui remplace chaque geste (-1 : aucun) ; geste du recul du tir */
 } Modele;
 
 int modele_charger(Modele *m, const char *chemin);
@@ -37,10 +41,12 @@ void modele_dessiner_melange(const Modele *m, int ca, float ta, int cb, float tb
    À appeler avant modele_dessiner*, puis modele_couper(0, 0). */
 typedef struct { unsigned long long caches; int os; float p[3]; } Coupe;
 void modele_couper(const Coupe *c, int n);
-void modele_os(const Modele *m, int ca, float ta, int cb, float tb, float k, int os, float *M);   /* matrice 3x4 d'un os ; k : part de cb */
+void modele_os(const Modele *m, int ca, float ta, int cb, float tb, float k, int os, float *M);   /* matrice 3x4 d'un os ; k : part de cb ; soldats de la prairie : selon modele_accroupir, modele_hanches et modele_recul */
 /* 24/12 : s'accroupir (dev : croix bas). Le squelette descend de k x 0,42 m, les genoux plient, les pieds restent au sol ; marche avec toutes les animations.
    Pour les modèles à 54 os (Patrick, M23, FARDC). À appeler avant modele_dessiner*, puis modele_accroupir(0). */
 void modele_alleger(Modele *m); void modele_accroupir(float k); void modele_simple(int oui);
+/* 27/12, soldats de la prairie seulement : recul du dernier tir (1 à 0) ; bassin et jambes tournés vers le sens de la marche (radians), le buste continue de viser */
+void modele_recul(float k); void modele_hanches(float a);
 extern int perso_stat_tris, perso_stat_appels;
 void perso_tex_oublier(void);   /* à appeler quand une autre texture a été chargée (carte, HUD) */
 #endif

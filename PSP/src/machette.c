@@ -92,7 +92,7 @@ static void maj_machette(Perso *p, float dt) {
 	}
 	if (d < MACH_PORTEE) {
 		tourner_vers(p, angle_vers(dx, dz), 7, dt);
-		if (p->k_pause <= 0) { p->k_coup = 0.001f; jouer(p, cs_m23m.tir); p->t = 0; } else jouer(p, cs_m23m.arme);
+		if (p->k_pause <= 0) { p->k_coup = 0.001f; jouer(p, so_ok && !en_ligne ? so_coup[rand() % 3] : cs_m23m.tir); p->t = 0; } else jouer(p, cs_m23m.arme);
 		return;
 	}
 	if (p->cote_t > 0) { p->cote_t -= dt; if (p->cote == 0) p->cote = alea() < 0.5f ? -1 : 1; p->a += p->cote * 2.6f * dt; if (p->cote_t <= 0 && alea() < 0.3f) p->cote = -p->cote; }

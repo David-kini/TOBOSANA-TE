@@ -28,7 +28,7 @@ static const Bord B_SANS_TETE_C = {{1ULL << 33, 32, {0, 1.565f, -0.005f}}, {0, 1
 static const Bord B_TETE_C = {{OS_TOUS & ~(1ULL << 33), 33, {0, 1.565f, -0.005f}}, {0, -1, 0}, 0.055f, 0.055f};
 static const Bord B_TETE = {{OS_TOUS & ~OS_TETE, 34, {0, 1.545f, -0.012f}}, {0, -1, 0}, 0.058f, 0.058f};
 
-typedef struct { int actif, buste, sans; const Bord *b; const Modele *m; int clip; float ct, x, y, z, a, inc, vx, vy, vz, vinc, but, t; } Bout;   /* x, y, z : point de coupe dans le monde */
+typedef struct { int actif, buste, sans; const Bord *b; const Modele *m; int clip; float ct, acc, x, y, z, a, inc, vx, vy, vz, vinc, but, t; } Bout;   /* x, y, z : point de coupe dans le monde */
 #define MAX_BOUTS 8
 static Bout bouts[MAX_BOUTS]; static int bout_i;
 typedef struct { float x, y, z, r; } Tache;
@@ -49,9 +49,10 @@ static void tacher(float x, float z, float r) {
 	t->x = x; t->z = z; t->y = monde_sol(x, z) + 0.05f + (tache_i & 7) * 0.002f; t->r = r;
 }
 static const Modele *coupe_modele(const Modele *m) { const Modele *q = m->proche ? m->proche : m; return q->moyen ? q->moyen : q; }
-/* point de l'os o (pose de repos) -> monde, pour un personnage debout */
+static void coupe_os(const Perso *p, int o, float *M) { modele_accroupir(p->k_mont ? 0 : p->acc); modele_hanches(p->k_han); modele_os(p->m, p->clip, p->t, p->clip_ant, p->t_ant, p->melange, o, M); modele_accroupir(0); modele_hanches(0); }
+/* point de l'os o (pose de repos) -> monde */
 static void coupe_point(const Perso *p, int o, const float *r, float *w) {
-	float M[12], l[3]; modele_os(p->m, p->clip, p->t, p->clip_ant, p->t_ant, p->melange, o, M);
+	float M[12], l[3]; coupe_os(p, o, M);
 	for (int i = 0; i < 3; i++) l[i] = M[i * 4] * r[0] + M[i * 4 + 1] * r[1] + M[i * 4 + 2] * r[2] + M[i * 4 + 3];
 	float s = sinf(p->a), c = cosf(p->a); w[0] = p->x + l[0] * c + l[2] * s; w[1] = p->y + l[1]; w[2] = p->z - l[0] * s + l[2] * c;
 }
@@ -60,14 +61,15 @@ static const Bord *bord_bras(int coupe) { return coupe & C_BRAS ? &B_SANS_BRAS :
 static Bout *detacher(const Perso *p, int quoi) {   /* p : le personnage juste avant le coup */
 	Bout *q = &bouts[bout_i]; bout_i = (bout_i + 1) % MAX_BOUTS; memset(q, 0, sizeof *q);
 	const Bord *b = quoi == C_CORPS ? &B_BUSTE : quoi == C_BRAS ? &B_BRAS : quoi == C_TETE ? (p->type == T_CIVIL ? &B_TETE_C : &B_TETE) : &B_MAIN; float w[3]; coupe_point(p, b->c.os, b->c.p, w);
-	q->actif = 1; q->b = b; q->buste = quoi == C_CORPS; q->sans = p->k_coupe & (C_MAIN | C_BRAS); q->m = coupe_modele(p->m); q->clip = p->clip; q->ct = p->t; q->x = w[0]; q->y = w[1]; q->z = w[2]; q->a = p->a;
+	q->actif = 1; q->b = b; q->buste = quoi == C_CORPS; q->sans = p->k_coupe & (C_MAIN | C_BRAS); q->m = coupe_modele(p->m); q->clip = p->clip; q->ct = p->t; q->acc = p->k_mont ? 0 : p->acc; q->x = w[0]; q->y = w[1]; q->z = w[2]; q->a = p->a;
 	return q;
 }
 static void couper_membre(Perso *q, const Perso *av, int quoi, float dx, float dz) {   /* dx, dz : direction du coup */
 	Bout *m = detacher(av, quoi); q->k_coupe |= quoi; q->k_saigne = 0;
 	m->vx = dx * 1.1f + dz * 0.9f; m->vz = dz * 1.1f - dx * 0.9f; m->vy = 2.2f; m->vinc = 5.0f;
-	float M[12]; const float ly = av->k_mach ? 0.37f : 0.07f, lz = av->k_mach ? 0.93f : 1.0f;   /* direction de l'arme dans son os (1) : elle finit à plat, pas plantée debout */
-	modele_os(m->m, m->clip, m->ct, m->clip, m->ct, 0, 1, M); m->but = atan2f(M[5] * ly + M[6] * lz, M[9] * ly + M[10] * lz); while (m->but < 0) m->but += PI;
+	float M[12]; const int n = av->m && av->m->rang; const float ly = n ? av->k_mach ? 0.958f : 0 : av->k_mach ? 0.37f : 0.07f, lz = n ? av->k_mach ? 0.287f : 1 : av->k_mach ? 0.93f : 1.0f;   /* direction de l'arme dans son os (1) : elle finit à plat, pas plantée debout */
+	modele_accroupir(m->acc);
+	modele_os(m->m, m->clip, m->ct, m->clip, m->ct, 0, 1, M); modele_accroupir(0); m->but = atan2f(M[5] * ly + M[6] * lz, M[9] * ly + M[10] * lz); while (m->but < 0) m->but += PI;
 	gicler(m->x, m->y, m->z, dx, dz, 40, 2.2f);
 }
 static void couper_main(Perso *q, const Perso *av, float dx, float dz) { couper_membre(q, av, C_MAIN, dx, dz); son_jouer(SON_CRI2, 0.9f, 0); }
@@ -138,19 +140,20 @@ static void coupe_dessiner(float ex, float ez) {   /* éclairage actif à l'entr
 	for (int i = 0; i < MAX_BOUTS; i++) {
 		Bout *q = &bouts[i]; if (!q->actif || (q->x - ex) * (q->x - ex) + (q->z - ez) * (q->z - ez) > 45 * 45) continue;
 		const Bord *b = q->b, *r = q->buste ? bord_bras(q->sans) : 0; Coupe c[2]; int n = 0; c[n++] = b->c; if (r) c[n++] = r->c;
-		float M[12], l[3]; modele_os(q->m, q->clip, q->ct, q->clip, q->ct, 0, b->c.os, M);
+		float M[12], l[3]; modele_accroupir(q->m->rang ? q->acc : 0); modele_os(q->m, q->clip, q->ct, q->clip, q->ct, 0, b->c.os, M);
 		for (int k = 0; k < 3; k++) l[k] = -(M[k * 4] * b->c.p[0] + M[k * 4 + 1] * b->c.p[1] + M[k * 4 + 2] * b->c.p[2] + M[k * 4 + 3]);
 		sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); ScePspFVector3 t = {q->x, q->y, q->z}, o = {l[0], l[1], l[2]};
 		sceGumTranslate(&t); sceGumRotateY(q->a); sceGumRotateX(q->inc); sceGumTranslate(&o); sceGumUpdateMatrix();
 		modele_couper(c, n); modele_dessiner(q->m, q->clip, q->ct); modele_couper(0, 0);
 		sceGuDisable(GU_LIGHTING); bord_dessiner(b, M);
 		if (r) { modele_os(q->m, q->clip, q->ct, q->clip, q->ct, 0, r->c.os, M); bord_dessiner(r, M); }
+		modele_accroupir(0);
 		sceGuEnable(GU_LIGHTING);
 	}
 	sceGuDisable(GU_LIGHTING);
 	for (int i = 0; i < nb_persos; i++) {
 		Perso *p = &persos[i]; if (!p->k_coupe || p->x > 4000 || (p->x - ex) * (p->x - ex) + (p->z - ez) * (p->z - ez) > 45 * 45) continue;
-		const Bord *b = p->k_coupe & C_CORPS ? &B_JAMBES : p->k_coupe & C_TETE ? sans_tete(p) : bord_bras(p->k_coupe); float M[12]; modele_os(p->m, p->clip, p->t, p->clip_ant, p->t_ant, p->melange, b->c.os, M);
+		const Bord *b = p->k_coupe & C_CORPS ? &B_JAMBES : p->k_coupe & C_TETE ? sans_tete(p) : bord_bras(p->k_coupe); float M[12]; coupe_os(p, b->c.os, M);
 		sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); ScePspFVector3 t = {p->x, p->y, p->z}; sceGumTranslate(&t); sceGumRotateY(p->a); sceGumUpdateMatrix(); bord_dessiner(b, M);
 	}
 	sceGuEnable(GU_LIGHTING); sceGuEnable(GU_CULL_FACE);

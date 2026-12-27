@@ -30,11 +30,13 @@ static void tenues_charger(void) {
 }
 /* modèle d'un combattant : sa tenue est tirée au sort à sa création et ne change plus (il peut changer d'arme) */
 static void tenue_tirer(Perso *p) {
+	if (so_ok) { p->k_tenue = so_allure_m23(); return; }
 	if (!nb_tenues) return;
 	int r = rand() % 100, i = 0; while (i < nb_tenues - 1 && r >= TENUE_PART[i]) r -= TENUE_PART[i++];
 	p->k_tenue = i;
 }
 static Modele *m23_modele(const Perso *p, int machette) {
+	if (so_ok) return &so[SO_M23 + p->k_tenue % (NB_ALLURES - SO_M23)][machette][0];
 	if (!nb_tenues || (machette && !mod_m23m.nb_parties)) return machette ? &mod_m23m : &mod_m23;
 	return tenues[p->k_tenue][machette];
 }

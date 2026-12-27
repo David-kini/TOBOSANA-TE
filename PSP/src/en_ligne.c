@@ -112,7 +112,7 @@ static void duel_placer(int manche) {   /* début de manche : départ, santé et
 	cam_x = p->x; cam_z = p->z; cam_y = p->y + 1.6f;
 }
 static void ligne_tomber(void) {   /* notre personnage tombe ; vu de dos, il a la tenue que les autres lui voient */
-	patrick->etat = E_MORT; patrick->m = fardc_ok ? &mod_fardc : &mod_m23; patrick->clip = patrick->clip_ant = cs_fardc.mort; patrick->t = 0; patrick->melange = 0; recharge_t = 0; if (en_raf) { son_arreter(SON_RAFALE); en_raf = 0; raf_t = 0; }
+	patrick->etat = E_MORT; patrick->k_tenue = lv.moi; patrick->m = fardc_modele(patrick); patrick->clip = patrick->clip_ant = cs_fardc.mort; patrick->t = 0; patrick->melange = 0; recharge_t = 0; if (en_raf) { son_arreter(SON_RAFALE); en_raf = 0; raf_t = 0; }
 }
 static void ligne_relever(void) { Perso *p = patrick; p->m = &mod_patrick; p->etat = E_CALME; p->clip = p->clip_ant = cs_patrick.arme; p->t = 0; p->melange = 0; p->tir_cd = 0; p->rafale = 0; p->sang_t = 0; recharge_t = 0; accroupi = 0; course_t = 0; tangage = 0; arme = arme_voulue = 0; chg_t = 0; grenades = 0; visee_couper(); visee_k = 0; }
 static int defense_entrer(void); static void def_fermer(void);
@@ -127,7 +127,7 @@ static void ligne_entrer(void) {   /* la carte se charge ; le fil réseau garde 
 	if (lv.d.mode == MODE_DUEL) duel_placer(0);
 	li_autres = &persos[nb_persos];
 	for (int i = 0; i < SALLE_MAX; i++) {   /* une place par joueur ; hors de la carte tant qu'il n'est pas là */
-		Perso *p = &persos[nb_persos++]; memset(p, 0, sizeof *p); p->type = T_FARDC; p->m = fardc_ok ? &mod_fardc : &mod_m23; p->x = 5000; p->pv = 100; p->k_invuln = lv.d.mode != MODE_DEFENSE; p->clip = p->clip_ant = cs_fardc.arme;
+		Perso *p = &persos[nb_persos++]; memset(p, 0, sizeof *p); p->type = T_FARDC; p->k_tenue = i; p->m = fardc_modele(p); p->x = 5000; p->pv = 100; p->k_invuln = lv.d.mode != MODE_DEFENSE; p->clip = p->clip_ant = cs_fardc.arme;
 	}
 	if (lv.d.mode == MODE_DEFENSE && !defense_entrer()) { li_message("La carte des chemins est illisible.", "Réinstallez le jeu."); ligne_quitter(); return; }
 	scene = S_JEU; temps_scene = 0;
@@ -291,7 +291,7 @@ static void ligne_tir(int visee) {   /* une balle de notre arme : elle part de l
 	if (k >= 0) { if (li_m23 && lv.d.mode == MODE_DEFENSE) { lan_touche(k, lv.m[k].gen, tete); impact(ex, ey, ez, 1); } else lan_touche(k, 0, tete); marque_touche = tete ? 0.3f : 0.15f; }
 }
 static void ligne_tir_autre(int k) {   /* balle d'un autre joueur : trait et son ; les dégâts viennent de la salle */
-	Perso *p = &li_autres[k]; float bx, by, bz, ex, ey, ez; int t; bouche(p, &bx, &by, &bz); by -= 0.5f * p->acc;
+	Perso *p = &li_autres[k]; float bx, by, bz, ex, ey, ez; int t; bouche(p, &bx, &by, &bz); if (!p->m->rang) by -= 0.5f * p->acc;
 	ligne_balle(p->x, p->y + 1.62f - 0.6f * p->acc, p->z, p->a + (alea() - 0.5f) * 0.02f, lv.j[k].e.regard + (alea() - 0.5f) * 0.02f, 0, &ex, &ey, &ez, &t);
 	ajouter_trace(bx, by, bz, ex, ey, ez, 0xa040a0ff); impact(ex, ey, ez, 0);
 	float dx = p->x - patrick->x, dz = p->z - patrick->z, d = sqrtf(dx * dx + dz * dz), vol = 1.0f - d / 110.0f;

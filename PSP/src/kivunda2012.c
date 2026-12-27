@@ -105,6 +105,8 @@ static inline int c_pan(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p-
 
 static Modele mod_b_fardc, mod_b_fardc_loin, mod_b_tech, mod_b_camion, mod_b_camion23, mod_b_helico, mod_b_tech23, mod_b_mi24, mod_b_blinde; static int b_tech23_ok, b_mi24_ok, b_blinde_ok, b_clip_tech23, b_clip_mi24, b_clip_blinde;   /* 26/12, soir : bataille.c : chargés pour la mission 19, rendus après */
 static int b_pro, b_tech_ok, b_camion_ok, b_camion23_ok, b_helico_ok, b_clip_tech, b_clip_cam, b_clip_cam23, b_clip_vol;
+/* 27/12 : allure d'un soldat FARDC : tirée au sort, ou toujours la même pour ceux qui ont un nom (kivunda2012.c, k12_fardc) */
+static Modele *fardc_modele(const Perso *p) { return so_ok ? &so[p->k_tenue % SO_M23][0][0] : b_pro ? &mod_b_fardc : fardc_ok ? &mod_fardc : &mod_m23; }
 /* ------------------------------------------------------------------ personnages : création, retrait */
 #define CORPS_MAX 10
 static Perso *k12_nouveau(int type, float x, float z, float a) {
@@ -125,7 +127,7 @@ static Perso *k12_nouveau(int type, float x, float z, float a) {
 	p->type = type; p->x = p->ox = p->bx = x; p->z = p->oz = p->bz = z; p->a = a; monde_pousser(&p->x, &p->z, 0.4f); p->y = monde_sol(p->x, p->z);
 	p->t = alea() * 3.0f; p->k_ci = -2;
 	if (type == T_M23) { tenue_tirer(p); p->m = m23_modele(p, 0); p->pv = DIF->pv; p->clip = cs_m23.arme; m23_restants++; nb_m23_total++; }
-	else if (type == T_FARDC) { p->m = b_pro ? &mod_b_fardc : fardc_ok ? &mod_fardc : &mod_m23; p->pv = 100; p->clip = cs_fardc.arme; }
+	else if (type == T_FARDC) { if (so_ok) p->k_tenue = so_allure_fardc(); p->m = fardc_modele(p); p->pv = 100; p->clip = cs_fardc.arme; }
 	p->clip_ant = p->clip;
 	return p;
 }
@@ -140,9 +142,12 @@ static Perso *k12_m23(float x, float z, float a, int alerte) {
 	if (alerte) { p->etat = E_ALERTE; p->abri = 2; p->minuterie = 1 + alea() * 2; }
 	return p;
 }
+/* 27/12 : un compagnon garde la même tête d'une mission à l'autre : 0 béret noir, 1 béret bleu, 2 casquette (-1 : au hasard) */
+static const signed char ALLURE_NOM[K12_NOMS] = {[N_AUCUN] = -1, [N_FARDC] = -1, [N_MAKWALA] = 0, [N_JOEL] = 2, [N_KALUME] = 1, [N_BAHATI] = 2, [N_TSHIBANGU] = 1, [N_MWAMBA] = 0, [N_LUBUAKU] = 2, [N_EBEMBE] = 1, [N_CHAFU] = 2, [N_LEMBA] = 0, [N_ZOBALAZO] = 1, [N_ILUNGA] = 0, [N_MBAYO] = 2};
 static Perso *k12_fardc(float x, float z, float a, int nom, int invuln) {
 	Perso *p = k12_nouveau(T_FARDC, x, z, a); if (!p) return 0;
 	p->k_nom = nom; p->k_invuln = invuln;
+	if (so_ok && nom > 0 && nom < K12_NOMS && ALLURE_NOM[nom] >= 0) { p->k_tenue = ALLURE_NOM[nom]; p->m = fardc_modele(p); }
 	return p;
 }
 static void k12_retirer(Perso *p) {   /* sort de la scène sans mourir à l'écran (on n'affiche pas les morts des soldats qui restent) */
@@ -1293,7 +1298,7 @@ static void ami_choc(Perso *p) { gicler(p->x, p->y + 0.25f, p->z, alea() * 2 - 1
 static void ami_sang(int n) { gicler(m7_reste->x + (alea() - 0.5f) * 0.3f, m7_reste->y + 0.5f + alea() * 0.6f, m7_reste->z + (alea() - 0.5f) * 0.3f, alea() * 2 - 1, alea() * 2 - 1, n, 1.4f); tacher(m7_reste->x + (alea() - 0.5f) * 1.1f, m7_reste->z + (alea() - 0.5f) * 1.1f, 0.12f + alea() * 0.12f); }
 static void ami_retrouver(void) {   /* fin de la scène : son modèle normal, mort, au sol */
 	if (!m7_reste || m7_reste->etat == E_MORT) return;
-	m7_reste->m = fardc_ok ? &mod_fardc : &mod_m23; m7_reste->clip = m7_reste->clip_ant = cs_fardc.mort; m7_reste->t = 9; m7_reste->melange = 0; m7_reste->k_invuln = 0; m7_reste->pv = 0; m7_reste->etat = E_MORT; m7_reste->sang_t = 2;
+	m7_reste->m = fardc_modele(m7_reste); m7_reste->clip = m7_reste->clip_ant = cs_fardc.mort; m7_reste->t = 9; m7_reste->melange = 0; m7_reste->k_invuln = 0; m7_reste->pv = 0; m7_reste->etat = E_MORT; m7_reste->sang_t = 2;
 }
 static void m7_cercle(float r) {
 	for (int i = 0; i < M7_NF; i++) { Perso *q = m7_f[i]; if (!q) continue;

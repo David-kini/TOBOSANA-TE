@@ -60,7 +60,7 @@ static Modele b_fardc_sil;
 static void b_charger(void) {
 	if (b_mod) return; b_mod = 1;
 	const Modele *deja[2] = {&mod_fardc, &mod_b_fardc};
-	if (fardc_ok && modele_charger_tenue(&mod_b_fardc, "data/fardc_pro.mkm", &mod_fardc, deja, 1) == 0) {
+	if (!so_ok && fardc_ok && modele_charger_tenue(&mod_b_fardc, "data/fardc_pro.mkm", &mod_fardc, deja, 1) == 0) {
 		b_pro = 1; if (modele_charger_tenue(&mod_b_fardc_loin, "data/fardc_pro_loin.mkm", &mod_fardc, deja, 2) == 0) mod_b_fardc.loin = &mod_b_fardc_loin;
 		if (mod_b_fardc.loin && modele_charger_tenue(&b_fardc_sil, "data/fardc_pro_silhouette.mkm", &mod_fardc, deja, 2) == 0) { b_fardc_sil.arme = mod_b_fardc_loin.arme; mod_b_fardc_loin.loin = &b_fardc_sil; } }   /* 27/12 : silhouette au-delà de 30 m */
 	/* 27/12 (dev : « voitures : télécharge des modèles 3D, modifie le rendu, chaque objet réel mais léger ») : outils/vehicules_telecharges.sh ; les premiers modèles restent dans data/ et servent de repli */
@@ -125,14 +125,14 @@ static void b_fig_naitre(Fig *f, int debut) {
 		x = b_borner(x, -B_LARGE, B_LARGE); if (z > B_SUD) z = B_SUD; if (z < B_NORD + 2) z = B_NORD + 2 + alea() * 5;
 		float dx = x - patrick->x, dz = z - patrick->z; if (dx * dx + dz * dz < 17 * 17 || !sol_libre(x, z, 0.5f) || (!debut && !k12_helico && b_visible(x, z))) continue;
 		int eq = f->eq; memset(f, 0, sizeof *f); f->eq = eq; f->actif = 1; Perso *p = &f->p; p->type = eq ? T_FARDC : T_M23; p->x = x; p->z = z; p->y = monde_sol(x, z); p->a = eq ? PI : 0; p->t = alea() * 3; p->pv = 100; p->taille = 0.97f + alea() * 0.06f;
-		if (eq) p->m = b_pro ? &mod_b_fardc : fardc_ok ? &mod_fardc : &mod_m23; else { tenue_tirer(p); p->m = m23_modele(p, 0); }
+		if (eq) { if (so_ok) p->k_tenue = so_allure_fardc(); p->m = fardc_modele(p); } else { tenue_tirer(p); p->m = m23_modele(p, 0); }
 		p->clip = p->clip_ant = eq ? cs_fardc.course : cs_m23.course; b_fig_but(f); f->t = 6; f->cd = alea() * 2; if (debut) { f->etat = FG_TIRE; f->t = b_alea(1, 6); }
 		return;
 	}
 }
 static void b_fig_tomber(Fig *f) {
 	if (!f->actif || f->etat == FG_MORT) return;
-	f->etat = FG_MORT; f->t = b_alea(8, 14); f->p.etat = E_MORT; f->p.sang_t = 0; f->p.acc = 0; jouer(&f->p, f->eq ? cs_fardc.mort : cs_m23.mort); impact(f->p.x, f->p.y + 1.1f, f->p.z, 1);
+	f->etat = FG_MORT; f->t = b_alea(8, 14); f->p.etat = E_MORT; f->p.sang_t = 0; if (!so_ok) f->p.acc = 0; jouer(&f->p, f->eq ? cs_fardc.mort : cs_m23.mort); impact(f->p.x, f->p.y + 1.1f, f->p.z, 1);
 }
 static void b_fig_maj(Fig *f, float dt) {
 	Perso *p = &f->p; ClipsSoldat *c = f->eq ? &cs_fardc : &cs_m23; p->t += dt; if (p->melange > 0) { p->melange -= dt * 4; p->t_ant += dt; } f->t -= dt;
@@ -148,7 +148,7 @@ static void b_fig_maj(Fig *f, float dt) {
 	if (p->acc < 0.85f) p->acc += 3 * dt; jouer(p, c->tir); tourner_vers(p, f->eq ? PI : 0, 3, dt);
 	if ((f->cd -= dt) <= 0) {   /* une rafale vers l'autre camp */
 		if (f->rafale <= 0) f->rafale = 3 + rand() % 4; f->rafale--; f->cd = f->rafale > 0 ? 0.12f : b_alea(0.5f, 1.7f);
-		float s = f->eq ? -1 : 1, bx = p->x + sinf(p->a) * 0.75f, by = p->y + 1.0f, bz = p->z + cosf(p->a) * 0.75f, ex = p->x + b_alea(-14, 14), ez = p->z + s * b_alea(34, 60);
+		float s = f->eq ? -1 : 1, bx = p->x + sinf(p->a) * 0.75f, by = p->y + 1.0f, bz = p->z + cosf(p->a) * 0.75f, ex = p->x + b_alea(-14, 14), ez = p->z + s * b_alea(34, 60); if (so_ok) bouche(p, &bx, &by, &bz);
 		ajouter_trace(bx, by, bz, ex, monde_sol(ex, ez) + b_alea(0, 2), ez, f->eq ? 0x7060c0a0 : 0x7040a0ff); if (f->rafale == 0 && alea() < 0.35f) k12_trace_son(p->x, p->z, 0);
 	}
 	if (f->t <= 0) { if (alea() < 0.45f) b_fig_tomber(f); else { f->etat = FG_COURT; f->t = 6; b_fig_but(f); } }   /* touché, ou bond en avant */
@@ -377,7 +377,7 @@ static void b_mass_couper(int v, int quoi, float dx, float dz) {
 	Perso *q = b_mv[v]; if (!q || q->etat == E_MORT) return; Perso av = *q; son_jouer(SON_SWISH, 1, 0); son_jouer(SON_IMPACT, 0.9f, 0); secousse = 0.25f;
 	if (quoi == C_BRAS) { couper_membre(q, &av, C_BRAS, dx, dz); son_jouer(SON_CRI2, 1, 0); jouer(q, cs_fardc.touche); q->k_sfin = q->k_sclip = cs_fardc.touche; q->acc = 0; return; }
 	if (quoi == C_TETE) couper_tete(q, &av, dx, dz); else couper_corps(q, &av, dx, dz);
-	q->etat = E_MORT; q->acc = 0; q->sang_t = 0; jouer(q, cs_fardc.mort); q->t = 0; tacher(q->x, q->z, 0.4f);
+	q->etat = E_MORT; if (!so_ok) q->acc = 0; q->sang_t = 0; jouer(q, cs_fardc.mort); if (!so_ok) q->t = 0; tacher(q->x, q->z, 0.4f);
 }
 static void b_mass_courir(float t) {   /* les derniers tirs, puis les armes vides ; ils courent sur eux */
 	static const float C[7][2] = {{-4.1f, -1.3f}, {-2.3f, -1.2f}, {0.2f, 0.5f}, {1.7f, 0.8f}, {3.0f, -1.0f}, {4.6f, -0.9f}, {-0.6f, -0.6f}};
