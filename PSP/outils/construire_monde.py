@@ -2296,7 +2296,8 @@ def decouper(tri, sortie, prof=0):
     k = int(np.argmax(l))
     # v1.0 : planches, linteaux, bandeaux (triangles minces, hauteur < 0,35 m) découpés seulement au-delà de 6 m
     mince = np.linalg.norm(np.cross(b[0] - a[0], c[0] - a[0])) / max(l[k], 1e-6) < 0.35
-    if l[k] <= (6.0 if mince else DECOUPE_M) or prof > 8 or a[2] % LOD_BASE not in DECOUPE_MATS:
+    haut_ = GOMA2 and min(a[0][1], b[0][1], c[0][1]) > 3.0   # 27/12 : étages et toits, jamais au ras de l'œil : grands triangles
+    if l[k] <= (40.0 if mince and haut_ else 6.0 if mince or haut_ else DECOUPE_M) or prof > 8 or a[2] % LOD_BASE not in DECOUPE_MATS:
         sortie += [a, b, c]; return
     if k == 1: a, b, c = b, c, a
     elif k == 2: a, b, c = c, a, b

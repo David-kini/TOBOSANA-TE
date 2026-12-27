@@ -225,7 +225,8 @@ int monde_maisons_ouvrir(int n_max, const float (*exclus)[2], int nb_ex) {
 	float ecart = 34;   /* d'abord loin les unes des autres, puis de plus en plus près */
 	for (int tour = 0; tour < 4 && nb_maisons < n_max; tour++, ecart *= 0.62f)
 		for (int k0 = 0, nk = nb_boites_carte; k0 < nk && nb_maisons < n_max; k0++) {
-			int k = (k0 * 37 + 11) % nk; Boite b = boites[k];
+			int k = (k0 * (nk % 37 ? 37 : 41) + 11) % nk;   /* 27/12 : le pas ne doit pas diviser le nombre de boîtes, sinon presque aucune maison n'est essayée (222 = 6 x 37, nouvelle Goma) */
+			 Boite b = boites[k];
 			if (b.h < 3.4f || b.h > 5.2f || b.hx < 2.35f || b.hz < 2.35f || b.hx > 4.7f || b.hz > 4.7f || fabsf(b.cx) > monde_demi - 14 || fabsf(b.cz) > monde_demi - 14) continue;
 			int bon = 1;
 			for (int i = 0; i < nb_ex && bon; i++) { float x = exclus[i][0] - b.cx, z = exclus[i][1] - b.cz; if (x * x + z * z < 9 * 9) bon = 0; }
