@@ -13,16 +13,16 @@ def teintes(x, y, r, v=None, loin=False, eclat=None):
     """teinte (haut, bas) et lumière d'une touffe : bandes dorées, creux sombres, zone brune"""
     n = len(x); L = eclairage(x, y); B = zone_brune(x, y); S = zone_sombre(x, y) * (0 if loin else 1); D = bord(x, y)
     L = L * (1 - .74 * ombre_avant(x, y))
-    L = np.clip(L * (1 - .45 * S) + .26 * lisse(-16, -2, D) * (1 - S), 0, 1)       # la crête prend toujours un peu de soleil
+    L = np.clip(L * (1 - .36 * S) + .22 * lisse(-16, -2, D) * (1 - S), 0, 1)       # la crête prend toujours un peu de soleil
     if eclat is not None: L = np.where(eclat, np.maximum(L, .92), L)      # quelques touffes plus hautes attrapent le dernier soleil, même dans l'ombre
     g = fbm(x / 14, y / 14, 90, 3) - .5; g2 = fbm(x / 3.2, y / 3.2, 95, 2) - .5
     if v is None: v = r.uniform(.86, 1.12, n)
     # au soleil : or olive ; à l'ombre : vert profond, un peu bleuté par le ciel
-    clair = np.stack([.90 + .18 * g, .84 + .04 * g, .68 - .10 * g], 1); ombre = np.stack([.46 + .10 * g, .56 + .02 * g, .48 - .04 * g], 1)
+    clair = np.stack([.84 + .18 * g, .81 + .04 * g, .64 - .10 * g], 1); ombre = np.stack([.46 + .10 * g, .56 + .02 * g, .48 - .04 * g], 1)
     c = ombre * (1 - L[:, None]) + clair * L[:, None]
     brun = np.stack([.96 + 0 * g, .74 + .04 * g, .60 + 0 * g], 1) * (.50 + .45 * L[:, None])
     c = c * (1 - .74 * B[:, None]) + brun * .74 * B[:, None]
-    c *= (1 - .26 * S[:, None]) * (v * (1 + (.12 if loin else .35) * g2))[:, None]
+    c *= (1 - .17 * S[:, None]) * (v * (1 + (.12 if loin else .35) * g2))[:, None]
     # dans la pente qui descend vers la vallée : plus sombre
     c *= (1 - .45 * lisse(1, 10, D))[:, None]
     haut = np.clip(c, 0, 1); bas = np.clip(c * np.array([.52, .53, .54]), 0, 1); return haut, bas, L, B, S, D
@@ -43,8 +43,11 @@ def cartes(x, y, classe, r):
     face = r.random(n) < (.62 if not long_ else .80)
     ang = np.where(face, r.normal(0, .42, n), math.pi / 2 + r.normal(0, .50, n))
     miroir = ~face & (r.random(n) < .5)
+    if long_:      # bandes lointaines : posées en travers du regard, qui vient presque toujours du milieu du plateau (jamais vues par la tranche)
+        u_, v_ = (x - CENTRE[0]) / AX, (y - CENTRE[1]) / AY; rel = np.hypot(u_, v_); rond = r.random(n) < .88 * lisse(.22, .62, rel)
+        ang = np.where(rond, np.arctan2(y - CENTRE[1], x - CENTRE[0]) + math.pi / 2 + r.normal(0, .30, n), ang)
     # choix de l'image
-    soleil = r.random(n) < lisse(.18, .62, L + r.normal(0, .10, n))
+    soleil = r.random(n) < (.80 if not long_ else 1) * lisse(.18, .66, L + r.normal(0, .10, n))
     sec = (r.random(n) < .06 + .62 * B) if not long_ else np.zeros(n, bool); sombre = (r.random(n) < .74 * S) if not long_ else np.zeros(n, bool)
     case = np.where(soleil, r.choice([0, 1, 2], n, p=[.40, .36, .24]), r.choice([3, 4], n))
     if long_: case = np.where(soleil, 6, 7)

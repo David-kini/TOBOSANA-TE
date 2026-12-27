@@ -14,11 +14,11 @@ typedef struct { V3 p, v; float t, dt, a, age, vie; u32 c; u8 image, mir; } Volu
 #define NB_E 74
 #define NB_V 34
 static Etincelle et[NB_E]; static Volute vo[NB_V];
-static Tex halo, fumee; static int pret;
+static Tex halo, fumee, voile; static int pret;
 
 int effets_charger(const char *chemin) {
 	FILE *f = fopen(chemin, "rb"); if (!f) return -1;
-	int r = tex_lire(f, &halo, 0); if (!r) r = tex_lire(f, &fumee, 0); fclose(f); if (r) return -2;
+	int r = tex_lire(f, &halo, 0); if (!r) r = tex_lire(f, &fumee, 0); if (!r) r = tex_lire(f, &voile, 0); fclose(f); if (r) return -2;
 	sceKernelDcacheWritebackAll(); pret = 1; return 0;
 }
 
@@ -121,9 +121,9 @@ void effets_image(int lueur) {
 	float f = SOLEIL.x * cam.av.x + SOLEIL.y * cam.av.y + SOLEIL.z * cam.av.z;
 	if (pret && f > .25f) {
 		float x = 240 + (SOLEIL.x * cam.dr.x + SOLEIL.z * cam.dr.z) / f / cam.th * 240, y = 136 - (SOLEIL.x * cam.ht.x + SOLEIL.y * cam.ht.y + SOLEIL.z * cam.ht.z) / f / cam.tv * 136;
-		float ec = fmaxf(fabsf(x - 240) / 240, fabsf(y - 136) / 136), k = borner(1.9f - ec, 0, 1) * borner((f - .25f) * 3, 0, 1); int R = (int)(60 * k), G = (int)(36 * k), B = (int)(15 * k);
-		if (R > 2) { static struct { float u, v; u32 c; float x, y, z; } *v; v = sceGuGetMemory(4 * sizeof *v); u32 c = ABGR(255, B, G, R); float r = 260; for (int i = 0; i < 4; i++) { v[i].u = (i & 1) * 64; v[i].v = (i >> 1) * 64; v[i].c = c; v[i].x = x + (i & 1 ? r : -r); v[i].y = y + (i >> 1 ? r : -r); v[i].z = 0; }
-			sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xffffff, 0xffffff); tex_mettre(&halo, GU_TFX_MODULATE, GU_CLAMP, GU_CLAMP, 0); sceGuTexLevelMode(GU_TEXTURE_CONST, 0); sceGuDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 4, 0, v); }
+		float ec = fmaxf(fabsf(x - 240) / 240, fabsf(y - 136) / 136), k = borner(1.9f - ec, 0, 1) * borner((f - .25f) * 3, 0, 1); int R = (int)(52 * k), G = (int)(25 * k), B = (int)(9 * k);
+		if (R > 2) { static struct { float u, v; u32 c; float x, y, z; } *v; v = sceGuGetMemory(4 * sizeof *v); u32 c = ABGR(255, B, G, R); float r = 330; for (int i = 0; i < 4; i++) { v[i].u = (i & 1) * 64; v[i].v = (i >> 1) * 64; v[i].c = c; v[i].x = x + (i & 1 ? r : -r); v[i].y = y + (i >> 1 ? r : -r); v[i].z = 0; }
+			sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xffffff, 0xffffff); tex_mettre(&voile, GU_TFX_MODULATE, GU_CLAMP, GU_CLAMP, 0); sceGuTexLevelMode(GU_TEXTURE_CONST, 0); sceGuDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_2D, 4, 0, v); }
 	}
 	if (lueur && t1) {
 		unsigned ecran = image_tampon; sceGuEnable(GU_TEXTURE_2D); sceGuDisable(GU_BLEND); sceGuTexLevelMode(GU_TEXTURE_CONST, 0);

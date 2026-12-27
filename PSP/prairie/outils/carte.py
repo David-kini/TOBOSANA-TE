@@ -73,7 +73,7 @@ def zone_sombre(x, y):  # grandes touffes vert foncé
     for a, b, r in TOUFFES_SOMBRES: s = np.maximum(s, 1 - lisse(.45, 1.15, np.hypot((x - a) / r, (y - b) / (r * .80)) + n))
     return s
 def ombre_avant(x, y):  # au sud et à l'ouest, l'herbe est déjà dans l'ombre du soir (l'avant-plan de l'image)
-    x = np.asarray(x, float); y = np.asarray(y, float); return lisse(-7, -22, y + .12 * x + 7 * (fbm(x / 13, y / 13, 46, 3) - .5)) * (1 - .55 * lisse(8, 40, x))
+    x = np.asarray(x, float); y = np.asarray(y, float); return lisse(-5, -20, y + .12 * x + 7 * (fbm(x / 13, y / 13, 46, 3) - .5)) * (1 - .55 * lisse(8, 40, x))
 def hauteur_herbe(x, y):
     """hauteur moyenne de l'herbe, en mètres"""
     n = fbm(np.asarray(x, float) / 11, np.asarray(y, float) / 11, 71, 3); h = .68 + .34 * (n - .5) * 2

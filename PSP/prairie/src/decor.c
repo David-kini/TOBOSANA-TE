@@ -103,30 +103,33 @@ static void nappe(float y, float opac, float dx, float dz, float ech) {
 	}
 	for (int r = 0; r < NR; r++) dessin(GU_TRIANGLE_STRIP, TYPE_D, (NA + 1) * 2, 0, v + r * (NA + 1) * 2);
 }
-void decor_vallee(float t) {
-	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-	sceGuDisable(GU_CULL_FACE); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); sceGuDisable(GU_LIGHTING);
-	if (nb_arb && tex_arbre >= 0) {   /* arbres isolés, tournés vers l'oeil, du plus loin au plus près */
-		static float pr[1024]; int n = nb_arb < 1024 ? nb_arb : 1024;
-		for (int i = 0; i < n; i++) pr[i] = (arb[i].x - cam.pos.x) * cam.av.x + (arb[i].z - cam.pos.z) * cam.av.z;
+/* arbres tournés vers l'oeil, du plus loin au plus près ; leur pied se dissout dans la brume selon l'altitude (aucune ligne d'eau) */
+static float densite(float y) { return adoucir((y + 31.0f) / 17.0f); }
+void decor_arbres(int lisiere) {
+	static float pr[1024]; int n = nb_arb < 1024 ? nb_arb : 1024; if (!n || tex_arbre < 0) return;
+	if (!lisiere) {   /* tri par distance : il change peu d'une image à l'autre */
+		for (int i = 0; i < n; i++) { float dx = arb[i].x - cam.pos.x, dz = arb[i].z - cam.pos.z; pr[i] = dx * dx + dz * dz; }
 		for (int i = 1; i < n; i++) { u16 k = arb_ordre[i]; int j = i; while (j > 0 && pr[arb_ordre[j - 1]] < pr[k]) { arb_ordre[j] = arb_ordre[j - 1]; j--; } arb_ordre[j] = k; }
-		tex_mettre(&tex[tex_arbre], GU_TFX_MODULATE, GU_CLAMP, GU_CLAMP, -.3f); sceGuEnable(GU_FOG); sceGuEnable(GU_ALPHA_TEST); sceGuAlphaFunc(GU_GREATER, 12, 0xff); sceGuDepthMask(0);
-		SommetD *v = sceGuGetMemory(n * 6 * sizeof(SommetD)); int m = 0;
-		for (int i = 0; i < n; i++) {
-			const Arbre *a = &arb[arb_ordre[i]]; if (!cam_voit(a->x, a->y + a->h / 2, a->z, a->h * .6f + a->l * .5f)) continue;
-			float dx = a->x - cam.pos.x, dz = a->z - cam.pos.z, d = sqrtf(dx * dx + dz * dz) + .01f, rx = -dz / d * a->l / 2, rz = dx / d * a->l / 2;
-			float u0 = (a->image & 3) * .25f + .004f, u1 = u0 + .242f, v0 = (a->image >> 2) * .5f + .004f, v1 = v0 + .492f; if (a->miroir) { float w = u0; u0 = u1; u1 = w; }
-			/* brume : l'arbre prend la couleur de l'air selon sa distance */
-			u32 c = a->c; SommetD A = {u0, v1, c, a->x - rx, a->y, a->z - rz}, B = {u1, v1, c, a->x + rx, a->y, a->z + rz}, C = {u1, v0, c, a->x + rx, a->y + a->h, a->z + rz}, D = {u0, v0, c, a->x - rx, a->y + a->h, a->z - rz};
-			v[m++] = A; v[m++] = B; v[m++] = C; v[m++] = A; v[m++] = C; v[m++] = D;
-		}
-		sceGuFog(20, 620, decor_brume(cam.av.x, cam.av.z)); if (m) dessin(GU_TRIANGLES, TYPE_D, m, 0, v);
-		sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_FOG);
 	}
-	if (tex_brume >= 0) {
-		tex_mettre(&tex[tex_brume], GU_TFX_MODULATE, GU_REPEAT, GU_REPEAT, 0); sceGuDepthMask(1); sceGuDisable(GU_FOG);
-		nappe(-26, .85f, t * .55f, t * .10f, 120); nappe(-21, .60f, -t * .40f, t * .22f, 95); nappe(-16.5f, .42f, t * .75f, -t * .16f, 80); nappe(-12.5f, .24f, -t * .60f, t * .30f, 64);
-		sceGuDepthMask(0);
+	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGuDisable(GU_CULL_FACE); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); sceGuDisable(GU_LIGHTING);
+	tex_mettre(&tex[tex_arbre + lisiere], GU_TFX_MODULATE, GU_CLAMP, GU_CLAMP, -.3f); sceGuEnable(GU_FOG); sceGuEnable(GU_ALPHA_TEST); sceGuAlphaFunc(GU_GREATER, 8, 0xff); sceGuDepthMask(1);
+	int vus = 0; for (int i = 0; i < n; i++) { const Arbre *a = &arb[i]; if ((a->image > 7) == lisiere && cam_voit(a->x, a->y + a->h / 2, a->z, a->h * .5f + a->l * .3f)) vus++; }
+	SommetD *v = sceGuGetMemory((vus + 1) * 18 * sizeof(SommetD)); int m = 0;
+	static const float niv[4] = {0, .28f, .60f, 1};
+	for (int i = 0; i < n; i++) {
+		const Arbre *a = &arb[arb_ordre[i]]; if ((a->image > 7) != lisiere || !cam_voit(a->x, a->y + a->h / 2, a->z, a->h * .5f + a->l * .3f)) continue;
+		float dx = a->x - cam.pos.x, dz = a->z - cam.pos.z, d = sqrtf(dx * dx + dz * dz) + .01f, rx = -dz / d * a->l / 2, rz = dx / d * a->l / 2, pas = lisiere ? .5f : .25f;
+		int col = lisiere ? 1 : 3, im = a->image & 7; float u0 = (im & col) * pas + .003f, u1 = u0 + pas - .006f, v0 = (im >> (lisiere ? 1 : 2)) * .5f + .003f, dv = .494f; if (a->miroir) { float w = u0; u0 = u1; u1 = w; }
+		SommetD s[4][2]; for (int k = 0; k < 4; k++) { float y = a->y + a->h * niv[k], w = v0 + dv * (1 - niv[k]); u32 c = (a->c & 0xffffff) | (u32)(255 * densite(y)) << 24; s[k][0] = (SommetD){u0, w, c, a->x - rx, y, a->z - rz}; s[k][1] = (SommetD){u1, w, c, a->x + rx, y, a->z + rz}; }
+		for (int k = 0; k < 3; k++) { v[m++] = s[k][0]; v[m++] = s[k][1]; v[m++] = s[k + 1][1]; v[m++] = s[k][0]; v[m++] = s[k + 1][1]; v[m++] = s[k + 1][0]; }
 	}
-	sceGuDisable(GU_BLEND); sceGuEnable(GU_CULL_FACE);
+	sceGuFog(20, lisiere ? 480 : 560, decor_brume(cam.av.x, cam.av.z)); if (m) dessin(GU_TRIANGLES, TYPE_D, m, 0, v);
+	sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_FOG); sceGuDisable(GU_BLEND); sceGuEnable(GU_CULL_FACE); sceGuDepthMask(0);
+}
+void decor_vallee(float t) {
+	if (tex_brume < 0) return;
+	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGuDisable(GU_CULL_FACE); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); sceGuDisable(GU_LIGHTING);
+	tex_mettre(&tex[tex_brume], GU_TFX_MODULATE, GU_REPEAT, GU_REPEAT, 0); sceGuDepthMask(1); sceGuDisable(GU_FOG);
+	nappe(-26, .85f, t * .55f, t * .10f, 120); nappe(-21, .60f, -t * .40f, t * .22f, 95); nappe(-16.5f, .42f, t * .75f, -t * .16f, 80); nappe(-12.5f, .24f, -t * .60f, t * .30f, 64);
+	sceGuDepthMask(0); sceGuDisable(GU_BLEND); sceGuEnable(GU_CULL_FACE);
 }

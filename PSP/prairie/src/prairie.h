@@ -36,7 +36,8 @@ void dessin(int prim, int type, int nb, const void *index, const void *sommets);
 /* ---- decor.c : ciel, lointains, brume ---- */
 int decor_charger(const char *chemin);
 void decor_fond(float t);                              /* ciel et lointains (sans profondeur) */
-void decor_vallee(float t);                            /* arbres et nappes de brume de la vallée (avec profondeur) */
+void decor_vallee(float t);                            /* nappes de brume de la vallée */
+void decor_arbres(int lisiere);                        /* 0 : bois dans la brume, 1 : lisière au pied du plateau */
 u32 decor_brume(float dx, float dz);                   /* couleur de la brume dans une direction */
 
 /* ---- terrain.c ---- */

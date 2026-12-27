@@ -82,14 +82,15 @@ int main(void) {
 
 		stat_tris = stat_appels = 0;
 		image_debut(decor_brume(cam.av.x, cam.av.z)); cam_matrices();
-		decor_fond(t); terrain_dessiner(); terrain_voile(); decor_vallee(t); effets_vallee(t); joueur_dessiner(); if (!(essai.sans & 1)) herbe_dessiner(t); effets_dessiner(t); if (!(essai.sans & 2)) effets_image(effets);
+		decor_fond(t); terrain_dessiner(); terrain_voile(); decor_vallee(t); decor_arbres(0); effets_vallee(t); decor_arbres(1); joueur_dessiner(); if (!(essai.sans & 1)) herbe_dessiner(t); effets_dessiner(t); if (!(essai.sans & 2)) effets_image(effets);
 		hud_debut();
 		if (intro < 8 && hud) {
 			float a = borner(intro / 1.2f, 0, 1) * borner((5.5f - intro) / 1.2f, 0, 1); int o = (int)(255 * a);
-			if (o > 4) { hud_texte(24, 218, "Prairie au crépuscule", 2, (u32)o << 24 | 0xc8d6e6, 0); hud_texte(24, 242, "MAKILA", 1, (u32)o << 24 | 0x8aa6c4, 0); }
+			if (o > 4) { hud_texte(24, 208, "MAKILA", 1, (u32)o << 24 | 0x8aa6c4, 0); hud_texte(24, 222, "Prairie au crépuscule", 2, (u32)o << 24 | 0xc8d6e6, 0); }
 		} else if (hud && !pause && aide < 22 && !essai.actif) {
 			float a = borner((22 - aide) / 2, 0, 1); int o = (int)(200 * a); u32 co = (u32)o << 24 | 0xd6dee8;
-			hud_texte(12, 252, "Stick : marcher   Croix : courir   L / R : tourner   Triangle : vue   Rond : s’accroupir   Carré : lever l’arme", 1, co, 0);
+			hud_texte(12, 238, "Stick : marcher     Croix : courir     Rond : s’accroupir     Carré : lever l’arme", 1, co, 0);
+			hud_texte(12, 253, "L et R : tourner la vue     Triangle : changer de vue     Start : pause", 1, co, 0);
 		}
 		if (pause) {
 			static const char *herbes[4] = {"automatique", "légère", "normale", "maximale"}; char tx[5][64];
