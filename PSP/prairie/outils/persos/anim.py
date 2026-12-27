@@ -80,6 +80,9 @@ PORT, QPORT = moyenne('Walk')
 # comme sur l'image : fusil un peu plus couché et remonté, le bras gauche reste bien plié
 _g = S.lie[I['UpperChest']]; _a = _g @ PORT; _c = _a @ np.array([0, .33, -.05, 1.]); _r = np.eye(4); _r[:3, :3] = rot([0, 1, 0], 7) @ rot([0, 0, 1], 9); _d = np.eye(4); _d[:3, 3] = _c[:3] + [-.045, .030, .012]; _e = np.eye(4); _e[:3, 3] = -_c[:3]
 PORT = inv(_g) @ _d @ _r @ _e @ _a
+# au repos, sur l'image, le canon descend plus (environ 40 degrés) : le fusil tourne autour de la poignée, la main gauche plus bas, l'épaule gauche relâchée
+_r2 = np.eye(4); _r2[:3, :3] = rot([0, 0, 1], -14); _p = (_g @ PORT @ PRISE['Right'])[:3, 3]; _d2 = np.eye(4); _d2[:3, 3] = _p + [0, -.012, .004]; _e2 = np.eye(4); _e2[:3, 3] = -_p
+PORT_REPOS = inv(_g) @ _d2 @ _r2 @ _e2 @ _g @ PORT
 CLIPS = {}; ecart = 0
 
 
@@ -93,18 +96,25 @@ def bras_de(P, q):
         for k in BRAS[c]: P.Q[k] = q[k]
     P.maj()
 
+def lever_tete(P, deg):
+    """le regard porte au loin, comme sur l'image, au lieu de tomber vers le sol"""
+    f = (P.G[I['Head'], :3, :3] @ inv(S.lie[I['Head'], :3, :3]))[:, 2]; axe = np.cross([0, 1., 0], f)      # axe des oreilles, à plat
+    for os, k in (('Neck', .4), ('Head', .6)):
+        g = P.G[I[os], :3, :3].copy(); P.rotation_globale(I[os], rot(axe, -deg * k) @ g)
+
+
 # attente : jambes écartées et respiration de l'animation d'attente, fusil en travers
 n = 64; T, Q = echantillons('Idle', n); poses = []
 for f in range(n):
     P = Pose(T[f], Q[f]); bras_de(P, QPORT); ph = 2 * np.pi * f / n
-    m = PORT.copy(); m[:3, 3] += [.004 * np.sin(ph), .006 * np.sin(2 * ph), 0]; m[:3, :3] = m[:3, :3] @ rot([1, 0, 0], 1.6 * np.sin(ph + .6)) @ rot([0, 0, 1], 1.2 * np.sin(2 * ph))
-    ecart = max(ecart, tenir(P, P.G[I['UpperChest']] @ m)); poses.append(P)
+    m = PORT_REPOS.copy(); m[:3, 3] += [.004 * np.sin(ph), .006 * np.sin(2 * ph), 0]; m[:3, :3] = m[:3, :3] @ rot([1, 0, 0], 1.6 * np.sin(ph + .6)) @ rot([0, 0, 1], 1.2 * np.sin(2 * ph))
+    ecart = max(ecart, tenir(P, P.G[I['UpperChest']] @ m)); lever_tete(P, 10); poses.append(P)
 ajouter('repos', poses, n / S.duree('Idle'))
 
 # marche, course, accroupi : fusil et bras des animations du jeu, main gauche avancée, épaules relâchées
-for nom, src, n in (('marche', 'Walk', 22), ('course', 'Run', 17), ('accroupi', 'CrouchIdle', 13), ('acc_marche', 'CrouchWalk', 24)):
+for nom, src, n, leve in (('marche', 'Walk', 22, 4), ('course', 'Run', 17, 9), ('accroupi', 'CrouchIdle', 13, 6), ('acc_marche', 'CrouchWalk', 24, 6)):
     T, Q = echantillons(src, n); poses = []
-    for f in range(n): P = Pose(T[f], Q[f]); ecart = max(ecart, tenir(P, P.G[I['Arme']].copy(), epaule=.6)); poses.append(P)
+    for f in range(n): P = Pose(T[f], Q[f]); ecart = max(ecart, tenir(P, P.G[I['Arme']].copy(), epaule=.6)); lever_tete(P, leve); poses.append(P)
     ajouter(nom, poses, n / S.duree(src))
 
 # visée : crosse à l'épaule droite, oeil dans l'axe des organes de visée, tête un peu penchée sur la crosse

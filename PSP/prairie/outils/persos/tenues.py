@@ -7,12 +7,24 @@ from equipement import Fabrique
 D = math.degrees
 
 
+def degonfler(P, F, force=.70, fin=.009):
+    """la simulation laisse les épaules bouffantes : autour de l'épaule, le tissu se rapproche du bras (les plis restent, moins hauts)"""
+    C = Corps(Male=.8, Afro=1, Skinny=.10); S = Surface(poser(C.P, C.W, C.M0()), C.F); E, _ = aretes(F); D = np.zeros_like(P)
+    for s in ('Left', 'Right'):
+        a, b = C.J0[s + 'UpperArm'], C.J0[s + 'LowerArm']; u = ((P - a) @ (b - a)) / ((b - a) @ (b - a)); r = np.linalg.norm(P - a - u[:, None] * (b - a), axis=1); w = liss((u + .62) / .40) * liss((.90 - u) / .50) * (r < .17) * (P[:, 0] * a[0] > 0)
+        for i in np.nonzero(w > .01)[0]:
+            q, n, _ = S.proche(P[i]); v = P[i] - q; e = np.linalg.norm(v)
+            if e > fin and v @ n > 0: D[i] = -v / e * (e - fin) * force * w[i]
+    return P + lisser(D, E, 10)
+
+
 def charger(nom, coupe=None, accent=1.35):
     """vêtement simulé, plis accentués ; coupe : hauteur où le bas est raccourci"""
     T = np.load(TRAV + '/tissu_%s.npz' % nom); P, F, W, uv, pan = T['P'], T['F'], T['W'], T['uv'].copy(), T['pan']
     if nom != 'pantalon':      # torse : motif enroulé, couture au milieu du dos (sous le panneau du gilet)
         q = pan < 2; r = T['R'][F[q]]; an = np.arctan2(r[:, :, 0], .02 - r[:, :, 1]); d = an - an[:, :1]; an = np.where(d > np.pi, an - 2 * np.pi, np.where(d < -np.pi, an + 2 * np.pi, an)); uv[q] = np.stack([an * .16, r[:, :, 2]], -1)
     E, Eb = aretes(F); P = P + accent * (P - lisser(P, E, 45, fixe=np.unique(Eb)))
+    if nom != 'pantalon': P = degonfler(P, F)
     if coupe:
         b = P[:, 2]; q = (b < coupe) & (b > coupe - .02) & (np.abs(P[:, 0]) < .3); P = P.copy(); P[q, 2] = coupe; k = (P[F][:, :, 2] > coupe - .001).all(1) | (np.abs(P[F][:, :, 0]).min(1) > .28); F, uv, pan = F[k], uv[k], pan[k]
     return dict(P=P, F=F, W=W, uv=uv, pan=pan)

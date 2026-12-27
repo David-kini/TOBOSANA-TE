@@ -94,6 +94,7 @@ void effets_dessiner(float t) {
 		const Etincelle *e = &et[i]; float dx = e->p.x - cam.pos.x, dy = e->p.y - cam.pos.y, dz = e->p.z - cam.pos.z, d = sqrtf(dx * dx + dy * dy + dz * dz) + .01f; if (d < 1.0f || !cam_voit(e->p.x, e->p.y, e->p.z, .3f)) continue;
 		float a = adoucir(e->age / .7f) * adoucir((e->vie - e->age) / 1.1f), face = borner((dx * SOLEIL.x + dz * SOLEIL.z) / d, 0, 1), k = e->braise ? a * (.72f + .28f * sinf(e->ph + e->age * 11)) : a * (.10f + .55f * face * face);
 		float r = e->t * (e->braise ? 2.1f : 1.7f), mini = d * cam.tv / 136 * (e->braise ? 1.9f : 1.1f); if (r < mini) { k *= .55f + .45f * r / mini; r = mini; }
+		float maxi = d * cam.tv / 136 * 5.2f; if (r > maxi) { k *= .40f + .60f * maxi / r; r = maxi; }      /* tout près de l'oeil : un point qui passe, pas une boule devant un visage */
 		float ciel = adoucir(dy / d * 7); int R = (int)(255 * k), G = (int)((e->braise ? 140 : 200) * k * (1 - .45f * ciel)), B = (int)((e->braise ? 42 : 132) * k * (1 - .55f * ciel));      /* devant le ciel clair : plus rouge, sinon le point paraît vert */ s = carre(s, e->p, r, r, 0, 0, 1, 1, ABGR(255, B, G, R));
 	}
 	if (s != v) { tex_mettre(&halo, GU_TFX_MODULATE, GU_CLAMP, GU_CLAMP, 0); sceGuBlendFunc(GU_ADD, GU_ONE_MINUS_DST_COLOR, GU_FIX, 0, 0xffffff);   /* éclaircir sans saturer : pas de reflets verts devant le ciel */ dessin(GU_TRIANGLES, TYPE_E, s - v, 0, v); }

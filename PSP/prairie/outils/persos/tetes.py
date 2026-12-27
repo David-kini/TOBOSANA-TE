@@ -20,7 +20,7 @@ TETES = {
     'm23_3': ('m23', {'Nouse-Small': .38, 'Nouse-InType': .2, 'Mouth_Big': .30, 'Head-InWide': .15}, (.85, .45, .30), 'keffieh', dict(mat='keffieh_rouge', ouvert=True)),
     'cagoule': ('cagoule', {'Nouse-Small': .40, 'Eyes-Type': .2}, (0, 0, 0), 'cagoule', dict(mat='cagoule')),
     'keffieh': ('keffieh', {'Nouse-Small': .42, 'Eyes-Big': .2}, (0, 0, 0), 'keffieh', dict(mat='keffieh_noir', ouvert=False)),
-    'lunettes': ('lunettes', {'Nouse-Small': .45, 'Mouth_Big': .40, 'Head-InWide': .35}, (.85, .75, .45), 'casquette', dict(mat='casquette', lunettes=True)),
+    'lunettes': ('lunettes', {'Nouse-Small': .45, 'Mouth_Big': .40, 'Head-InWide': .35}, (.85, .75, .45), 'casquette', dict(mat='casquette_usee', ronde=True, lunettes=True)),
 }
 
 
@@ -44,6 +44,9 @@ def cheveux(d):
     c = liss((d[..., 2] - lig) / .012 + .5); o = (np.abs(d[..., 0]) > .070) & (d[..., 2] < .058) & (t > .455) & (t < .70); return np.where(o, 0, c), liss((d[..., 2] - lig) / .040)
 
 
+REGARD = {'Angry': .40, 'Eyes-Closed': .16}               # comme sur l'image : sourcils froncés, yeux un peu plissés
+
+
 def peindre(C, nom, tenue, barbe, L=1290, H=1800):
     """peau foncée, iris bruns, moustache, bouc, cheveux ras ; rend le chemin de l'image et les coordonnées adaptées"""
     P = C.P; N = C.N; f = (P[C.F][:, :, 2].min(1) > 1.42) & (np.abs(P[C.F][:, :, 0]).max(1) < .20) & ~C.bras[C.F].any(1); F = C.F[f]; U = (C.FU[f] - CADRE[:2]) / CADRE[2:]
@@ -63,6 +66,9 @@ def peindre(C, nom, tenue, barbe, L=1290, H=1800):
     me = np.exp(-((dz + .0545) / .0038) ** 2 - (ax / .009) ** 2) * .9; me = np.maximum(me, liss((-.060 - dz) / .007) * liss((dz + .098) / .012) * liss((.032 - ax) / .010) * (y < .06)); jo = liss((-.018 - dz + (y - .02) * .50) / .022) * liss((dz + .100 - (y) * .30) / .014) * liss((.118 - y) / .060) * liss((ax - .018) / .02)
     b = np.maximum(np.maximum(mo * barbe[0], np.maximum(me, ln * .75) * barbe[1]), jo * barbe[2]) * av; b = np.clip(b * (1 + .55 * g1).clip(.15, 1.9) * (1 + .18 * g2), 0, 1); lev = np.exp(-(ax / .026) ** 6 - np.abs((dz + .0360) / .0105) ** 4) * (y < .04); b *= 1 - lev; poil = np.array([.085, .066, .056]); c = c * (1 - .88 * b[..., None]) + poil * .88 * b[..., None]
     c = c * (1 - .45 * lev[..., None]) + np.array([.33, .175, .14]) * .45 * lev[..., None]
+    g = lambda x, z, sx, sz: np.exp(-((d[..., 0] - x) / sx) ** 2 - ((dz - z) / sz) ** 2); av2 = av & (y < .06)
+    ref = (.34 * g(0, .072, .030, .014) + .30 * g(0, .024, .0052, .020) + .42 * g(0, .0035, .0075, .0065) + .30 * (g(.044, .010, .013, .010) + g(-.044, .010, .013, .010)) + .24 * g(0, -.0415, .0150, .0030) + .20 * g(0, -.063, .010, .007)) * av2
+    omb = (.22 * (g(.050, -.022, .012, .017) + g(-.050, -.022, .012, .017)) + .30 * (g(.0125, -.0045, .0040, .0030) + g(-.0125, -.0045, .0040, .0030)) + .26 * g(0, -.0505, .016, .0035)) * av2; c = c * (1 + ref - omb)[..., None] + np.array([.030, .017, .010]) * ref[..., None]
     # cheveux ras, dégradés vers la nuque et les tempes
     ch, ep = cheveux(d); ch = ch * ok; k = np.clip((ch * (.45 + .75 * ep)) * (1 + .28 * g1 + .15 * g2), 0, .96)[..., None]; c = c * (1 - k) + np.array([.080, .066, .058]) * (1 + .25 * g2)[..., None].clip(.4, 1.7) * k
     im = (c.clip(0, 1) * 255).astype(np.uint8)
@@ -94,7 +100,7 @@ def beret(K, mat, badge):
     def fab(na, nt, det):
         P = []
         for a in np.linspace(-np.pi, np.pi, na, endpoint=False):
-            s_, c_ = math.sin(a), math.cos(a); k = K.tour(a, zr(a), e=.0065); E = np.array([-.017 + .110 * s_, .004 - .119 * c_, 0]); E[2] = 1.677 + .30 * (E[0] + .017) + .010 * c_; u = unit((E - k) * [1, 1, 0]); A = np.array([-.006, .002, 1.7415]); av = max(0, math.sin(a + .55)); E[:2] -= u[:2] * .012 * av
+            s_, c_ = math.sin(a), math.cos(a); k = K.tour(a, zr(a), e=.0065); E = np.array([-.017 + .110 * s_, .004 - .119 * c_, 0]); E[2] = 1.674 + .24 * (E[0] + .017) + .010 * c_; u = unit((E - k) * [1, 1, 0]); A = np.array([-.006, .002, 1.7345]); av = max(0, math.sin(a + .55)); E[:2] -= u[:2] * .012 * av
             b = [k + [0, 0, .001], k + [0, 0, .008] + u * .002, k * .45 + E * .55 + [0, 0, -.004 + .010 * av], E - u * .006 - [0, 0, .010], E, E - u * .012 + [0, 0, .016], E * .52 + A * .48 + [0, 0, .013 + .006 * av], E * .22 + A * .78 + [0, 0, .006], A]
             P.append(chemin(np.array(b), nt))
         P = np.array(P); T = np.linspace(0, 1, nt)
@@ -116,18 +122,27 @@ def beret(K, mat, badge):
     return Piece('beret', 'tete', H, fab(24, 10, False), None, 1.), zr
 
 
-def casquette(K, mat):
-    """casquette de campagne : bandeau, dessus plat, visière cousue"""
+def casquette(K, mat, ronde=False):
+    """casquette de campagne : bandeau, dessus presque plat (ou calotte ronde à six quartiers), visière cousue"""
     from tenues import motif
     zr = lambda a: 1.628 + .0145 * math.cos(a) * (1 if math.cos(a) > 0 else 1.3)
+    def profil(a, det):
+        """du bandeau au sommet : points à l'angle a (0 devant)"""
+        z0 = zr(a); prof = [(.0050, .0), (.0066, .001), (.0072, .014), (.0072, .027), (.0056, .0285), (.0060, .036)] if det else [(.0066, .0), (.0060, .030)]
+        if not ronde: prof.append((.0050, .050) if det else (.0052, .046))
+        q = [K.tour(a, z0 + h * .30, e=e) * [1, 1, 0] + [0, 0, z0 + h] for e, h in prof]; c0 = np.array([0, .004, 0]); v = q[0] * [1, 1, 0] - c0
+        if ronde:                                        # calotte bombée, un peu plus haute devant
+            zb = q[-1][2]; T = 1.7255 + .003 * math.cos(a); v = q[-1] * [1, 1, 0] - c0
+            for t in (np.linspace(0, 1, 9)[1:] if det else (.36, .68, 1.)): th = t * np.pi / 2; q.append(c0 + v * math.cos(th) ** .60 + [0, 0, zb + (T * (1 - t) + 1.7255 * t - zb) * math.sin(th) ** .92])
+        else:
+            zt = 1.7115 + .004 * math.cos(a)
+            for f_, z in (((.968, zt - .0135), (.940, zt - .0060), (.895, zt - .0005), (.76, zt + .0040), (.45, zt + .0080), (.0, 1.7205)) if det else ((.950, zt - .0070), (.86, zt + .0005), (.0, 1.7205))): q.append(c0 + v * f_ + [0, 0, z])
+        return np.array(q)
     def fab(na, det):
-        P = []; prof = [(.0050, .0, 0), (.0066, .001, 0), (.0072, .014, 0), (.0072, .027, 0), (.0056, .0285, 0), (.0062, .040, 0), (.0056, .058, 0)] if det else [(.0066, .0, 0), (.0062, .045, 0)]
-        for a in np.linspace(-np.pi, np.pi, na, endpoint=False):
-            z0 = zr(a); q = [K.tour(a, z0 + h * .30, e=e) * [1, 1, 0] + [0, 0, z0 + h] for e, h, _ in prof]; k = q[0] * [1, 1, 0]; c0 = np.array([0, .004, 0]); v = k - c0; zt = 1.7225 + .004 * math.cos(a)
-            for f_, z in (((.972, zt - .015), (.945, zt - .0055), (.895, zt), (.76, zt + .0035), (.45, zt + .0065), (.0, 1.7305)) if det else ((.952, zt - .006), (.86, zt + .001), (.0, 1.7305))): q.append(c0 + v * f_ + [0, 0, z])
-            P.append(q)
-        P = np.array(P); nt = P.shape[1]; Q = P.reshape(-1, 3)
-        if det: P = np.stack([np.stack([np.interp(np.linspace(0, nt - 1, 64), np.arange(nt), p[:, k]) for k in range(3)], 1) for p in P]); nt = 64; Q = P.reshape(-1, 3); an = np.arctan2(Q[:, 0], -Q[:, 1]); h = Q[:, 2]; Q = Q + unit(Q - [0, .004, 1.67]) * (bruit(Q, 60, 9, 8) * .0011 + np.sin(an * 22 + 3 * np.sin(an * 3)) * .0011 * np.exp(-((h - 1.706) / .010) ** 2))[:, None]
+        P = np.array([profil(a, det) for a in np.linspace(-np.pi, np.pi, na, endpoint=False)]); nt = P.shape[1]; Q = P.reshape(-1, 3)
+        if det:
+            P = np.stack([np.stack([np.interp(np.linspace(0, nt - 1, 64), np.arange(nt), p[:, k]) for k in range(3)], 1) for p in P]); nt = 64; Q = P.reshape(-1, 3); an = np.arctan2(Q[:, 0], .004 - Q[:, 1]); h = Q[:, 2]; r = bruit(Q, 60, 9, 8) * .0011
+            r = r + (bruit(Q, 24, 13, 6) * .0021 * liss((h - 1.665) / .02) if ronde else np.sin(an * 22 + 3 * np.sin(an * 3)) * .0011 * np.exp(-((h - 1.697) / .010) ** 2)); Q = Q + unit(Q - [0, .004, 1.67]) * r[:, None]
         F = np.vstack([grille(na, nt), np.array([x for j in range(nt - 1) for x in (((na - 1) * nt + j, (na - 1) * nt + j + 1, j + 1), ((na - 1) * nt + j, j + 1, j))])]); return Q, np.vstack([orienter(Q, f, Q - [0, .004, 1.68]) for f in (F[:2 * (na - 1) * (nt - 1)], F[2 * (na - 1) * (nt - 1):])])
     def visiere(nu, nv, det):
         P = []
@@ -139,7 +154,13 @@ def casquette(K, mat):
     P, F = fab(110, True); H = [(P, F, mat, uv(P, F))]; V, G, v3, n3 = visiere(60, 24, True); H.append((V, G, mat, uv(V, G)))
     for k in (9, 13, 17, 21): H.append((*tube(v3[2:-2, k] + n3[2:-2, k] * .0003, .0008, 5), 'couture', None))
     for z, r in ((.0278, .0009), (.0035, .0008)): c = np.array([K.tour(a, zr(a) + z * .30, e=.0074) * [1, 1, 0] + [0, 0, zr(a) + z] for a in np.linspace(-np.pi, np.pi, 100, endpoint=False)]); H.append((*tube(c, r, 5, True), 'couture', None))
-    c = np.array([np.array([0, .004, 0]) + (K.tour(a, zr(a), e=.005) * [1, 1, 0] - [0, .004, 0]) * .966 + [0, 0, 1.7125 + .004 * math.cos(a)] for a in np.linspace(-np.pi, np.pi, 100, endpoint=False)]); H.append((*tube(c, .0014, 5, True), 'couture', None))
+    if ronde:                                            # coutures des quartiers, posées sur la calotte
+        S = Surface(P, F); c0 = np.array([0, .004, 1.660])
+        for a in np.radians([0, 60, 120, 180, 240, 300]):
+            c = []
+            for f in np.radians(np.linspace(18, 86, 26)): d = np.array([math.sin(a) * math.cos(f), -math.cos(a) * math.cos(f), math.sin(f)]); h = S.rayon(c0 + d * .3, -d, .3); c.append(h[0] + h[1] * .0002) if h else None
+            H.append((*tube(np.array(c), .0009, 5), 'couture', None))
+    else: c = np.array([np.array([0, .004, 0]) + (K.tour(a, zr(a), e=.005) * [1, 1, 0] - [0, .004, 0]) * .958 + [0, 0, 1.7025 + .004 * math.cos(a)] for a in np.linspace(-np.pi, np.pi, 100, endpoint=False)]); H.append((*tube(c, .0013, 5, True), 'couture', None))
     lo, lv = fab(16, False), visiere(8, 3, False)[:2]; return Piece('casquette', 'tete', H, fusion(lo, lv), None, 1.), zr
 
 
@@ -185,7 +206,7 @@ def keffieh(K, mat, ouvert, tenue):
     """keffieh enroulé : tête, tour de cou, pan sur la poitrine (en pointe ou large)"""
     uv = lambda P, F: uv_tour(P, F, .098)
     def plis(P):
-        d = P - NZ; x, y, z = d.T; h = liss((z - .040) / .03); bi = z + .42 * x + .10 * y + .006 * bruit(P, 22, 5); bj = z - .38 * x + .08 * y + .006 * bruit(P, 20, 6); s = liss(.5 + x / .05); haut = .0100 * (pan_plis(bi, .036) * (1 - s) + pan_plis(bj, .039) * s); bas = .0085 * pan_plis(z + .9 * np.abs(x) * (y < .05) * .5 - .25 * y + .006 * bruit(P, 24, 7), .029); return haut * h + bas * (1 - h) + bruit(P, 90, 8, 8) * .0008
+        d = P - NZ; x, y, z = d.T; h = liss((z - .040) / .03); bi = z + .42 * x + .10 * y + .006 * bruit(P, 22, 5); bj = z - .38 * x + .08 * y + .006 * bruit(P, 20, 6); s = liss(.5 + x / .05); haut = .0100 * (1 - .8 * liss((z - .118) / .040)) * (pan_plis(bi, .036) * (1 - s) + pan_plis(bj, .039) * s); bas = .0085 * pan_plis(z + .9 * np.abs(x) * (y < .05) * .5 - .25 * y + .006 * bruit(P, 24, 7), .029); return haut * h + bas * (1 - h) + bruit(P, 90, 8, 8) * .0008
     ouv = (.002, .0600, .064, .076, -.012, 2.3) if ouvert else (.0345, .0600, .0310, .0265, -.02, 2.5); p, C_ = capuche(K, mat, ouv, .0075, plis, .0062 if ouvert else .0052, uv=uv, nl=60); H = p.haut
     # tour de cou : deux bourrelets
     an = np.linspace(-np.pi, np.pi, 120, endpoint=False)
@@ -204,7 +225,7 @@ def keffieh(K, mat, ouvert, tenue):
     for i, f in enumerate(FI):
         for j, a in enumerate(A): d = np.array([math.sin(a) * math.cos(f), -math.cos(a) * math.cos(f), math.sin(f)]); h = S.rayon(c0 + d * .6, -d, .58); rho[i, j] = .6 - h[2] if h else .1
     rho = np.concatenate([rho] * 3, 1); bras = np.abs(np.sin(np.tile(A, 3)))[None] * np.cos(FI)[:, None]; rho = np.minimum(rho, np.interp(bras, [0, .75, 1], [.40, .235, .205])); rho = grey_closing(rho, (5, 7), mode='nearest'); rho = gaussian_filter(np.maximum(rho, gaussian_filter(rho, 1.5)), (1.3, 1.3))[:, len(A):2 * len(A)]
-    fb = (lambda a: np.interp(abs(math.degrees(a)), [0, 25, 60, 95, 130, 180], [-14, -8, 17, 30, 22, 8])) if ouvert else (lambda a: np.interp(abs(math.degrees(a)), [0, 9, 24, 52, 90, 130, 180], [-33, -26, -6, 17, 32, 24, 8]))
+    fb = (lambda a: np.interp(abs(math.degrees(a)), [0, 25, 60, 95, 130, 180], [-14, -8, 17, 30, 22, 8])) if ouvert else (lambda a: np.interp(abs(math.degrees(a)), [0, 9, 24, 52, 90, 130, 180], [-28, -22, -5, 17, 32, 24, 8]))
     def pan(na, nt, det):
         P = []; 
         for a in np.linspace(-np.pi, np.pi, na, endpoint=False):
@@ -243,10 +264,10 @@ def lunettes_noires(K):
 # ---------------------------------------------------------------- assemblage d'une tête
 def fabriquer(nom, tenue_pieces=None):
     """rend (corps, liste de pièces, infos). tenue_pieces : [(P, F)] de la tenue portée, pour poser le keffieh dessus"""
-    tenue, mor, barbe, coif, opt = TETES[nom]; m = dict(Male=.8, Afro=1, Skinny=.10); m.update(mor); C = Corps(**m); K = Crane(C); img, F, U = peindre(C, nom, tenue, barbe); P = C.P.copy(); d = P - NZ
+    tenue, mor, barbe, coif, opt = TETES[nom]; m = dict(Male=.8, Afro=1, Skinny=.10); m.update(mor); img, F, U = peindre(Corps(**m), nom, tenue, barbe); m.update(REGARD); C = Corps(**m); K = Crane(C); P = C.P.copy(); d = P - NZ
     ch, ep = cheveux(d); P = P + C.N * ((.0038 * ch * (.4 + .6 * ep)) * (P[:, 2] > 1.5))[:, None]; c = P[F].mean(1); dc = c - NZ; pieces = []; garde = c[:, 2] > 1.425; zr = None
     if coif == 'beret': p, zr = beret(K, opt['mat'], opt['badge']); pieces.append(p)
-    if coif == 'casquette': p, zr = casquette(K, opt['mat']); pieces.append(p)
+    if coif == 'casquette': p, zr = casquette(K, opt['mat'], opt.get('ronde', False)); pieces.append(p)
     if zr: garde &= c[:, 2] < np.array([zr(a) for a in np.arctan2(c[:, 0], .004 - c[:, 1])]) + .012
     if coif == 'cagoule': pieces.append(cagoule(K, opt['mat'])); garde &= (np.abs(dc[:, 0]) < .070) & (np.abs(dc[:, 2] - .034) < .032) & (c[:, 1] < -.02)
     if coif == 'keffieh':

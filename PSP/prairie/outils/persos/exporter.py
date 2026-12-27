@@ -101,6 +101,10 @@ def doublure(nom, img, na=12, retrait=.016):
     R = np.minimum(R, np.array([1, 1, 1, 1, 1, 1, .92, .80, .62])[:, None] * R.max(1, keepdims=True)); P = np.array([[math.sin(t) * R[i, j], h, math.cos(t) * R[i, j] - .02] for i, h in enumerate(H) for j, t in enumerate(a)]); N = unit((P - np.repeat(np.c_[0 * H, H, 0 * H - .02], na, 0)) * [1, 0, 1]); F = []
     for i in range(len(H) - 1):
         for j in range(na): x, y, z, w = i * na + j, i * na + (j + 1) % na, (i + 1) * na + (j + 1) % na, (i + 1) * na + j; F += [(x, y, z), (x, z, w)]
+    q = np.load(D + 'gilet_%s.npz' % nom); d = q['P'][np.unique(q['F'][q['piece'] == list(q['noms']).index('dos')])]; x1 = np.abs(d[:, 0]).max() - .014; ha = np.linspace(d[:, 2].min() + .01, d[:, 2].max() - .012, 5)      # deux cloisons derrière les bords du panneau dorsal : plus de ciel entre le panneau et le dos
+    for s in (-1, 1):
+        b = len(P); bord = d[np.abs(d[:, 0]) > x1 - .03]; zf = [-np.interp(h, *(lambda o: (bord[o, 2], bord[o, 1]))(np.argsort(bord[:, 2]))) + .002 for h in ha]; P = np.concatenate([P, [[s * x1, h, z] for h, zb in zip(ha, zf) for z in (-.05, zb)]]); N = np.concatenate([N, np.tile([s * 1., 0, 0], (10, 1))])
+        for i in range(4): F += [(b + 2 * i, b + 2 * i + 1, b + 2 * i + 3), (b + 2 * i, b + 2 * i + 3, b + 2 * i + 2)]
     F = np.array(F); n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); F = np.where(((n * N[F[:, 0]]).sum(1) < 0)[:, None], F[:, ::-1], F); W = np.zeros((len(P), 20)); hs = [.955, 1.075, 1.205, 1.335]
     for k, o in enumerate(('Hips', 'Spine', 'Chest', 'UpperChest')): W[:, OS.index(o)] = np.interp(P[:, 1], hs, np.eye(4)[k])
     g = np.asarray(img.convert('RGB').resize((128, 128), Image.BOX), float); m = g.mean(-1); e = np.asarray(img.convert('L'), float).reshape(128, 4, 128, 4).std((1, 3)); y, x = np.unravel_index((np.abs(m - 27) + .3 * e + 1.2 * np.clip(g[..., 0] - g[..., 1], 0, None)).argmin(), m.shape)      # un point sombre et neutre de la texture

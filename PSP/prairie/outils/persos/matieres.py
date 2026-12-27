@@ -61,7 +61,7 @@ def keffieh(nom, fond, traits, graine, n=1024, m=32, lo=.50, la=.21, taches=0.):
     r = np.random.default_rng(graine); k = 2; N = n * k; im = Image.new('L', (N, N), 0); im2 = Image.new('L', (N, N), 0); d, d2 = ImageDraw.Draw(im), ImageDraw.Draw(im2); p = N / m; gros = champ(n, .22, .22, graine + 3)
     for i in range(m):
         for j in range(m):
-            cx, cy = (j + .5 * (i % 2) + .10 * r.normal()) * p, (i + .5 + .08 * r.normal()) * p; g = gros[int(cy / k) % n, int(cx / k) % n]; bande = i % 8 in (0, 1); e = (1.22 if bande else 1) * (1 + .22 * g * taches) * r.uniform(.78, 1.18); a = (.72 if (i // 1 + j) % 2 else -.72) + r.normal() * .16; l_, w_ = p * lo * e, p * la * e; op = int(np.clip(205 + 40 * r.normal() + 30 * taches * g, 90, 255)); q0 = d if r.random() < .70 else d2
+            cx, cy = (j + .5 * (i % 2) + .10 * r.normal()) * p, (i + .5 + .08 * r.normal()) * p; g = gros[int(cy / k) % n, int(cx / k) % n]; bande = i % 8 in (0, 1); e = (1.22 if bande else 1) * (1 + .22 * g * taches) * r.uniform(.78, 1.18); a = (.72 if (i // 1 + j) % 2 else -.72) + r.normal() * .16; l_, w_ = p * lo * e, p * la * e; op = int(np.clip(222 + 34 * r.normal() + 30 * taches * g, 150, 255)); q0 = d if r.random() < .70 else d2
             for ox in (0, -N, N):
                 for oy in (0, -N, N):
                     x, y = cx + ox, cy + oy; u, v = math.cos(a), math.sin(a); q0.polygon([(x + u * s * l_ - v * t * w_, y + v * s * l_ + u * t * w_) for s, t in ((-1, -.4), (-.6, -1), (.6, -1), (1, -.3), (1, .5), (.6, 1), (-.6, 1), (-1, .5))], fill=op)
@@ -69,10 +69,28 @@ def keffieh(nom, fond, traits, graine, n=1024, m=32, lo=.50, la=.21, taches=0.):
     for x, c in ((im, traits[0]), (im2, traits[-1])): t = np.asarray(x.resize((n, n), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.4)), float)[..., None] / 255; a = a * (1 - t) + np.array(c, float) * t
     a *= (1 + .035 * champ(n, .006, .006, graine, .6))[..., None]; Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(D + nom + '.png')
 
+
+def keffieh_rouge(nom, graine=4, n=1024, m=21):
+    """comme sur l'image : toile claire, touches rouges rares et groupées le long des plis, fils sombres dans les creux (périodique)"""
+    r = np.random.default_rng(graine); k = 2; N = n * k; p = N / m; L = [Image.new('L', (N, N), 0) for _ in range(3)]; D_ = [ImageDraw.Draw(x) for x in L]; b = champ(n, .60, .13, graine + 3) + .5 * champ(n, .12, .10, graine + 5)
+    for i in range(m):
+        for j in range(m):
+            cx, cy = (j + .5 * (i % 2) + .22 * r.normal()) * p, (i + .5 + .20 * r.normal()) * p; g = b[int(cy / k) % n, int(cx / k) % n]
+            if r.random() > np.clip(.42 + .46 * g, .16, .97): continue
+            for _ in range(1 + int(r.random() < .55) + int(g > 1.1)):
+                x0, y0 = cx + r.normal() * p * .30, cy + r.normal() * p * .22; a = r.normal() * .55; l_, w_ = p * r.uniform(.28, .66), p * r.uniform(.15, .30); d = D_[int(r.choice(3, p=(.56, .27, .17)))]; op = int(r.uniform(150, 250)); c = [(math.cos(t) * (1 + .28 * r.normal()), math.sin(t) * (1 + .28 * r.normal())) for t in np.linspace(0, 2 * np.pi, 9)[:-1]]
+                for ox in (0, -N, N):
+                    for oy in (0, -N, N): u, v = math.cos(a), math.sin(a); d.polygon([(x0 + ox + u * s * l_ - v * t * w_, y0 + oy + v * s * l_ + u * t * w_) for s, t in c], fill=op)
+    a = np.tile(np.array((188, 172, 162), float), (n, n, 1)); a *= (1 - .11 * np.clip(champ(n, .40, .07, graine + 9), -1, 2.2))[..., None]      # toile froissée, grise par endroits
+    f = champ(n, .75, .16, graine + 12); fil = np.exp(-(np.abs(f - np.round(f * 1.5) / 1.5) / .035) ** 2) * np.clip(champ(n, .3, .2, graine + 13) + .2, 0, 1); a = a * (1 - .55 * fil[..., None]) + np.array((92, 66, 62.)) * .55 * fil[..., None]
+    for x, c in zip(L, ((166, 40, 42), (120, 32, 36), (64, 34, 36))): t = np.asarray(x.resize((n, n), Image.LANCZOS).filter(ImageFilter.GaussianBlur(2.0)), float)[..., None] / 255; a = a * (1 - t) + np.array(c, float) * t
+    a *= (1 + .035 * champ(n, .006, .006, graine, .6))[..., None]; Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(D + nom + '.png')
+
 if __name__ == '__main__':
     camo('camo_fardc', [(146, 120, 78), (80, 80, 48), (92, 64, 41), (38, 36, 25)], (.46, .25, .24), 11, lx=.22, ly=.14)
     camo('camo_m23', [(98, 98, 62), (72, 78, 48), (100, 78, 52), (50, 54, 36)], (.42, .16, .20), 31, contraste=.92)
     camo('camo_t2', [(112, 92, 68), (92, 76, 56), (84, 78, 56), (70, 56, 42)], (.40, .20, .18), 47, contraste=.8)
     camo('olive_m23', [(98, 92, 60), (90, 86, 55), (100, 84, 56), (80, 76, 48)], (.40, .18, .16), 61, contraste=.7)
+    camo('casquette_usee', [(140, 120, 80), (118, 102, 64), (104, 86, 52), (84, 70, 44)], (.34, .16, .07), 77, lx=.30, ly=.22, contraste=.85)      # toile kaki passée, plus sombre par endroits
     texte('texte_FARDC', 'FARDC', fond=(98, 98, 62)); texte('texte_M23', 'M23', fond=(38, 37, 36)); drapeau('drapeau'); ecu('ecu_fardc', ecu_fardc); ecu('ecu_m23', ecu_m23)
-    keffieh('keffieh_noir', (212, 201, 186), [(44, 37, 35), (78, 52, 44)], 3); keffieh('keffieh_rouge', (216, 206, 196), [(140, 36, 38), (84, 36, 36)], 4, m=24, lo=.46, la=.26, taches=1.2)
+    keffieh('keffieh_noir', (212, 200, 186), [(38, 32, 31), (66, 46, 40)], 3, lo=.50, la=.31); keffieh_rouge('keffieh_rouge')

@@ -91,8 +91,8 @@ def creer(nom, P, F, m, uv, dep, taches=()):
     return o
 
 
-def cuire(L, UV, taille, autres=(), ech=64, rayon=.022, variantes=None):
-    """autres : [(P, F)] objets voisins, pour l'ombre seulement"""
+def cuire(L, UV, taille, autres=(), ech=64, rayon=.022, variantes=None, clair=None):
+    """autres : [(P, F)] objets voisins, pour l'ombre seulement ; clair(positions) : relief le plus sombre permis (zones cachées au repos, vues quand le corps bouge)"""
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; H = int(taille * 2 * (1 if QUAL >= 1 else .5)); K = [k for k, b in enumerate(L) if b.comme is None]; dep = {k: np.array([(j % 8) * 4., 0, (j // 8) * 4.]) for j, k in enumerate(K)}
     im = bpy.data.images.new('cible', H, H, float_buffer=True, is_data=True); im2 = bpy.data.images.new('cible2', taille, taille, float_buffer=True, is_data=True); ml = bpy.data.materials.new('basse'); ml.use_nodes = True; t = ml.node_tree.nodes.new('ShaderNodeTexImage'); t.image = im; ml.node_tree.nodes.active = t
     def bas_objet(nom, eclate):
@@ -121,7 +121,9 @@ def cuire(L, UV, taille, autres=(), ech=64, rayon=.022, variantes=None):
     w = bpy.data.worlds.new('w'); w.use_nodes = True; nt = w.node_tree; tc = nt.nodes.new('ShaderNodeTexCoord'); sx = nt.nodes.new('ShaderNodeSeparateXYZ'); mr = nt.nodes.new('ShaderNodeMapRange'); nt.links.new(tc.outputs['Generated'], sx.inputs[0]); nt.links.new(sx.outputs[2], mr.inputs[0]); mr.inputs[1].default_value = -1; mr.inputs[2].default_value = 1; mr.inputs[3].default_value = .0; mr.inputs[4].default_value = 1.40; nt.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); nt.links.new(mr.outputs[0], nt.nodes['Background'].inputs[1]); sc.world = w
     sc.cycles.samples = int(ech * max(QUAL, .25)); sc.cycles.max_bounces = 2; sc.cycles.diffuse_bounces = 1; o = bas_objet('assemble', False); omb = passe(o, hauts, 'DIFFUSE', im2, cage_extrusion=rayon * .8, max_ray_distance=rayon * 2.2, pass_filter={'DIRECT', 'INDIRECT'})[..., :3].mean(-1); dire('relief', omb.mean().round(3))
     # normale de la version légère : on retire l'éclairage général
-    P = np.concatenate([L[k].P for k in K]); n = np.cumsum([0] + [len(L[k].P) for k in K]); F = np.concatenate([L[k].F + n[j] for j, k in enumerate(K)]); N = np.concatenate([normales(L[k].P, L[k].F) for k in K]); U = np.concatenate([UV[k] for k in K]); pos, nor, ok = tetes.carte(P, N, F, U, taille, taille); nz = unit(nor)[..., 2]; e0 = .70 + .47 * nz; r = np.clip(omb / np.maximum(e0, .2), 0, 1.5); d = ok & (omb > .001); m = np.median(r[d]); r = r / max(m, .2); i = distance_transform_edt(~d, return_distances=False, return_indices=True); r = r[i[0], i[1]]; r = .5 * r + .5 * gaussian_filter(r, .9); r = np.asarray(Image.fromarray(r.astype('f4')).resize((H, H), Image.BICUBIC), float); dire('relief médian', m.round(3)); R = []
+    P = np.concatenate([L[k].P for k in K]); n = np.cumsum([0] + [len(L[k].P) for k in K]); F = np.concatenate([L[k].F + n[j] for j, k in enumerate(K)]); N = np.concatenate([normales(L[k].P, L[k].F) for k in K]); U = np.concatenate([UV[k] for k in K]); pos, nor, ok = tetes.carte(P, N, F, U, taille, taille); nz = unit(nor)[..., 2]; e0 = .70 + .47 * nz; r = np.clip(omb / np.maximum(e0, .2), 0, 1.5); d = ok & (omb > .001); m = np.median(r[d]); r = r / max(m, .2); i = distance_transform_edt(~d, return_distances=False, return_indices=True); r = r[i[0], i[1]]
+    if clair is not None: r = np.maximum(r, clair(pos)[i[0], i[1]])
+    r = .5 * r + .5 * gaussian_filter(r, .9); r = np.asarray(Image.fromarray(r.astype('f4')).resize((H, H), Image.BICUBIC), float); dire('relief médian', m.round(3)); R = []
     for co in coul:
         d = (co[..., 3] > .5) & (co[..., :3].sum(-1) > 1e-5); f = .16 + .84 * np.clip(r, .36, 1.45) ** 1.45; c = co[..., :3] * f[..., None]; q = np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 1e-9, None) ** (1 / 2.4) - .055); i = distance_transform_edt(~d, return_distances=False, return_indices=True); q = q[i[0], i[1]]
         fl = np.stack([gaussian_filter(q[..., k], 2.2) for k in range(3)], -1); q = np.clip(q + .45 * (q - fl), 0, 1); R.append(Image.fromarray((q * 255).round().astype(np.uint8)).resize((taille, taille), Image.LANCZOS))
@@ -161,7 +163,7 @@ def bas(nom):
     C = Corps(Male=.8, Afro=1, Skinny=.10); f = TENUES['fardc'](C); f.B['nom'] = 'pantalon'; c = f.B['P'][f.B['F']]; vis = c[:, :, 2].max(1) < .945; L = [vetement(C, f.B, 'pantalon', f.mat_pant, 1250, vis)] + [simple(p, p.poids) for p in f.pieces if p.atlas == 'bas']
     dire('léger', sum(len(b.F) for b in L)); UV, e = atlas(L, 512); v = f.V['P'][f.V['F']]; noms = ['fardc', 'm23', 'cagoule', 'keffieh', 'lunettes']; var = []
     for n in noms[1:]: g = TENUES[n](C); M = [[(f.B['P'], f.B['F'], g.mat_pant, f.B['uv'], ())]] + [[(a, b, m, motif(a, b) if uv is None and m in IMG else uv, ()) for a, b, m, uv in p.haut] for p in g.pieces if p.atlas == 'bas']; var.append(M)
-    R, _ = cuire(L, UV, 512, [(f.V['P'], f.V['F'][v[:, :, 2].max(1) < 1.1])], variantes=var)
+    R, _ = cuire(L, UV, 512, [(f.V['P'], f.V['F'][v[:, :, 2].max(1) < 1.1])], variantes=var, clair=lambda q: .30 + .50 * liss((q[..., 2] - .775) / .060))
     for n, img in zip(noms, R): enregistrer('bas', n, L, UV, img, e)
 
 
@@ -173,7 +175,7 @@ def tete(nom):
             for k in ilots(q, uv, 1e-3): a = np.linalg.norm(p_[q[k]] - p_[np.roll(q[k], 1, 1)], axis=-1).sum(); b = np.linalg.norm((uv[k] - np.roll(uv[k], 1, 1)) * [.43, .60], axis=-1).sum(); il.append((k, uv[k] * [.43, .60] * a / max(b, 1e-9)))
             L.append(Bas('visage', p_, q, il, peau_(p_), [(*p.haut[0], ())], 1.75 if plein else 1.5, N=unit(normales(P, F)[cKDTree(P).query(p_)[1]] + .4 * normales(p_, q))))
         elif p.bas is None:                                # cagoule, keffieh : tissu allégé + formes simples
-            q = [h for h in p.haut[:1]]; P, F = q[0][:2]; d = P - tetes.NZ; g = .14 + .5 * np.exp(-((np.abs(d) - [.04, 0, .03]) / [.035, .06, .035]) ** 2 @ np.ones(3)); a, b, _ = alleger(P, F, 560 if p.nom == 'cagoule' else 480, g); lo = p.a.get('lo', []); L.append(Bas(p.nom, a, b, decouper(a, b, cartes(a, b, 62)), peau_(a), [(x, y, m, uv, ()) for x, y, m, uv in (p.haut[:3] if not lo else p.haut[:2])], 1.0, N=unit(normales(P, F)[cKDTree(P).query(a)[1]] + .5 * normales(a, b))))
+            q = [h for h in p.haut[:1]]; P, F = q[0][:2]; d = P - tetes.NZ; g = .14 + .5 * np.exp(-((np.abs(d) - [.04, 0, .03]) / [.035, .06, .035]) ** 2 @ np.ones(3)); a, b, _ = alleger(P, F, 560 if p.nom == 'cagoule' else 640, g); lo = p.a.get('lo', []); L.append(Bas(p.nom, a, b, decouper(a, b, cartes(a, b, 62)), peau_(a), [(x, y, m, uv, ()) for x, y, m, uv in (p.haut[:3] if not lo else p.haut[:2])], 1.0, N=unit(normales(P, F)[cKDTree(P).query(a)[1]] + .5 * normales(a, b))))
             for k, (x, y) in enumerate(lo): h = p.haut[2 + k: 3 + k] if k < 2 else p.haut[4:]; L.append(Bas('%s_%d' % (p.nom, k), x, y, decouper(x, y, cartes(x, y, 62)), peau_(x) if k < 2 else proches(f.V['P'], f.V['W'], x, 6), [(i, j, m, uv, ()) for i, j, m, uv in h], 1.0))
         else: L.append(simple(p, peau_))
     dire('léger', sum(len(b.F) for b in L)); UV, e = atlas(L, 512); img, _ = cuire(L, UV, 512, tp, rayon=.016); enregistrer('tete', nom, L, UV, img, e)
