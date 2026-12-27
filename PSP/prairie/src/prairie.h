@@ -50,22 +50,57 @@ void terrain_voile(void);                              /* brume qui monte le lon
 
 /* ---- herbe.c ---- */
 int herbe_charger(const char *chemin);
-void herbe_maj(float dt, float t, V3 pied, V3 dir, float vitesse);   /* herbe écartée par Patrick, ombre portée */
+typedef struct { V3 pied, dir; float vitesse, ombre; int regard; } Foulee;    /* un marcheur ; regard : l'herbe se couche aussi entre la caméra et lui */
+void herbe_maj(float dt, const Foulee *l, int n);      /* herbe écartée par les personnages, ombres portées */
 void herbe_dessiner(float t);
 extern int herbe_cartes, herbe_tris_refaits; extern float herbe_qualite;
 V3 herbe_vent(float x, float z, float t);
 
-/* ---- joueur.c : Patrick et la caméra ---- */
-int joueur_charger(void);
+/* ---- persos.c : dix personnages, un seul squelette et les mêmes gestes ---- */
+#define NB_OS 20
+#define MAX_ACTEURS 16
+enum { G_CALME, G_SURVEILLE, G_MARCHE, G_COURSE, G_ACCROUPI, G_ACC_MARCHE, G_VISE, G_VISE_MARCHE, G_GENOU, NB_GESTES };
+typedef struct {
+	int perso; V3 pos; float cap, vitesse;
+	int geste; float temps, melange, fondu, ecart[NB_OS][4]; V3 ecart_t;      /* geste en cours et reste du geste d'avant */
+	float ampleur, tete_cap, tete_tang, visee, penche, sol, studio;            /* studio : éclairage plus clair (écran de choix), 0..1 */
+} Acteur;
+int persos_charger(const char *chemin);
+extern int nb_persos, persos_finesse, persos_vus;
+const char *perso_nom(int i); const char *perso_groupe(int i);
+float geste_duree(int g);
+void acteur_geste(Acteur *a, int g);
+int acteur_animer(Acteur *a, float dt);
+void acteur_regarder(Acteur *a, float dt, int oui, V3 p);
+V3 acteur_os(const Acteur *a, int os);
+void acteurs_preparer(Acteur *const *l, int n);        /* une fois par image, caméra réglée, avant les deux suivantes */
+void acteurs_ombres(int clairiere); void acteurs_dessiner(void);      /* clairiere : ombres courtes posées sur l'herbe rase (écran de choix) */
+
+/* ---- joueur.c : le personnage que l'on fait marcher, et la caméra ---- */
+extern Acteur acteurs[MAX_ACTEURS]; extern int moi;       /* un acteur par personnage ; moi = celui du joueur */
 void joueur_poser(float x, float z, float cap);
-void joueur_geste_essai(const char *nom);
+void joueur_changer(int perso);                        /* un autre personnage prend la suite, au même endroit */
 void joueur_maj(float dt, u32 touches, u32 nouvelles, float ax, float ay);
-void joueur_dessiner(void);
 extern V3 joueur_pos; extern float joueur_cap, joueur_vitesse;
-extern int joueur_vue;                                 /* 0 épaule, 1 recul, 2 vue haute (comme l'image) */
+extern int joueur_vue;                                 /* 0 épaule, 1 recul, 2 vue haute (comme l'image), 3 tout près */
 void joueur_camera(float dt, V3 *pos, float *cap, float *tang, float *fov);
 extern float vue_cap, vue_tang;
-extern int joueur_arme;                                /* Carré : 0 arme baissée, 1 arme levée */
+extern int joueur_arme, joueur_geste;                  /* Carré : 0 arme baissée, 1 arme levée ; geste imposé par un essai (-1 : aucun) */
+
+/* ---- groupe.c : les autres personnages vivent dans la prairie ---- */
+extern int groupe_present;                             /* 0 : prairie vide, seulement le personnage choisi */
+void groupe_placer(void);                              /* chacun à son poste */
+void groupe_echanger(int a, int b);                    /* le personnage quitté reprend le poste de l'autre */
+void groupe_maj(float dt, float t);
+int groupe_liste(Acteur **l);                          /* tous les personnages à dessiner, celui du joueur en premier */
+void groupe_pousser(float *x, float *z);               /* personne ne se traverse */
+
+/* ---- choix.c : l'écran « Qui marche dans la prairie ? » ---- */
+void choix_ouvrir(int premier);                        /* premier : au lancement (Rond ne referme pas) */
+int choix_maj(float dt, float t, u32 touches, u32 nouvelles, float ax);      /* -1 : en cours, -2 : refermé, sinon le personnage choisi */
+void choix_camera(V3 *pos, float *cap, float *tang, float *fov);
+int choix_liste(Acteur **l);
+void choix_ecran(float t);
 
 /* ---- effets.c : étincelles, poussière, lueur, vignette ---- */
 int effets_charger(const char *chemin);

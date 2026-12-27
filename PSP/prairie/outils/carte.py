@@ -74,11 +74,22 @@ def zone_sombre(x, y):  # grandes touffes vert foncé
     return s
 def ombre_avant(x, y):  # au sud et à l'ouest, l'herbe est déjà dans l'ombre du soir (l'avant-plan de l'image)
     x = np.asarray(x, float); y = np.asarray(y, float); return lisse(-5, -20, y + .12 * x + 7 * (fbm(x / 13, y / 13, 46, 3) - .5)) * (1 - .55 * lisse(8, 40, x))
+CLAIRIERE = (0.0, -47.3, 10.6, 3.5)      # herbe rase où les personnages s'alignent dans l'écran de choix (centre, demi-largeurs), derrière le point de vue de l'image
+# herbe foulée aux postes où un soldat pose le genou : on le voit en entier (x, y, rayon)
+FOULEES = [(6.6, -11.0, 1.9), (3.4, -13.2, 1.3), (-26, .7, 1.9), (-31, 9.2, 1.7), (-19, 12.2, 1.7), (25.4, -.4, 1.9), (22.2, -4.6, 1.4), (-21.4, -1.3, 1.3)]
+def clairiere(x, y):
+    a, b, l, h = CLAIRIERE; n = fbm(np.asarray(x, float) / 1.7, np.asarray(y, float) / 1.7, 77, 3) - .5
+    return 1 - lisse(.86, 1.16, (np.abs((np.asarray(x, float) - a) / l) ** 4 + np.abs((np.asarray(y, float) - b) / h) ** 4) ** .25 + .34 * n)
+def rase(x, y):
+    """1 où l'herbe est rase"""
+    x = np.asarray(x, float); y = np.asarray(y, float); n = fbm(x / 1.7, y / 1.7, 77, 3) - .5; s = clairiere(x, y)
+    for a, b, r in FOULEES: s = np.maximum(s, .82 * (1 - lisse(.62, 1.15, np.hypot(x - a, y - b) / r + .5 * n)))
+    return s
 def hauteur_herbe(x, y):
     """hauteur moyenne de l'herbe, en mètres"""
     n = fbm(np.asarray(x, float) / 11, np.asarray(y, float) / 11, 71, 3); h = .68 + .34 * (n - .5) * 2
     h = h * (1 + .42 * lisse(-12, -2, bord(x, y)))          # plus haute sur la crête, où personne ne marche : ses pointes se découpent sur la vallée
-    return np.clip(h * (1 - .34 * zone_brune(x, y)) + .20 * zone_sombre(x, y), .38, 1.12)
+    h = np.clip(h * (1 - .34 * zone_brune(x, y)) + .20 * zone_sombre(x, y), .38, 1.12); r = rase(x, y); return h * (1 - r) + .13 * r
 
 if __name__ == '__main__':
     from PIL import Image

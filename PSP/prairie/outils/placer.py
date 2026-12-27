@@ -14,6 +14,7 @@ def teintes(x, y, r, v=None, loin=False, eclat=None):
     n = len(x); L = eclairage(x, y); B = zone_brune(x, y); S = zone_sombre(x, y) * (0 if loin else 1); D = bord(x, y)
     L = L * (1 - .74 * ombre_avant(x, y))
     L = np.clip(L * (1 - .36 * S) + .22 * lisse(-16, -2, D) * (1 - S), 0, 1)       # la crête prend toujours un peu de soleil
+    CL = clairiere(x, y); L = np.maximum(L, CL * (.52 + .30 * fbm(x / 2.6, y / 2.6, 81, 2)))      # la clairière garde un peu de soleil : on y voit les pieds
     if eclat is not None: L = np.where(eclat, np.maximum(L, r.uniform(.45, 1, n) * (1 - .42 * ombre_avant(x, y))), L)      # même dans l'ombre
     g = fbm(x / 14, y / 14, 90, 3) - .5; g2 = fbm(x / 3.2, y / 3.2, 95, 2) - .5
     if v is None: v = r.uniform(.86, 1.12, n)
@@ -57,6 +58,7 @@ def cartes(x, y, classe, r):
     sec &= ~eclat; sombre &= ~eclat; demi = sec | sombre
     u0 = np.where(sombre, .5, np.where(sec, .75, u0)); v0 = np.where(demi, .5, v0); du = np.where(demi, .25, du)
     larg = np.where(demi, larg * .55, larg); H = np.where(sombre, H * 1.12, H)
+    if not long_: larg = larg * np.clip(H / .52, .30, 1)      # herbe rase : petites touffes
     e = 1.5 / 512; ua, ub = u0 + e, u0 + du - e; ua, ub = np.where(miroir, ub, ua), np.where(miroir, ua, ub); va = v0 + 11 / 512; vb = v0 + .25 - .003
     cx = np.cos(ang) * larg / 2; cy = np.sin(ang) * larg / 2
     # penché : un peu avec le vent, surtout en travers de la carte (l'herbe couvre le sol vue d'en haut)
@@ -85,7 +87,11 @@ for j in range(ny):
             x, y = semer(cx, cy, DENS[cl], r); d = bord(x, y)
             garde = d < (20 if cl != 'S' else 15)      # l'herbe descend dans la pente : pas de talus nu vu du bord
             garde &= r.random(len(x)) > .58 * lisse(2, 18, d)
+            ra = rase(x, y)
+            if cl == 'S': garde &= ra < .4                        # pas de longue bande en travers d'une clairière
             x, y = x[garde], y[garde]
+            if cl != 'S' and ra.max() > .3:                      # herbe rase : des touffes plus petites, mais plus serrées
+                a, b = semer(cx, cy, DENS[cl] * (2.7 if cl == 'C' else 1.5), r); k = rase(a, b) > .45; x, y = np.r_[x, a[k]], np.r_[y, b[k]]
             lots.append(cartes(x, y, cl, r) if len(x) else None); tot[cl] += len(x)
         n = [0 if l is None else len(l[0]) for l in lots]
         if sum(n) == 0: continue

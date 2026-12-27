@@ -1,7 +1,7 @@
-# La prairie au crépuscule : petite zone à part, jouable avec Patrick.
-# Les modules perso.c, hud.c, son.c et gu_base.c sont ceux du jeu (../../src), sans aucune copie ni modification.
+# La prairie au crépuscule : petite zone à part, jouable avec Patrick ou l'un des neuf soldats de l'image.
+# Les modules hud.c, son.c et gu_base.c sont ceux du jeu (../../src), sans aucune copie ni modification.
 TARGET = prairie
-OBJS = main.o base.o decor.o terrain.o herbe.o joueur.o effets.o liens.o perso.o hud.o son.o gu_base.o callbacks.o
+OBJS = main.o base.o decor.o terrain.o herbe.o persos.o joueur.o groupe.o choix.o effets.o liens.o hud.o son.o gu_base.o callbacks.o
 JEU = ../../src
 vpath %.c $(JEU)
 INCDIR = . $(JEU)
@@ -16,4 +16,4 @@ PSP_EBOOT_PIC1 = PIC1.PNG
 PSPSDK=$(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak
 
-$(OBJS): prairie.h $(JEU)/perso.h $(JEU)/hud.h $(JEU)/son.h $(JEU)/gu_base.h
+$(OBJS): prairie.h $(JEU)/hud.h $(JEU)/son.h $(JEU)/gu_base.h
