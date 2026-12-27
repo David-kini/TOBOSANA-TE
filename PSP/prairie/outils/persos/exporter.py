@@ -1,7 +1,7 @@
 """Assemble tous les personnages pour la PSP -> data/persos.bin
 squelette commun de 20 os, gestes communs (rotations locales), textures 512 en 256 couleurs avec niveaux réduits, maillages à trois finesses
 découpés en morceaux de 8 os au plus et rangés en bandes de triangles. Usage : exporter.py sortie.bin [patrick_fin.glb]"""
-import sys, os, struct
+import sys, os, struct, math
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [ICI, os.path.dirname(ICI)]
 import numpy as np, bpy
 from PIL import Image
@@ -78,15 +78,40 @@ def angles_francs(P, F, seuil=48):
 
 
 class Element:
-    """P, N en repère du jeu, W sur 20 os, F, U (v vers le bas), N par sommet ou par coin"""
-    def __init__(s, sorte, nom, P, N, W, F, U, img): s.sorte, s.nom, s.P, s.N, s.W, s.F, s.U, s.img = sorte, nom, P, N, W, F, U, img
+    """P, N en repère du jeu, W sur 20 os, F, U (v vers le bas), N par sommet ou par coin ; pres : morceau en plus (P, N, W, F, U), seulement dans la version de près"""
+    def __init__(s, sorte, nom, P, N, W, F, U, img, pres=None): s.sorte, s.nom, s.P, s.N, s.W, s.F, s.U, s.img, s.pres = sorte, nom, P, N, W, F, U, img, pres
+
+
+def doublure(nom, img, na=12, retrait=.016):
+    """fourreau sombre sous le gilet et la veste : bouche les jours qui s'ouvrent entre le gilet, le ceinturon et les manches quand le corps bouge
+    (les faces cachées de la veste sont enlevées pour gagner de la place)"""
+    from mathutils import Vector; from mathutils.bvhtree import BVHTree
+    p, f, k = [], [], 0; bras = [i for i, n in enumerate(NOMS) if VERS[i] in (11, 12, 13, 15, 16, 17)]
+    for s in ('haut', 'gilet'): q = np.load(D + '%s_%s.npz' % (s, nom)); b = q['W'][:, bras].sum(1); p.append(np.stack([q['P'][:, 0], q['P'][:, 2], -q['P'][:, 1]], 1)); f.append(q['F'][b[q['F']].max(1) < .4] + k); k += len(q['P'])
+    T = BVHTree.FromPolygons(np.concatenate(p).tolist(), np.concatenate(f).tolist()); H = np.array([.925, .985, 1.04, 1.10, 1.17, 1.24, 1.31, 1.375, 1.42]); a = np.arange(na) * 2 * np.pi / na; R = np.zeros((len(H), na)); c = np.array([0, 0, -.02])
+    for i, h in enumerate(H):
+        for j, t in enumerate(a):                              # rayon le plus court du voisinage : le fourreau reste toujours dessous
+            r = []
+            for dt in (-.2, 0, .2):
+                for dh in (-.02, 0, .02):
+                    d = np.array([math.sin(t + dt), 0, math.cos(t + dt)]); o = c + [0, h + dh, 0] + d * .5; m = T.ray_cast(Vector(o), Vector(-d), .46)
+                    if m[0] is not None: r.append(.5 - m[3])
+            R[i, j] = min(r) - retrait if r else np.nan
+    for i in range(len(H)): q = ~np.isnan(R[i]); R[i] = np.where(q, R[i], np.nanmin(R[i]) if q.any() else .10)
+    R = np.minimum(R, np.array([1, 1, 1, 1, 1, 1, .92, .80, .62])[:, None] * R.max(1, keepdims=True)); P = np.array([[math.sin(t) * R[i, j], h, math.cos(t) * R[i, j] - .02] for i, h in enumerate(H) for j, t in enumerate(a)]); N = unit((P - np.repeat(np.c_[0 * H, H, 0 * H - .02], na, 0)) * [1, 0, 1]); F = []
+    for i in range(len(H) - 1):
+        for j in range(na): x, y, z, w = i * na + j, i * na + (j + 1) % na, (i + 1) * na + (j + 1) % na, (i + 1) * na + j; F += [(x, y, z), (x, z, w)]
+    F = np.array(F); n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); F = np.where(((n * N[F[:, 0]]).sum(1) < 0)[:, None], F[:, ::-1], F); W = np.zeros((len(P), 20)); hs = [.955, 1.075, 1.205, 1.335]
+    for k, o in enumerate(('Hips', 'Spine', 'Chest', 'UpperChest')): W[:, OS.index(o)] = np.interp(P[:, 1], hs, np.eye(4)[k])
+    g = np.asarray(img.convert('RGB').resize((128, 128), Image.BOX), float); m = g.mean(-1); e = np.asarray(img.convert('L'), float).reshape(128, 4, 128, 4).std((1, 3)); y, x = np.unravel_index((np.abs(m - 27) + .3 * e + 1.2 * np.clip(g[..., 0] - g[..., 1], 0, None)).argmin(), m.shape)      # un point sombre et neutre de la texture
+    return P, N, W, F, np.tile([(x + .5) / 128, (y + .5) / 128], (len(F), 3, 1))
 
 
 def lire(sorte, nom):
     q = np.load(D + '%s_%s.npz' % (sorte, nom)); v = lambda X: np.stack([X[:, 0], X[:, 2], -X[:, 1]], 1); P, N, W = v(q['P']), v(q['N']), np.zeros((len(q['P']), 20)); np.add.at(W.T, VERS, q['W'].T); U = q['U'].copy(); U[..., 1] = 1 - U[..., 1]; F = q['F']
     if sorte == 'fusil':                                       # le fusil suit la main droite : même prise dans tous les gestes
         a, h = NOMS.index('Arme'), NOMS.index('RightHand'); L = np.linalg.inv(A['m_repos'][0, h]) @ A['m_repos'][0, a]; M = P0[h] @ L @ np.linalg.inv(P0[a]); P = P @ M[:3, :3].T + M[:3, 3]; N = angles_francs(P, F)
-    return Element(sorte, nom, P, N, W, F, U, Image.open(D + '%s_%s.png' % (sorte, nom)).convert('RGB'))
+    img = Image.open(D + '%s_%s.png' % (sorte, nom)).convert('RGB'); return Element(sorte, nom, P, N, W, F, U, img, doublure(nom, img) if sorte == 'haut' else None)
 
 
 def patrick(glb):
@@ -106,6 +131,7 @@ def patrick(glb):
 
 def finesse(e, cible):
     """version allégée d'un élément"""
+    if cible is None and e.pres: a, b = (e.P, e.N, e.W, e.F + 0, e.U), e.pres; return (*(np.concatenate([a[k], b[k]]) for k in range(3)), np.concatenate([a[3], b[3] + len(e.P)]), np.concatenate([a[4], b[4]]))
     if cible is None or len(e.F) <= cible: return e.P, e.N, e.W, e.F, e.U
     p, f, u = alleger(e.P, e.F, cible, None, e.U); d, i = cKDTree(e.P).query(p, k=4); w = 1 / np.maximum(d, 1e-5) ** 2; w /= w.sum(1, keepdims=True); N = e.N if e.N.ndim == 2 else None; n = unit((N[i] * w[..., None]).sum(1) + .4 * normales(p, f)) if N is not None else angles_francs(p, f, 60); return p, n, (e.W[i] * w[..., None]).sum(1), f, u
 

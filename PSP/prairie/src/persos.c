@@ -186,7 +186,7 @@ void acteurs_dessiner(void) {
 	sceGuDisable(GU_BLEND); sceGuDisable(GU_ALPHA_TEST); sceGuEnable(GU_CULL_FACE); sceGuEnable(GU_DEPTH_TEST); sceGuDepthMask(0); sceGuEnable(GU_FOG);
 	ScePspFVector3 so = {SOLEIL.x, SOLEIL.y + .06f, SOLEIL.z}, ci = {.30f, .90f, .32f}, he = {.80f, -.35f, .30f}, fa = {-.62f, .45f, .64f};
 	for (int i = 0; i < persos_vus; i++) {
-		const Acteur *a = vus[i]; const Perso *p = &persos[a->perso]; int f = finesse(loin[i]); float st = a->studio, k = .34f + .66f * fmaxf(a->sol, st), c = 1 + .30f * st;
+		const Acteur *a = vus[i]; const Perso *p = &persos[a->perso]; int f = finesse(loin[i]); if (f < a->mini) f = a->mini; float st = a->studio, k = .44f + .56f * fmaxf(a->sol, st), c = 1 + .30f * st;
 		/* soleil rasant et chaud (à l'ombre d'une bosse, il s'éteint), ciel mauve, léger rebond de l'herbe ; écran de choix : une lumière douce de face */
 		sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE, &so); sceGuLightColor(0, GU_DIFFUSE, ABGR(255, (int)(128 * k), (int)(196 * k), (int)(255 * k)));
 		sceGuLight(1, GU_DIRECTIONAL, GU_DIFFUSE, &ci); sceGuLightColor(1, GU_DIFFUSE, ABGR(255, (int)(76 * c), (int)(67 * c), (int)(64 * c)));

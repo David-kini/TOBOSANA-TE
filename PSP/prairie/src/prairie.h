@@ -50,10 +50,10 @@ void terrain_voile(void);                              /* brume qui monte le lon
 
 /* ---- herbe.c ---- */
 int herbe_charger(const char *chemin);
-typedef struct { V3 pied, dir; float vitesse, ombre; int regard; } Foulee;    /* un marcheur ; regard : l'herbe se couche aussi entre la caméra et lui */
+typedef struct { V3 pied, dir; float vitesse, ombre; int regard, qui; } Foulee;    /* un marcheur ; regard : l'herbe se couche aussi entre la caméra et lui */
 void herbe_maj(float dt, const Foulee *l, int n);      /* herbe écartée par les personnages, ombres portées */
 void herbe_dessiner(float t);
-extern int herbe_cartes, herbe_tris_refaits; extern float herbe_qualite;
+extern int herbe_cartes, herbe_tris_refaits, herbe_suivies, herbe_reprises; extern float herbe_qualite;
 V3 herbe_vent(float x, float z, float t);
 
 /* ---- persos.c : dix personnages, un seul squelette et les mêmes gestes ---- */
@@ -64,7 +64,7 @@ typedef struct {
 	int perso; V3 pos; float cap, vitesse;
 	int geste; float temps, melange, fondu, ecart[NB_OS][4]; V3 ecart_t;      /* geste en cours et reste du geste d'avant */
 	float ampleur, tete_cap, tete_tang, visee, penche, sol, studio;            /* studio : éclairage plus clair (écran de choix), 0..1 */
-} Acteur;
+int mini; } Acteur;      /* mini : finesse la plus grande permise (0 de près, 1, 2) */
 int persos_charger(const char *chemin);
 extern int nb_persos, persos_finesse, persos_vus;
 const char *perso_nom(int i); const char *perso_groupe(int i);
@@ -96,7 +96,7 @@ int groupe_liste(Acteur **l);                          /* tous les personnages �
 void groupe_pousser(float *x, float *z);               /* personne ne se traverse */
 
 /* ---- choix.c : l'écran « Qui marche dans la prairie ? » ---- */
-void choix_ouvrir(int premier);                        /* premier : au lancement (Rond ne referme pas) */
+int choix_charger(const char *chemin); void choix_ouvrir(int premier);                        /* premier : au lancement (Rond ne referme pas) */
 int choix_maj(float dt, float t, u32 touches, u32 nouvelles, float ax);      /* -1 : en cours, -2 : refermé, sinon le personnage choisi */
 void choix_camera(V3 *pos, float *cap, float *tang, float *fov);
 int choix_liste(Acteur **l);

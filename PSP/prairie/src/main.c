@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <malloc.h>
 #include <pspkernel.h>
 #include <pspdisplay.h>
 #include <pspctrl.h>
@@ -25,12 +26,16 @@ static void lire_essai(void) {
 	FILE *f = fopen("essai.cfg", "r"); if (!f) return; char l[128]; essai.actif = 1; essai.choix = -1;
 	while (fgets(l, sizeof l, f)) {
 		if (sscanf(l, "cam %f %f %f %f %f %f", &essai.x, &essai.y, &essai.z, &essai.cap, &essai.tang, &essai.fov) == 6) essai.cam = 1;
+		if (sscanf(l, "suivre %f %f %f %f %f %f", &essai.cap, &essai.x, &essai.y, &essai.z, &essai.tang, &essai.fov) == 6) essai.cam = 2;      /* caméra qui accompagne : cap, distance, hauteur, écart, tangage, champ */
 		if (sscanf(l, "pos %f %f %f", &essai.px, &essai.pz, &essai.pcap) == 3) essai.pos = 1;
 		sscanf(l, "stats %d", &essai.stats); sscanf(l, "journal %d", &essai.journal); sscanf(l, "sans %d", &essai.sans); sscanf(l, "vue %d", &joueur_vue); sscanf(l, "qualite %f", &herbe_qualite); sscanf(l, "geste %d", &joueur_geste);
 		sscanf(l, "perso %d", &essai.perso); sscanf(l, "choix %d", &essai.choix); sscanf(l, "seul %d", &essai.seul); sscanf(l, "finesse %d", &persos_finesse); sscanf(l, "arme %d", &joueur_arme); sscanf(l, "studio %f", &essai.studio);
 	}
 	fclose(f);
 }
+/* temps passé dans chaque partie d'une image, en millièmes de seconde (relevé des essais) */
+enum { T_JEU, T_HERBE, T_POSES, T_FOND, T_OMBRES, T_PERSOS, T_TOUFFES, T_EFFETS, T_ATTENTE, NB_T }; static float temps_[NB_T]; static u32 chrono;
+static void tic(int k) { u32 m = sceKernelGetSystemTimeLow(); if (k >= 0) temps_[k] += ((m - chrono) / 1000.0f - temps_[k]) * .1f; chrono = m; }
 static void message(const char *a, const char *b) {
 	image_debut(0xff000000); hud_debut(); hud_texte(240, 122, a, 2, 0xffc8d2dc, 1); if (b) hud_texte(240, 150, b, 1, 0xff8a94a0, 1); image_fin();
 }
@@ -48,7 +53,7 @@ int main(void) {
 	if ((r = terrain_charger("data/terrain.bin"))) arret("data/terrain.bin", r);
 	if ((r = decor_charger("data/decor.bin"))) arret("data/decor.bin", r);
 	if ((r = persos_charger("data/persos.bin"))) arret("data/persos.bin", r);
-	effets_charger("data/effets.bin"); son_init("data/sons.bin");
+	effets_charger("data/effets.bin"); choix_charger("data/emblemes.bin"); son_init("data/sons.bin");
 	groupe_placer(); joueur_poser(-2.2f, 20.5f, PI); if (essai.perso) joueur_changer(essai.perso); if (essai.pos) joueur_poser(essai.px, essai.pz, essai.pcap * PI / 180); if (essai.seul) groupe_present = 0;
 	int choisir = !essai.actif || essai.choix >= 0, debut = 1; if (essai.choix > 0) joueur_changer(essai.choix); if (choisir) choix_ouvrir(1);      /* choisir : l'écran « Qui marche dans la prairie ? » */
 	float voile = 1, nom = 0;                              /* fondu au noir ; affichage du nom après un changement */
@@ -59,6 +64,7 @@ int main(void) {
 		SceCtrlData c; sceCtrlPeekBufferPositive(&c, 1); u32 n = c.Buttons & ~av; av = c.Buttons;
 		float ax = (c.Lx - 127.5f) / 127.5f, ay = (c.Ly - 127.5f) / 127.5f, l = sqrtf(ax * ax + ay * ay); if (l < .24f) ax = ay = 0; else { float k = (l - .24f) / .76f / l; ax *= k; ay *= k; }
 		static int quitter_choix = -1; voile += ((quitter_choix >= 0 ? 1.15f : -.05f) - voile) * borner(dt * (quitter_choix >= 0 ? 9 : 4), 0, 1); voile = borner(voile, 0, 1);
+		tic(-1);
 		if (choisir) {
 			t += dt; int q = quitter_choix < 0 ? choix_maj(dt, t, c.Buttons, n, ax) : -1; effets_maj(dt, t);
 			if (q >= 0) { joueur_changer(q); quitter_choix = debut ? 1 : 0; } else if (q == -2) quitter_choix = 0;
@@ -92,20 +98,23 @@ int main(void) {
 			float k = adoucir((intro - 3.6f) / 4.2f); V3 q = {0, terrain_y(0, 35) + 5.6f, 35 - intro * .12f};
 			p.x = q.x + (p.x - q.x) * k; p.y = q.y + (p.y - q.y) * k; p.z = q.z + (p.z - q.z) * k; cap = PI + (cap - PI) * k; tang = -.192f + (tang + .192f) * k; fov = 36 + (fov - 36) * k;
 		}
-		if (essai.cam) { p = (V3){essai.x, essai.y + terrain_y(essai.x, essai.z), essai.z}; cap = essai.cap * PI / 180; tang = essai.tang * PI / 180; fov = essai.fov; }
+		if (essai.cam == 2) { cap = essai.cap * PI / 180; p = (V3){joueur_pos.x - sinf(cap) * essai.x - cosf(cap) * essai.z, 0, joueur_pos.z - cosf(cap) * essai.x + sinf(cap) * essai.z}; p.y = fmaxf(joueur_pos.y, terrain_y(p.x, p.z) - .3f) + essai.y; tang = essai.tang * PI / 180; fov = essai.fov; }
+		else if (essai.cam) { p = (V3){essai.x, essai.y + terrain_y(essai.x, essai.z), essai.z}; cap = essai.cap * PI / 180; tang = essai.tang * PI / 180; fov = essai.fov; }
 		cam_regler(p, cap, tang, fov);
-		Acteur *l_[MAX_ACTEURS]; int nl = choisir ? choix_liste(l_) : groupe_liste(l_);
+		tic(T_JEU); Acteur *l_[MAX_ACTEURS]; int nl = choisir ? choix_liste(l_) : groupe_liste(l_);
 		if (!pause) {   /* l'herbe s'écarte autour de ceux que l'on peut voir */
 			Foulee fo[10]; int m = 0;
-			for (int i = 0; i < nl && m < 10; i++) { Acteur *a = l_[i]; float dx = a->pos.x - p.x, dz = a->pos.z - p.z; if (i && (dx * dx + dz * dz > 42 * 42)) continue; fo[m++] = (Foulee){a->pos, {sinf(a->cap), 0, cosf(a->cap)}, a->vitesse, choisir ? 0 : 1, !i && !choisir}; }
+			for (int i = 0; i < nl && m < 10; i++) { Acteur *a = l_[i]; float dx = a->pos.x - p.x, dz = a->pos.z - p.z; if (i && (dx * dx + dz * dz > 42 * 42)) continue; fo[m++] = (Foulee){a->pos, {sinf(a->cap), 0, cosf(a->cap)}, a->vitesse, choisir || dx * dx + dz * dz > 24 * 24 ? 0 : 1, !i && !choisir, a->perso}; }
 			herbe_maj(dt, fo, m);
 		}
-		if (essai.studio > 0) for (int i = 0; i < nl; i++) l_[i]->studio = essai.studio;
-		acteurs_preparer(l_, nl);
+		tic(T_HERBE); if (essai.studio > 0) for (int i = 0; i < nl; i++) l_[i]->studio = essai.studio;
+		acteurs_preparer(l_, nl); tic(T_POSES);
 
 		stat_tris = stat_appels = 0;
 		image_debut(decor_brume(cam.av.x, cam.av.z)); cam_matrices();
-		decor_fond(t); terrain_dessiner(); terrain_voile(); if (!choisir) acteurs_ombres(0); decor_vallee(t); decor_arbres(0); effets_vallee(t); decor_arbres(1); acteurs_dessiner(); if (!(essai.sans & 1)) herbe_dessiner(t); if (choisir) acteurs_ombres(1); effets_dessiner(t); if (!(essai.sans & 2)) effets_image(effets);
+		decor_fond(t); terrain_dessiner(); terrain_voile(); tic(T_FOND); if (!choisir) acteurs_ombres(0); tic(T_OMBRES);
+		decor_vallee(t); decor_arbres(0); effets_vallee(t); decor_arbres(1); tic(T_FOND); acteurs_dessiner(); tic(T_PERSOS); if (!(essai.sans & 1)) herbe_dessiner(t); tic(T_TOUFFES);
+		if (choisir) acteurs_ombres(1); effets_dessiner(t); if (!(essai.sans & 2)) effets_image(effets); tic(T_EFFETS);
 		hud_debut();
 		if (choisir) { if (hud) choix_ecran(t); }
 		else if (intro < 8 && hud) {
@@ -114,10 +123,10 @@ int main(void) {
 		} else if (hud && !pause && aide < 22 && !essai.actif) {
 			float a = borner((22 - aide) / 2, 0, 1); int o = (int)(200 * a); u32 co = (u32)o << 24 | 0xd6dee8;
 			hud_texte(12, 238, "Stick : marcher     Croix : courir     Rond : s’accroupir     Carré : lever l’arme", 1, co, 0);
-			hud_texte(12, 253, "L et R : tourner la vue     Triangle : changer de vue     Gauche, droite : changer de personnage", 1, co, 0);
+			hud_texte(12, 253, "L et R : tourner la vue     Triangle : changer de vue     Gauche, droite : autre personnage", 1, co, 0);
 		}
 		if (nom > 0 && hud && !pause && !choisir && (!essai.actif || essai.choix >= 0)) { int o = (int)(255 * borner(nom / .8f, 0, 1) * borner((3 - nom) * 5, 0, 1)); if (o > 4) { hud_texte(240, 26, perso_groupe(moi), 1, (u32)o << 24 | 0x8aa6c4, 1); hud_texte(240, 40, perso_nom(moi), 2, (u32)o << 24 | 0xe6eef6, 1); } }
-		if (pause) {
+		if (pause && !choisir) {
 			static const char *herbes[4] = {"automatique", "légère", "normale", "maximale"}; char tx[7][64];
 			snprintf(tx[0], 64, "Reprendre"); snprintf(tx[1], 64, "Choisir le personnage (%s)", perso_nom(moi)); snprintf(tx[2], 64, "Les autres personnages : %s", groupe_present ? "présents" : "absents"); snprintf(tx[3], 64, "Herbe : %s", herbes[herbe_mode]); snprintf(tx[4], 64, "Lueur du soir : %s", effets ? "oui" : "non"); snprintf(tx[5], 64, "Images par seconde : %s", compteur ? "affichées" : "cachées"); snprintf(tx[6], 64, "Quitter");
 			hud_rect(0, 0, 480, 272, 0x90080606); hud_texte(240, 44, "Pause", 2, 0xffd6e2ee, 1);
@@ -127,9 +136,9 @@ int main(void) {
 		if (compteur || essai.stats) { char s[96]; snprintf(s, sizeof s, "%.0f i/s  %d tri  %d appels  %d touffes  %d tris  VRAM %u Ko", ips, stat_tris, stat_appels, herbe_cartes, herbe_tris_refaits, gu_vram_libre() / 1024); hud_texte(6, 4, s, 1, 0xff60ffff, 0); }
 		if (essai.journal) {   /* relevé des essais : place, charge de la puce graphique, mémoire */
 			static FILE *j; static int im; if (!j) j = fopen("journal.txt", "w");
-			if (j && im++ % 30 == 0) { fprintf(j, "%.1f ips %.0f tri %d appels %d touffes %d tris %d x %.1f z %.1f bord %.1f y %.2f cap %.0f libre %d\n", t, ips, stat_tris, stat_appels, herbe_cartes, herbe_tris_refaits, joueur_pos.x, joueur_pos.z, terrain_bord(joueur_pos.x, joueur_pos.z), joueur_pos.y, vue_cap * 180 / PI, (int)sceKernelTotalFreeMemSize() / 1024); fflush(j); }
+			if (j && im++ % 30 == 0) { fprintf(j, "%.1f ips %.0f tri %d appels %d touffes %d tris %d x %.1f z %.1f bord %.1f y %.2f cap %.0f libre %d\n", t, ips, stat_tris, stat_appels, herbe_cartes, herbe_tris_refaits, joueur_pos.x, joueur_pos.z, terrain_bord(joueur_pos.x, joueur_pos.z), joueur_pos.y, vue_cap * 180 / PI, (int)sceKernelTotalFreeMemSize() / 1024); fprintf(j, "  ms : jeu %.2f herbe %.2f poses %.2f fond %.2f ombres %.2f persos %.2f touffes %.2f effets %.2f attente %.2f  tas %d Ko  suivies %d reprises %d\n", temps_[0], temps_[1], temps_[2], temps_[3], temps_[4], temps_[5], temps_[6], temps_[7], temps_[8], (int)mallinfo().uordblks / 1024, herbe_suivies, herbe_reprises); if (essai.journal > 1) for (int i = 0; i < nb_persos; i++) fprintf(j, "  %d %.1f %.1f cap %.0f v %.2f geste %d\n", i, acteurs[i].pos.x, acteurs[i].pos.z, acteurs[i].cap * 180 / PI, acteurs[i].vitesse, acteurs[i].geste); fflush(j); }
 		}
-		image_fin();
+		tic(T_EFFETS); image_fin(); tic(T_ATTENTE);
 	}
 	sceKernelExitGame(); return 0;
 }
