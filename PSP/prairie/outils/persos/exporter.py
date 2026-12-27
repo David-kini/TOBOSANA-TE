@@ -157,7 +157,10 @@ def ecrire_maillage(f, P, N, W, F, U):
 def bloc(e, sortie):
     """texture et trois maillages d'un élément, prêts à être recopiés dans persos.bin"""
     with open(sortie + '.tmp', 'wb') as f:
-        im = np.asarray(e.img, float) / 255; im = np.concatenate([im, np.ones((*im.shape[:2], 1))], -1); nv = psptex.niveaux(im, 5 if im.shape[0] >= 512 else 4); pal = psptex.palette(np.concatenate([nv[0].reshape(-1, 4), nv[1].reshape(-1, 4)]), 256, 16); psptex.ecrire_t8(f, nv, pal, 1., .010); L = [ecrire_maillage(f, *finesse(e, c)) for c in CIBLES[e.sorte]]
+        im = np.asarray(e.img, float) / 255; im = np.concatenate([im, np.ones((*im.shape[:2], 1))], -1); nv = psptex.niveaux(im, 5 if im.shape[0] >= 512 else 4); px = np.concatenate([nv[0].reshape(-1, 4), nv[1].reshape(-1, 4)])
+        if e.sorte == 'tete':                                  # la peau compte davantage dans les 256 couleurs : sinon un keffieh blanc et rouge prend toute la palette et le nez vire au rose
+            r, g, b = px[:, 0] + 1e-4, px[:, 1], px[:, 2]; k = (g / r > .42) & (g / r < .80) & (b < g) & ((r - b) / r > .34) & (r > .10); n = int(np.clip(1.7 * len(px) / max(k.sum(), 1), 1, 14)); dire('  peau', e.nom, '%.2f' % k.mean(), 'x%d' % n); px = np.concatenate([px, np.repeat(px[k], n, 0)])
+        pal = psptex.palette(px, 256, 16); psptex.ecrire_t8(f, nv, pal, 1., .010); L = [ecrire_maillage(f, *finesse(e, c)) for c in CIBLES[e.sorte]]
     os.replace(sortie + '.tmp', sortie); dire(e.sorte, e.nom, e.img.size, ' '.join('%d morceaux %d tri %d ind %d o' % l for l in L))
 
 

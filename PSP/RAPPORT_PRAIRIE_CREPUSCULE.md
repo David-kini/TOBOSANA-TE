@@ -35,15 +35,15 @@ Demande de dev, 27/12 à 13 h 20 : ses personnages dans la prairie, au maximum, 
 | Personnage | Triangles de près | Vers 7 m | Au-delà de 20 m |
 |---|---|---|---|
 | Patrick (version fine) | 9 144 | 2 898 | 899 |
-| FARDC, béret noir | 7 255 | 2 658 | 907 |
-| FARDC, béret bleu | 7 256 | 2 657 | 907 |
-| FARDC, casquette | 7 036 | 2 641 | 890 |
-| M23, béret rouge | 7 380 | 2 658 | 906 |
-| M23, béret vert | 7 379 | 2 657 | 907 |
-| M23, keffieh rouge | 7 907 | 2 658 | 907 |
-| Terroriste, cagoule | 6 693 | 2 658 | 907 |
-| Terroriste, keffieh noir | 7 188 | 2 658 | 907 |
-| Terroriste, lunettes noires | 7 164 | 2 643 | 890 |
+| FARDC, béret noir | 7 273 | 2 657 | 906 |
+| FARDC, béret bleu | 7 273 | 2 657 | 906 |
+| FARDC, casquette | 7 084 | 2 641 | 889 |
+| M23, béret rouge | 7 401 | 2 658 | 907 |
+| M23, béret vert | 7 400 | 2 657 | 908 |
+| M23, keffieh rouge | 8 088 | 2 657 | 908 |
+| Terroriste, cagoule | 6 706 | 2 658 | 908 |
+| Terroriste, keffieh noir | 7 361 | 2 657 | 906 |
+| Terroriste, lunettes noires | 7 181 | 2 657 | 908 |
 
 Le fusil est compris dans ces nombres (726 triangles de près). Chaque soldat porte quatre textures de 512 x 512 en 256 couleurs (tête, veste, gilet, pantalon). À titre de comparaison, celles des soldats du jeu MAKILA font 128 x 128, et celles de Patrick v13 256 x 256.
 
@@ -54,6 +54,12 @@ Le fusil est compris dans ces nombres (726 triangles de près). Chaque soldat po
 - Fusil : l'AK de Quantek Studio (CC BY 4.0), refait en version légère. Crédit obligatoire, gardé dans `CREDITS.txt`.
 - Patrick : même modèle que le v13 du jeu, exporté plus finement. Le v13 et `data/patrick.mkm` (premier Patrick de la prairie) sont gardés.
 - Gestes : neuf, communs aux dix personnages (calme, surveille, marche, course, accroupi, marche accroupie, visée, marche en visant, genou à terre). Les transitions se font en rotations, sans écraser les corps.
+
+### Comparaison avec la planche
+
+Chaque personnage a été mis à côté de son dessin, en pied et de près, puis corrigé : fusil penché d'environ 42 degrés, regard levé et sourcils froncés, bérets plus bas du côté de l'insigne, casquettes plus basses, keffiehs redessinés, épaules moins bouffantes, reflets sur la peau. Les couleurs des visages et des vêtements ont été mesurées dans les deux images. La planche est dessinée sous une lumière de studio ; dans le jeu, c'est le soleil couchant qui éclaire, donc les couleurs y sont plus chaudes.
+
+Ce qui reste différent : les visages de la planche ont plus de détails que 7 000 triangles et une texture de 512 x 512 ne peuvent en montrer ; les plis des vêtements sont ceux d'une simulation, pas une copie du dessin.
 
 Aucun crédit de génération 3D n'a été dépensé. Aucun signe religieux n'est utilisé : l'écusson des terroristes montre deux fusils croisés.
 
@@ -74,17 +80,22 @@ Les résultats des étapes 1 à 5 sont gardés hors du dépôt, dans `/mnt/proje
 
 | | |
 |---|---|
-| Images par seconde | 60 partout où Patrick est passé |
-| Triangles par image | 22 000 au bord, 50 000 à 63 400 au milieu |
-| Appels de dessin | 85 à 230 |
+| Images par seconde | 60 partout où les personnages sont passés |
+| Triangles par image, en marchant | 18 800 à 84 400 (le plus haut en courant au milieu des groupes) |
+| Triangles par image, écran de choix | 72 800 à 84 700 |
+| Appels de dessin | 80 à 400 en marchant, 251 à 316 à l'écran de choix |
+| Calcul du processeur par image | 7,3 ms en moyenne, 10,8 ms au plus, pour 16,7 ms disponibles |
+| Mémoire utilisée | 38,2 Mo sur les 52 Mo d'une PSP-2000 |
 | Mémoire vidéo libre | 57 Ko |
-| Taille du dossier | 27 Mo |
+| Taille du dossier | 36 Mo |
 
-Essais faits : quatre longues marches jusqu'aux bords (nord, est, sud, ouest), deux courses jusqu'au bout de la pente (nord, ouest), huit points de vue au bord, marche, course, accroupi, arme levée, trois vues, rotation de la caméra, menu pause, rendu logiciel exact de la PSP à cinq endroits.
+Essais faits pour la zone : quatre longues marches jusqu'aux bords (nord, est, sud, ouest), deux courses jusqu'au bout de la pente, huit points de vue au bord, rotation de la caméra, menu pause.
+
+Essais faits pour les personnages : l'écran de choix avec les dix, de plein pied et de près ; le choix au départ, depuis le menu pause et en marchant ; les neuf gestes ; les trois finesses ; deux courses de 26 secondes qui traversent la prairie d'un bord à l'autre en passant dans les groupes ; le rendu logiciel, qui imite exactement la puce graphique de la PSP.
 
 ## Pas testé
 
-- Ni vraie PSP, ni téléphone de dev. Estimation, pas une mesure : 25 à 30 images par seconde sur une vraie PSP-2000 avec l'herbe normale. Le mode automatique allège alors l'herbe.
+- Ni vraie PSP, ni téléphone de dev. L'émulateur ne dit pas la vitesse d'une vraie PSP : il compte le processeur, mais pas le temps de la puce graphique. Estimation, pas une mesure : 20 à 30 images par seconde sur une vraie PSP-2000 avec l'herbe normale, moins au milieu des groupes. Le mode automatique allège alors l'herbe, et le menu pause peut enlever les autres personnages.
 - L'horloge du jeu ralentit avec PPSSPP : le compteur d'images et le mode automatique ne voient pas un téléphone trop lent. Il faut choisir « Herbe : légère » à la main.
 - Les bruits de pas n'ont pas été écoutés.
 - PSP-1000 impossible : la zone a besoin de 52 Mo.
@@ -106,7 +117,12 @@ Les calculs de Blender demandent `bpy` et les arbres de Poly Haven. Leurs résul
 
 `outils/essais/` : `captures.sh`, `video.sh` et `mesures.py`, avec PPSSPPHeadless et `ppsspp_headless_prairie.patch` (celui de `PSP/outils`, plus `MK_ECHELLE` et `MK_ANISO` pour la netteté du téléphone).
 
-Fichier d'essai facultatif `essai.cfg`, à côté de l'EBOOT : `pos x z cap`, `cam x y z cap tangage angle`, `vue n`, `stats 1`, `journal 1`, `qualite f`, `geste NOM`.
+Fichier d'essai facultatif `essai.cfg`, à côté de l'EBOOT, une ligne par réglage :
+
+- `pos x z cap` : place du personnage ; `perso n` : lequel marche (0 Patrick, 1 à 3 FARDC, 4 à 6 M23, 7 à 9 terroristes) ; `choix n` : ouvre l'écran de choix sur lui ; `seul 1` : sans les autres.
+- `geste n` : force un geste (0 calme, 1 surveille, 2 marche, 3 course, 4 accroupi, 5 marche accroupie, 6 vise, 7 marche en visant, 8 genou à terre) ; `arme 1` : fusil levé ; `finesse n` : force une des trois finesses.
+- `cam x y z cap tangage angle` : caméra fixe ; `suivre cap distance hauteur écart tangage angle` : caméra qui accompagne ; `vue n` : une des quatre vues ; `studio f` : lumière d'appoint sur les personnages.
+- `sans n` : enlève l'herbe (1), la lueur (2), le nom affiché (4), à additionner ; `qualite f` : quantité d'herbe ; `stats 1` : chiffres à l'écran ; `journal 1` : relevé dans `journal.txt`, avec le temps de chaque partie de l'image.
 
 ## Pièges
 
@@ -115,3 +131,10 @@ Fichier d'essai facultatif `essai.cfg`, à côté de l'EBOOT : `pos x z cap`, `c
 - Les appels de dessin directs (`perso.c`) ont besoin de `sceGumUpdateMatrix()` avant.
 - Une touffe est une image plate : vue par la tranche, elle ressemble à un bâton ; couchée, à une planche. `herbe.c` efface donc les touffes proches vues par la tranche et le pied de celles qui se couchent.
 - Les bandes d'herbe lointaines doivent faire face au centre du plateau, sinon on les voit par la tranche (motif de grillage).
+- Les faces cachées de la veste sont enlevées pour gagner de la place. Un fourreau sombre sous le gilet (`doublure` dans `exporter.py`) bouche les jours qui s'ouvrent quand le corps bouge, et deux cloisons ferment l'espace derrière le panneau du dos.
+- L'ombre calculée sous le bas de la veste faisait une bande noire sur le pantalon dès que la jambe se levait : `cuisson.py bas` éclaircit cette zone (`clair`).
+- L'herbe autour d'un personnage immobile n'est pas recalculée à chaque image. Sans cela, dix personnages coûtent huit fois plus cher.
+- Sous PPSSPPHeadless avec `--graphics=gles`, la mémoire de l'ordinateur monte d'environ 1 Go toutes les 3 secondes de jeu : au plus deux essais de 14 secondes à la fois. Le mode `null` n'a pas ce défaut et suffit pour les mesures.
+- L'écran de choix ignore les boutons pendant les 0,9 premières secondes.
+- `exporter.py` garde des morceaux déjà préparés (`bloc_*.bin`) et ne les refait que si leur source ou le programme a changé.
+- Une texture n'a que 256 couleurs. Un keffieh blanc et rouge prenait presque toute la palette et le nez virait au rose : `bloc` compte donc la peau plusieurs fois dans les textures des têtes.
