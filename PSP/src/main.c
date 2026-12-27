@@ -18,6 +18,7 @@
 #include "gu_base.h"
 #include "perso.h"
 #include "monde.h"
+#include "lointain.h"
 #include "prairie.h"
 #include "hud.h"
 #include "images_villes.h"
@@ -343,7 +344,7 @@ static void charger_carte(int mission) {
 	if (!strcmp(fichier, mkw_charge)) { carte_chargee = voulue; regler_climat(voulue); return; }
 	gu_fin_image();   /* on est au milieu d'une image : on la termine, on affiche l'écran de chargement, puis on rouvre une image vide */
 	gu_debut_image(0xff000000); hud_debut(); hud_texte(240, 130, info[voulue].chargement, 1, 0xffffffff, 1); gu_fin_image();
-	monde_liberer(); monde_tex_oublier(); perso_tex_oublier();
+	monde_liberer(); lointain_liberer(); monde_tex_oublier(); perso_tex_oublier();
 	if (voulue != 19) b_rendre();   /* les modèles de la bataille d'ouverture partent AVANT la carte suivante : Kivunda ne tient pas en mémoire à côté d'eux */
 	/* 27/12 : la bataille d'ouverture se passe sur la prairie (pr_*.c). Elle prend la place des habitants ; tout revient avec la carte suivante */
 	if (pr_active) { pr_liberer(); gu_vram_reset(); }
@@ -356,6 +357,7 @@ static void charger_carte(int mission) {
 		if (pr_active) { pr_liberer(); b_rendre(); habitants_revenir(); }
 		monde_liberer(); monde_charger("data/kivunda.mkw"); mission_ok[voulue] = 0; voulue = 1; strcpy(mkw_charge, "data/kivunda.mkw");
 	}
+	lointain_charger(mkw_charge);
 	ville_maisons(voulue); mem_noter(info[voulue].mkw);
 	sceKernelDcacheWritebackAll();
 	carte_chargee = voulue;
@@ -1398,9 +1400,13 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	float dx = cx - ex, dz = cz - ez, l = sqrtf(dx * dx + dz * dz) + 1e-4f; dx /= l; dz /= l;
 	if (pr_active) {   /* 27/12 : la prairie au crépuscule : son ciel, sa vallée et son sol ; les objets de la carte par-dessus, dans la même brume */
 		pr_camera(ex, ey, ez, cx, cy, cz, fov); pr_fond(temps_prairie); monde_tex_oublier(); BRUME = pr_brume(dx, dz); sceGuFog(14, 330, BRUME);
-	} else { if (climat) climat_ciel(ex, ey, ez); monde_dessiner_horizon(ex, ez); }
-	sceGuEnable(GU_FOG);
+	}
 	monde_tan_h = tanf(fov * 0.5f * PI / 180.0f) * RAPPORT;
+	if (!pr_active) {
+		if (climat) climat_ciel(ex, ey, ez);
+		if (lointain_present()) lointain_dessiner(ex, ey, ez, dx, dz); else monde_dessiner_horizon(ex, ez);   /* 27/12 : volcan, faubourgs et lac, si la ville en a */
+	}
+	sceGuEnable(GU_FOG);
 	monde_sans_sol = pr_active; nb_morceaux_vus = monde_dessiner(ex, ez, dx, dz, vue_m); monde_abris_dessiner(ex, ez, dx, dz);
 	if (pr_active) { pr_vallee(temps_prairie); monde_tex_oublier(); sceGuEnable(GU_FOG); sceGuFog(14, 330, BRUME); }
 	dessiner_lac(ex, ez); dessiner_riviere(ex, ez);   /* v1.4 : mission 07 */
@@ -2565,6 +2571,11 @@ int main(void) {
 #include "test_vues_carte.h"
 			  int k = (int)(temps_scene / 1.6f) % NVL; const float *v = VL[k];
 			  dessiner_3d(v[0], monde_sol(v[0], v[2]) + v[1], v[2], v[3], monde_sol(v[3], v[5]) + v[4], v[5]); }
+#elif defined(TEST_VUESF)   /* 27/12 : vues lues dans ms0:/vues.txt (« x y z cap tangage champ » en mètres et degrés, y au-dessus du sol), une par seconde, sans recompiler ; carte et climat de la mission TEST_VUESF */
+			{ static float vf[64][6]; static int nvf = -1; if (nvf < 0) { nvf = 0; FILE *f = fopen("ms0:/vues.txt", "r"); if (f) { while (nvf < 64 && fscanf(f, "%f %f %f %f %f %f", &vf[nvf][0], &vf[nvf][1], &vf[nvf][2], &vf[nvf][3], &vf[nvf][4], &vf[nvf][5]) == 6) nvf++; fclose(f); } charger_carte(TEST_VUESF); if (TEST_VUESF != 19) nb_persos = 0; temps_scene = 0; }
+			  int k = (int)(sceKernelGetSystemTimeLow() * 1e-6f - 6); if (k < 0) k = 0; if (k >= nvf) k = nvf - 1; const float *v = vf[k < 0 ? 0 : k]; float a = v[3] * PI / 180, t = v[4] * PI / 180, y = monde_sol(v[0], v[2]) + v[1]; fov = v[5];
+			  dessiner_3d(v[0], y, v[2], v[0] + sinf(a) * cosf(t) * 10, y + sinf(t) * 10, v[2] + cosf(a) * cosf(t) * 10);
+			  static int ecrit = -1; if (k != ecrit) { ecrit = k; FILE *f = fopen("ms0:/vues_res.txt", "a"); if (f) { fprintf(f, "vue %d triangles %d appels %d morceaux %d\n", k, monde_stat_tris, monde_stat_appels, nb_morceaux_vus); fclose(f); } } }
 #elif defined(TEST_VUES)   /* v1.1 : 8 vues fixes de référence (2 s chacune) pour les comparaisons avant / après, même caméra */
 			{ static const float V[11][6] = {
 #ifdef TEST_Z2   /* v1.3 : zone 2 (Mabila), repère centré sur (600, 750) : place en (14, 21), église en (60, 18) */
@@ -2629,7 +2640,7 @@ int main(void) {
 			dessiner_3d(ex, monde_sol(ex, ez) + 7, ez, 24, monde_sol(24, 24) + 1, 24);
 #endif
 			if (scene == S_TITRE) {
-#if !defined(TEST_PORTRAIT) && !defined(TEST_SOLDATS) && !defined(TEST_VEHICULES) && !defined(TEST_MAISON) && !defined(TEST_VUES) && !defined(TEST_LISTE)
+#if !defined(TEST_PORTRAIT) && !defined(TEST_SOLDATS) && !defined(TEST_VEHICULES) && !defined(TEST_MAISON) && !defined(TEST_VUES) && !defined(TEST_VUESF) && !defined(TEST_LISTE)
 				ecran_titre(temps_scene);
 				if (annonce_menu) { message_boite(annonce_menu, 0); if (appuye & (PSP_CTRL_CROSS | PSP_CTRL_CIRCLE | PSP_CTRL_START)) annonce_menu = 0; } else
 				{   /* v1.2 : menu principal sur l'affiche */
