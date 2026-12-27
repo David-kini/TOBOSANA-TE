@@ -116,14 +116,15 @@ def fardc(C):
 
 
 def m23(C):
-    f = Fabrique(C, charger('chemise'), charger('pantalon')); f.mat_veste, f.mat_pant = 'camo_m23', 'olive_m23'
+    """27/12, demande de dev : bien différents des FARDC. Chemise de camouflage sable, gilet noir, pantalon sombre uni (avant : chemise et gilet verts, pantalon olive)"""
+    f = Fabrique(C, charger('chemise'), charger('pantalon')); f.mat_veste, f.mat_pant = 'camo_m23', 'pantalon_m23'
     ht = lambda d: float(np.interp(abs(d), [0, 48, 72, 104, 128, 180], [1.350, 1.345, 1.235, 1.235, 1.40, 1.430]))
     f.coque('gilet', 'gilet_m23', 11, 349, lambda d: 1.012, ht); f.dorsal('dos', 'noir', 'M23'); f.bretelle('bretelle_g', 'noir', .100, 1.336, .108, 1.420, .054); f.bretelle('bretelle_d', 'noir', -.100, 1.336, -.108, 1.420, .054)
     f.poche('poi_d', 'gilet_m23', devant(f, -.100, 1.265), 1.268, .112, .118, .022, .30); f.poche('poi_g', 'gilet_m23', devant(f, .100, 1.265), 1.268, .112, .118, .022, .30, comme='poi_d')
     f.poche('ven_d', 'gilet_m23', devant(f, -.076, 1.10), 1.105, .070, .124, .036, .34); f.poche('ven_d2', 'gilet_m23', devant(f, -.150, 1.10), 1.103, .070, .124, .036, .34, comme='ven_d'); f.poche('ven_g', 'gilet_m23', devant(f, .076, 1.10), 1.105, .070, .124, .036, .34, comme='ven_d'); f.poche('ven_g2', 'gilet_m23', devant(f, .150, 1.10), 1.103, .070, .124, .036, .34, comme='ven_d')
     f.poche('fl_g', 'noir', 93, 1.105, .100, .165, .040, .30, bouton='sangle'); f.poche('fl_d', 'noir', -93, 1.105, .100, .165, .040, .30, bouton='sangle', comme='fl_g')
-    f.ceinture('ceinturon', 'noir', .985, .056); f.poche('hanche_d', 'noir', -78, .930, .075, .150, .044, .40, base=.010); ouverture(f, 'camo_m23', 'tshirt', bas=1.330); manches(f, 'camo_m23', True); epaulettes(f, 'camo_m23')
-    ecusson(f, 'ecu_d', 'ecu_m23', -1, .36, 24, .062, .076); ecusson(f, 'ecu_g', 'ecu_m23', 1, .36, 24, .062, .076); f.cargo('olive_m23'); f.bottes('cuir_noir'); return f
+    f.ceinture('ceinturon', 'noir', .985, .056); f.poche('hanche_d', 'noir', -78, .930, .075, .150, .044, .40, base=.010); ouverture(f, 'camo_m23', 'tshirt_noir', bas=1.330); manches(f, 'camo_m23', True); epaulettes(f, 'camo_m23')
+    ecusson(f, 'ecu_d', 'ecu_m23', -1, .36, 24, .062, .076); ecusson(f, 'ecu_g', 'ecu_m23', 1, .36, 24, .062, .076); f.cargo('pantalon_m23'); f.bottes('cuir_noir'); return f
 
 
 def cagoule(C):

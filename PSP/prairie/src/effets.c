@@ -22,6 +22,8 @@ int effets_charger(const char *chemin) {
 	sceKernelDcacheWritebackAll(); pret = 1; return 0;
 }
 
+const Tex *effets_tex(int k) { return k == 1 ? &fumee : k == 2 ? &voile : &halo; }
+
 /* ---- particules ---- */
 static void naitre_e(Etincelle *e, int i) {
 	float d = 2.4f + 15 * alea() * alea(), l = (alea() * 2 - 1) * (d * .75f + 1);

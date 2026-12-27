@@ -105,7 +105,7 @@ static void os_translation(int i, float x, float y, float z) {
 
 /* herbe écartée par les personnages et assombrie par leurs ombres : les touffes modifiées sont remises en place ensuite.
    Celui qui ne bouge plus ne coûte plus rien : ses touffes sont figées dès qu'elles ont pris leur place */
-#define MAX_ACT 3000
+#define MAX_ACT 4200
 #define MAX_PIEDS 10
 typedef struct { float bx, bz, but, om[2]; u8 regard; } Cible;      /* ce que la touffe doit devenir : écart, enfoncement, ombre à chaque bout */
 typedef struct { Bloc *b; u16 c; s16 p[2][3], v; u32 col[4]; float ex, ez, bas, ombre[2]; Cible q[2]; u8 vu, pose, regard; } Active;      /* q : ceux qui bougent, ceux qui sont immobiles (bits 1 et 2 de vu) */
@@ -124,6 +124,7 @@ static u32 assombrir(u32 c, float k) { int q = (int)(256 * k); return (c & 0xff0
 #define LONG (1.30f * .9890f / .1478f)                      /* longueur de l'ombre d'un homme debout, sur le haut de l'herbe */
 /* ce qu'un marcheur fait à l'herbe : elle se couche autour de lui, son ombre s'allonge dessus, et (regard) elle laisse voir le personnage du joueur */
 static void fouler(const Foulee *f, float force, int fixe) {
+	const float cou = f->couche, ray = RAY * (1 + .30f * cou), larg_r = .62f + .22f * cou;      /* allongé : l'herbe est écrasée plus large et plus bas */
 	V3 pied = f->pied, dir = f->dir; float vit = f->vitesse, sx = -SOLEIL.x / .9890f, sz = -SOLEIL.z / .9890f, lg = force > .02f ? LONG : -.6f;      /* sens de l'ombre, longueur */
 	float mx = pied.x + sx * fmaxf(lg, 0) / 2, mz = pied.z + sz * fmaxf(lg, 0) / 2, portee = fmaxf(lg, 0) / 2 + 1.5f + cote * .71f;
 	/* couloir du regard : entre l'oeil et la taille du personnage, l'herbe trop haute se couche pour ne jamais le cacher */
@@ -134,18 +135,18 @@ static void fouler(const Foulee *f, float force, int fixe) {
 		for (int m = 0; m < 64; m++) {
 			if (b->cases[m] == b->cases[m + 1]) continue;
 			float cx = b->x + ((m & 7) + .5f - 4) * cote / 8 - pied.x, cz = b->z + ((m >> 3) + .5f - 4) * cote / 8 - pied.z, cl = cx * sx + cz * sz, ca = cx * rx + cz * rz;      /* carreau trop loin de tout : sauté */
-			if (cx * cx + cz * cz > (RAY + .72f) * (RAY + .72f) && !(cl > -1.32f && cl < lg + 1.32f && fabsf(cx * sz - cz * sx) < 1.97f) && !(regard && ca > -.3f && ca < rl + .1f && fabsf(cx * rz - cz * rx) < 1.34f)) continue;
+			if (cx * cx + cz * cz > (ray + .72f) * (ray + .72f) && !(cl > -1.32f && cl < lg + 1.32f && fabsf(cx * sz - cz * sx) < 1.97f) && !(regard && ca > -.3f && ca < rl + .1f && fabsf(cx * rz - cz * rx) < larg_r + .72f)) continue;
 			for (int j = b->cases[m]; j < b->cases[m + 1]; j++) {
 				int c = b->rangees[j]; float x = b->x + b->pied[c][0] * (ech / 32768) - pied.x, z = b->z + b->pied[c][1] * (ech / 32768) - pied.z;
 				float l = x * sx + z * sz, tr = fabsf(x * sz - z * sx), d2 = x * x + z * z, ra = x * rx + z * rz, bv = 0;
-				if (regard && ra > .5f && ra < rl - .6f && fabsf(x * rz - z * rx) < .62f) {
-					float q = ra / rl, ligne = (pied.y + (cam.pos.y - pied.y > 1.6f ? .95f : .75f)) * (1 - q) + (cam.pos.y - .25f) * q; const SommetHerbe *h = b->s + c * 4; int ya = b->prise[c] ? act[b->prise[c] - 1].p[0][1] : h[2].y;
-					float haut = b->y + ya * (ech / 32768); bv = borner(haut - ligne + .10f, 0, .85f * (haut - b->y - h[0].y * (ech / 32768)));
+				if (regard && ra > .5f && ra < rl - .6f && fabsf(x * rz - z * rx) < larg_r) {
+					float q = ra / rl, ligne = (pied.y + (cam.pos.y - pied.y > 1.6f ? .95f : .75f) * (1 - cou) + .10f * cou) * (1 - q) + (cam.pos.y - .25f) * q; const SommetHerbe *h = b->s + c * 4; int ya = b->prise[c] ? act[b->prise[c] - 1].p[0][1] : h[2].y;
+					float haut = b->y + ya * (ech / 32768); bv = borner(haut - ligne + .10f, 0, (.85f + .10f * cou) * (haut - b->y - h[0].y * (ech / 32768)));
 				}
-				if (d2 > RAY * RAY && !(l > -.6f && l < lg + .6f && tr < .92f + .04f * l) && bv < .03f) continue;
+				if (d2 > ray * ray && !(l > -.6f && l < lg + .6f && tr < .92f + .04f * l) && bv < .03f) continue;
 				Active *a = chercher(b, c); if (!a) continue;
 				float d = sqrtf(d2) + .001f, bx = 0, bz = 0, bas = 0; Cible *t = &a->q[fixe]; int vu = a->vu >> fixe & 1;
-				if (d < RAY) { float k = 1 - d / RAY; k = k * (2 - k); bx = x / d * k * .55f + dir.x * k * vit * .05f; bz = z / d * k * .55f + dir.z * k * vit * .05f; bas = k * .30f; }
+				if (d < ray) { float k = 1 - d / ray; k = k * (2 - k); bx = x / d * k * .55f + dir.x * k * vit * .05f; bz = z / d * k * .55f + dir.z * k * vit * .05f; bas = k * (.30f + .62f * cou); }
 				int re = bv > bas; if (re) bas = bv;
 				if (!vu || bas > t->but) { t->bx = bx; t->bz = bz; t->but = bas; t->regard = re; }      /* plusieurs personnages : le plus appuyé l'emporte */
 				/* ombre calculée à chaque bout de la touffe : étroite aux pieds, plus douce au loin */
@@ -174,6 +175,27 @@ static void appliquer(Active *a, int tout) {
 	for (int k = 0; k < 2; k++) { s[k].v = a->v + (int)((s[3].v - a->v) * .42f * pli); s[k].c = (s[k].c & 0xffffff) | (u32)al << 24; s[2 + k].c = (s[2 + k].c & 0xffffff) | (u32)op << 24; }
 }
 
+/* une lame passe en q : les touffes dont le pied est à moins de rayon mètres sont tranchées à cette hauteur, pour de bon. Rend leur nombre */
+int herbe_couper(V3 q, float rayon) {
+	int n = 0; const float k = 32768 / ech, m = cote / 16;
+	for (int i = 0; i < nb_blocs; i++) {
+		Bloc *b = &blocs[i]; if (fabsf(q.x - b->x) > cote / 2 + rayon || fabsf(q.z - b->z) > cote / 2 + rayon) continue;
+		for (int g = 0; g < 64; g++) {
+			if (b->cases[g] == b->cases[g + 1] || fabsf(b->x + ((g & 7) + .5f - 4) * cote / 8 - q.x) > m + rayon || fabsf(b->z + ((g >> 3) + .5f - 4) * cote / 8 - q.z) > m + rayon) continue;
+			for (int j = b->cases[g]; j < b->cases[g + 1]; j++) {
+				int c = b->rangees[j]; float x = b->x + b->pied[c][0] / k - q.x, z = b->z + b->pied[c][1] / k - q.z; if (x * x + z * z > rayon * rayon) continue;
+				SommetHerbe *s = b->s + c * 4; Active *a = b->prise[c] ? &act[b->prise[c] - 1] : 0; float h = q.y - (b->y + s[0].y / k), H = ((a ? a->p[0][1] : s[2].y) - s[0].y) / k - (a ? a->bas : 0); if (h < .12f) h = .12f; if (h > H - .06f) continue; float f = h / H;
+				for (int t = 0; t < 2; t++) {   /* s[2] est au-dessus de s[1], s[3] au-dessus de s[0] */
+					SommetHerbe *p = &s[2 + t]; const SommetHerbe *o = &s[1 - t]; int vb = a ? a->v : o->v, d = 0; p->v = vb + (int)((p->v - vb) * f); for (int w = 1; w < 6; w++) { int e = (int)(p->w[w] * (1 - f)); p->w[w] -= e; d += e; } p->w[0] += d;      /* plus courte, elle bouge moins au vent */
+					if (a) { a->p[t][0] = o->x + (int)((a->p[t][0] - o->x) * f); a->p[t][1] = o->y + (int)((a->p[t][1] - o->y) * f); a->p[t][2] = o->z + (int)((a->p[t][2] - o->z) * f); a->pose = 0; } else { p->x = o->x + (int)((p->x - o->x) * f); p->y = o->y + (int)((p->y - o->y) * f); p->z = o->z + (int)((p->z - o->z) * f); }
+				}
+				sceKernelDcacheWritebackRange(s, 4 * sizeof *s); n++;
+			}
+		}
+	}
+	return n;
+}
+
 int herbe_suivies, herbe_reprises;
 void herbe_maj(float dt, const Foulee *l, int n) {
 	static struct { V3 pied, oeil; float dir, force, vue, calme; int fige, la; } etat[MAX_ACTEURS]; static int image; image++;
@@ -188,7 +210,10 @@ void herbe_maj(float dt, const Foulee *l, int n) {
 	}
 	for (int i = 0; i < MAX_ACTEURS; i++) if (!etat[i].la) { if (etat[i].fige) change = 1; etat[i].fige = 0; etat[i].calme = 0; }
 	for (int i = 0; i < nb_act; i++) { if (change) act[i].vu = act[i].pose = 0; else act[i].vu &= 2; }
-	for (int i = 0; i < n; i++) if (!etat[l[i].qui].fige) fouler(&l[i], etat[l[i].qui].force, 0); else if (change) fouler(&l[i], etat[l[i].qui].force, 1);
+	for (int i = 0; i < n; i++) {
+		int fixe = etat[l[i].qui].fige; float force = etat[l[i].qui].force; if (fixe && !change) continue; if (l[i].couche < .05f) { fouler(&l[i], force, fixe); continue; }
+		for (int k = -1; k <= 1; k++) { Foulee f = l[i]; float d = (k < 0 ? -.72f : k * .66f) * f.couche; f.pied.x += f.dir.x * d; f.pied.z += f.dir.z * d; f.pied.y = terrain_y(f.pied.x, f.pied.z); fouler(&f, k ? force * .45f : force * (1 - .5f * f.couche), fixe); }      /* pieds, bassin, tête */
+	}
 	/* l'herbe se couche vite et se relève lentement */
 	herbe_reprises = 0; float vite = borner(dt * 11, 0, 1), ombre = borner(dt * 14, 0, 1);
 	for (int i = 0; i < nb_act; i++) {

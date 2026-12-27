@@ -5,12 +5,31 @@ Crédit obligatoire
   (https://creativecommons.org/licenses/by/4.0/deed.fr), modèle converti, refait en
   version légère et repeint d'après l'original :
   https://sketchfab.com/3d-models/ak-47-c8af6108004f48f382960373987597ec
+- « PKP_pecheneg » par chipmunkman (Sketchfab), licence CC BY 4.0, modèle allégé :
+  https://sketchfab.com/3d-models/pkp-pecheneg-ee7b308b1a7d45479776aa1ca57faf0f
+- « Submachine gun (scorpion inspired) » par Kutejnikov (OpenGameArt), licence
+  CC BY 4.0, modèle allégé :
+  https://opengameart.org/content/submachine-gun-scorpion-inspired
+- « Various small arms » par Tabasco (OpenGameArt), licence CC BY 3.0 ou CC0,
+  Dragunov et G3 allégés et repeints :
+  https://opengameart.org/content/various-small-arms-assault-rifles-sniper-pistol
+- « Gunshot Sounds » par Vincent Sevedge (OpenGameArt), retravaillés pour les tirs des
+  fusils et du Scorpion : https://opengameart.org/content/gunshot-sounds
 
 Domaine public (CC0)
 - Arbres de la vallée et des forêts, rendus en images : Poly Haven,
   https://polyhaven.com (island_tree_01, island_tree_02, tree_small_02,
   jacaranda_tree, searsia_lucida)
 - Bruits de pas dans l'herbe : Kenney, https://kenney.nl
+- « M4A1 Assault Rifle » par nisu : https://opengameart.org/content/m4a1-assault-rifle
+- « PBR Machete CC0 » par Lucian Pavel : https://opengameart.org/content/pbr-machete-cc0
+- « Combat Knife » par Simon Lübeß (Aharabada) :
+  https://opengameart.org/content/combat-knife-0
+- « M9 Knife PBR » par khairul169 : https://opengameart.org/content/m9-knife-pbr
+- « Soviet special sniper rifle 3D » (VSS) par GGBotNet :
+  https://opengameart.org/content/soviet-special-sniper-rifle-3d
+- « Shotgun » par MikeMoon : https://opengameart.org/content/shotgun-1
+- « Pistol » par loafbrr_1 : https://opengameart.org/content/pistol-5
 
 Autres sources
 - Animations de tous les personnages : The data used in this project was obtained
@@ -19,8 +38,12 @@ Autres sources
 - Corps et visages de base de Patrick et des neuf soldats : Human ZBuilder v1,
   Tsvetomir Georgiev (TurboSquid).
 - Polices : Barlow et Oswald, licence SIL Open Font License 1.1.
+- Tirs du pistolet et du fusil à pompe : « Gunshot » de Universfield, retravaillé.
+  Licence à confirmer.
 
 Fait pour MAKILA
+- Panga, coupe-coupe, couteau de boucher ; bruits de recharge, de culasse et de lame ;
+  flammes, fumée, douilles, impacts et tous les gestes avec les armes.
 - Tenues, gilets, bérets, casquettes, cagoule, keffiehs, lunettes, bottes, écussons
   et textures des neuf soldats, d'après la planche de personnages fournie par dev.
 - Prairie, herbe, sol, relief, ciel, nuages, brume, collines, immeubles, falaise,

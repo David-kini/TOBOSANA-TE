@@ -23,13 +23,17 @@ static const Etape ROUTINES[10][NB_ETAPES] = {
 static const V3 POSTES[10] = {{-5.2f, 0, 14.5f}, {3.4f, 0, 13.5f}, {6.6f, 0, 11.4f}, {9.5f, 0, 9}, {-21.5f, 0, 1.5f}, {-18, 0, -2}, {-26, 0, -.5f}, {22, 0, 4.5f}, {27, 0, 3.5f}, {25.2f, 0, .6f}};
 static struct { int pas; float temps, cote, bloque, regard, vers, haut; } suivi[MAX_ACTEURS];
 int groupe_present = 1;
+/* l'arme de chacun au départ ; on peut la changer, il la garde */
+int groupe_arme[MAX_ACTEURS] = {A_AK, A_M4, A_SVD, A_G3, A_PISTOLET, A_AK, A_MACHETTE, A_PKP, A_PANGA, A_SCORPION};
 
 static void rejoindre(int i) {
 	Acteur *a = &acteurs[i]; memset(a, 0, sizeof *a); a->perso = i; a->sol = -1; a->pos = POSTES[i]; a->pos.y = terrain_y(a->pos.x, a->pos.z);
 	memset(&suivi[i], 0, sizeof suivi[i]); const Etape *e = &ROUTINES[i][0]; a->cap = (e->quoi >= MARCHE ? atan2f(e->a - a->pos.x, e->b - a->pos.z) : e->a * PI / 180); a->geste = e->quoi == VISE ? G_VISE : e->quoi == GENOU ? G_GENOU : G_SURVEILLE; a->temps = alea() * geste_duree(a->geste); a->ampleur = 1; suivi[i].temps = alea() * 4;
+	a->coup = -1; a->famille = armes[groupe_arme[i]].famille; a->arme = -1; acteur_prendre(a, groupe_arme[i], 1);
 }
 void groupe_placer(void) { for (int i = 0; i < nb_persos && i < 10; i++) rejoindre(i); }
 void groupe_echanger(int quitte, int pris) { (void)pris; rejoindre(quitte); }
+void groupe_armer(void) { for (int i = 0; i < nb_persos && i < 10; i++) if (acteurs[i].arme != groupe_arme[i]) acteur_prendre(&acteurs[i], groupe_arme[i], 1); }
 
 /* écarte un point des personnages (le joueur contourne les autres) */
 void groupe_pousser(float *x, float *z) {
@@ -65,7 +69,7 @@ void groupe_maj(float dt, float t) {
 		int vise = a->geste == G_VISE || a->geste == G_GENOU || a->geste == G_SURVEILLE; suivi[i].regard -= dt; if (suivi[i].regard < 0) { suivi[i].regard = 1.6f + 4 * alea(); suivi[i].vers = (alea() * 2 - 1) * .95f; suivi[i].haut = (alea() - .6f) * 1.2f; }
 		V3 p = {a->pos.x + sinf(a->cap + suivi[i].vers) * 8, a->pos.y + 1.6f + suivi[i].haut, a->pos.z + cosf(a->cap + suivi[i].vers) * 8}; if (dj < 7.5f) p = (V3){joueur_pos.x, joueur_pos.y + 1.6f, joueur_pos.z};
 		acteur_regarder(a, dt, !vise && a->vitesse < 3, p); float cd = sqrtf((a->pos.x - cam.pos.x) * (a->pos.x - cam.pos.x) + (a->pos.z - cam.pos.z) * (a->pos.z - cam.pos.z));
-		if (acteur_animer(a, dt) && a->vitesse > .3f && cd < 13) { float pan = ((a->pos.x - cam.pos.x) * cam.dr.x + (a->pos.z - cam.pos.z) * cam.dr.z) / (cd + .5f); son_jouer(SON_PAS0 + (int)(alea() * 3.99f), (a->geste == G_COURSE ? .46f : .24f) * (1 - cd / 13), borner(pan, -.8f, .8f)); }
+		acteur_armes_maj(a, dt); if (acteur_animer(a, dt) && a->vitesse > .3f && cd < 13) { float pan = ((a->pos.x - cam.pos.x) * cam.dr.x + (a->pos.z - cam.pos.z) * cam.dr.z) / (cd + .5f); son_jouer(SON_PAS0 + (int)(alea() * 3.99f), (a->geste == G_COURSE ? .46f : .24f) * (1 - cd / 13), borner(pan, -.8f, .8f)); }
 	}
 }
 int groupe_liste(Acteur **l) { int n = 0; l[n++] = &acteurs[moi]; if (groupe_present) for (int i = 0; i < nb_persos; i++) if (i != moi) l[n++] = &acteurs[i]; return n; }

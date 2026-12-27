@@ -121,10 +121,10 @@ def ranger(tailles, marge=.006, fixe=None):
                     x = sil[k][0]
                     if x + w > 1 + 1e-9: break
                     y = 0; j = k; r = w; perte = 0
-                    while r > 1e-9: y = max(y, sil[j][1]); r -= sil[j][2]; j += 1
+                    while r > 1e-9 and j < len(sil): y = max(y, sil[j][1]); r -= sil[j][2]; j += 1
                     if y + h > 1 + 1e-9: continue
                     r = w; j = k
-                    while r > 1e-9: l = min(r, sil[j][2]); perte += (y - sil[j][1]) * l; r -= sil[j][2]; j += 1
+                    while r > 1e-9 and j < len(sil): l = min(r, sil[j][2]); perte += (y - sil[j][1]) * l; r -= sil[j][2]; j += 1
                     c = (y + h + perte * 1.5, y, x)
                     if best is None or c < best[0]: best = (c, x, y, w, h, t)
             if best is None: return None
