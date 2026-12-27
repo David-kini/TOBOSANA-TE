@@ -14,10 +14,10 @@ static float sol_terrain(float x, float z);   /* le terrain seul ; monde_sol ajo
 static int nm, n; static float x0, z0, pas; static float *haut;
 static Morceau *morceaux;
 int monde_stat_tris, monde_stat_appels, monde_stat_tex, monde_tex_vram, monde_tex_ram;
-typedef struct { int w, h, niv, drapeau, vram; u32 *clut; u8 *px[4]; u32 *clut0; } Tex;   /* clut0 : palette d'origine de la carte (clut = palette du climat) */   /* px : swizzlé, en VRAM si vram */   /* drapeau 1 = découpée, 2 = ombre mélangée, 3 = découpée qui bouge au vent (pack 02), 4 = posée sur le sol (pack 03) */
+typedef struct { int w, h, niv, drapeau, vram, court; u32 *clut; u8 *px[4]; u32 *clut0; } Tex;   /* clut0 : palette d'origine de la carte (clut = palette du climat) */   /* px : swizzlé, en VRAM si vram */   /* drapeau 1 = découpée, 2 = ombre mélangée, 3 = découpée qui bouge au vent (pack 02), 4 = posée sur le sol (pack 03) */
 /* carte MKW4 (pack 03) : sol à 2 m ; cm = cellules par morceau, herbe[] = 1 si la cellule prend le grain d'herbe (matériau mat_herbe) */
 static int v4, cm = 8, mat_herbe; static u8 *herbe;
-#define MAX_TEX 24   /* Kivunda avec les packs 01 à 03 : 21 textures */
+#define MAX_TEX 31   /* Kivunda avec les packs 01 à 03 : 21 textures */
 static Tex tex[MAX_TEX]; static int nb_tex, tex_actuelle = -1;
 /* matériau 0 = sans texture ; sinon texture 8 bits à palette (CLUT), avec mipmaps */
 static void choisir_tex(int mat) {
@@ -140,7 +140,7 @@ int monde_charger(const char *chemin) {
 	fread(&u, 4, 1, f); nb_tex = u;
 	for (int i = 0; i < nb_tex && i < MAX_TEX; i++) {
 		Tex *t = &tex[i];
-		u16 h4[4]; fread(h4, 2, 4, f); t->w = h4[0]; t->h = h4[1]; t->niv = h4[2]; t->drapeau = h4[3];
+		u16 h4[4]; fread(h4, 2, 4, f); t->w = h4[0]; t->h = h4[1]; t->niv = h4[2]; t->drapeau = h4[3] & 255; t->court = h4[3] >> 8;   /* 27/12 : court : rien au-delà de 100 m (ombres au sol, pelouse, marquages, trottoirs) */
 		t->clut = memalign(16, 1024); fread(t->clut, 4, 256, f); t->clut0 = memalign(16, 1024); memcpy(t->clut0, t->clut, 1024);
 		int total = 0; for (int l = 0; l < t->niv; l++) total += (t->w >> l) * (t->h >> l);
 		u8 *dest = gu_vram_texture(total), *ecrire;
@@ -323,7 +323,7 @@ static void dessiner_poses(int nb) {
 		if (tex[mat - 1].drapeau != 4) continue;
 		int pris = 0;
 		for (int j = 0; j < nb; j++) {
-			Morceau *m = &morceaux[vus[j]];
+			Morceau *m = &morceaux[vus[j]]; if (tex[mat - 1].court && vus_d2[j] > (100 + m->r) * (100 + m->r)) continue;
 			for (int g = 0; g < m->ng; g++) {
 				Groupe *gr = &m->g[g]; if (gr->mat != mat || !lod_visible(gr->lod, vus_d2[j], m->r)) continue;
 				if (!pris) { choisir_tex(mat); pris = 1; }
