@@ -65,7 +65,9 @@ static void mach_frapper(Perso *p, Perso *c) {
 		blesser(patrick, MACH_DEGATS, p->x, p->z); dernier_coup = 0; flash_rouge = 0.45f; if (secousse < 0.35f) secousse = 0.35f; son_jouer(SON_TOUCHE, 1, pan);
 		return;
 	}
-	if (c->type == T_FARDC) allie_touche(c, MACH_DEGATS + 10); else blesser(c, 40, p->x, p->z);
+	if (c->type == T_FARDC && camp.mission == 19 && !c->k_nom && COUPE_ACTIVE) {   /* 27/12, dev : dans la bataille d'ouverture, le M23 coupe les soldats anonymes */
+		Perso av = *c; allie_touche(c, 999); if (c->etat == E_MORT && !c->k_coupe && dp < 45) { float ux = dx / d, uz = dz / d, h = alea(); if (h < 0.4f) couper_membre(c, &av, C_BRAS, ux, uz); else if (h < 0.7f) couper_tete(c, &av, ux, uz); else couper_corps(c, &av, ux, uz); }
+	} else if (c->type == T_FARDC) allie_touche(c, MACH_DEGATS + 10); else blesser(c, 40, p->x, p->z);
 	if (vol > 0) son_jouer(SON_IMPACT, vol * 0.6f, pan);
 	if (c->type == T_CIVIL) {
 		alerter(c->x, c->z, 14);   /* ceux qui voient la scène s'enfuient */

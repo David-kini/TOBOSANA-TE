@@ -32,7 +32,7 @@ static const Arme ARMES[NB_ARMES] = {
 	{"PISTOLET",      1, 3,  8,  48, 0, 0.17f, 1.4f,  45,  42, 0.72f, 60, 0.95f, 80,  45, SON_TIR_PISTOLET, 0.9f, 1.1f, -0.153f, -0.315f, 0.36f, 0.0f, 0.20f, 0.25f},
 	[A_BOMBE] = {"BOMBE",         1, 4,  0,   0, 0, 0.60f, 0,    320,  11, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0, -0.10f, 0.13f, 0.36f},
 	{"FUSIL LASER",   0, 5, 30, 210, 1, 0.10f, 1.9f,  42,  95, 0.92f, 170, 1.00f, 260, 65, SON_TIR_LASER, 0.55f, 0.7f, -0.139f, -0.117f, 1.10f, -0.02f, -0.07f, -0.05f},
-	{"MITRAILLEUSE",  0, 1, 30, 999, 1, 0.085f, 2.0f, 80, 170, 1.0f, 900, 1.0f, 900, 90, SON_TIR_MITR, 0.75f, 1.0f, 0, 0, 1.2f, 0, 0, 0},
+	{"MITRAILLEUSE PKP", 0, 6, 30, 999, 1, 0.085f, 2.0f, 80, 170, 1.0f, 900, 1.0f, 900, 90, SON_TIR_MITR, 0.75f, 0.8f, -0.1445f, -0.106f, 1.06f, -0.02f, -0.07f, -0.05f},
 };
 #define NUM_DETONATEUR 6   /* une fois la bombe posée, la main tient le détonateur */
 /* ordre à la croix : armes à feu, puis lame et explosifs */
@@ -43,7 +43,8 @@ static int armes_fardc;                                     /* 1 : les FARDC ont
 static float armes_annonce;                                 /* message d'arrivée, attend la fin des cinématiques */
 static int bras_neufs;                                      /* data/bras_armes_long.mkm et bras_armes_main.mkm chargés ; sinon : les trois armes d'avant */
 
-static int armes_laser;                                     /* 1 : Patrick a le fusil laser (bataille.c) */
+static int bras_soldat;                                     /* 27/12 : bras en treillis (data/bras_soldat_*.mkm) chargés à la place, avec la PKP : mission 19 */
+static int armes_laser;                                     /* 1 : Patrick a le fusil laser. 27/12, dev : « enlève l'arme laser » : plus jamais mis à 1, le code reste */
 static int est_feu(int a) { return ARMES[a].chargeur > 0; }
 static int *arme_balles(int a) { return a == A_AK ? &munitions : &balles[a]; }
 static int *arme_stock(int a) { return a == A_AK ? &reserve : &stock[a]; }

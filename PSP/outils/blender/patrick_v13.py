@@ -4,6 +4,8 @@ Tout le reste est construit ici : visage retouché, cheveux courts, chemise écr
 sacoche, jean, bottines. Chemise et gilet forment UNE SEULE surface (marche d'épaisseur, pas deux couches) : rien ne peut traverser.
 La texture est peinte en 3D : chaque pixel retrouve son point sur le modèle détaillé (couleur, plis, ombre), donc pas de couture visible.
 Usage : python patrick_v13.py -- sortie.glb [psp|complet]
+TENUE=soldat (27/12/2026) : le même Patrick, engagé dans les FARDC (scène du futur, mission 19) : treillis camouflé, gilet pare-balles vert
+avec porte-chargeurs et drapeau de la RDC dans le dos, casque, bottes noires. Le visage, le corps et les mains ne changent pas.
 Entrées : RIG (humain_rig.blend), SOLDAT (soldat_complet_v9.glb : squelette, animations, fusil), PEAU (h-afro.jpg)"""
 import bpy, bmesh, sys, os, math, time
 import numpy as np
@@ -19,6 +21,7 @@ BUDGET = dict(Tete=1800, Mains=1150, Haut=1800, Pantalon=1050) if PSP else dict(
 for k in ('Mains', 'Haut'):   # version plus fine des mains et des manches pour la vue 1re personne
     if E_(k.upper()): BUDGET[k] = int(E_(k.upper()))
 TT = 256 if PSP else 2048
+SOLDAT_FARDC = E_('TENUE') == 'soldat'
 rng = np.random.default_rng(1992); t0 = time.time()
 def dire(*x): print('[%.0fs]' % (time.time() - t0), *x, flush=True)
 
@@ -332,6 +335,30 @@ CH = liss((P[:, 2] - lig) / .009 + .5); oreille = (ax_ > .066) & (P[:, 2] < ze +
 CH = lisser(CH[:, None], Eh, 2)[:, 0]
 P = P + N * ((.0085 + .004 * liss((P[:, 2] - ze - .05) / .05)) * CH + bruit(P, 330, 5) * .0009 * CH)[:, None]
 TETE = Piece(P, F, np.where(CH > .5, 11, 10), WG[ids]); TETE.src = ids; TETE.CH = CH
+def casque():   # casque couvert de tissu : posé sur les cheveux, bas sur la nuque, dégagé devant les yeux
+    T_TETE = bvh(TETE.P, TETE.F); NA = 18 if PSP else 48; NE = 6 if PSP else 16; c0 = np.array([0, (yf + yb) / 2, ze + .012]); Q = []
+    for i in range(NE + 1):
+        for k in range(NA):
+            t = 2 * math.pi * k / NA; av = -math.cos(t)   # -1 : devant (y négatif)
+            zr = np.interp(-av, [-1, -.35, .15, .55, 1], [ze - .040, ze - .034, ze - .006, ze + .030, ze + .040]); e0 = math.atan2(zr - c0[2], .11); e = e0 + (math.pi / 2 - e0) * (i / NE) ** .9
+            dd = np.array([math.sin(t) * math.cos(e), -math.cos(t) * math.cos(e), math.sin(e)]); h_ = T_TETE.ray_cast(Vector(c0 + dd * .3), Vector(-dd), .3); r = (.3 - h_[3]) if h_[0] is not None else .10
+            Q.append((r, dd))
+    R = np.array([q[0] for q in Q]).reshape(NE + 1, NA); D = np.array([q[1] for q in Q]).reshape(NE + 1, NA, 3); R = np.maximum(R, np.interp(np.arange(NE + 1), [0, 2], [.098, .092])[:, None])
+    for _ in range(3): R = np.maximum(R, (np.roll(R, 1, 1) + np.roll(R, -1, 1)) / 2)
+    P0 = c0 + D * (R + .017)[..., None]; bas = c0 + D[0] * (R[0] + .024)[:, None] - [0, 0, .010]; ded = c0 + D[0] * (R[0] + .002)[:, None] - [0, 0, .004]
+    Q = np.concatenate([ded, bas, P0.reshape(-1, 3)]); n = len(Q) // NA; FF = [(i * NA + k, i * NA + (k + 1) % NA, (i + 1) * NA + (k + 1) % NA, (i + 1) * NA + k) for i in range(n - 1) for k in range(NA)]
+    f = FF[3 * NA]; nn = np.cross(Q[f[1]] - Q[f[0]], Q[f[2]] - Q[f[0]])
+    if nn @ (Q[f[0]] - c0) < 0: FF = [f[::-1] for f in FF]
+    return Piece(Q, FF, [13] * len(Q), np.tile(os_(Head=1), (len(Q), 1)))
+def poches():   # porte-chargeurs du gilet : trois boîtes posées sur le ventre
+    L = []
+    for px in (-.082, 0, .082):
+        c = devant(px, 1.115, .012); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
+        for v in bm.verts: v.co = Vector((v.co.x * .070, v.co.y * .036, v.co.z * .125))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.verts.index_update(); a_ = -px * 2.6; R = np.array([[math.cos(a_), math.sin(a_) * -1, 0], [math.sin(a_), math.cos(a_), 0], [0, 0, 1]]).T
+        Q = np.array([v.co[:] for v in bm.verts]) @ R + c; L.append(Piece(Q, [tuple(v.index for v in f.verts) for f in bm.faces], [14] * 8, poids_de(Q, HAUT_NU.W, HAUT_NU.P))); bm.free()
+    return L
+if SOLDAT_FARDC: ACC = joindre(*FOUL[:1], casque(), *poches())
 m = estbras & (AP > FIN - .17)
 ids, F = extraire(m); MAINS = Piece(CO[ids], F, np.full(len(ids), 12), WG[ids]); MAINS.src = ids; dire('tête', len(TETE.P), 'mains', len(MAINS.P))
 
@@ -460,6 +487,13 @@ def srgb(*c): return np.array(c, float) / 255
 def motif_pagne(p, u, v):   # pagne : fond rouge brique, ronds jaunes et bleu nuit
     c = np.tile(srgb(158, 44, 30), (len(u), 1)); s = .044; gu, gv = u / s, v / s; du = (gu + .5 * (np.floor(gv) % 2)) % 1 - .5; dv = gv % 1 - .5; r = np.hypot(du, dv)
     c[r < .40] = srgb(226, 160, 44); c[r < .27] = srgb(24, 34, 66); c[r < .11] = srgb(232, 214, 170); return c
+def camo_fardc(p):   # treillis « feuilles » : kaki, vert, brun, noir
+    c = np.tile(srgb(134, 126, 88), (len(p), 1)); b = [bruit(p * [1, 1, .8], e, g) for e, g in ((26, 31), (30, 47), (38, 59))]; d_ = bruit(p, 120, 61) * .14
+    c[b[0] + d_ > -.10] = srgb(82, 96, 54); c[b[1] + d_ > .52] = srgb(92, 68, 46); c[b[2] + d_ > .95] = srgb(40, 40, 32); return c
+def drapeau_rdc(c, u, v):   # bleu ciel, bande rouge bordée de jaune en diagonale, étoile ; u, v de 0 à 1
+    dg = (v - u * .92 - .04) / 1.36 ; b = np.tile(srgb(10, 122, 224), (len(u), 1)); b[np.abs(dg) < .135] = srgb(238, 206, 40); b[np.abs(dg) < .092] = srgb(196, 30, 36)
+    x_, y_ = (u - .20) * 1.4, v - .74; r = np.hypot(x_, y_); t = np.arctan2(x_, y_) % (2 * np.pi / 5); t = np.abs(t - np.pi / 5); b[r < .19 * .42 / np.maximum(np.cos(t) * .42 + np.sin(t) * 0 + (np.pi / 5 - t) * 0, .42) * (.42 + .58 * (t / (np.pi / 5)) ** 1.0)] = srgb(238, 206, 40)
+    return b * (.90 + .10 * c.mean(1, keepdims=True) / max(c.mean(), 1e-3))
 def peindre(objs, noms):
     pos, nor, qui = rasteriser(objs); ys, xs = np.nonzero(qui >= 0); img = np.zeros((R_, R_, 3)); dire('pixels', len(ys))
     # occlusion calculée sur une grille 4 fois plus grossière (suffit : elle est douce)
@@ -492,9 +526,15 @@ def peindre(objs, noms):
                 bb = np.clip(np.maximum(np.maximum(mo * .85, me_ * .72), ma), 0, 1) * (1 + .22 * b3).clip(.3, 1.4); c = c * (1 - np.clip(bb, 0, .92)[:, None] * .74)
                 lev = np.exp(-(ax_ / .024) ** 4 - ((d[:, 2] + .0385) / .0095) ** 2) * (d[:, 1] < .035); c = c * (1 - .30 * lev[:, None]) + srgb(150, 84, 74) * .30 * lev[:, None]
                 chv = (q.CH[ii] * w).sum(1); chv = liss((chv - .30 + .10 * b3) / .35); grain = (.80 + .30 * bruit(ph, 520, 21) + .10 * b3).clip(.4, 1.5)[:, None]; c = c * (1 - chv[:, None]) + srgb(27, 22, 19) * grain * chv[:, None]
+            if SOLDAT_FARDC and nom == 'Mains':   # gants de combat vert sombre, coutures et renfort des jointures
+                sd = np.where(X > 0, 1, 0); dm = np.where(sd, np.linalg.norm(ph - J['LeftHand'], axis=1), np.linalg.norm(ph - J['RightHand'], axis=1)); u_ = np.where(sd, (ph - J['LeftHand']) @ (J['LeftHand'] - J['LeftLowerArm']), (ph - J['RightHand']) @ (J['RightHand'] - J['RightLowerArm'])) / np.linalg.norm(J['LeftHand'] - J['LeftLowerArm'])
+                gant = u_ > -.035; c[gant] = srgb(74, 78, 58) * (1 + .10 * b2[gant] + .05 * b3[gant])[:, None]; c[np.abs(u_ + .028) < .007] = srgb(38, 38, 32); ja = min(np.linalg.norm(J['LeftMiddleProximal'] - J['LeftHand']), .11); c[gant & (np.abs(u_ - ja) < .012)] *= .62
             c = np.clip(c, 0, 1); ombre = .50 + .50 * ao ** 1.1
         else:
             for l, base in ((0, srgb(212, 199, 168)), (1, srgb(104, 72, 44)), (2, srgb(222, 211, 184)), (3, srgb(52, 62, 84)), (4, srgb(66, 43, 30)), (5, srgb(30, 26, 24)), (7, srgb(70, 50, 32)), (8, srgb(116, 104, 72)), (9, srgb(102, 91, 62))): c[lab == l] = base
+            if SOLDAT_FARDC:
+                tis = np.isin(lab, (0, 2, 3, 13)); c[tis] = camo_fardc(ph[tis])
+                for l, base in ((1, srgb(86, 92, 58)), (4, srgb(38, 34, 31)), (5, srgb(24, 22, 21)), (14, srgb(78, 83, 52))): c[lab == l] = base
             c *= (1 + .035 * b1 + .03 * b2 + .025 * b3)[:, None]
             if nom == 'Haut':
                 av = nh[:, 1] < 0; g = lab == 1; s = lab == 0
@@ -508,6 +548,10 @@ def peindre(objs, noms):
                     c[g & av & (bd > 0) & (bd < .006)] *= .66; c[ded] *= 1.08; c[ded & (np.abs(bd + .005) < .0018)] *= 1.25; rab = ded & (iz > lz - .026); c[rab] *= .90; c[ded & (np.abs(iz - lz + .027) < .0028)] *= .62; c[ded & (np.hypot(ix, iz - lz + .018) < .005)] = srgb(168, 140, 84)
                 c[g & ~av & (np.abs(Z - 1.33) < .0026)] *= .68; c[g & ~av & (np.abs(X) < .0022) & (Z < 1.33)] *= .72
                 rv = lab == 2; c[rv] *= .97
+                if SOLDAT_FARDC:   # drapeau de la RDC au milieu du dos et petit écusson sur la poitrine
+                    dr = g & ~av & (np.abs(X) < .092) & (np.abs(Z - 1.245) < .062); c[dr] = drapeau_rdc(c[dr], (.092 - X[dr]) / .184, (Z[dr] - 1.183) / .124)
+                    ec = g & av & (np.abs(X - .105) < .030) & (np.abs(Z - 1.335) < .020); c[ec] = drapeau_rdc(c[ec], (X[ec] - .075) / .060, (Z[ec] - 1.315) / .040)
+                    sg = g & ~dr & ~ec & (np.abs((Z - 1.02) % .052 - .026) < .0032) & (Z < 1.18); c[sg] *= .72   # sangles d'attache
                 sal = liss((1.02 - Z) / .16) * .16 + .06 * (b1 > .8); c = c * (1 - sal[:, None]) + srgb(134, 84, 52) * sal[:, None]
             if nom == 'Pantalon':
                 us = np.exp(-(((np.abs(X) - .135) / .055) ** 2 + ((Z - .60) / .14) ** 2)) * (nh[:, 1] < 0) + .8 * np.exp(-(((np.abs(X) - .15) / .05) ** 2 + ((Z - .48) / .06) ** 2)) * (nh[:, 1] < 0); c *= (1 + .42 * us)[:, None]
@@ -524,7 +568,9 @@ def peindre(objs, noms):
                 Nf = np.where(X > 0, nh @ BOT['Left'][0], nh @ BOT['Right'][0]); lac = hb & (Nf > .15) & (Z > .075) & (Z < .205); c[lac & (xl < .022)] *= .62; c[lac & (xl < .017) & ((Z % .021) < .008)] = srgb(120, 98, 70)
                 sal = liss((.07 - Z) / .07) * .30 + .06; c = c * (1 - sal[:, None]) + srgb(128, 84, 58) * sal[:, None]
             if nom == 'Accessoires':
-                f = lab == 6; an = np.arctan2(X, -(Y - cc[1])) * .085; bas = Z < ZC - .055; u_ = np.where(bas, X, an); c[f] = motif_pagne(ph[f], u_[f] + .01, Z[f])
+                f = lab == 6; an = np.arctan2(X, -(Y - cc[1])) * .085; bas = Z < ZC - .055; u_ = np.where(bas, X, an); c[f] = srgb(92, 98, 64) * (1 + .10 * bruit(ph[f], 90, 71))[:, None] if SOLDAT_FARDC else motif_pagne(ph[f], u_[f] + .01, Z[f])
+                po = lab == 14; c[po & (np.abs(Z - 1.150) < .003)] *= .6; c[po & (Z > 1.153)] *= 1.12
+                ca = lab == 13; c[ca & (np.abs(Z - NZ[2] - .091) < .006)] *= .55   # élastique du casque
                 c[(lab == 9) & (np.abs(Z - (SAC_C[2] + .008)) < .004)] *= .7; c[(lab == 9) & (np.abs(Y - SAC_C[1]) < .013)] = srgb(74, 50, 32)
             ombre = .40 + .60 * ao ** 1.15
         # plis : la différence entre la normale détaillée et la normale allégée, éclairée d'en haut et de devant

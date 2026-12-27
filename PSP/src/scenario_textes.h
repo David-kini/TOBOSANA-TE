@@ -91,7 +91,7 @@ enum {
 	R_M18_V9, R_M18_F1, R_M18_F2, R_M18_F3, R_M18_F4, R_M18_F5, R_M18_F6,
 	R_M18_F7,
 	/* ---- Mission 19 (jouée la première, 26/12) : la plaine de Kibati ---- */
-	R_M19_ECRAN, R_M19_OBJ1, R_M19_OBJ2, R_M19_OBJ3, R_M19_OBJ4, R_M19_OBJ5, R_M19_OBJ6, R_M19_OBJ7, R_M19_OBJ8, R_M19_A1, R_M19_A2, R_M19_A3, R_M19_A4, R_M19_A5, R_M19_V1, R_M19_V2, R_M19_V3, R_M19_V4, R_M19_V5, R_M19_V6, R_M19_V7, R_M19_V8, R_M19_V9, R_M19_V10, R_M19_V11, R_M19_V12, R_M19_B1, R_M19_B2, R_M19_B3, R_M19_C1, R_M19_C2, R_M19_H1, R_M19_H2, R_M19_H3, R_M19_F1, R_M19_F2, R_M19_F3, R_M19_F4, R_M19_F5, R_M19_F6,
+	R_M19_ECRAN, R_M19_OBJ1, R_M19_OBJ2, R_M19_OBJ3, R_M19_OBJ4, R_M19_OBJ5, R_M19_OBJ6, R_M19_OBJ7, R_M19_OBJ8, R_M19_P0, R_M19_P1, R_M19_P2, R_M19_P3, R_M19_P4, R_M19_P5, R_M19_A1, R_M19_A2, R_M19_A3, R_M19_A4, R_M19_A5, R_M19_V1, R_M19_V2, R_M19_V3, R_M19_V4, R_M19_V5, R_M19_V6, R_M19_V7, R_M19_V8, R_M19_V9, R_M19_V10, R_M19_V11, R_M19_V12, R_M19_B1, R_M19_B2, R_M19_B3, R_M19_C1, R_M19_C2, R_M19_H1, R_M19_H2, R_M19_H3, R_M19_F1, R_M19_F2, R_M19_F3, R_M19_F4, R_M19_F5, R_M19_F6,
 	NB_REPLIQUES
 };
 
@@ -531,6 +531,12 @@ static const Replique REPLIQUES_FR[NB_REPLIQUES] = {
 	{0, "Tâche 6/6 : tiens jusqu'aux renforts"},
 	{0, "Ils fuient ! Poursuis-les jusqu'à l'hélicoptère"},
 	{0, "Tire d'en haut : arrête leur colonne"},
+	{0, "Ceci n'est pas encore arrivé. Dans un an, Patrick sera soldat."},
+	{0, "Plaine de Kibati. Le poste avancé n'a plus de cartouches."},
+	{"Soldat", "Ils arrivent avec des machettes !"},
+	{0, "Ils ne font pas de prisonniers."},
+	{"Lemba", "Le poste de l'est ne répond plus !"},
+	{"Joel", "Ils les tuent à la machette, sergent !"},
 	{0, "28 août 2013. Au nord de Goma, l'armée passe à l'attaque."},
 	{"Sergent Makwala", "Un an qu'on recule, Patrick. Ce soir, on avance."},
 	{"Patrick", "Je suis prêt, sergent."},

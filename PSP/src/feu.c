@@ -10,12 +10,12 @@
 #include "climat.h"
 
 #define MAX_FEUX 64
-#define MAX_FP 200          /* particules simultanées au total (budget fixe, aucune allocation en jeu) */
+#define MAX_FP 250          /* particules simultanées au total (budget fixe, aucune allocation en jeu) */
 #define PORTEE_FUMEE 150.0f
 #define PORTEE_EMIT 70.0f   /* au-delà, un feu n'émet plus (les particules déjà nées finissent leur vie) */
-enum { P_FLAMME, P_BRAISE, P_FUMEE, P_POUSS };
+enum { P_FLAMME, P_BRAISE, P_BOULE, P_ECLAIR, P_SOL, P_FUMEE, P_POUSS };   /* 27/12 : boule de feu, éclair doux et lueur au sol des explosions ; tout ce qui précède P_FUMEE est additif */
 typedef struct { float x, y, z, r, h, phase, force, ext, ext0; } Feu;
-typedef struct { float x, y, z, vx, vy, vz, vie, vie0, taille, ph; unsigned char type, feu; } Pf;
+typedef struct { float x, y, z, vx, vy, vz, vie, vie0, taille, ph; unsigned char type, feu; unsigned int c; } Pf;
 static Feu feux[MAX_FEUX]; static int nb_feux, nb_feux_carte;   /* v1.5 : au-delà de nb_feux_carte, feux allumés par une mission */
 static Pf pf[MAX_FP]; static int nb_pf;
 static float temps, reste_f[MAX_FEUX], reste_b[MAX_FEUX], reste_s[MAX_FEUX];
@@ -73,21 +73,39 @@ int feu_charger(const char *chemin) {
 }
 void feu_eteindre(int i, float secondes) { if (i >= 0 && i < nb_feux && secondes > 0) { feux[i].ext = feux[i].ext0 = secondes; } }
 
+static unsigned int c_pouss = 0x6080a0;
 static void naitre(int type, int fi, float x, float y, float z, float vx, float vy, float vz, float vie, float taille) {
 	for (int i = 0; i < MAX_FP; i++) if (pf[i].vie <= 0) {
-		Pf *p = &pf[i]; p->type = type; p->feu = fi; p->x = x; p->y = y; p->z = z; p->vx = vx; p->vy = vy; p->vz = vz; p->vie = p->vie0 = vie; p->taille = taille; p->ph = alea() * 4; return;
+		Pf *p = &pf[i]; p->type = type; p->feu = fi; p->x = x; p->y = y; p->z = z; p->vx = vx; p->vy = vy; p->vz = vz; p->vie = p->vie0 = vie; p->taille = taille; p->ph = alea() * 4; p->c = c_pouss; return;
 	}
 }
 
-static unsigned int c_pouss = 0x6080a0;
 void feu_poussiere(float x, float y, float z, float vx, float vz, unsigned int bgr) { c_pouss = bgr; naitre(P_POUSS, 0, x + alea2(-0.25f, 0.25f), y + 0.2f, z + alea2(-0.25f, 0.25f), vx, alea2(0.7f, 1.3f), vz, alea2(2.4f, 3.8f), alea2(0.35f, 0.6f)); }
+
+/* 27/12 : petit nuage (impact d'une balle, poussière d'une roue, fumée d'un moteur touché) ; rien au-delà de 45 m */
+static float vue_x, vue_z;
+void feu_nuage(float x, float y, float z, float vx, float vy, float vz, float taille, float vie, unsigned int bgr) {
+	float dx = x - vue_x, dz = z - vue_z; if (dx * dx + dz * dz > 45 * 45) return;
+	for (int i = 0; i < MAX_FP; i++) if (pf[i].vie <= 0) { Pf *p = &pf[i]; *p = (Pf){x, y, z, vx, vy, vz, vie, vie, taille, alea() * 4, P_POUSS, 0, bgr}; return; }
+}
+/* 27/12 : explosion en textures douces, qui se développe : éclair bref, boule de feu qui roule, terre soulevée, puis fumée. g : 1 = grenade, 1,9 = obus.
+   Loin, moins de particules : la boule et la fumée suffisent. */
+void feu_explosion(float x, float y, float z, float g) {
+	float dx = x - vue_x, dz = z - vue_z, d2 = dx * dx + dz * dz; if (d2 > 170 * 170) return;
+	int q = d2 < 40 * 40 ? 2 : d2 < 85 * 85 ? 1 : 0;
+	naitre(P_ECLAIR, 0, x, y + 0.7f * g, z, 0, 0, 0, 0.16f, 2.6f * g); if (q) naitre(P_SOL, 0, x, y + 0.08f, z, 0, 0, 0, 0.32f, 4.2f * g);
+	for (int i = 0; i < 4 + 3 * q; i++) { float a = alea() * 6.28f, v = alea2(0.6f, 2.6f) * g; naitre(P_BOULE, 0, x + cosf(a) * 0.3f * g, y + alea2(0.3f, 0.9f) * g, z + sinf(a) * 0.3f * g, cosf(a) * v, alea2(1.2f, 4.2f) * g, sinf(a) * v, alea2(0.30f, 0.62f), alea2(0.55f, 1.0f) * g); }
+	for (int i = 0; i < 3 + 2 * q; i++) { float a = alea() * 6.28f, v = alea2(0.3f, 1.4f); naitre(P_FUMEE, 0, x + cosf(a) * 0.6f * g, y + alea2(0.5f, 1.6f) * g, z + sinf(a) * 0.6f * g, cosf(a) * v, alea2(1.4f, 3.2f) * g, sinf(a) * v, alea2(2.2f, 4.2f), alea2(0.7f, 1.1f) * g); }
+	for (int i = 0; i < 3 * q; i++) { float a = alea() * 6.28f, v = alea2(1.5f, 4.5f); feu_poussiere(x + cosf(a) * 0.5f, y, z + sinf(a) * 0.5f, cosf(a) * v, sinf(a) * v, 0x486480); }
+	for (int i = 0; i < 5 * q; i++) { float a = alea() * 6.28f, v = alea2(2.5f, 7.0f); naitre(P_BRAISE, 0, x, y + 0.5f, z, cosf(a) * v, alea2(3, 8), sinf(a) * v, alea2(0.35f, 0.8f), 0.055f); }
+}
 
 /* vent : direction qui tourne lentement, force qui varie (0,3 à 1,0 m/s) */
 static void vent(float *wx, float *wz) { float a = 0.7f + sinf(temps * 0.13f) * 0.9f + sinf(temps * 0.41f) * 0.3f, f = 0.65f + 0.35f * sinf(temps * 0.27f + 1); *wx = cosf(a) * f; *wz = sinf(a) * f; }
 
 void feu_maj(float dt, float cx, float cz) {
 	if (dt > 0.1f) dt = 0.1f;
-	temps += dt;
+	temps += dt; vue_x = cx; vue_z = cz;
 	float wx, wz; vent(&wx, &wz);
 	/* budget : nombre de feux proches -> qualité réduite quand il y en a plusieurs */
 	int proches = 0;
@@ -118,6 +136,8 @@ void feu_maj(float dt, float cx, float cz) {
 		if (p->type == P_FLAMME) { float h = feux[p->feu].h; p->vx += (wx * 0.9f - p->vx) * dt * 2; p->vz += (wz * 0.9f - p->vz) * dt * 2; (void)h; }   /* la flamme penche dans le sens du vent, de plus en plus en montant */
 		else if (p->type == P_FUMEE) { p->vx += (wx * 1.4f - p->vx) * dt * 0.7f + sinf(temps * 0.9f + p->ph * 3) * 0.25f * dt; p->vz += (wz * 1.4f - p->vz) * dt * 0.7f + cosf(temps * 0.8f + p->ph * 2) * 0.25f * dt; p->vy -= p->vy * 0.22f * dt;   /* dérive : le panache monte, ralentit, s'étale et ondule */ }
 		else if (p->type == P_POUSS) { p->vx -= p->vx * 1.8f * dt; p->vz -= p->vz * 1.8f * dt; p->vx += wx * 0.4f * dt; p->vz += wz * 0.4f * dt; p->vy -= p->vy * 0.9f * dt; }
+		else if (p->type == P_BOULE) { float k = 1 - 3.2f * dt; if (k < 0) k = 0; p->vx *= k; p->vz *= k; p->vy *= 1 - 2.0f * dt; }
+		else if (p->type != P_BRAISE) continue;   /* éclair, lueur au sol : ne bougent pas */
 		else { p->vx += (wx - p->vx) * dt; p->vz += (wz - p->vz) * dt; p->vy -= 0.4f * dt; }
 		p->x += p->vx * dt; p->y += p->vy * dt; p->z += p->vz * dt;
 	}
@@ -168,7 +188,7 @@ void feu_dessiner(float ex, float ey, float ez, float dx, float dz) {
 				float a = (k < 0.18f ? k / 0.18f : (1 - k) / 0.82f) * 100.0f * (1.0f - 0.35f * k); if (a < 0) a = 0;
 				float g = 0.17f + 0.38f * k + (p->ph - 2) * 0.01f; unsigned int gg = (unsigned int)(g * 255.0f);
 				unsigned int c = ((unsigned int)a << 24) | (gg << 16) | (gg << 8) | gg;
-				if (p->type == P_POUSS) { s = p->taille * (0.7f + 3.6f * k); a = (k < 0.08f ? k / 0.08f : (1 - k) / 0.92f) * 125.0f; float qx = p->x - ex, qz = p->z - ez, dd = qx * qx + qz * qz; if (dd < 9) a *= dd / 9; c = ((unsigned int)a << 24) | c_pouss; }
+				if (p->type == P_POUSS) { s = p->taille * (0.7f + 3.6f * k); a = (k < 0.08f ? k / 0.08f : (1 - k) / 0.92f) * 125.0f; float qx = p->x - ex, qz = p->z - ez, dd = qx * qx + qz * qz; if (dd < 9) a *= dd / 9; c = ((unsigned int)a << 24) | p->c; }
 				float ang = p->ph * 1.57f + k * (p->ph - 2) * 0.8f, ca = cosf(ang), sa = sinf(ang);
 				/* coins tournés dans le plan de la vue (droite = (rx, rz), haut = y) */
 				float cx[4] = {-1, 1, 1, -1}, cy[4] = {-1, -1, 1, 1}, u[4] = {0.625f, 0.75f, 0.75f, 0.625f}, vv[4] = {1, 1, 0, 0};
@@ -196,6 +216,14 @@ void feu_dessiner(float ex, float ey, float ez, float dx, float dz) {
 					/* le haut de la flamme penche avec le vent : on décale le sommet en le déplaçant (x, z) par la vitesse horizontale */
 					w = quad(w, p->x, p->y, p->z, rx * s * 0.55f, rz * s * 0.55f, 0.0f, hh * (1.0f - 0.4f * k), im, c);
 					w[-4].x += p->vx * 0.35f; w[-4].z += p->vz * 0.35f; w[-2].x += p->vx * 0.35f; w[-2].z += p->vz * 0.35f; w[-1].x += p->vx * 0.35f; w[-1].z += p->vz * 0.35f;  /* sommets hauts : 2, 4 et 5 */
+				}
+				else if (p->type == P_BOULE) {   /* jaune pâle, orange, puis rouge sombre avant de laisser la fumée */
+					float s = p->taille * (0.55f + 1.7f * k), a = (k < 0.12f ? k / 0.12f : (1 - k) / 0.88f) * 175.0f; unsigned int cb = (unsigned int)(110 * (1 - k) * (1 - k)), cg = (unsigned int)(215 - 165 * k), cr = (unsigned int)(255 - 90 * k);
+					float sg = p->ph > 2 ? -s : s; w = quad(w, p->x, p->y, p->z, rx * sg, rz * sg, s, s, 5, ((unsigned int)a << 24) | (cb << 16) | (cg << 8) | cr);
+				}
+				else if (p->type == P_ECLAIR) { float s = p->taille * (0.8f + 0.5f * k); w = quad(w, p->x, p->y, p->z, rx * s, rz * s, s, s, 4, ((unsigned int)((1 - k) * 130) << 24) | 0x90d0ff); }
+				else if (p->type == P_SOL) {   /* lumière brève sur le sol */
+					float s = p->taille, sy = p->y; unsigned int c = ((unsigned int)((1 - k) * 105) << 24) | 0x4090ff; w[0] = (VT){0.5f, 1, c, p->x - s, sy, p->z - s}; w[1] = (VT){0.625f, 1, c, p->x + s, sy, p->z - s}; w[2] = (VT){0.625f, 0, c, p->x + s, sy, p->z + s}; w[3] = w[0]; w[4] = w[2]; w[5] = (VT){0.5f, 0, c, p->x - s, sy, p->z + s}; w += 6;
 				}
 				else {
 					float a = (1 - k) * 230.0f; float s = p->taille; unsigned int c = ((unsigned int)a << 24) | 0x40a0ff;

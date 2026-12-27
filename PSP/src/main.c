@@ -141,7 +141,7 @@ static void tourner_vers(Perso *p, float cible, float vitesse, float dt) {
 /* ------------------------------------------------------------------ effets : traçantes et éclairs */
 typedef struct { float ax, ay, az, bx, by, bz, vie; u32 c; } Trace;
 #define MAX_TRACES 96
-#define TRACE_PATRICK 0xc060e0ff   /* couleur des tirs de Patrick */
+#define TRACE_PATRICK 0x6890c8e8   /* couleur des tirs de Patrick */
 #define TRACE_MITR 0xc030a0fe      /* mitrailleuse de l'hélicoptère : un trait doré jusqu'au sol */
 #define TRACE_LASER 0xc02020ff     /* fusil laser : un trait rouge continu */
 static Trace traces[MAX_TRACES];
@@ -165,6 +165,7 @@ static void impact(float x, float y, float z, int sang) {
 		p->vie = (sang ? 0.5f : 0.35f) + (rand() & 255) / 255.0f * (sang ? 0.55f : 0.35f);
 		p->c = sang ? 0xff1010b4 - ((rand() & 15) << 8) : 0xff5a7aa8 - ((rand() & 31) * 0x010101);
 	}
+	if (!sang) feu_nuage(x, y + 0.05f, z, ((rand() & 255) / 255.0f - 0.5f) * 0.6f, 0.5f + (rand() & 255) / 255.0f * 0.6f, ((rand() & 255) / 255.0f - 0.5f) * 0.6f, 0.10f, 0.55f + (rand() & 255) / 255.0f * 0.35f, 0x6088a4);   /* 27/12 : la balle soulève un peu de poussière */
 	if (!sang) for (int i = 0, k = 0; i < MAX_PARTS && k < 3; i++) if (parts[i].vie <= 0) {   /* v1.1 : 3 étincelles chaudes, rapides, qui retombent vite */
 		Part *p = &parts[i]; k++;
 		p->x = x; p->y = y; p->z = z;
@@ -528,7 +529,7 @@ static void bouche(const Perso *p, float *x, float *y, float *z) {
 	float fx = sinf(p->a), fz = cosf(p->a);
 	if (p == patrick && vue_fps) {
 		float cp = cosf(tangage), sp = sinf(tangage);
-		if (k12_helico) { *x = p->x + fx * cp * 2.0f; *z = p->z + fz * cp * 2.0f; *y = p->y + oeil_h - 0.38f + sp * 2.0f; return; }
+		if (k12_helico) { *x = p->x + fx * cp * 1.5f - fz * 0.16f; *z = p->z + fz * cp * 1.5f + fx * 0.16f; *y = p->y + oeil_h - 0.19f + sp * 1.5f; return; }
 		*x = p->x + pench_x + fx * cp * 1.05f - fz * 0.16f; *z = p->z + pench_z + fz * cp * 1.05f + fx * 0.16f; *y = p->y + oeil_h - 0.18f + sp * 1.05f;
 		return;
 	}
@@ -794,6 +795,7 @@ static float souffle_r = 7, souffle_d = 160;   /* grenade ; la bombe les change 
 static void exploser(float x, float y, float z) {
 	if (!ennemi_explose) k12_souffle(x, z);   /* v1.5 : grenade contre motos et pick-up */
 	for (int i = 0; i < MAX_BOUMS; i++) if (boums[i].t <= 0 || i == MAX_BOUMS - 1) { boums[i] = (Boum){x, y, z, 0.001f, souffle_r > 8 ? 1.5f : 1}; break; }
+	feu_explosion(x, y, z, souffle_r > 8 ? 1.5f : 1);   /* 27/12 : boule de feu et fumée en textures douces (feu.c) ; boums ne sert plus qu'au souffle et aux repères */
 	float dp = sqrtf((x - patrick->x) * (x - patrick->x) + (z - patrick->z) * (z - patrick->z));
 	son_jouer(SON_BOUM, dp < 70 ? 1.0f - dp / 90.0f : 0.2f, 0);
 	if (dp < 30) { float s = 1.0f - dp / 30.0f; if (s > secousse) secousse = s; }
@@ -1419,20 +1421,21 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		Trace *t = &traces[i];
 		if (t->vie <= 0) continue;
 		if (t->c == TRACE_MITR) { bouche(patrick, &t->ax, &t->ay, &t->az);   /* part du canon, même si l'hélicoptère a avancé */
-			ruban(t->ax, t->ay, t->az, t->bx, t->by, t->bz, 0.03f, 0.22f, 0x9030a0ff, dx, dz); ruban(t->ax, t->ay, t->az, t->bx, t->by, t->bz, 0.01f, 0.07f, 0xffa0f0ff, dx, dz); continue; }
+			/* 27/12 (dev : « réduis l'éclairage quand je tire ») : une traçante fine qui file vers le sol, au lieu d'un trait lumineux continu */
+			float lx = t->bx - t->ax, ly = t->by - t->ay, lz = t->bz - t->az, L = sqrtf(lx * lx + ly * ly + lz * lz) + 0.01f, u = 1 - t->vie / 0.07f, s0 = 6 + u * L, s1 = s0 + 9; if (s1 > L) s1 = L; if (s0 > s1 - 0.5f) continue; s0 /= L; s1 /= L;
+			ruban(t->ax + lx * s0, t->ay + ly * s0, t->az + lz * s0, t->ax + lx * s1, t->ay + ly * s1, t->az + lz * s1, 0.012f + 0.03f * s0, 0.012f + 0.03f * s1, 0x7060b0f0, dx, dz); continue; }
 		if (t->c == TRACE_LASER) { ruban(t->ax, t->ay, t->az, t->bx, t->by, t->bz, 0.03f, 0.16f, 0xb02020ff, dx, dz); ruban(t->ax, t->ay, t->az, t->bx, t->by, t->bz, 0.01f, 0.05f, 0xffb0b0ff, dx, dz); continue; }
-		SommetC *v = sceGuGetMemory(2 * sizeof(SommetC) + 6 * sizeof(SommetC));
+		SommetC *v = sceGuGetMemory(2 * sizeof(SommetC));
 		/* traçante : seulement un segment de 6 m qui avance */
 		float k = 1.0f - t->vie / 0.07f, lx = t->bx - t->ax, ly = t->by - t->ay, lz = t->bz - t->az;
 		float L = sqrtf(lx * lx + ly * ly + lz * lz) + 0.01f, s0 = k * L, s1 = s0 + 6; if (s1 > L) s1 = L;
 		v[0].c = t->c; v[0].x = t->ax + lx * s0 / L; v[0].y = t->ay + ly * s0 / L; v[0].z = t->az + lz * s0 / L;
 		v[1].c = t->c; v[1].x = t->ax + lx * s1 / L; v[1].y = t->ay + ly * s1 / L; v[1].z = t->az + lz * s1 / L;
 		sceGuDrawArray(GU_LINES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 2, 0, v);
-		if (k < 0.5f && !(t->c == TRACE_PATRICK && vue_fps && visee_k > 0.5f)) {   /* éclair de bouche : deux triangles en étoile (pas devant l'œil quand Patrick vise : il cachait la cible) */
-			SommetC *e = v + 2; u32 c = 0xc02090ff; float s = 0.12f, ux = -dz * s, uz = dx * s;
-			e[0] = (SommetC){c, t->ax - ux, t->ay, t->az - uz}; e[1] = (SommetC){c, t->ax + ux, t->ay + s * 0.3f, t->az + uz}; e[2] = (SommetC){c, t->ax, t->ay + s, t->az};
-			e[3] = (SommetC){c, t->ax - ux, t->ay + s * 0.6f, t->az - uz}; e[4] = (SommetC){c, t->ax + ux, t->ay + s * 0.6f, t->az + uz}; e[5] = (SommetC){c, t->ax, t->ay - s * 0.5f, t->az};
-			sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, e);
+		if (k < 0.35f && !(t->c == TRACE_PATRICK && vue_fps)) {   /* éclair de bouche : 27/12 : petite lueur douce (centre clair, bord transparent) ; à la première personne il est dessiné sur l'arme */
+			SommetC *e = sceGuGetMemory(8 * sizeof(SommetC)); const float r = 0.10f; static const float C6[6] = {1, 0.5f, -0.5f, -1, -0.5f, 0.5f}, S6[6] = {0, 0.866f, 0.866f, 0, -0.866f, -0.866f}; e[0] = (SommetC){0x90a0d8ff, t->ax, t->ay, t->az};
+			for (int j = 0; j < 7; j++) { float a = r * (j & 1 ? 0.6f : 1); e[j + 1] = (SommetC){0x002070ff, t->ax - dz * C6[j % 6] * a, t->ay + S6[j % 6] * a, t->az + dx * C6[j % 6] * a}; }
+			sceGuDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 8, 0, e);
 		}
 	}
 	if (arme == A_LASER && vue_fps && scene == S_JEU && !cine_actif && patrick->etat != E_MORT && recharge_t <= 0 && !balade) b_faisceau(ex, ez, dx, dz);
@@ -1504,32 +1507,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		}
 		sceGuDisable(GU_CULL_FACE); sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, k, 0, v); sceGuEnable(GU_CULL_FACE);
 	}
-	sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);   /* sans cela la fumée était blanche quand aucun impact n'avait été dessiné */
-	for (int i = 0; i < MAX_BOUMS; i++) {
-		Boum *b = &boums[i]; if (b->t <= 0) continue;
-		float ux = -dz, uz = dx;   /* horizontale, perpendiculaire à la vue */
-		for (int couche = 0; couche < 2; couche++) {
-			float r, cy, a; u32 c0, c1;
-			if (couche == 0) {   /* boule de feu : 0 - 0,5 s */
-				if (b->t > 0.5f) continue; float k = b->t / 0.5f;
-				r = 0.8f + 3.0f * sqrtf(k); cy = b->y + 0.6f + k; a = 235 * (1 - k) * (1 - k * 0.3f); c0 = 0x40c0ff; c1 = 0x1060ff;
-			} else {   /* fumée : 0,1 - 1,8 s */
-				if (b->t < 0.1f) continue; float k = b->t / 1.8f;
-				r = 1.4f + 2.6f * k; cy = b->y + 1.0f + k * 2.5f; a = 150 * (1 - k); c0 = 0x585858; c1 = 0x383838;
-			}
-			if (b->g > 1) { r *= b->g; cy = b->y + (cy - b->y) * (couche ? 1.7f : 1.3f); if (couche) { c0 = 0x343a40; c1 = 0x282c30; a = 235 * (1 - b->t / 3.6f); r = 2.0f + 5.5f * (b->t / 3.6f); cy = b->y + 1.5f + 6 * (b->t / 3.6f); } }
-			if (a < 2) continue;
-			SommetC *v = sceGuGetMemory(30 * sizeof(SommetC));
-			u32 cc = ((u32)a << 24) | c0, ce = ((u32)(a * (b->g > 1 ? (couche ? 0.0f : 0.5f) : 0.3f)) << 24) | c1;
-			for (int j = 0; j < 10; j++) {
-				float a0 = 6.2832f * j / 10, a1 = 6.2832f * (j + 1) / 10;
-				v[j * 3] = (SommetC){cc, b->x, cy, b->z};
-				v[j * 3 + 1] = (SommetC){ce, b->x + ux * cosf(a0) * r, cy + sinf(a0) * r, b->z + uz * cosf(a0) * r};
-				v[j * 3 + 2] = (SommetC){ce, b->x + ux * cosf(a1) * r, cy + sinf(a1) * r, b->z + uz * cosf(a1) * r};
-			}
-			sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 30, 0, v);
-		}
-	}
+	sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
 	ville_panaches(ex, ez, dx, dz);
 	feu_dessiner(ex, ey, ez, dx, dz);
 	pluie_dessiner(ex, ey, ez, dx, dz);
@@ -1578,7 +1556,7 @@ static void dessiner_bras(float dt, int visee) {
 	}
 	sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-	if (arme == A_MITR) {   /* mitrailleuse à la porte de l'hélicoptère : elle suit le regard */
+	if (arme == A_MITR && !bras_soldat) {   /* mitrailleuse à la porte de l'hélicoptère : elle suit le regard */
 		static float km; if (p->rafale == 6) km = 1; else if (km > 0 && (km -= dt * 12) < 0) km = 0;
 		sceGumTranslate(&(ScePspFVector3){0, -1.62f, -0.62f + 0.035f * km}); sceGumRotateY(PI); sceGumUpdateMatrix(); modele_dessiner(&mod_mitr, 0, 0); sceGuDisable(GU_LIGHTING);
 		if (p->rafale > 3) {
@@ -1632,16 +1610,13 @@ static void dessiner_bras(float dt, int visee) {
 	if (vk >= 1 && recharge_t <= 0) modele_dessiner(mb, clip_bras - 1000 * arme, 0);
 	else modele_dessiner_melange(mb, clip_bras - 1000 * arme, t_bras, clip_bras - 1000 * arme, 0, recharge_t > 0 ? 0 : vk);
 	sceGuDisable(GU_LIGHTING);
-	if (p->rafale > 4 && arme != A_VSS) {   /* éclair au bout du canon (position mesurée sur le fusil du clip de tir) */
+	if (p->rafale > 4 && arme != A_VSS) {   /* 27/12 (dev : « réduis l'éclairage, ce n'est pas professionnel ») : une bouffée de gaz pâle, courte et douce, au bout du canon ; plus d'étoile colorée */
 		sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffffff); sceGuDisable(GU_CULL_FACE);
-		float x = ARMES[arme].bx, y = ARMES[arme].by, z = ARMES[arme].bz, s = (0.035f + alea() * 0.03f) * (rec > 1.5f ? 1.5f : ARMES[arme].court ? 0.6f : 1), s2 = s * 0.4f;
-		if (vk > 0) { s *= 1 - 0.55f * vk; s2 = s * 0.4f; y -= 0.012f * vk; }   /* en visant : éclair plus petit et plus bas, il ne cache pas la cible */
-		SommetC *e = sceGuGetMemory(12 * sizeof(SommetC)); u32 col = 0xc02090ff, coeur = 0xe080e0ff;
-		e[0] = (SommetC){col, x - s, y, z}; e[1] = (SommetC){col, x + s, y, z}; e[2] = (SommetC){col, x, y + s2, z};
-		e[3] = (SommetC){col, x - s, y, z}; e[4] = (SommetC){col, x, y - s2, z}; e[5] = (SommetC){col, x + s, y, z};
-		e[6] = (SommetC){col, x, y - s, z}; e[7] = (SommetC){col, x + s2, y, z}; e[8] = (SommetC){col, x, y + s, z};
-		e[9] = (SommetC){coeur, x, y - s, z}; e[10] = (SommetC){coeur, x, y + s, z}; e[11] = (SommetC){coeur, x - s2, y, z};
-		sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, e);
+		float x = ARMES[arme].bx, y = ARMES[arme].by, z = ARMES[arme].bz, s = (0.022f + alea() * 0.012f) * (rec > 1.5f ? 1.35f : ARMES[arme].court ? 0.6f : 1), tour = alea() * 6.28f;
+		if (vk > 0) { s *= 1 - 0.55f * vk; y -= 0.012f * vk; }   /* en visant : plus petit et plus bas, il ne cache pas la cible */
+		SommetC *e = sceGuGetMemory(12 * sizeof(SommetC)); u32 coeur = p->rafale > 5 ? 0x78a8d0f0 : 0x3c90b8e0; e[0] = (SommetC){coeur, x, y, z};
+		for (int k = 0; k < 11; k++) { int q = k % 10; float a = tour + q * 0.6283f, r = s * (q & 1 ? 0.55f : 1.0f + 0.35f * ((q * 7) % 5) / 5.0f); e[k + 1] = (SommetC){0x003070c0, x + cosf(a) * r, y + sinf(a) * r, z}; }
+		sceGuDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, e);
 		sceGuDisable(GU_BLEND);
 	}
 }

@@ -193,9 +193,9 @@ static void son_place(int son, float x, float z, float vol, float portee) {
 static void obus_tomber(float x, float z) {
 	float y = monde_sol(x, z), d = jusqu_a(x, z, patrick->x, patrick->z);
 	int k = 0; for (int i = 1; i < MAX_BOUMS; i++) if (boums[i].t <= 0) { k = i; break; } else if (boums[i].t > boums[k].t) k = i;
-	boums[k] = (Boum){x, y, z, 0.001f, 1.9f}; son_place(SON_BOUM, x, z, 1.0f, 95); { float s = 0.75f * (1 - d / 60); if (s > secousse) secousse = s; }
+	boums[k] = (Boum){x, y, z, 0.001f, 1.9f}; feu_explosion(x, y, z, 1.9f); son_place(SON_BOUM, x, z, 1.0f, 95); { float s = 0.75f * (1 - d / 60); if (s > secousse) secousse = s; }
 	for (int i = 0, n = 0; i < MAX_PARTS && n < 34; i++) if (parts[i].vie <= 0) { Part *p = &parts[i]; n++; float a = alea() * 6.2832f, v = 1.5f + alea() * 5; p->x = x; p->y = y + 0.3f; p->z = z; p->vx = cosf(a) * v; p->vz = sinf(a) * v; p->vy = 2 + alea() * 7; p->vie = 0.7f + alea() * 0.7f; p->c = n % 3 == 0 ? 0xff3070d0 : n % 3 == 1 ? 0xff4a6080 : 0xff5a7aa8; }
-	for (int i = 0; i < 9; i++) feu_poussiere(x + (alea() - 0.5f) * 3, y + alea() * 1.5f, z + (alea() - 0.5f) * 3, (alea() - 0.5f) * 2.5f, (alea() - 0.5f) * 2.5f, 0x506070);
+	for (int i = 0; i < 4; i++) feu_poussiere(x + (alea() - 0.5f) * 3, y + alea() * 1.5f, z + (alea() - 0.5f) * 3, (alea() - 0.5f) * 2.5f, (alea() - 0.5f) * 2.5f, 0x506070);
 	if (ville_feux < 8 && alea() < 0.5f && sol_libre(x, z, 0.8f)) { int f = feu_ajouter(x, y, z, 0.8f + alea() * 0.5f, 1.3f + alea()); if (f >= 0) { ville_feux++; feu_eteindre(f, 45); } }
 	alerter(x, z, 0); ville_souffle(x, y, z, 0);
 }

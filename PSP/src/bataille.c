@@ -28,20 +28,49 @@ static void b_vider(Modele *m, const Modele *a, const Modele *b, int clips) {   
 	memset(m, 0, sizeof *m);
 }
 static int b_mod;
+static int b_engin_charger(Modele *m, const char *nom) {   /* data/<nom>.mkm et, s'il existe, data/<nom>_loin.mkm (au-delà de 30 m) */
+	char c[48]; sprintf(c, "data/%s.mkm", nom); if (modele_charger(m, c)) return 0; sprintf(c, "data/%s_loin.mkm", nom);
+	Modele *l = calloc(1, sizeof *l); if (modele_charger(l, c) == 0) m->loin = l; else free(l); return 1;
+}
+static void b_engin_rendre(Modele *m) { if (m->loin) { b_vider(m->loin, 0, 0, 1); free(m->loin); } b_vider(m, 0, 0, 1); }
+/* 27/12, dev : « Patrick en soldat, c'est comme un futur qu'on nous montre avant la première mission ». Il s'engage en 2013 : treillis, casque, gilet et gants
+   (outils/patrick_soldat.sh), pour cette mission seulement. patrick_v13 reste chargé et revient après. */
+static Modele b_ps, b_psm, b_psl;
+static void patrick_bras(int soldat) {
+	if (!bras_neufs || soldat == bras_soldat) return; b_vider(&mod_bras, 0, 0, 1); b_vider(&mod_bras_m, 0, 0, 1); bras_soldat = 0;
+	if (soldat) { bras_soldat = modele_charger(&mod_bras, "data/bras_soldat_long.mkm") == 0; if (bras_soldat && modele_charger(&mod_bras_m, "data/bras_soldat_main.mkm")) { b_vider(&mod_bras, 0, 0, 1); bras_soldat = 0; } }
+	if (!bras_soldat) { modele_charger(&mod_bras, "data/bras_armes_long.mkm"); modele_charger(&mod_bras_m, "data/bras_armes_main.mkm"); }
+	clips_soldat(&mod_bras, &cs_bras); clip_bras_m = modele_clip(&mod_bras_m, "debout_machette"); clip_bras = -1;
+}
+static void patrick_soldat(int oui) {
+	if (oui && !b_ps.nb_parties && mod_patrick.proche == &mod_patrick_v10) {
+		const Modele *t[2] = {&b_ps, &b_psm};
+		if (modele_charger_tenue(&b_ps, "data/patrick_soldat.mkm", &mod_patrick_v10, 0, 0) == 0) {
+			if (modele_charger_tenue(&b_psm, "data/patrick_soldat_moyen.mkm", &mod_patrick_v10, t, 1) == 0) { b_ps.moyen = &b_psm; if (modele_charger_tenue(&b_psl, "data/patrick_soldat_loin.mkm", &mod_patrick_v10, t, 2) == 0) b_psm.loin = &b_psl; }
+			mod_patrick.proche = &b_ps; }
+	} else if (!oui && b_ps.nb_parties) { mod_patrick.proche = &mod_patrick_v10; if (b_psl.nb_parties) b_vider(&b_psl, &b_ps, &b_psm, 0); if (b_psm.nb_parties) b_vider(&b_psm, &b_ps, 0, 0); b_vider(&b_ps, 0, 0, 0); }
+	patrick_bras(oui);
+}
 static void b_charger(void) {
 	if (b_mod) return; b_mod = 1;
 	const Modele *deja[2] = {&mod_fardc, &mod_b_fardc};
 	if (fardc_ok && modele_charger_tenue(&mod_b_fardc, "data/fardc_pro.mkm", &mod_fardc, deja, 1) == 0) {
 		b_pro = 1; if (modele_charger_tenue(&mod_b_fardc_loin, "data/fardc_pro_loin.mkm", &mod_fardc, deja, 2) == 0) mod_b_fardc.loin = &mod_b_fardc_loin; }
-	b_tech_ok = pickup_ok && modele_charger(&mod_b_tech, "data/pickup_fardc.mkm") == 0; b_camion_ok = modele_charger(&mod_b_camion, "data/camion_rdc.mkm") == 0;
-	b_camion23_ok = modele_charger(&mod_b_camion23, "data/camion_m23.mkm") == 0; b_helico_ok = modele_charger(&mod_b_helico, "data/helico_fardc.mkm") == 0;
+	/* 27/12 (dev : « voitures : télécharge des modèles 3D, modifie le rendu, chaque objet réel mais léger ») : outils/vehicules_telecharges.sh ; les premiers modèles restent dans data/ et servent de repli */
+	b_tech_ok = pickup_ok && (b_engin_charger(&mod_b_tech, "hilux_fardc") || modele_charger(&mod_b_tech, "data/pickup_fardc.mkm") == 0); b_camion_ok = b_engin_charger(&mod_b_camion, "camion2_rdc") || modele_charger(&mod_b_camion, "data/camion_rdc.mkm") == 0;
+	b_camion23_ok = b_engin_charger(&mod_b_camion23, "camion2_m23") || modele_charger(&mod_b_camion23, "data/camion_m23.mkm") == 0; b_helico_ok = b_engin_charger(&mod_b_helico, "helico2_fardc") || modele_charger(&mod_b_helico, "data/helico_fardc.mkm") == 0;
+	b_tech23_ok = pickup_ok && b_engin_charger(&mod_b_tech23, "hilux_m23"); b_mi24_ok = b_engin_charger(&mod_b_mi24, "helico_mi24"); b_blinde_ok = b_engin_charger(&mod_b_blinde, "blinde_fardc");
+	if (b_tech23_ok) b_clip_tech23 = modele_clip(&mod_b_tech23, "Rouler"); if (b_mi24_ok) b_clip_mi24 = modele_clip(&mod_b_mi24, "Voler"); if (b_blinde_ok) b_clip_blinde = modele_clip(&mod_b_blinde, "Rouler");
+	patrick_soldat(1);
 	if (b_tech_ok) b_clip_tech = modele_clip(&mod_b_tech, "Rouler"); if (b_camion_ok) b_clip_cam = modele_clip(&mod_b_camion, "Rouler"); if (b_camion23_ok) b_clip_cam23 = modele_clip(&mod_b_camion23, "Rouler"); if (b_helico_ok) b_clip_vol = modele_clip(&mod_b_helico, "Voler");
 	perso_tex_oublier();
 }
 static void b_rendre(void) {
 	if (!b_mod) return; b_mod = 0; perso_tex_oublier();
 	if (mod_b_fardc.loin) b_vider(&mod_b_fardc_loin, &mod_fardc, &mod_b_fardc, 0); if (b_pro) b_vider(&mod_b_fardc, &mod_fardc, 0, 0);
-	if (b_tech_ok) b_vider(&mod_b_tech, 0, 0, 1); if (b_camion_ok) b_vider(&mod_b_camion, 0, 0, 1); if (b_camion23_ok) b_vider(&mod_b_camion23, 0, 0, 1); if (b_helico_ok) b_vider(&mod_b_helico, 0, 0, 1);
+	if (b_tech_ok) b_engin_rendre(&mod_b_tech); if (b_camion_ok) b_engin_rendre(&mod_b_camion); if (b_camion23_ok) b_engin_rendre(&mod_b_camion23); if (b_helico_ok) b_engin_rendre(&mod_b_helico);
+	if (b_tech23_ok) b_engin_rendre(&mod_b_tech23); if (b_mi24_ok) b_engin_rendre(&mod_b_mi24); if (b_blinde_ok) b_engin_rendre(&mod_b_blinde);
+	patrick_soldat(0); b_tech23_ok = b_mi24_ok = b_blinde_ok = 0;
 	b_pro = b_tech_ok = b_camion_ok = b_camion23_ok = b_helico_ok = 0;
 }
 
@@ -105,7 +134,7 @@ static void b_fig_maj(Fig *f, float dt) {
 	if ((f->cd -= dt) <= 0) {   /* une rafale vers l'autre camp */
 		if (f->rafale <= 0) f->rafale = 3 + rand() % 4; f->rafale--; f->cd = f->rafale > 0 ? 0.12f : b_alea(0.5f, 1.7f);
 		float s = f->eq ? -1 : 1, bx = p->x + sinf(p->a) * 0.75f, by = p->y + 1.0f, bz = p->z + cosf(p->a) * 0.75f, ex = p->x + b_alea(-14, 14), ez = p->z + s * b_alea(34, 60);
-		ajouter_trace(bx, by, bz, ex, monde_sol(ex, ez) + b_alea(0, 2), ez, f->eq ? 0xa060c0a0 : 0xa040a0ff); if (f->rafale == 0 && alea() < 0.35f) k12_trace_son(p->x, p->z, 0);
+		ajouter_trace(bx, by, bz, ex, monde_sol(ex, ez) + b_alea(0, 2), ez, f->eq ? 0x7060c0a0 : 0x7040a0ff); if (f->rafale == 0 && alea() < 0.35f) k12_trace_son(p->x, p->z, 0);
 	}
 	if (f->t <= 0) { if (alea() < 0.45f) b_fig_tomber(f); else { f->etat = FG_COURT; f->t = 6; b_fig_but(f); } }   /* touché, ou bond en avant */
 }
@@ -149,7 +178,7 @@ static void b_m23_maj(float dt) {
 		if (z < -146) z = -146 + alea() * 4; if (fabsf(x) > 140 || !sol_libre(x, z, 0.6f) || b_visible(x, z)) continue;
 		Perso *q = k12_m23(x, z, 0, 1); if (!q) return;
 		if (b_fuite && alea() < 0.72f) { b_fuir(q); return; }
-		q->k_loin = b_alea(10, 28); if (alea() < 0.27f) { a_la_machette(q); q->pv = DIF->pv * 7 / 10; }
+		q->k_loin = b_alea(10, 28); if (alea() < 0.36f) { a_la_machette(q); q->pv = DIF->pv * 7 / 10; }
 		return;
 	}
 }
@@ -182,7 +211,7 @@ static void b_tech_tirer(Engin *e, float dt) {   /* la mitrailleuse de nos voitu
 	if (e->rafale <= 0) e->rafale = 7 + rand() % 6; e->rafale--; e->tir_cd = e->rafale > 0 ? 0.105f : b_alea(0.8f, 1.8f);
 	float ga = e->a + e->tr, px, pz; engin_local(e, 0, -0.85f, &px, &pz); float bx = px + sinf(ga) * 1.35f, bz = pz + cosf(ga) * 1.35f, by = e->y + PICKUP_Y + 1.15f, ex = cx[k] + b_alea(-2, 2), ez = cz[k] + b_alea(-2, 2), ey = monde_sol(ex, ez) + b_alea(0, 1.6f);
 	if (cib[k] && alea() < 0.22f) { blesser(cib[k], 45, e->x, e->z); ex = cib[k]->x; ez = cib[k]->z; ey = cib[k]->y + 1.2f; impact(ex, ey, ez, 1); } else if (!cib[k] && alea() < 0.08f) { Fig *f = b_fig_proche(ex, ez, 4, 0); if (f) b_fig_tomber(f); }
-	ajouter_trace(bx, by, bz, ex, ey, ez, 0xc060d0a0); k12_trace_son(e->x, e->z, 1);
+	ajouter_trace(bx, by, bz, ex, ey, ez, 0x8060d0a0); k12_trace_son(e->x, e->z, 1);
 }
 static void b_rouler(Engin *e, float x, float z, float vmax, float dt) {   /* avance vers un point, ralentit en arrivant */
 	float dx = x - e->x, dz = z - e->z, d = sqrtf(dx * dx + dz * dz), v = d < 1 ? 0 : d < 8 ? vmax * d / 8 : vmax; e->v += (v - e->v) * (dt * 1.5f > 1 ? 1 : dt * 1.5f);
@@ -191,8 +220,17 @@ static void b_rouler(Engin *e, float x, float z, float vmax, float dt) {   /* av
 	e->x += sinf(e->a) * e->v * dt; e->z += cosf(e->a) * e->v * dt; e->roue += e->v * dt / 2.6f; e->y = monde_sol(e->x, e->z) + (e->v > 0.5f ? sinf(e->t * 12) * 0.02f : 0);
 }
 static void b_brule(Engin *e, float r, float h) { e->detruit = 1; e->v = 0; ennemi_explose = 1; exploser(e->x, e->y + 0.8f, e->z); ennemi_explose = 0; obus_tomber(e->x, e->z); feu_ajouter(e->x, e->y + 1.0f, e->z, r, h); }
+static void b_solide(const Engin *e, float L, float l) {   /* un véhicule est solide */
+	float px = patrick->x - e->x, pz = patrick->z - e->z, s = sinf(e->a), c = cosf(e->a), av = px * s + pz * c, la = px * c - pz * s;
+	if (fabsf(av) < L && fabsf(la) < l) { float ea = L - fabsf(av), el = l - fabsf(la); if (el < ea) la += la > 0 ? el : -el; else av += av > 0 ? ea : -ea; patrick->x = e->x + av * s + la * c; patrick->z = e->z + av * c - la * s; }
+}
+static void b_blinde_tirer(Engin *e, float dt) {   /* la mitrailleuse du blindé à roues : de courtes rafales vers les lignes du M23 */
+	if ((e->tir_cd -= dt) > 0) return; static float tx, tz; if (e->rafale <= 0) { e->rafale = 5 + rand() % 5; Fig *f = b_fig_proche(e->x, e->z, 90, 0); tx = f ? f->p.x : e->x + b_alea(-20, 20); tz = f ? f->p.z : e->z - 60; if (f && alea() < 0.3f) b_fig_tomber(f); }
+	e->rafale--; e->tir_cd = e->rafale > 0 ? 0.12f : b_alea(1.4f, 3.0f); float bx, bz; engin_local(e, 0, 1.2f, &bx, &bz); float ex = tx + b_alea(-1.6f, 1.6f), ez = tz + b_alea(-1.6f, 1.6f); ajouter_trace(bx, e->y + 2.1f, bz, ex, monde_sol(ex, ez) + b_alea(0, 1.4f), ez, 0x8060d0a0); if (e->rafale & 1) k12_trace_son(e->x, e->z, 1);
+}
 static int b_engin_maj(Engin *e, float dt) {   /* 1 : mouvement réglé ici, pas par maj_engins */
 	if (e->type == EN_HELICO) { e->roue += dt; return 1; }
+	if (e == b_eblinde) { float z = b_front + 13; if (k12_etape < 3 && z < 20) z = 20; b_rouler(e, k12_etape >= 6 ? -13 : -19, z, 4, dt); if (!cine_actif) b_blinde_tirer(e, dt); if (!k12_rail && !cine_actif) b_solide(e, 3.0f, 1.6f); return 1; }
 	if (e->type == EN_CAMION && e->role == 2) {   /* camion du M23 : le barrage, ou en fuite */
 		if (e->detruit) {   /* la carcasse du barrage est soufflée hors de la route : nos voitures passent */
 			if (e == b_barrage && e->ph < 2) { e->pt += dt / 0.7f; float u = e->pt > 1 ? 1 : e->pt, k = 1 - (1 - u) * (1 - u); e->x = -1 - 8.5f * k; e->z = -2 - 3 * k; e->a = 1.42f - 0.5f * k; e->y = monde_sol(e->x, e->z) + 4 * u * (1 - u) * 1.3f; e->roul = 0.10f * k; if (u >= 1) { e->ph = 2; monde_boite_ajouter(e->x, e->z, 1.3f, 3.6f, e->a, 2.4f); feu_ajouter(e->x, e->y + 1, e->z, 1.8f, 3.2f); } }
@@ -206,10 +244,7 @@ static int b_engin_maj(Engin *e, float dt) {   /* 1 : mouvement réglé ici, pas
 	if (e->chemin >= 0) { e->s += e->v * dt; if (e->s >= chemin_long(e->chemin)) { e->chemin = -1; e->v = 0; } else { float x, z, a; chemin_pos(e->chemin, e->s, &x, &z, &a); e->x = x + cosf(a) * e->lat; e->z = z - sinf(a) * e->lat; e->a += ecart_angle(e->a, a) * (dt * 3 > 1 ? 1 : dt * 3); e->roue += e->v * dt / 2.8f; } e->y = monde_sol(e->x, e->z); }
 	else if (e->type == EN_PICKUP) { float av = e == b_tech[0] ? 6 : 17, z = b_front + av; if (k12_etape < 3 && z < 12 + av * 0.5f) z = 12 + av * 0.5f; b_rouler(e, b_route(z) + (e == b_tech[0] ? 2.4f : -2.2f), z, 5, dt); }
 	else if (e->type == EN_CHAR) { float z = b_front + 20; b_rouler(e, k12_etape >= 6 ? 12 : 21, z, 3.2f, dt); }
-	if (!k12_rail && !cine_actif) {   /* un véhicule est solide */
-		float px = patrick->x - e->x, pz = patrick->z - e->z, s = sinf(e->a), c = cosf(e->a), av = px * s + pz * c, la = px * c - pz * s, L = e->type == EN_CHAR ? 3.9f : e->type == EN_CAMION ? 3.9f : 2.9f, l = e->type == EN_CHAR ? 2.2f : 1.55f;
-		if (fabsf(av) < L && fabsf(la) < l) { float ea = L - fabsf(av), el = l - fabsf(la); if (el < ea) la += la > 0 ? el : -el; else av += av > 0 ? ea : -ea; patrick->x = e->x + av * s + la * c; patrick->z = e->z + av * c - la * s; }
-	}
+	if (!k12_rail && !cine_actif) b_solide(e, e->type == EN_CHAR ? 3.9f : e->type == EN_CAMION ? 3.9f : 2.9f, e->type == EN_CHAR ? 2.2f : 1.55f);
 	if (e->type == EN_PICKUP) b_tech_tirer(e, dt);
 	if (e->type == EN_CHAR && !cine_actif) {   /* un obus toutes les neuf secondes, loin de Patrick et des nôtres */
 		if (e->tir_cd < 2 && e->coups == 0) { e->coups = 1; e->cote = e->x + b_alea(-45, 45); e->choc = b_front - b_alea(34, 62); }
@@ -237,7 +272,7 @@ static void b_snipers_maj(float dt) {
 		b_snip_t[i] = b_alea(6, 9.5f) * DIF->attente; float bx, by, bz, ex, ey, ez; bouche(q, &bx, &by, &bz); float ch = (patrick->vit > 4 ? 0.22f : patrick->vit > 0.5f ? 0.42f : 0.62f) * (couvert || accroupi ? 0.4f : 1) * DIF->precision;
 		if (monde_vue_libre(bx, by, bz, patrick->x, patrick->y + cible_y, patrick->z) && alea() < ch) { blesser(patrick, 26, q->x, q->z); dernier_coup = 0; flash_rouge = 0.45f; ex = patrick->x; ey = patrick->y + 1.2f; ez = patrick->z; son_jouer(SON_TOUCHE, 0.9f, 0); }
 		else { ex = patrick->x + b_alea(-1.6f, 1.6f); ez = patrick->z + b_alea(-1.6f, 1.6f); ey = monde_sol(ex, ez) + 0.05f; impact(ex, ey, ez, 0); son_jouer(SON_IMPACT, 0.6f, 0); }
-		ajouter_trace(bx, by, bz, ex, ey, ez, 0xf060a0ff); son_jouer(SON_TIR_SNIPER, 0.45f, 0);
+		ajouter_trace(bx, by, bz, ex, ey, ez, 0xa060a0ff); son_jouer(SON_TIR_SNIPER, 0.45f, 0);
 	}
 }
 static void b_mortier_creer(void) { static const float P[3][2] = {{1.5f, 0.6f}, {-1.4f, 0.9f}, {0.3f, -1.7f}}; for (int i = 0; i < 3; i++) { Perso *q = k12_m23(B_MORT_X + P[i][0], B_MORT_Z + P[i][1], 0, 0); b_serv[i] = q; if (q) { q->pv = 70; scr_tenir(q, i ? cs_m23.arme : cs_m23.tir); scr_regarder(q, B_MORT_X + 20, B_MORT_Z + 30); } } b_cd_mort = 3; }
@@ -258,7 +293,7 @@ static void b_obus_maj(float dt) {   /* le fracas : des obus tombent partout, à
 static void b_perdues(float dt) {   /* balles perdues : le ciel au-dessus de la ligne n'est jamais vide */
 	static float cd; if (b_fuite || (cd -= dt) > 0) return; cd = b_alea(0.04f, 0.16f); static int salve; static float sx, sz, tx, tz; static int s;
 	if (salve-- <= 0) { salve = 3 + rand() % 5; s = alea() < 0.6f; float x = patrick->x + b_alea(-45, 45); sx = x; tx = x + b_alea(-22, 22); sz = s ? b_front - b_alea(30, 55) : b_front + b_alea(6, 26); tz = s ? b_front + b_alea(10, 40) : b_front - b_alea(30, 60); }
-	float qx = tx - patrick->x, qz = tz - patrick->z; if (qx * qx + qz * qz < 9) { salve = 0; return; } float ex = tx + b_alea(-1.5f, 1.5f), ez = tz + b_alea(-1.5f, 1.5f), h = alea() < 0.5f ? 0.1f : b_alea(1, 5); ajouter_trace(sx, monde_sol(sx, sz) + 1.4f, sz, ex, monde_sol(ex, ez) + h, ez, s ? 0xe04090ff : 0xe070f0a0);
+	float qx = tx - patrick->x, qz = tz - patrick->z; if (qx * qx + qz * qz < 9) { salve = 0; return; } float ex = tx + b_alea(-1.5f, 1.5f), ez = tz + b_alea(-1.5f, 1.5f), h = alea() < 0.5f ? 0.1f : b_alea(1, 5); ajouter_trace(sx, monde_sol(sx, sz) + 1.4f, sz, ex, monde_sol(ex, ez) + h, ez, s ? 0x804090ff : 0x8060c890);
 	if (h < 0.2f && qx * qx + qz * qz < 30 * 30) impact(ex, monde_sol(ex, ez) + 0.05f, ez, 0); if (salve == 0) k12_trace_son(sx, sz, s);
 }
 static void b_monde(float dt) {   /* tout ce qui vit autour de Patrick, à chaque image, cinématiques comprises */
@@ -271,6 +306,17 @@ static void b_monde(float dt) {   /* tout ce qui vit autour de Patrick, à chaqu
 static void b_helico_place(float t) {   /* t : temps depuis le décollage ; grand ovale au-dessus de la fuite, porte de Patrick vers le centre */
 	Engin *e = b_hel; if (!e) return; float sol = monde_sol(B_LZ_X, B_LZ_Z), k = lisse(t / 7), tour = t < 3 ? 0 : t < 9 ? (t - 3) * (t - 3) / 12 : t - 6, th = 1.5708f - tour * 0.235f, l = sqrtf(44 * 44 * sinf(th) * sinf(th) + 36 * 36 * cosf(th) * cosf(th));
 	e->x = 44 * cosf(th); e->z = -96 + 36 * sinf(th); e->a = 1.5708f + ecart_angle(1.5708f, atan2f(44 * sinf(th) / l, -36 * cosf(th) / l)); e->y = sol + 16.5f * k + sinf(t * 0.7f) * 0.5f * k; e->roul = (-0.13f + sinf(t * 0.9f) * 0.02f) * k; e->v = t < 3 ? 0 : 11;
+}
+/* 27/12 : le Mi-24 des FARDC ouvre la route : même ovale, plus large, plus haut et en avance ; des roquettes par paires sur les fuyards, loin de l'appareil de Patrick */
+static void b_mi24_place(float t) {
+	Engin *e = b_emi24; if (!e) return; if (t < 5) { e->y = -200; return; }
+	float th = 1.5708f - (t - 6) * 0.235f - 0.95f + 0.12f * sinf(t * 0.23f), l = sqrtf(66 * 66 * sinf(th) * sinf(th) + 50 * 50 * cosf(th) * cosf(th)); e->x = 66 * cosf(th); e->z = -96 + 50 * sinf(th);
+	e->a = atan2f(66 * sinf(th) / l, -50 * cosf(th) / l); e->y = monde_sol(B_LZ_X, B_LZ_Z) + 21 + sinf(t * 0.5f) * 1.2f + (t < 12 ? (12 - t) * 3 : 0); e->roul = -0.16f + sinf(t * 0.8f) * 0.03f; e->v = 14;
+}
+static void b_mi24_tirer(float dt) {
+	static float cd; static int reste; Engin *e = b_emi24; if (!e || e->y < -100 || (cd -= dt) > 0) return; if (reste <= 0) reste = 4; reste--; cd = reste ? 0.28f : b_alea(5.5f, 8.5f);
+	static float tx, tz; if (reste == 3) { Fig *f = b_fig_proche(e->x * 0.4f, -110, 60, 0); tx = f ? f->p.x : b_alea(-40, 40); tz = f ? f->p.z : -115; } float x = tx + b_alea(-5, 5), z = tz + b_alea(-5, 5), dx = x - patrick->x, dz = z - patrick->z; if (dx * dx + dz * dz < 24 * 24) return;
+	float bx, bz; engin_local(e, reste & 1 ? 2.2f : -2.2f, 1.0f, &bx, &bz); ajouter_trace(bx, e->y + 1.3f, bz, x, monde_sol(x, z), z, 0xa070b0f0); for (int i = 0; i < 3; i++) feu_nuage(bx, e->y + 1.3f, bz, 0, 0, 0, 0.35f, 1.2f, 0x909498); obus_tomber(x, z); b_fig_souffle(x, z, 0);
 }
 static void b_rail(void) {   /* Patrick, assis à la porte */
 	Engin *e = b_hel; if (!e) return; float x, z; engin_local(e, 0.98f, 0.2f, &x, &z); patrick->x = patrick->ox = x; patrick->z = patrick->oz = z; patrick->y = e->y + 0.80f - 0.56f; patrick->vit = 0; accroupi = 0;
@@ -300,8 +346,54 @@ static void b_vol_fuyards(float dt) {   /* sous l'hélicoptère : des groupes tr
 }
 
 /* ================================================================ cinématiques */
-static Engin *b_conv[3];
-static void b_plan_convoi(float t, float T, int d) { static const float a[6] = {-16, 7.5f, 108, 2, 1.5f, 70}, b[6] = {-11, 3.2f, 80, 0, 2.0f, 40}; if (d) for (int i = 0; i < 3; i++) if (b_conv[i]) b_conv[i]->v = 7; cine_cam_de(t / T, a, b); cine_noir = 1 - lisse(t / 1.6f); }
+static Engin *b_conv[3]; static void b_convoi_creer(void);
+/* 27/12, dev : « on doit avoir des scènes où le M23 massacre à la machette, il coupe le soldat ». Un poste avancé des FARDC, sans cartouches, est submergé.
+   Des soldats adultes et anonymes seulement. Les coupures sont celles de coupe.c. b_mx, b_mz : place du poste ; tout est rendu à la fin de la scène. */
+static Perso *b_mv[3], *b_ma[7]; static float b_mx, b_mz;
+static void b_mass_fin(void) { for (int i = 0; i < 3; i++) { if (b_mv[i]) k12_retirer(b_mv[i]); b_mv[i] = 0; } for (int i = 0; i < 7; i++) { if (b_ma[i]) k12_retirer(b_ma[i]); b_ma[i] = 0; } coupe_reset(); fov = 55; }
+static void b_mass_poser(Perso *q, float dx, float dz, float a) { if (!q) return; q->x = q->ox = b_mx + dx; q->z = q->oz = b_mz + dz; q->y = monde_sol(q->x, q->z); q->a = a; }
+static void b_mass_creer(float x, float z) {
+	static const float V[3][2] = {{-3.3f, 0}, {0.6f, 1.9f}, {3.6f, 0.3f}}; b_mass_fin(); b_mx = x; b_mz = z;
+	for (int i = 0; i < 3; i++) { Perso *q = b_mv[i] = k12_fardc(x + V[i][0], z + V[i][1], PI, 0, 0); if (q) { scr_tenir(q, cs_fardc.tir); q->acc = i == 1 ? 0 : 0.8f; q->k_invuln = 1; } }
+	for (int i = 0; i < 7; i++) { Perso *q = b_ma[i] = k12_m23(x - 7 + i * 2.3f + b_alea(-0.5f, 0.5f), z - 19 - (i * 5 % 7) * 1.1f, 0, 0); if (!q) continue; a_la_machette(q); q->k_invuln = 1; }
+}
+static void b_mass_frappe(int i, int v) { Perso *q = b_ma[i], *c = b_mv[v]; if (!q || !c) return; scr_regarder(q, c->x, c->z); scr_tenir(q, cs_m23m.tir); q->t = 0; q->melange = 0; }   /* le coup porte MACH_INSTANT plus tard */
+static void b_mass_couper(int v, int quoi, float dx, float dz) {
+	Perso *q = b_mv[v]; if (!q || q->etat == E_MORT) return; Perso av = *q; son_jouer(SON_SWISH, 1, 0); son_jouer(SON_IMPACT, 0.9f, 0); secousse = 0.25f;
+	if (quoi == C_BRAS) { couper_membre(q, &av, C_BRAS, dx, dz); son_jouer(SON_CRI2, 1, 0); jouer(q, cs_fardc.touche); q->k_sfin = q->k_sclip = cs_fardc.touche; q->acc = 0; return; }
+	if (quoi == C_TETE) couper_tete(q, &av, dx, dz); else couper_corps(q, &av, dx, dz);
+	q->etat = E_MORT; q->acc = 0; q->sang_t = 0; jouer(q, cs_fardc.mort); q->t = 0; tacher(q->x, q->z, 0.4f);
+}
+static void b_mass_courir(float t) {   /* les derniers tirs, puis les armes vides ; ils courent sur eux */
+	static const float C[7][2] = {{-4.1f, -1.3f}, {-2.3f, -1.2f}, {0.2f, 0.5f}, {1.7f, 0.8f}, {3.0f, -1.0f}, {4.6f, -0.9f}, {-0.6f, -0.6f}};
+	for (int i = 0; i < 9; i++) if (EV(0.2f + i * 0.21f)) { Perso *q = b_mv[i % 3], *c = b_ma[(i * 3) % 7]; if (q && c) { float x, y, z; bouche(q, &x, &y, &z); ajouter_trace(x, y, z, c->x + b_alea(-2, 2), c->y + 1, c->z - 4, 0x7060c0a0); son_jouer(SON_TIR, 0.6f, 0); } }
+	if (EV(1.3f) && b_ma[5]) { Perso *q = b_ma[5]; q->k_invuln = 0; impact(q->x, q->y + 1.2f, q->z, 1); q->etat = E_MORT; q->sang_t = 0; jouer(q, cs_m23m.mort); m23_restants--; }
+	if (EV(2.3f) || EV(2.6f) || EV(2.8f)) son_jouer(SON_VIDE, 1, 0); if (EV(1.0f) || EV(2.4f)) son_jouer(SON_CRI2, 0.5f, 0);
+	if (EV(0.02f)) for (int i = 0; i < 7; i++) if (b_ma[i]) { scr_aller(b_ma[i], b_mx + C[i][0], b_mz + C[i][1], 4.6f + (i % 3) * 0.35f); b_ma[i]->k_sfin = cs_m23m.arme; }
+}
+static void b_plan_noir0(float t, float T, int d) { static const float a[6] = {-16, 7.5f, 108, 2, 1.5f, 70}; (void)T; (void)d; cine_cam_de(0, a, a); cine_noir = 1; if (EV(0.6f) || EV(2.0f)) son_jouer(SON_BOUM, 0.25f, 0.3f); if (EV(1.3f) || EV(1.5f) || EV(1.62f) || EV(2.6f)) son_jouer(SON_TIR_LOIN, 0.6f, -0.3f); }
+static void b_plan_poste(float t, float T, int d) {   /* par-dessus leurs épaules : la vague arrive */
+	if (d) b_mass_creer(-9, 14.2f); if (t > T + 0.5f) return; b_mass_courir(t);
+	float k = lisse(t / T); cine_cam_sol(b_mx + 5.6f - 1.4f * k, 2.1f - 0.4f * k, b_mz + 6.2f - 1.2f * k, b_mx - 1.5f, 1.0f, b_mz - 6); cine_noir = 1 - lisse(t / 0.7f);
+}
+static void b_plan_bras(float t, float T, int d) {   /* le premier soldat lève son fusil vide : son bras, puis son corps */
+	if (d) { b_mass_poser(b_ma[0], -4.3f, -1.25f, 0.6f); b_mass_poser(b_ma[1], -2.2f, -1.3f, -0.5f); for (int i = 0; i < 2; i++) if (b_ma[i]) { scr_tenir(b_ma[i], cs_m23m.arme); scr_regarder(b_ma[i], b_mx - 3.3f, b_mz); } if (b_mv[0]) { b_mv[0]->acc = 0; scr_tenir(b_mv[0], cs_fardc.arme); } }
+	if (t > T + 0.5f) return; if (EV(0.35f)) b_mass_frappe(1, 0); if (EV(0.82f)) b_mass_couper(0, C_BRAS, -0.8f, 0.6f);
+	if (EV(1.75f)) b_mass_frappe(0, 0); if (EV(2.22f)) b_mass_couper(0, C_CORPS, 0.8f, 0.6f);
+	float k = lisse(t / T); fov = 50; cine_cam_sol(b_mx - 6.0f + 0.5f * k, 1.45f - 0.5f * k, b_mz + 2.0f - 0.6f * k, b_mx - 3.2f, 1.05f - 0.35f * lisse((t - 2.2f) / 0.8f), b_mz - 0.3f); cine_noir = 0;
+}
+static void b_plan_tete(float t, float T, int d) {   /* le deuxième perd la tête ; le dernier est rattrapé ; la caméra reste au ras de l'herbe */
+	if (d) { b_mass_poser(b_ma[2], 0.0f, 0.75f, 0.4f); b_mass_poser(b_ma[3], 1.8f, 0.95f, -0.8f); b_mass_poser(b_ma[4], 3.0f, -1.0f, 0.4f); for (int i = 2; i < 5; i++) if (b_ma[i]) { scr_tenir(b_ma[i], cs_m23m.arme); scr_regarder(b_ma[i], b_mx + (i < 4 ? 0.6f : 3.6f), b_mz + (i < 4 ? 1.9f : 0.3f)); } if (b_mv[1]) { b_mv[1]->acc = 0; scr_tenir(b_mv[1], cs_fardc.touche); } }
+	if (t > T + 0.5f) return; if (EV(0.45f)) b_mass_frappe(3, 1); if (EV(0.92f)) b_mass_couper(1, C_TETE, -0.75f, 0.65f);
+	if (EV(1.9f)) b_mass_frappe(4, 2); if (EV(2.37f)) b_mass_couper(2, C_CORPS, 0.6f, 0.8f);
+	if (EV(3.0f)) for (int i = 0; i < 7; i++) if (b_ma[i] && b_ma[i]->etat != E_MORT) { scr_aller(b_ma[i], b_ma[i]->x + (i - 3) * 1.5f, b_mz + 22, 3.4f); b_ma[i]->k_sfin = cs_m23m.course; }   /* ils passent par-dessus et continuent vers la ligne */
+	float k = lisse(t / T); fov = 52; cine_cam_sol(b_mx - 2.4f + 0.5f * k, 1.25f - 0.75f * k, b_mz + 4.6f, b_mx + 1.2f + 0.8f * k, 1.05f - 0.55f * k, b_mz + 0.9f); cine_noir = lisse((t - T + 0.7f) / 0.6f);
+}
+/* au milieu de la bataille : un deuxième poste, à l'est, tombe de la même façon */
+static void b_plan_poste2(float t, float T, int d) { if (d) b_mass_creer(17, -8.6f); if (t > T + 0.5f) return; b_mass_courir(t); float k = lisse(t / T); cine_cam_sol(b_mx - 5.2f + 1.0f * k, 1.9f, b_mz + 5.6f - 1.0f * k, b_mx + 1.5f, 1.0f, b_mz - 6); cine_noir = 0; }
+static const Plan M19_M[] = {{R_M19_P4, 3.8f, b_plan_poste2}, {R_M19_P5, 4.2f, b_plan_tete}};
+static void b_suivante(void); static void b_m_fin(void) { b_mass_fin(); b_suivante(); }
+static void b_plan_convoi(float t, float T, int d) { if (d) b_mass_fin(); static const float a[6] = {-16, 7.5f, 108, 2, 1.5f, 70}, b[6] = {-11, 3.2f, 80, 0, 2.0f, 40}; if (d) { b_convoi_creer(); for (int i = 0; i < 3; i++) if (b_conv[i]) b_conv[i]->v = 7; } cine_cam_de(t / T, a, b); cine_noir = 1 - lisse(t / 1.6f); }
 static void b_plan_duo(int de, int vers) { Perso *a = p2_qui(de), *b = p2_qui(vers); if (a && b) { scr_regarder(a, b->x, b->z); scr_regarder(b, a->x, a->z); m4_sur(b, a); } cine_noir = 0; }
 static void b_plan_makwala(float t, float T, int d) { (void)t; (void)T; (void)d; b_plan_duo(N_MAKWALA, 0); }
 static void b_plan_patrick(float t, float T, int d) { (void)t; (void)T; (void)d; b_plan_duo(0, N_MAKWALA); }
@@ -314,7 +406,7 @@ static void b_plan_places(float t, float T, int d) {
 	static const float a[6] = {7, 2.4f, 58, 0, 1.2f, 40}, b[6] = {3, 1.7f, 57, 0, 1.4f, 20};
 	if (d) { Perso *m = k12_nomme(N_MAKWALA), *j = k12_nomme(N_JOEL); if (m) scr_aller(m, -2.6f, 46.5f, 4.5f); if (j) scr_aller(j, 3.4f, 46.0f, 4.5f); } if (EV(0.7f)) obus_tomber(-15, 24); if (EV(1.7f)) obus_tomber(18, 18); cine_cam_de(t / T, a, b); cine_noir = lisse((t - T + 0.5f) / 0.5f);
 }
-static const Plan M19_A[] = {{R_M19_A1, 5.4f, b_plan_convoi}, {R_M19_A2, 3.8f, b_plan_makwala}, {R_M19_A3, 2.2f, b_plan_patrick}, {R_M19_A4, 3.8f, b_plan_ennemis}, {R_M19_A5, 3.0f, b_plan_places}};
+static const Plan M19_A[] = {{R_M19_P0, 3.6f, b_plan_noir0}, {R_M19_P1, 4.4f, b_plan_poste}, {R_M19_P2, 3.6f, b_plan_bras}, {R_M19_P3, 4.4f, b_plan_tete}, {R_M19_A1, 5.4f, b_plan_convoi}, {R_M19_A2, 3.8f, b_plan_makwala}, {R_M19_A3, 2.2f, b_plan_patrick}, {R_M19_A4, 3.8f, b_plan_ennemis}, {R_M19_A5, 3.0f, b_plan_places}};
 static void b_debut_combat(void) {
 	for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->type == T_M23 && q->etat == E_SCRIPT && !q->k_mont && !b_role_fixe(q)) { q->etat = E_ALERTE; q->abri = 0; q->minuterie = 2; } if (q->type == T_FARDC && q->etat == E_SCRIPT && !q->k_mont) q->etat = E_ALERTE; }
 	Perso *m = k12_nomme(N_MAKWALA), *j = k12_nomme(N_JOEL); if (m) m->k_suit = 1; if (j) j->k_suit = 2; patrick->x = -5.5f; patrick->z = 45.5f; patrick->a = PI; patrick->y = monde_sol(-5.5f, 45.5f); fil_reset(); fil_maj();
@@ -324,10 +416,11 @@ static void b_debut_combat(void) {
 static void b_plan_renfort(float t, float T, int d) {
 	static float x0, z0; if (d) { x0 = b_route(b_front + 34); z0 = b_front + 34; b_fuite = 1; for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->type == T_M23 && q->etat != E_MORT && !q->k_mont) b_fuir(q); } }
 	if (b_hel) { float k = t / T; b_hel->x = x0 + 5 - 8 * k; b_hel->z = z0 + 26 - 80 * k; b_hel->a = PI + 0.05f; b_hel->y = monde_sol(x0, z0) + 9 - 1.5f * k; b_hel->roul = 0.05f; }
+	if (b_emi24) { float k = t / T; b_emi24->x = x0 - 13 + 3 * k; b_emi24->z = z0 + 44 - 118 * k; b_emi24->a = PI - 0.03f; b_emi24->y = monde_sol(x0, z0) + 12 - 2 * k; b_emi24->roul = -0.06f; }
 	if (EV(1.2f)) obus_tomber(x0 - 14, b_front - 40); if (EV(1.9f)) obus_tomber(x0 + 9, b_front - 46); if (EV(2.6f)) obus_tomber(x0 - 2, b_front - 52);
 	cine_cam_sol(x0 - 4, 1.6f, z0 + 6, x0, 7.0f, z0 - 20 - 30 * t / T); cine_noir = 0;
 }
-static void b_plan_fuite(float t, float T, int d) { static float x0, z0; if (d) { x0 = b_route(b_front - 4); z0 = b_front - 2; if (b_hel) { b_hel->y = -200; } int k = 0; for (int i = 0; i < nb_persos && k < 9; i++) { Perso *q = &persos[i]; if (b_vivant(q) && !q->k_mont) { q->x = x0 - 10 + (k * 7 % 21); q->z = z0 - 5 - (k * 5 % 11); q->y = monde_sol(q->x, q->z); b_fuir(q); q->a = PI; k++; } } } cine_cam_sol(x0 + 7, 2.4f, z0 + 4 - 3 * t / T, x0 - 1, 1.2f, z0 - 24); cine_noir = 0; }
+static void b_plan_fuite(float t, float T, int d) { static float x0, z0; if (d) { x0 = b_route(b_front - 4); z0 = b_front - 2; if (b_hel) b_hel->y = -200; if (b_emi24) b_emi24->y = -200; int k = 0; for (int i = 0; i < nb_persos && k < 9; i++) { Perso *q = &persos[i]; if (b_vivant(q) && !q->k_mont) { q->x = x0 - 10 + (k * 7 % 21); q->z = z0 - 5 - (k * 5 % 11); q->y = monde_sol(q->x, q->z); b_fuir(q); q->a = PI; k++; } } } cine_cam_sol(x0 + 7, 2.4f, z0 + 4 - 3 * t / T, x0 - 1, 1.2f, z0 - 24); cine_noir = 0; }
 static void b_plan_avant(float t, float T, int d) { static float x0, z0; if (d) { x0 = patrick->x; z0 = patrick->z; Perso *m = k12_nomme(N_MAKWALA), *j = k12_nomme(N_JOEL); p2_poser(m, x0 - 2.2f, z0 - 2.6f, x0, z0); p2_poser(j, x0 + 2.6f, z0 - 1.2f, x0, z0 - 20); int k = 0; for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->type == T_FARDC && !q->k_nom && q->etat != E_MORT && q->x < 4000 && !q->k_mont) { q->x = x0 - 9 + (k % 5) * 4.4f; q->z = z0 + 3 + (k / 5) * 3; q->y = monde_sol(q->x, q->z); scr_aller(q, q->x, q->z - 30, 4.4f); k++; } } } if (EV(0.5f)) { Perso *m = k12_nomme(N_MAKWALA); if (m) scr_aller(m, x0 - 2, z0 - 26, 4.2f); } cine_cam_sol(x0 + 4.5f, 1.7f, z0 - 9 - t, x0 - 1.5f, 1.3f, z0); (void)T; cine_noir = 0; }
 static const Plan M19_B[] = {{R_M19_B1, 4.2f, b_plan_renfort}, {R_M19_B2, 3.6f, b_plan_fuite}, {R_M19_B3, 3.4f, b_plan_avant}};
 static void b_helico_attend(void) { if (!b_hel) return; b_hel->x = B_LZ_X; b_hel->z = B_LZ_Z; b_hel->y = monde_sol(B_LZ_X, B_LZ_Z); b_hel->a = 1.5708f; b_hel->roul = 0; }
@@ -371,7 +464,7 @@ static void b_tache(int e) {   /* met en place la tâche de l'étape e */
 static void b_suivante(void) { int e = k12_etape + 1; if (reserve < 120) reserve = 120; k12_point(e); b_tache(e); }
 static void m19_peupler(int e) {
 	static const float DEP[8][3] = {{-1.6f, 54, 0}, {-5, 37, 0}, {-5, 26, 0}, {-5, 9, 0}, {-5, 5, 0}, {-4.5f, 2, 0}, {-5, -16, 0}, {0, -54, 0}};
-	if (e > 7) e = 7; armer(30, 240, 4); armes_laser = 1; armes_donner(0); armes_remplir(); arme = arme_voulue = A_LASER; k12_enchainer = 0; p2_nc = 0; p2_ph(0); k12_helico = 0; b_fuite = e >= 6; b_front = B_FRONT[e]; b_force = 0.42f; b_combat = e * 45.0f; if (e == 0) b_tues = 0; b_vol_t = 0; b_nenn = 0;
+	if (e > 7) e = 7; armer(30, 240, 4); armes_donner(0); armes_remplir(); arme = arme_voulue = A_AK;   /* 27/12, dev : « enlève l'arme laser » */ k12_enchainer = 0; p2_nc = 0; p2_ph(0); k12_helico = 0; b_fuite = e >= 6; b_front = B_FRONT[e]; b_force = 0.42f; b_combat = e * 45.0f; if (e == 0) b_tues = 0; b_vol_t = 0; b_nenn = 0;
 	b_cd_m23 = 0; b_cd_all = 0; b_cd_obus = 2; memset(b_snip, 0, sizeof b_snip); memset(b_serv, 0, sizeof b_serv); memset(b_enn, 0, sizeof b_enn); memset(b_tombe, 0, sizeof b_tombe); memset(b_off, 0, sizeof b_off); memset(b_conv, 0, sizeof b_conv);
 	patrick->x = DEP[e][0]; patrick->z = DEP[e][1]; patrick->a = PI; patrick->y = monde_sol(patrick->x, patrick->z);
 	oe[0] = patrick->x; oe[2] = patrick->z; oe[1] = patrick->y + 1.6f; ov[0] = oe[0]; ov[1] = oe[1]; ov[2] = oe[2] - 1;
@@ -383,6 +476,8 @@ static void m19_peupler(int e) {
 	b_char = k12_engin(EN_CHAR, e >= 6 ? 12 : 21, b_front + 20, PI); if (b_char) { b_char->role = 1; b_char->tir_cd = 6; }
 	b_hel = k12_engin(EN_HELICO, 0, 0, 0); if (b_hel) { b_hel->role = 1; if (e >= 6) b_helico_attend(); else b_hel->y = -200; }
 	b_barrage_creer(e > 2);
+	b_eblinde = b_blinde_ok ? k12_engin(EN_CAMION, e >= 6 ? -13 : -19, b_front + 13 < 20 && e < 3 ? 20 : b_front + 13, PI) : 0; if (b_eblinde) { b_eblinde->role = 1; b_eblinde->tir_cd = 3; }
+	b_emi24 = b_mi24_ok ? k12_engin(EN_HELICO, 0, 0, 0) : 0; if (b_emi24) { b_emi24->role = 1; b_emi24->y = -200; }
 	for (int i = 0; i < FIG_MAX; i++) { b_figs[i].actif = 0; b_figs[i].eq = i % 5 < 2; b_fig_naitre(&b_figs[i], 1); }
 	if (e >= 1) for (int i = 0; i < 5; i++) { float x = b_alea(-30, 30), z = b_front - 34 - alea() * 12; if (sol_libre(x, z, 0.6f)) { Perso *q = k12_m23(x, z, 0, 1); if (q) { if (e >= 6) b_fuir(q); else q->k_loin = 30; } } }
 	if (e >= 1 && e <= 5) b_tache(e); else if (e == 6) b_poursuite(); else if (e == 7) b_embarquer();
@@ -414,18 +509,18 @@ static void m19_maj(float dt) {
 	if (k12_etape < 6) { static int dit; if (p2_phase == 0) dit = 0; if (!dit && b_combat > 150 && k12_nfile == 0 && k12_ligne < 0) { dit = 1; k12_dire_ensuite(R_M19_V12); } }
 	switch (k12_etape) {
 	case 0:
-		if (p2_phase == 0) { b_convoi_creer(); p2_poser(patrick, -1.6f, 54, -3.4f, 52.4f); p2_poser(k12_nomme(N_MAKWALA), -3.6f, 52.2f, -1.6f, 54); p2_poser(k12_nomme(N_JOEL), 1.6f, 51.8f, 0, 30); B_CINE(M19_A, b_debut_combat); return; }
+		if (p2_phase == 0) { p2_poser(patrick, -1.6f, 54, -3.4f, 52.4f); p2_poser(k12_nomme(N_MAKWALA), -3.6f, 52.2f, -1.6f, 54); p2_poser(k12_nomme(N_JOEL), 1.6f, 51.8f, 0, 30); B_CINE(M19_A, b_debut_combat); return; }
 		k12_minuteur = B_LIGNE - p2_tph; if (k12_minuteur <= 0) b_suivante(); break;
 	case 1: b_snipers_maj(dt); k12_compte = 4 - b_snipers_reste(); if (k12_compte >= 4 && p2_tph > 2) b_suivante(); break;
 	case 2: if (b_barrage && b_barrage->detruit) { if (p2_phase == 1) { p2_ph(2); k12_dire(R_M19_V6); k12_but_r = 0; } if (p2_tph > 4) b_suivante(); } break;
-	case 3: k12_compte = b_ennemis_detruits(); if (k12_compte >= 2 || p2_tph > 150) { if (p2_phase == 1) p2_ph(2); if (p2_tph > 2) b_suivante(); } break;
+	case 3: k12_compte = b_ennemis_detruits(); if (k12_compte >= 2 || p2_tph > 150) { if (p2_phase == 1) p2_ph(2); if (p2_tph > 2) { if (mod_m23m.nb_parties) B_CINE(M19_M, b_m_fin); else b_suivante(); } } break;
 	case 4: b_mortier_maj(dt); k12_compte = 3 - b_servants(); if (k12_compte >= 3 && p2_tph > 2) b_suivante(); break;
 	case 5:
 		k12_minuteur -= dt; if (p2_phase == 1 && k12_minuteur < 32) { p2_ph(2); k12_dire_ensuite(R_M19_V11); static const float P[2][5][2] = {{{120, -40}, {86, -36}, {54, -40}, {32, -44}, {22, -42}}, {{-6, -124}, {-3, -100}, {1, -76}, {3, -58}, {-8, -50}}}; b_pickup_ennemi(0, 5, P[0], 0, 9); b_pickup_ennemi(1, 5, P[1], 0, 8); }
 		if (k12_minuteur < 0.05f) { k12_minuteur = -1; if (b_hel) b_hel->y = 0; for (int i = 0; i < b_nenn; i++) if (b_enn[i] && !b_enn[i]->detruit) b_enn[i]->pv = 0; B_CINE(M19_B, b_b_fin); } break;
 	case 6: b_front = patrick->z - 6 > B_FRONT[6] ? b_front : patrick->z - 6; if (zone(B_LZ_X, B_LZ_Z + 4, 6)) { m23_partis(26); B_CINE(M19_C, b_c_fin); } break;
 	case 7: {
-		b_vol_t += dt; b_helico_place(b_vol_t); b_vol_fuyards(dt); k12_compte = b_ennemis_detruits();
+		b_vol_t += dt; b_helico_place(b_vol_t); b_mi24_place(b_vol_t); b_mi24_tirer(dt); b_vol_fuyards(dt); k12_compte = b_ennemis_detruits();
 		static const float FA[][2] = {{118, -37}, {86, -31}, {44, -40}, {10, -56}, {0, -80}, {-4, -104}, {-3, -128}, {-2, -150}}, FB[][2] = {{-112, -60}, {-70, -66}, {-36, -76}, {-10, -92}, {-4, -110}, {-3, -132}, {-2, -150}};
 		static const float Q[4] = {9, 24, 40, 56}; if (b_nenn < 4 && b_vol_t > Q[b_nenn]) { int i = b_nenn; if (i == 1) k12_dire_ensuite(R_M19_H2); if (i == 3) k12_dire_ensuite(R_M19_H3);
 			if (i == 2) { chemin_def(2, 7, FB); Engin *e = k12_engin(EN_CAMION, 0, 0, 0); if (e) { e->role = 2; e->pv = 700; e->chemin = 2; e->v = 6.5f; chemin_pos(2, 0, &e->x, &e->z, &e->a); b_enn[b_nenn++] = e; } else b_nenn++; }

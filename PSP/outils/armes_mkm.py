@@ -3,13 +3,15 @@
   data/bras_armes_long.mkm = mains de bras_v13 + AK (1) + Dragunov (2) + VSS (3) + fusil à pompe (4) + fusil laser (5)
   data/bras_armes_main.mkm = mains de bras_machette_v13 + machette (1) + grenade (2) + pistolet (3) + bombe (4) + pistolet-mitrailleur (5)
 Chaque partie porte le numéro de son arme : le jeu montre celle de Modele.arme (perso.c). Mémoire : environ 200 Ko par arme au lieu de 600.
-Usage : armes_mkm.py DOSSIER_NPZ   (fichiers faits par blender/armes_fps.py)"""
+Usage : armes_mkm.py DOSSIER_NPZ   (fichiers faits par blender/armes_fps.py)
+27/12 : BASE=dossier (bras_v13.mkm, bras_machette_v13.mkm, bras_grenade_v13.mkm d'une autre tenue) et NOM=bras_soldat font les mêmes fichiers pour
+Patrick en soldat (data/bras_soldat_long.mkm, data/bras_soldat_main.mkm), avec en plus la mitrailleuse PKP de la porte de l'hélicoptère (6)."""
 import sys, os
 import numpy as np
 from PIL import Image, ImageEnhance
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mkm import DV, lire, ecrire
-D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data'); N = sys.argv[1]
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data'); N = sys.argv[1]; BASE = os.environ.get('BASE', D); NOM = os.environ.get('NOM', 'bras_armes')
 ARME = 1   # os « Arme »
 def texture(px, t=256):
     im = ImageEnhance.Color(Image.fromarray(px)).enhance(1.1).resize((t, t), Image.LANCZOS); pal = im.quantize(256, method=Image.Quantize.MEDIANCUT)
@@ -27,7 +29,7 @@ def ajouter(M, nom, numero, prise, incl=(0, 0, 0)):
     s['p'] = (v[:, :3] @ R.T + np.array(prise) - S[:, 3]) @ iv.T; n = v[:, 3:6] @ R.T @ iv.T; s['n'] = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
     M['tex'].append(texture(d['t'])); M['parts'].append(dict(os=[ARME], arme=numero, tex=len(M['tex']) - 1, s=s, i=d['i'].astype('<u2')))
 def base(f, numero):
-    M = lire(os.path.join(D, f))
+    M = lire(os.path.join(BASE, f))
     for p in M['parts']:
         if p['os'] == [ARME]: p['arme'] = numero
     return M
@@ -50,7 +52,10 @@ def boites(M, numero, prise, L):   # L : (centre, demi-tailles, couleur ABGR)
     s = np.zeros(len(P), DV); s['w'][:, 0] = 128; s['p'] = [p for p, _, _ in P]; s['n'] = [n for _, n, _ in P]; s['c'] = [c for _, _, c in P]
     M['parts'].append(dict(os=[ARME], arme=numero, tex=-1, s=s, i=np.array(I, '<u2')))
 boites(L, 5, (-.143, -.128, .800), [((0, 0, 0), (.017, .015, .070), 0xff202428), ((0, 0, .072), (.011, .010, .004), 0xff2020ff), ((0, .018, -.02), (.008, .006, .030), 0xff343a40), ((.019, 0, -.02), (.003, .006, .020), 0xff2828d0)])
-ecrire(os.path.join(D, 'bras_armes_long.mkm'), L)
+if NOM == 'bras_soldat':   # PKP sur son pivot : berceau sous la carcasse, axe vertical, sac à étuis
+    P6 = (-.1445, -.190, .212); ajouter(L, 'pkp', 6, P6)
+    boites(L, 6, P6, [((0, -.012, .335), (.026, .010, .060), 0xff2c3234), ((0, -.060, .335), (.016, .045, .016), 0xff343a3c), ((0, -.40, .335), (.024, .30, .024), 0xff282e30), ((0, -.115, .335), (.036, .012, .036), 0xff3c4446)])
+ecrire(os.path.join(D, NOM + '_long.mkm'), L)
 boites(C, 6, (-.152, -.360, .150), [((0, .02, 0), (.017, .075, .013), 0xff30363a), ((0, .099, 0), (.009, .006, .008), 0xff2020d0), ((.011, .15, 0), (.0022, .06, .0022), 0xff181818), ((0, .06, -.0135), (.010, .012, .0012), 0xff40a040)])
-ecrire(os.path.join(D, 'bras_armes_main.mkm'), C)
-for f in ('long', 'main'): print(f, os.path.getsize(os.path.join(D, 'bras_armes_%s.mkm' % f)) // 1024, 'Ko')
+ecrire(os.path.join(D, NOM + '_main.mkm'), C)
+for f in ('long', 'main'): print(f, os.path.getsize(os.path.join(D, NOM + '_%s.mkm' % f)) // 1024, 'Ko')

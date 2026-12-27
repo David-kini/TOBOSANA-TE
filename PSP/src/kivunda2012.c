@@ -103,7 +103,7 @@ static int c_peur(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].
 static inline int c_tir(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].peur : p->type == T_PATRICK ? cs_patrick.tir : p->type == T_FARDC ? cs_fardc.tir : cs_ennemi(p)->tir; }
 static inline int c_pan(const Perso *p) { return p->type == T_CIVIL ? cc[(int)p->vit].panique : c_cou(p); }
 
-static Modele mod_b_fardc, mod_b_fardc_loin, mod_b_tech, mod_b_camion, mod_b_camion23, mod_b_helico;   /* 26/12, soir : bataille.c : chargés pour la mission 19, rendus après */
+static Modele mod_b_fardc, mod_b_fardc_loin, mod_b_tech, mod_b_camion, mod_b_camion23, mod_b_helico, mod_b_tech23, mod_b_mi24, mod_b_blinde; static int b_tech23_ok, b_mi24_ok, b_blinde_ok, b_clip_tech23, b_clip_mi24, b_clip_blinde;   /* 26/12, soir : bataille.c : chargés pour la mission 19, rendus après */
 static int b_pro, b_tech_ok, b_camion_ok, b_camion23_ok, b_helico_ok, b_clip_tech, b_clip_cam, b_clip_cam23, b_clip_vol;
 /* ------------------------------------------------------------------ personnages : création, retrait */
 #define CORPS_MAX 10
@@ -168,6 +168,7 @@ typedef struct { int type, actif, detruit, pv; float x, y, z, a, tr, v, s, lat, 
 /* roue : tours de roue parcourus ; boucle : chemin fermé (motos qui tournent autour d'un point) ; seul : moto garée sans pilote ; tireur : personnage à la mitrailleuse + 1 */
 #define MAX_ENGINS 22
 static Engin engins[MAX_ENGINS];
+static Engin *b_emi24, *b_eblinde;   /* bataille.c : hélicoptère d'attaque et blindé à roues */
 static Modele mod_camion_m23; static int cm23_ok;   /* 24/12 : camion du M23 (convoi.c) */
 static Modele mod_char, mod_tourelle, mod_camion, mod_moto, mod_honda, mod_pilote, mod_jeep, mod_pickup, mod_mitr, mod_barque; static int barque_ok;
 static int honda_ok, jeep_ok, pickup_ok, clip_h_r, clip_h_c, clip_p_r, clip_p_c, clip_j_r, clip_pk_r, clip_cam_r;   /* v1.5 : Honda de l'APK (machine et pilote séparés), véhicules libres ; tous facultatifs */
@@ -649,6 +650,7 @@ static void boite3d(float x, float y, float z, float a, float ox, float oy, floa
 	sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 36, 0, v);
 }
 static void modele_rigide(const Modele *m, float x, float y, float z, float a, float roul, int clip, float t) {
+	if (m->loin) { float dx = x - oe[0], dy = y - oe[1], dz = z - oe[2]; if (dx * dx + dy * dy + dz * dz > 30 * 30) m = m->loin; }   /* 27/12 : version allégée au loin */
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
 	ScePspFVector3 tr = {x, y, z}; sceGumTranslate(&tr); sceGumRotateY(a); if (roul != 0) sceGumRotateZ(roul);
 	sceGumUpdateMatrix();
@@ -670,7 +672,7 @@ static void k12_dessiner_engins(float ex, float ez, float dx, float dz) {
 	for (int i = 0; i < MAX_ENGINS; i++) {
 		Engin *e = &engins[i]; if (!e->actif || e->y < -100) continue;   /* y < -100 : l'hélicoptère attend son entrée */
 		float qx = e->x - ex, qz = e->z - ez; if (qx * qx + qz * qz > 110 * 110 || qx * dx + qz * dz < -8) continue;
-		sceGuAmbient(e->detruit && e->type != EN_MOTO ? (e->type == EN_CHAR ? 0xff303030 : 0xff50585c) : climat ? climat_ambiante(qx * qx + qz * qz, e->type == EN_CHAR ? 0 : 20) : (qx * qx + qz * qz > 18 * 18 ? 0xffd0d0d0 : e->type == EN_CHAR ? 0xff9a9a9a : 0xffb8b8b8)); if (camp.mission == 19) sceGuLightColor(0, GU_DIFFUSE, e->detruit ? 0xff182028 : climat_abgr(climat->soleil));   /* carcasse noircie */
+		sceGuAmbient(e->detruit && e->type != EN_MOTO ? (e->type == EN_CHAR ? 0xff303030 : camp.mission == 19 ? 0xff24282c : 0xff50585c) : climat ? climat_ambiante(qx * qx + qz * qz, e->type == EN_CHAR ? 0 : 20) : (qx * qx + qz * qz > 18 * 18 ? 0xffd0d0d0 : e->type == EN_CHAR ? 0xff9a9a9a : 0xffb8b8b8)); if (camp.mission == 19) sceGuLightColor(0, GU_DIFFUSE, e->detruit ? 0xff182028 : climat_abgr(climat->soleil));   /* carcasse noircie */
 		if (e->type == EN_CHAR) {
 			if (char_ok) modele_rigide(&mod_char, e->x, e->y, e->z, e->a, 0, 0, 0);
 			if (tourelle_ok) { float c = cosf(e->a), s = sinf(e->a); (void)c; (void)s; modele_rigide(&mod_tourelle, e->x, e->y + 1.75f, e->z, e->a + e->tr, 0, 0, 0); }
@@ -694,16 +696,17 @@ static void k12_dessiner_engins(float ex, float ez, float dx, float dz) {
 		} else if (e->type == EN_PICKUP) {
 			sceGuDisable(GU_CULL_FACE);
 			if (pickup_ok) {
-				if (e->role == 1 && b_tech_ok) modele_rigide(&mod_b_tech, e->x, e->y, e->z, e->a, 0, b_clip_tech, e->roue); else modele_rigide(&mod_pickup, e->x, e->y, e->z, e->a, 0, clip_pk_r, e->roue);
+				if (e->role == 1 && b_tech_ok) modele_rigide(&mod_b_tech, e->x, e->y, e->z, e->a, 0, b_clip_tech, e->roue); else if (b_tech23_ok) modele_rigide(&mod_b_tech23, e->x, e->y, e->z, e->a, 0, b_clip_tech23, e->roue); else modele_rigide(&mod_pickup, e->x, e->y, e->z, e->a, 0, clip_pk_r, e->roue);
 				float px, pz; engin_local(e, 0, -0.85f, &px, &pz); modele_rigide(&mod_mitr, px, e->y + PICKUP_Y, pz, e->a + e->tr, 0, 0, 0);
 			} else if (camion_ok) modele_rigide(&mod_camion, e->x, e->y, e->z, e->a, 0, 0, 0);
 			sceGuEnable(GU_CULL_FACE);
 		} else if (e->type == EN_HELICO) {
-			if (b_helico_ok) { sceGuDisable(GU_CULL_FACE); modele_rigide(&mod_b_helico, e->x, e->y, e->z, e->a, e->roul, b_clip_vol, e->roue); sceGuEnable(GU_CULL_FACE); }
+			if (b_helico_ok) { sceGuDisable(GU_CULL_FACE); if (e == b_emi24) modele_rigide(&mod_b_mi24, e->x, e->y, e->z, e->a, e->roul, b_clip_mi24, e->roue); else modele_rigide(&mod_b_helico, e->x, e->y, e->z, e->a, e->roul, b_clip_vol, e->roue); sceGuEnable(GU_CULL_FACE); }
 		} else if (e->type == EN_BARQUE) {
 			if (barque_ok) { sceGuDisable(GU_CULL_FACE); modele_rigide(&mod_barque, e->x, e->y, e->z, e->a, e->roul, 0, 0); sceGuEnable(GU_CULL_FACE); }
 		} else if (e->type == EN_CAMION) {
-			if (camp.mission == 19 && e->role == 1 && b_camion_ok) { sceGuDisable(GU_CULL_FACE); modele_rigide(&mod_b_camion, e->x, e->y, e->z, e->a, e->roul, b_clip_cam, e->roue); sceGuEnable(GU_CULL_FACE); }
+			if (camp.mission == 19 && e == b_eblinde) { sceGuDisable(GU_CULL_FACE); modele_rigide(&mod_b_blinde, e->x, e->y, e->z, e->a, e->roul, b_clip_blinde, e->roue); sceGuEnable(GU_CULL_FACE); }
+			else if (camp.mission == 19 && e->role == 1 && b_camion_ok) { sceGuDisable(GU_CULL_FACE); modele_rigide(&mod_b_camion, e->x, e->y, e->z, e->a, e->roul, b_clip_cam, e->roue); sceGuEnable(GU_CULL_FACE); }
 			else if (camp.mission == 19 && e->role == 2 && b_camion23_ok) { sceGuDisable(GU_CULL_FACE); modele_rigide(&mod_b_camion23, e->x, e->y, e->z, e->a, e->roul, b_clip_cam23, e->roue); sceGuEnable(GU_CULL_FACE); }
 			else if (camion_ok) { sceGuDisable(GU_CULL_FACE); modele_rigide(e->role >= 2 && cm23_ok ? &mod_camion_m23 : &mod_camion, e->x, e->y, e->z, e->a, e->roul, clip_cam_r, e->roue); sceGuEnable(GU_CULL_FACE); }
 			else {

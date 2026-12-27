@@ -15,13 +15,15 @@ ARMES = {
     'pistolet': dict(f='Pistol.gltf', sans=('Pistol_Magazine',), av=(1, 0, 0), ht=(0, 0, 1), ech=.95, prise=(-.053, 0, .065), tex='Pistol_2_Albedo'),
     'scorpion': dict(f='smg.FBX', av=(0, -1, 0), ht=(0, 0, 1), ech=1, prise=(0, .110, -.032), tex='D.tga', clair=2.2,
                      sans=('bullet', 'bullet001', 'bullet002', 'Stock', 'bolt'), deplace={'magazine': (0, .142, -.076), 'trigger': (0, .13, -.052), 'switch': (0, .165, -.05)}),
+    # 27/12 : mitrailleuse PKP de la porte de l'hélicoptère (modeles_sources/vehicules/telecharges/pkp_chipmunkman)
+    'pkp': dict(f='pkm_decode.glb', av=(0, 1, 0), ht=(0, 0, 1), ech=1, prise=(.006, .085, .036), tex='blinn1_baseColor.jpg', clair=1.5),
     'bombe': dict(f='plastic.FBX', av=(0, 0, -1), ht=(0, 1, 0), ech=.13, prise=(0, -.62, .1), tex='diffus.tga'),
 }
 A = ARMES[nom]; f = os.path.join(SRC, A['f'])
 if f.endswith('.blend'): bpy.ops.wm.open_mainfile(filepath=f, load_ui=False, use_scripts=False)
 else:
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    {'obj': bpy.ops.wm.obj_import, 'fbx': bpy.ops.import_scene.fbx, 'gltf': bpy.ops.import_scene.gltf}[f.rsplit('.', 1)[1].lower()](filepath=f)
+    {'obj': bpy.ops.wm.obj_import, 'fbx': bpy.ops.import_scene.fbx, 'gltf': bpy.ops.import_scene.gltf, 'glb': bpy.ops.import_scene.gltf}[f.rsplit('.', 1)[1].lower()](filepath=f)
 sc = bpy.context.scene
 V, F, FM, UV, M = [], [], [], [], []
 for o in list(sc.objects):
@@ -58,7 +60,7 @@ if nom == 'pompe': COUL['bois'] = ('75491f', '9a6a35')
 if nom == 'vss': COUL['bois'] = ('4c2f1c', '6b4529')
 img = bpy.data.images.new('cuit', 512, 512)
 src_img = next((i for i in bpy.data.images if A.get('tex') and i.name.startswith(A['tex'].split('.')[0])), None)
-if A.get('tex') and (src_img is None or not src_img.size[0] or nom == 'scorpion'): src_img = bpy.data.images.load(os.path.join(SRC, A['tex']))
+if A.get('tex') and (src_img is None or not src_img.size[0] or nom in ('scorpion', 'pkp')): src_img = bpy.data.images.load(os.path.join(SRC, A['tex']))
 for g in GEN:
     m = bpy.data.materials.new(g); me.materials.append(m); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; L = nt.links; N.clear()
     out = N.new('ShaderNodeOutputMaterial'); em = N.new('ShaderNodeEmission'); L.new(em.outputs[0], out.inputs[0]); mix = N.new('ShaderNodeMixRGB')

@@ -9,5 +9,7 @@ void feu_eteindre(int i, float secondes);      /* extinction progressive */
 void feu_maj(float dt, float cx, float cz);    /* caméra en (cx, cz) : seuls les feux proches émettent */
 void feu_dessiner(float ex, float ey, float ez, float dx, float dz);   /* dx, dz : direction horizontale de la vue ; à appeler avec la matrice monde = identité */
 void feu_poussiere(float x, float y, float z, float vx, float vz, unsigned int bgr);   /* v1.6 : bouffée de poussière derrière une roue */
+void feu_nuage(float x, float y, float z, float vx, float vy, float vz, float taille, float vie, unsigned int bgr);   /* 27/12 : petit nuage (impact, roue, moteur touché) */
+void feu_explosion(float x, float y, float z, float g);   /* 27/12 : g = 1 grenade, 1,9 obus */
 int  feu_nb(void); int feu_nb_particules(void);
 #endif
