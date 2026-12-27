@@ -12,7 +12,8 @@
 #include "gu_base.h"
 typedef struct { float u, v; u32 c; float x, y, z; } S;
 typedef struct { u16 w, h, niv, drapeau; u32 *clut; u8 *bloc, *px[4]; } T;
-typedef struct { int tex, genre; u32 n; float c[3], r; S *v; } Lot;
+typedef struct { short u, v; u16 c; short x, y, z; } C;   /* sommet compact, comme dans la carte : 12 octets au lieu de 24 */
+typedef struct { int tex, genre; u32 n; float c[3], r; C *v; float uv; } Lot;
 #define MAX_T 12
 #define MAX_L 40
 static T tx[MAX_T]; static Lot lots[MAX_L]; static int nt, nl; int lointain_stat_tris;
@@ -34,7 +35,18 @@ int lointain_charger(const char *mkw) {
 	}
 	for (u32 i = 0; ok && i < k[1]; i++) {
 		Lot *o = &lots[i]; ok = fread(o, 4, 7, f) == 7 && o->n < 60000; if (!ok) break;
-		o->v = memalign(16, o->n * sizeof(S)); if (!o->v) { ok = 0; break; } nl = i + 1; ok = fread(o->v, sizeof(S), o->n, f) == o->n;
+		o->v = memalign(16, o->n * sizeof(C)); if (!o->v) { ok = 0; break; } nl = i + 1; long debut = ftell(f); o->uv = 1; S *b = (S *)tmp; const u32 NB = 512 * 512 / sizeof(S);
+		for (int tour = 0; ok && tour < 2; tour++) {   /* d'abord l'étendue des coordonnées de texture, puis la conversion */
+			fseek(f, debut, SEEK_SET);
+			for (u32 k = 0; ok && k < o->n; k += NB) {
+				u32 q = o->n - k < NB ? o->n - k : NB; ok = fread(b, sizeof(S), q, f) == q;
+				for (u32 a = 0; ok && a < q; a++) {
+					if (!tour) { float m = fabsf(b[a].u) > fabsf(b[a].v) ? fabsf(b[a].u) : fabsf(b[a].v); if (m > o->uv) o->uv = m; continue; }
+					u32 c = b[a].c, R = ((c & 255) + 4) >> 3, G = ((c >> 8 & 255) + 2) >> 2, B = ((c >> 16 & 255) + 4) >> 3; float e = 32767 / o->uv, p = 32767 / (o->r * 1.0001f);
+					o->v[k + a] = (C){(short)lrintf(b[a].u * e), (short)lrintf(b[a].v * e), (R > 31 ? 31 : R) | (G > 63 ? 63 : G) << 5 | (B > 31 ? 31 : B) << 11, (short)lrintf((b[a].x - o->c[0]) * p), (short)lrintf((b[a].y - o->c[1]) * p), (short)lrintf((b[a].z - o->c[2]) * p)};
+				}
+			}
+		}
 	}
 	free(tmp); fclose(f); if (!ok) { lointain_liberer(); return 0; }
 	sceKernelDcacheWritebackAll(); return 1;
@@ -47,20 +59,22 @@ static void poser_tex(int i) {
 	if (t->niv > 1) sceGuTexWrap(GU_REPEAT, GU_REPEAT); else sceGuTexWrap(GU_CLAMP, GU_CLAMP);
 }
 void lointain_dessiner(float ex, float ey, float ez, float dx, float dz) {
-	const int F = GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D; lointain_stat_tris = 0; if (!nl) return;
+	const int F = GU_TEXTURE_16BIT | GU_COLOR_5650 | GU_VERTEX_16BIT | GU_TRANSFORM_3D; lointain_stat_tris = 0; if (!nl) return;
 	float k = monde_tan_h * 1.08f + 0.05f, kr = sqrtf(1 + k * k);
-	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); ScePspFVector3 o = {ex, ey, ez}; sceGumTranslate(&o); sceGumUpdateMatrix();
+	sceGumMatrixMode(GU_MODEL);
 	sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_FOG); sceGuDepthMask(GU_TRUE); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
 	for (int passe = 0; passe < 2; passe++) {
-		if (passe) { sceGumLoadIdentity(); sceGumUpdateMatrix(); sceGuDisable(GU_BLEND); sceGuEnable(GU_FOG); sceGuDepthMask(GU_FALSE); }
+		if (passe) { sceGuDisable(GU_BLEND); sceGuEnable(GU_FOG); sceGuDepthMask(GU_FALSE); }
 		for (int i = 0; i < nl; i++) {
 			Lot *l = &lots[i]; if ((l->genre == 0) != (passe == 0)) continue;
 			float x = l->c[0] - (passe ? ex : 0), z = l->c[2] - (passe ? ez : 0), av = x * dx + z * dz, lat = fabsf(x * dz - z * dx); if (av < -l->r || lat - av * k > l->r * kr) continue;
 			poser_tex(l->tex); int dr = l->tex < 0 ? 0 : tx[l->tex].drapeau;
 			if (passe) { if (dr == 1) { sceGuEnable(GU_ALPHA_TEST); sceGuAlphaFunc(GU_GREATER, 0x70, 0xff); } else sceGuDisable(GU_ALPHA_TEST); }
 			if (l->genre == 2) { float t = (sceKernelGetSystemTimeLow() >> 10 & 0xffff) * (1.0f / 65536); sceGuTexOffset(t * 2, t * 5); }
+			ScePspFVector3 o = {l->c[0] + (passe ? 0 : ex), l->c[1] + (passe ? 0 : ey), l->c[2] + (passe ? 0 : ez)}, t = {l->r * 1.0001f * (32768.0f / 32767), l->r * 1.0001f * (32768.0f / 32767), l->r * 1.0001f * (32768.0f / 32767)};
+			sceGumLoadIdentity(); sceGumTranslate(&o); sceGumScale(&t); sceGumUpdateMatrix(); sceGuTexScale(l->uv * (32768.0f / 32767), l->uv * (32768.0f / 32767));
 			sceGuDrawArray(GU_TRIANGLES, F, l->n, 0, l->v); lointain_stat_tris += l->n / 3;
 		}
 	}
-	sceGuTexOffset(0, 0); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_TEXTURE_2D); sceGuEnable(GU_CULL_FACE); monde_tex_oublier();
+	sceGumLoadIdentity(); sceGumUpdateMatrix(); sceGuTexScale(1, 1); sceGuTexOffset(0, 0); sceGuDisable(GU_ALPHA_TEST); sceGuDisable(GU_TEXTURE_2D); sceGuEnable(GU_CULL_FACE); monde_tex_oublier();
 }

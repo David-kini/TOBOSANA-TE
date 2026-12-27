@@ -31,7 +31,7 @@ static void choisir_tex(int mat) {
 	} else if (t->drapeau == 4) {   /* route, chemins, flaques : mélangés, juste après le sol */
 		sceGuDisable(GU_ALPHA_TEST); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
 		sceGuDepthMask(GU_TRUE); sceGuEnable(GU_CULL_FACE);
-	} else if (t->drapeau == 2) {   /* ombre : mélangée, n'écrit pas la profondeur */
+	} else if (t->drapeau == 2 || t->drapeau == 5) {   /* ombre : mélangée, n'écrit pas la profondeur */
 		sceGuDisable(GU_ALPHA_TEST); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
 		sceGuDepthMask(GU_TRUE); sceGuEnable(GU_CULL_FACE);
 	} else {
@@ -76,7 +76,7 @@ static u32 couleur_sol(float x, float z) {
 
 /* petit morceau de sol très fin (0,5 m) sous la caméra : la PSP écarte les triangles qui passent derrière la caméra
    (trou blanc en bas de l'écran) ; avec de petits triangles, il ne manque plus rien de visible. */
-static u16 index_pres[16 * 16 * 6];
+static u16 index_pres[16 * 16 * 6]; static SommetT *pres_v; static float pres_x, pres_z;   /* gardés pour y projeter les ombres (même image) */
 int monde_sans_sol;   /* 27/12 : le sol est dessiné ailleurs (la prairie, pr_terrain.c) */
 static void sol_pres(float px, float pz) {
 	if (monde_sans_sol) return;
@@ -90,7 +90,7 @@ static void sol_pres(float px, float pz) {
 		pret = 1; sceKernelDcacheWritebackRange(index_pres, sizeof index_pres);
 	}
 	SommetT *v = sceGuGetMemory(17 * 17 * sizeof(SommetT));
-	float bx = floorf(px * 2) * 0.5f - 4, bz = floorf(pz * 2) * 0.5f - 4;
+	float bx = floorf(px * 2) * 0.5f - 4, bz = floorf(pz * 2) * 0.5f - 4; pres_v = v; pres_x = bx; pres_z = bz;
 	for (int j = 0; j < 17; j++) for (int i = 0; i < 17; i++) {
 		SommetT *o = &v[j * 17 + i];
 		o->x = bx + i * 0.5f; o->z = bz + j * 0.5f; o->y = sol_terrain(o->x, o->z) + 0.015f;
@@ -317,6 +317,36 @@ static void dessiner_sol4(int nb, float px, float pz) {
 	}
 	sol_pres(px, pz);
 }
+/* 27/12 : ombres du soleil calculées pour toute la carte (drapeau 5 : 4 images, une par quart de carte), projetées d'en haut sur le sol déjà dessiné :
+   les coordonnées de texture viennent de la position du sommet (matrice de texture), donc aucun triangle en plus en mémoire, même dans les pentes */
+static void dessiner_ombres_sol(int nb) {
+	const int VT = GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D | GU_INDEX_16BIT; int q = -1, nmc = (int)(sqrtf((float)nm) + 0.5f); float t = -x0;
+	for (int mat = 1; mat <= nb_tex; mat++) {
+		if (tex[mat - 1].drapeau != 5) continue;
+		q++; int pris = 0, qi = q & 1, qj = q >> 1;
+		for (int j = 0; j <= nb; j++) {   /* le dernier tour : le petit sol fin sous la caméra */
+			int n1 = 0; const u16 *ix; const SommetT *sv;
+			if (j < nb) {
+				if ((vus[j] % nmc >= nmc / 2) != qi || (vus[j] / nmc >= nmc / 2) != qj) continue;
+				Morceau *m = &morceaux[vus[j]]; int pres = vus_d2[j] < (20 + m->r) * (20 + m->r);
+				n1 = pres ? m->part[0] + m->part[1] : m->part[2] + m->part[3]; ix = m->si + (pres ? 0 : m->part[0] + m->part[1]); sv = m->sv;
+			} else {
+				if (!pres_v || pres_x + 8 <= (qi - 1) * t || pres_x >= qi * t || pres_z + 8 <= (qj - 1) * t || pres_z >= qj * t) continue;
+				u16 *o = sceGuGetMemory(16 * 16 * 6 * 2); ix = o; sv = pres_v;
+				for (int b = 0; b < 16; b++) for (int a = 0; a < 16; a++) if ((pres_x + a * 0.5f + 0.25f >= 0) == qi && (pres_z + b * 0.5f + 0.25f >= 0) == qj) { memcpy(o + n1, &index_pres[(b * 16 + a) * 6], 12); n1 += 6; }
+			}
+			if (!n1) continue;
+			if (!pris) {
+				pris = 1; choisir_tex(mat); sceGuTexWrap(GU_CLAMP, GU_CLAMP); sceGuDepthOffset(40); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGBA);
+				ScePspFMatrix4 k; memset(&k, 0, sizeof k); k.x.x = k.z.y = 1 / t; k.w.x = 1 - qi; k.w.y = 1 - qj; k.w.z = k.w.w = 1;
+				sceGumMatrixMode(GU_TEXTURE); sceGumLoadMatrix(&k); sceGumUpdateMatrix(); sceGumMatrixMode(GU_MODEL); sceGuTexMapMode(GU_TEXTURE_MATRIX, 0, 0); sceGuTexProjMapMode(GU_POSITION);
+			}
+			sceGuDrawArray(GU_TRIANGLES, VT, n1, ix, sv); monde_stat_tris += n1 / 3; monde_stat_appels++;
+		}
+		if (pris) { sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0); sceGuTexProjMapMode(GU_UV); sceGuDepthOffset(0); }
+	}
+	pres_v = 0;
+}
 /* rues, chemins, flaques (drapeau 4) : juste après le sol, pour toutes les cartes */
 static void dessiner_poses(int nb) {
 	const int VT = GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D;
@@ -364,7 +394,7 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 	}
 	sol_pres(px, pz);   /* v1.1 : AVANT les objets (avant, ce morceau opaque dessiné en dernier effaçait les ombres et traces au sol à moins de 4 m du joueur) */
 	}
-	dessiner_poses(nb);
+	dessiner_poses(nb); if (v4) dessiner_ombres_sol(nb);
 	/* objets, matériau par matériau ; ordre des passes : 0 opaques, 1 découpés, 2 mélangés */
 	for (int passe = 0; passe < 3; passe++)
 		for (int mat = 0; mat <= nb_tex; mat++) {
@@ -373,6 +403,7 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 			int pris = 0;
 			for (int j = 0; j < nb; j++) {
 				Morceau *m = &morceaux[vus[j]];
+				if (mat && tex[mat - 1].court && vus_d2[j] > (100 + m->r) * (100 + m->r)) continue;   /* 27/12 : petites plantes, fruits, cadres de fenêtres : invisibles de si loin */
 				float lp = LOD_PRES + m->r; int pres = vus_d2[j] < lp * lp, pose = 0;
 				for (int g = 0; g < m->ng; g++) {
 					Groupe *gr = &m->g[g];
@@ -408,7 +439,7 @@ void monde_climat(const Climat *c) {
 		const float *g = !c ? 0 : t->drapeau == 4 ? c->g_route : (t->drapeau == 1 || t->drapeau == 3) ? c->g_plante : (i == 0 || (v4 && i + 1 == mat_herbe)) ? c->g_sol : c->g_mur;
 		for (int k = 0; k < 256; k++) {
 			u32 o = t->clut0[k];
-			if (c && t->drapeau == 2) o = (o & 0xffffff) | (u32)((o >> 24) * c->g_ombre) << 24;
+			if (c && (t->drapeau == 2 || t->drapeau == 5)) o = (o & 0xffffff) | (u32)((o >> 24) * c->g_ombre) << 24;
 			else if (c) {
 				int r = o & 255, v = o >> 8 & 255, b = o >> 16 & 255, mx = r > v ? r : v, mn = r < v ? r : v; if (b > mx) mx = b; if (b < mn) mn = b;
 				if (t->drapeau == 4 && mx - mn < 20 && b >= r - 8 && mx > 50) {   /* eau des flaques : reflet du ciel du moment */
@@ -592,7 +623,7 @@ static void ombre_ell(float x, float z, float ax, float az, float la, float lw, 
 float monde_fondu(float d2, float debut, float fin) { float t = (fin - sqrtf(d2)) / (fin - debut); return t < 0 ? 0 : t > 1 ? 1 : t; }
 /* pack 04 : véhicule = deux ombres de contact le long de la caisse + une ombre portée à l'opposé du soleil (même nombre de triangles que les trois ronds d'avant) */
 static float ombre_sx = -0.747f, ombre_sz = -0.664f, ombre_l = 1;   /* sens et longueur des ombres : à l'opposé du soleil (0,45 ; 0,8 ; 0,4) des cartes, ou du soleil bas du climat */
-static void ombres_diriger(void) { ombre_sx = -0.747f; ombre_sz = -0.664f; ombre_l = 1; if (climat && climat->dir[1] > 0) { float l = sqrtf(climat->dir[0] * climat->dir[0] + climat->dir[2] * climat->dir[2]); ombre_sx = -climat->dir[0] / l; ombre_sz = -climat->dir[2] / l; ombre_l = 2.2f; } }
+static void ombres_diriger(void) { ombre_sx = -0.747f; ombre_sz = -0.664f; ombre_l = 1; if (climat && climat->dir[1] > 0) { float l = sqrtf(climat->dir[0] * climat->dir[0] + climat->dir[2] * climat->dir[2]); ombre_sx = -climat->dir[0] / l; ombre_sz = -climat->dir[2] / l; ombre_l = SOLEIL_BAS(climat) ? 2.2f : 1; } }
 void monde_ombre_engin(float x, float z, float a, float demi_l, float demi_w, float hauteur, float k) {
 	float s = sinf(a), c = cosf(a), l = demi_l * 0.5f, d = hauteur * 0.75f * 0.5f;
 	/* la texture d'ombre est très douce vers le bord : ellipses 1,5 fois plus grandes que la caisse pour que le bord visible tombe au bon endroit */

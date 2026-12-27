@@ -13,7 +13,7 @@ def cuire_objets(liste):
     P = np.array([s[0] for s in liste], np.float32).reshape(-1, 3, 3); M = np.array([s[2] for s in liste[::3]]) % LOD_BASE; LOD = np.array([s[2] for s in liste[::3]]) // LOD_BASE
     C = np.array([s[1] for s in liste], np.uint32).reshape(-1, 3)
     noms = {i: k for k, i in MAT_ID.items()}; NEUVES = [MAT_ID[k] for k in ('mur_brique', 'toit_tole', 'menuiserie', 'mur_terre') if k in MAT_ID]
-    FEUILLES = [MAT_ID[k] for k in ('feuilles', 'feuilles_sombre', 'feuillages') if k in MAT_ID]
+    FEUILLES = [MAT_ID[k] for k in ('feuilles', 'feuilles_sombre', 'feuillages', *globals().get('FEUILLES_PLUS', ())) if k in MAT_ID]
     flamme = np.zeros(n, bool)                                                  # flammes et fumées peintes : elles éclairent, on n'y touche pas
     for k in range(n):
         if M[k] == 0 and tuple(float(q) for q in liste[3 * k][0]) in BRUTS: flamme[k] = True

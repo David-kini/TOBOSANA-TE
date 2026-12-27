@@ -18,6 +18,7 @@ typedef struct {
 extern const Climat *climat;                /* 0 : ancien ciel cuit dans la carte (quartiers d'essai) */
 unsigned int climat_ambiante(float d2, int plus);   /* ambiance (ABGR) d'un personnage ou d'un véhicule à la distance racine(d2) ; plus : clarté ajoutée de près */
 extern u32 climat_lointain;                 /* couleur du brouillard et du pied des collines (ABGR) : entre l'horizon et le relief, pour que les arbres éloignés ne blanchissent pas */
+#define SOLEIL_BAS(c) ((c)->dir[1] > 0 && (c)->dir[1] < 0.4f)   /* couchant ; dir plus haute : simple direction du soleil de la carte */
 #define CLIMAT_DL 20   /* case de la mission téléchargée (M_DL de main.c) */
 void climat_forcer(const char *nom);         /* 26/12 : change le climat en cours de mission (grotte, aube) ; 0 = celui de la mission */
 void climat_choisir(int mission);           /* après le chargement de la carte ; sans effet si rien ne change */
