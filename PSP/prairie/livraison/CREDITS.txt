@@ -1,0 +1,28 @@
+CRÉDITS : MAKILA, PRAIRIE AU CRÉPUSCULE
+
+Crédit obligatoire
+- « AK-47 » par Quantek Studio (Sketchfab), licence CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/deed.fr), modèle converti, refait en
+  version légère et repeint d'après l'original :
+  https://sketchfab.com/3d-models/ak-47-c8af6108004f48f382960373987597ec
+
+Domaine public (CC0)
+- Arbres de la vallée et des forêts, rendus en images : Poly Haven,
+  https://polyhaven.com (island_tree_01, island_tree_02, tree_small_02,
+  jacaranda_tree, searsia_lucida)
+- Bruits de pas dans l'herbe : Kenney, https://kenney.nl
+
+Autres sources
+- Animations de tous les personnages : The data used in this project was obtained
+  from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+  La tenue du fusil et les visées ont été refaites pour MAKILA.
+- Corps et visages de base de Patrick et des neuf soldats : Human ZBuilder v1,
+  Tsvetomir Georgiev (TurboSquid).
+- Polices : Barlow et Oswald, licence SIL Open Font License 1.1.
+
+Fait pour MAKILA
+- Tenues, gilets, bérets, casquettes, cagoule, keffiehs, lunettes, bottes, écussons
+  et textures des neuf soldats, d'après la planche de personnages fournie par dev.
+- Prairie, herbe, sol, relief, ciel, nuages, brume, collines, immeubles, falaise,
+  poussière, étincelles, lumière et programme. L'ambiance s'inspire d'une image
+  fournie par dev ; aucun fichier ni logo de cette image n'est utilisé.
