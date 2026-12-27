@@ -124,8 +124,9 @@ def lac(pano):
             if Zs[j + 1] < rive((Xs[i] + Xs[i + 1]) / 2) - 40: continue
             q = [som(Xs[i], Zs[j + 1]), som(Xs[i + 1], Zs[j + 1]), som(Xs[i + 1], Zs[j]), som(Xs[i], Zs[j])]; S += [q[0], q[1], q[2], q[0], q[2], q[3]]
     lot(t, 2, S)
+def az_(k, a, NS): return ((k + a / NS) / 8 - .5) * 2 * math.pi
 def poser_panorama(p):
-    H, W = p.shape[:2]; RAY = 520.0
+    H, W = p.shape[:2]; RAY = 520.0; p = p.copy(); d_ = np.concatenate([p[-6]] * 3); d_ = np.stack([np.convolve(d_[:, k], np.ones(161) / 161, 'same') for k in range(4)], 1)[W:2 * W]; p[-3:] = d_   # dernières lignes fondues : prolongées vers le bas sans rayures
     for k in range(8):
         t = tex(p[:, W * k // 8:W * (k + 1) // 8], 1, 2); S = []; NS, NV = 6, 4
         for i in range(NS):
@@ -133,6 +134,7 @@ def poser_panorama(p):
                 q = []
                 for a, b in ((i, j + 1), (i + 1, j + 1), (i + 1, j), (i, j)): az = ((k + a / NS) / 8 - .5) * 2 * math.pi; el = math.radians(20.5 - 22.5 * b / NV); q.append((min(.999, max(.001, a / NS)), min(.998, max(.002, b / NV)), 0xffffffff, math.cos(az) * RAY, math.tan(el) * RAY, math.sin(az) * RAY))
                 S += [q[0], q[1], q[2], q[0], q[2], q[3]]
+            q = [(min(.999, max(.001, a / NS)), .998, 0xffffffff, math.cos(az_(k, a, NS)) * RAY, math.tan(math.radians(e)) * RAY, math.sin(az_(k, a, NS)) * RAY) for a, e in ((i, -16), (i + 1, -16), (i + 1, -1.99), (i, -1.99))]; S += [q[0], q[1], q[2], q[0], q[2], q[3]]   # sous l'image : sa dernière ligne prolongée (vues plongeantes)
         lot(t, 0, S)
 def ecrire(out):
     with open(out, 'wb') as f:

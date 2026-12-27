@@ -8,7 +8,10 @@ from textures_village import PLANCHES_V as _P2
 PLANCHES = {**_P1, **_P2}; _dv3 = os.path.join(RACINE, 'decors', 'village'); _dv2 = os.path.join(RACINE, 'decors', 'ville'); _v3 = lambda n: os.path.join(_dv3, n + '.png'); rnd_v2 = random.Random(1977); NB_TEX_MAX = 31
 _n3 = {'sol': (_v3('terre'), 'teinte', 256, 3.0), 'feuillage': (_v3('herbe'), 'teinte', 256, 2.6), 'feuillages': (_v3('feuillages'), 'vent', 256, 1.0), 'plantes': (_v3('plantes'), 'vent', 256, 1.0), 'route': (_v3('route'), 'sol', 256, 1.0), 'chemins': (_v3('chemins'), 'sol', 256, 1.0), 'taches': (_v3('taches'), 'sol', 256, 1.0),
        'enduit': (os.path.join(_dv2, 'mur.png'), 'teinte', 256, 3.6), 'brique': (os.path.join(_dv2, 'brique.png'), 'couleur_p', 256, 2.0), 'tole': (os.path.join(_dv2, 'tole.png'), 'couleur_p', 256, 2.6), 'tole_rouille': (os.path.join(_dv2, 'tole_rouille.png'), 'couleur_p', 256, 2.6), 'bois': (os.path.join(_dv2, 'bois.png'), 'couleur_p', 128, 1.8)}
-MATERIAUX[:] = [(m[0], *_n3.get(m[0], m[1:])) for m in MATERIAUX if m[0] != 'touffe'] + [('ouvertures', os.path.join(_dv2, 'ouvertures.png'), 'planche', 512, 1.0)] * (not VILLES) + [('arbres', _v3('arbres'), 'vent', 512, 1.0), ('divers', os.path.join(_dv2, 'divers.png'), 'planche', 512, 1.0), ('panneaux', _v3('panneaux'), 'planche', 512, 1.0)] + [('soleil_%d' % k, '', 'ombres', 512, 1.0) for k in range(4)]
+_n3['ecorce'] = (_v3('ecorce'), 'detail', 128, 1.5); _n3['ouvertures'] = (os.path.join(_dv2, 'ouvertures.png'), 'planche', 512, 1.0); _pan = _v3('panneaux_' + ZONE) if os.path.exists(_v3('panneaux_' + ZONE)) else _v3('panneaux')
+if ZONE == 'camps': _n3['tole'] = MAT_INFO['tole'][1:]
+MAB = ZONE == 'mabila'; _arb = _v3('arbres_mabila' if MAB else 'arbres')
+MATERIAUX[:] = [(m[0], *_n3.get(m[0], m[1:])) for m in MATERIAUX if m[0] != 'touffe'] + [('ouvertures', *_n3['ouvertures'])] * (not VILLES) + [('arbres', _arb, 'vent', 512, 1.0), ('divers', os.path.join(_dv2, 'divers.png'), 'planche', 512, 1.0), ('panneaux', _pan, 'planche', 512, 1.0)] + [('soleil_%d' % k, '', 'ombres', 512, 1.0) for k in range(4)] + ([('eau', _v3('eau'), 'eau', 256, 1.0), ('roche', _v3('roche'), 'couleur_p', 256, 2.2)] if MAB else [])
 MATERIAUX[:] = [('ombre', os.path.join(RACINE, 'monde', 'ombre.png'), 'ombre', 64, 1.0) if m[0] == 'ombre' else m for m in MATERIAUX]
 MAT_ID.clear(); MAT_INFO.clear(); MAT_ID.update({m[0]: i + 1 for i, m in enumerate(MATERIAUX)}); MAT_INFO.update({m[0]: m for m in MATERIAUX}); assert len(MATERIAUX) <= NB_TEX_MAX
 MAT_ID['touffe'] = MAT_ID['plantes']; MAT_INFO['touffe'] = MAT_INFO['plantes']
@@ -18,9 +21,18 @@ _planche_l = texture_planche
 if not VILLES: exec(open(os.path.join(RACINE, 'outils', 'decor_facades.py')).read()); texture_planche = _planche_l
 exec(open(os.path.join(RACINE, 'outils', 'decor_pieces.py')).read())
 # soleil haut, derrière l'épaule quand on regarde l'église depuis le carrefour (images de dev) : façades de l'église et de l'école en pleine lumière ; src/climat.c a la même direction
-SOLEIL[:] = np.array([.50, .74, -.45]) / np.linalg.norm([.50, .74, -.45])
+if KIV: SOLEIL[:] = np.array([.50, .74, -.45]) / np.linalg.norm([.50, .74, -.45])          # les autres villages gardent le soleil des cartes (0,45 ; 0,80 ; 0,40)
 AMB, DIF, OMBRE_K = .64, .86, 1.0; TEINTE_SOLEIL = np.array([1.08, .98, .89]); TEINTE_CIEL = np.array([.98, .98, 1.03]); TEINTE_ZONE_FORCE = np.array([1.0, 1.0, 1.0]); POUSSIERE = (168, 96, 60)
-PALETTE_VILLE = ([80, 98, 42], [110, 112, 54], [58, 78, 34], [166, 94, 60], [188, 118, 78], [130, 74, 49])       # herbe (verte, jaunie, sombre), terre rouge (moyenne, claire, sombre)
+PALETTES_V = {   # herbe (verte, jaunie, sombre), terre (moyenne, claire, sombre), couleur de la route par rapport à celle de Kivunda
+    'kivunda': ([80, 98, 42], [110, 112, 54], [58, 78, 34], [166, 94, 60], [188, 118, 78], [130, 74, 49], (1, 1, 1)),
+    'mabila': ([66, 92, 36], [96, 106, 46], [48, 72, 28], [146, 86, 60], [170, 108, 78], [108, 64, 45], (.90, .95, 1.02)),
+    'mabila_ruines': ([104, 96, 58], [122, 104, 68], [76, 70, 48], [120, 80, 58], [140, 100, 76], [82, 62, 50], (.70, .80, .88)),
+    'pinga': ([78, 104, 42], [112, 116, 56], [56, 82, 34], [156, 100, 62], [178, 124, 82], [118, 78, 50], (.92, 1.0, 1.0)),
+    'sud_kivu': ([92, 108, 52], [128, 122, 70], [70, 88, 42], [172, 130, 94], [194, 156, 118], [136, 100, 72], (.98, 1.16, 1.34)),
+    'camps': ([104, 108, 56], [134, 122, 72], [82, 90, 46], [168, 114, 76], [190, 140, 98], [132, 90, 60], (.96, 1.08, 1.16)),
+    'fuite': ([70, 94, 38], [100, 108, 48], [50, 74, 30], [156, 88, 56], [178, 110, 74], [118, 68, 45], (.95, .98, 1.0))}
+PALETTE_VILLE = PALETTES_V[NOM_SORTIE][:6]; _lum_v1 = lum03
+def lum03(x, z): return tuple(min(255, int(v * k)) for v, k in zip(_lum_v1(x, z) if KIV else _lum03(x, z), PALETTES_V[NOM_SORTIE][6]))
 CHAUME = (124, 104, 76); ENSEIGNES = [(150, 60, 48), (196, 176, 130), (62, 98, 140), (176, 128, 84), (92, 124, 88)]; CREPI = (214, 196, 160)
 def ombre_portee(*a, **k): pass                                                 # ombres au sol : calculées pour toute la carte (ombres_village)
 def ombre_sol(*a, **k): pass
@@ -37,19 +49,19 @@ arbre_v1 = arbre; JACARANDAS = []; JAC_MAX = 9; VERTS3 = [(240, 246, 214), (222,
 def arbre_v(g, x, y, z, s, R, genre):
     """genre : (hauteur du tronc, rayon et demi-hauteur du houppier, bouquets, cases)"""
     H, rr, hh, nb, noms, fourche = {'rond': (2.7, 2.6, 2.0, 16, ('touffe_a', 'touffe_b'), .8), 'large': (3.0, 3.5, 1.7, 20, ('touffe_a', 'touffe_c'), .62), 'haut': (4.6, 1.9, 2.7, 15, ('touffe_b', 'touffe_c'), .85), 'jeune': (1.6, 1.4, 1.3, 9, ('touffe_a', 'touffe_b'), .9), 'lisiere': (2.6, 2.7, 2.3, 9, ('touffe_a', 'touffe_b', 'touffe_c'), 1),
-                                     'jacaranda': (3.9, 4.3, 2.3, 30, ('jacaranda', 'jacaranda', 'jacaranda2'), .5)}[genre]
-    jac = genre == 'jacaranda'; H *= s * R.uniform(.88, 1.12); rr *= s * R.uniform(.92, 1.08); hh *= s; cy = y + H + hh * .62; anc = g.lod; a0 = R.uniform(0, 6.28); nom = R.choice(noms); col = (248, 246, 250) if jac else R.choice(VERTS3); br = (150, 134, 116) if jac else R.choice([(126, 110, 92), (142, 126, 106), (112, 96, 80)])
-    pen = np.array([R.uniform(-.3, .3), 0, R.uniform(-.3, .3)]) * s; base = np.array([x, y - .25, z]); f = base + (np.array([0, H * fourche, 0]) + pen); r0 = (.34 if jac else .22) * s * (1.25 if genre == 'large' else 1)
+                                     'geant': (8.2, 4.2, 2.2, 24, ('jacaranda', 'touffe_c', 'touffe_a'), .70), 'jacaranda': (3.9, 4.3, 2.3, 30, ('jacaranda', 'jacaranda', 'jacaranda2'), .5)}[genre]
+    jac = genre == 'jacaranda'; H *= s * R.uniform(.88, 1.12); rr *= s * R.uniform(.92, 1.08); hh *= s; cy = y + H + hh * .62; anc = g.lod; a0 = R.uniform(0, 6.28); nom = R.choice(noms); col = (248, 246, 250) if jac else R.choice(VERTS3) if not RUINES else R.choice([(255, 176, 110), (236, 170, 118), (214, 180, 130)]); br = (150, 134, 116) if jac else R.choice([(126, 110, 92), (142, 126, 106), (112, 96, 80)])
+    pen = np.array([R.uniform(-.3, .3), 0, R.uniform(-.3, .3)]) * s; base = np.array([x, y - .25, z]); f = base + (np.array([0, H * fourche, 0]) + pen); r0 = (.34 if jac else .40 if genre == 'geant' else .22) * s * (1.25 if genre == 'large' else 1)
     if genre != 'lisiere':
-        g.lod = 1; tige(g, base, f, r0, r0 * .68, 6, 'ecorce', br); nbr = 6 if jac else 4 if genre in ('large', 'rond') else 3
+        g.lod = 1; gros = genre in ('jacaranda', 'geant', 'large'); tige(g, base, f, r0, r0 * .68, 7 if gros else 6, 'ecorce', br); gros and tige(g, base, base + (f - base) * min(.3, 1.1 / H), r0 * 1.75, r0 * .93, 7, 'ecorce', br); nbr = 6 if jac else 5 if genre == 'geant' else 4 if genre in ('large', 'rond') else 3
         for k in range(nbr):
             a = a0 + k * 6.283 / nbr + R.uniform(-.35, .35); q = R.uniform(.45, .72); b = np.array([x + math.cos(a) * rr * q, cy + R.uniform(-.25, .45) * hh, z + math.sin(a) * rr * q]); m = f * .45 + b * .55 + np.array([0, -.10 * H, 0]) + np.array([math.cos(a), 0, math.sin(a)]) * rr * .06
-            if jac or genre == 'large': tige(g, f, m, r0 * .52, r0 * .32, 5 if jac else 3, 'ecorce', br); tige(g, m, b, r0 * .32, r0 * .12, 4 if jac else 3, 'ecorce', br)
+            if jac or genre in ('large', 'geant'): tige(g, f, m, r0 * .52, r0 * .32, 5 if jac else 3, 'ecorce', br); tige(g, m, b, r0 * .32, r0 * .12, 4 if jac else 3, 'ecorce', br)
             else: tige(g, f, b, r0 * .50, r0 * .12, 3, 'ecorce', br)
         lobes = [(R.uniform(0, 6.28), R.uniform(.10, .30)) for _ in range(3)]
         for k in range(nb):
             e = 1 - 2 * (k + .5) / nb; e = e * .86 + .16; a = a0 + k * 2.39996; q = math.sqrt(max(0, 1 - e * e)); d_ = np.array([math.cos(a) * q, e, math.sin(a) * q]); f_ = 1 + sum(h * math.cos((j + 2) * a + p) for j, (p, h) in enumerate(lobes)) * .5; c = np.array([x + d_[0] * rr * .66 * f_, cy + d_[1] * hh * .66, z + d_[2] * rr * .66 * f_]) + pen
-            lum = R.uniform(.88, 1.10) * ((.84 if jac else .60) + (.34 if jac else .46) * max(0, float(d_ @ SOLEIL)) + .12 * e); t = R.uniform(.92, 1.18) * (.72 if jac else 1); bouquet(g, c, (rr * t, hh * t * (1.35 if jac else 1.15)), nom if R.random() < .8 else R.choice(noms), d_ * (1, .55, 1) + (R.uniform(-.3, .3), 0, R.uniform(-.3, .3)), lum, col, R.uniform(-.6, .6))
+            lum = R.uniform(.88, 1.10) * (1 if not RUINES else .8) * ((.84 if jac else .60 if KIV else .70) + (.34 if jac else .46) * max(0, float(d_ @ SOLEIL)) + .12 * e); t = R.uniform(.92, 1.18) * (.72 if jac else 1); bouquet(g, c, (rr * t, hh * t * (1.35 if jac else 1.15)), nom if R.random() < .8 else R.choice(noms), d_ * (1, .55, 1) + (R.uniform(-.3, .3), 0, R.uniform(-.3, .3)), lum, col, R.uniform(-.6, .6))
         loins = (2,)
     else:                                                                       # ceinture de forêt : vue de derrière la haie, le même arbre simple à toute distance
         g.lod = 0; tige(g, base, f, r0, r0 * .7, 4, 'ecorce', br); loins = (0,)
@@ -63,10 +75,11 @@ def arbre(g, x, z, y, s, espece):
     if g is not objets: return arbre_v1(g, x, z, y, s, espece)
     if espece == 'buisson': return arbre_v1(g, x, z, y, s, espece)
     r = a_vide(arbre_v1, x, z, y, s, espece); R = random.Random(int(abs(x) * 971 + abs(z) * 7919)); d = max(abs(x), abs(z)); s_ = min(1.45, s)
-    isole = s > 1.65 and espece == 'feuillu'; jac = isole or espece == 'manguier' and d < 105 and len(JACARANDAS) < JAC_MAX and all(math.hypot(x - a, z - b) > 38 for a, b in JACARANDAS) and bord_route(x, z) > 1.5
+    isole = s > 1.65 and espece == 'feuillu'; jac = (isole or espece == 'manguier' and d < 105 and len(JACARANDAS) < JAC_MAX and all(math.hypot(x - a, z - b) > 38 for a, b in JACARANDAS) and bord_route(x, z) > 1.5) and ZONE in ('kivunda', 'sud_kivu') and not RUINES
     if jac: JACARANDAS.append((x, z)); arbre_v(g, x, y, z, 1.75 if isole else 1.15, R, 'jacaranda'); return r
     if espece == 'palmier' and d < DEMI - 18: (palmier2 if R.random() < .4 else bananier2)(g, x, y, z, s_, R); return r
-    if d > DEMI - 22: arbre_v(g, x, y, z, s_ * R.uniform(.95, 1.35), R, 'lisiere'); return r
+    if d > DEMI - 22: arbre_v(g, x, y, z, s_ * R.uniform(.95, 1.35) * (1.35 if MAB else 1), R, 'lisiere'); return r
+    if MAB and espece != 'palmier' and s > .8 and R.random() < (.42 if not RUINES else .25): arbre_v(g, x, y, z, min(1.25, s_), R, 'geant'); return r   # forêt de Mabila : fûts de 8 à 10 m
     arbre_v(g, x, y, z, s_, R, 'haut' if espece == 'eucalyptus' or R.random() < .16 else 'large' if espece in ('manguier', 'acacia') else 'jeune' if s < 1.0 and R.random() < .6 else 'rond'); return r
 _plante5v = plante5
 def plante5(m, x, z, yaw=None, s=1.0, t=None, teinte=(1, 1, 1), ombre=True, tout=True):
@@ -173,6 +186,20 @@ def chateau2(g, P):
     for k in range(18): y = .4 + .58 * k; pav(g, P, 2.10 - .26 * y / H - .02, 2.10 - .26 * y / H + .02, y, y + .035, -.22, .22, None, None, ac, 'dgh', 1) if False else g.quad(P(2.12 - .26 * y / H, y, .22), P(2.12 - .26 * y / H, y, -.22), P(2.12 - .26 * y / H, y + .04, -.22), P(2.12 - .26 * y / H, y + .04, .22), ac, True, mat=None)
     g.lod = 0
 
+if not KIV and not RUINES:
+    _maison_v2 = maison; MURS_V = {'mabila': ((226, 204, 164), .55), 'pinga': ((208, 160, 118), .30), 'sud_kivu': ((236, 214, 176), .30), 'camps': ((214, 186, 146), .2), 'fuite': ((220, 196, 156), .4)}[ZONE]
+    def maison(g, o, y0):
+        """murs moins sombres : crépi de terre claire comme sur les images"""
+        n0 = len(g.t); r = _maison_v2(g, o, y0)
+        if g is objets:
+            cib, k = MURS_V; ms = {MAT_ID[n] for n in ('enduit', 'pise') if n in MAT_ID}; mb = MAT_ID['bois']
+            for i in range(n0, len(g.t)):
+                p, c, mid, uv = g.t[i]; m = mid % LOD_BASE; q = np.array([c & 255, c >> 8 & 255, c >> 16 & 255], float)
+                if m in ms: l = q.mean() / 150; q = q * (1 - k) + np.array(cib) * (.55 + .45 * min(1.25, l)) * k
+                elif m == mb: q = q * .75 + np.array((178, 140, 104)) * .42
+                else: continue
+                q = np.clip(q, 0, 255).astype(int); g.t[i] = (p, 0xff000000 | int(q[2]) << 16 | int(q[1]) << 8 | int(q[0]), mid, uv)
+        return r
 # ================================================================ marché : tables de bois chargées, bâches tendues sur des perches
 etal_v1 = etal
 def etal(g, o, y0):
@@ -220,9 +247,29 @@ def cloture_neuve():
     globals()['cloture'] = cloture
 
 # ================================================================ bords de rue : clôtures de branches, herbes hautes au pied, touffes dans les prés (aucune collision : comme les clôtures d'avant)
+TOUFFES_V = {'mabila': 15000, 'mabila_ruines': 9000, 'pinga': 13500, 'sud_kivu': 12500, 'camps': 11000, 'fuite': 11000}
+def tapis(x, z, h, w, nom, R, lod):
+    """herbe basse et large, le pied dans la couleur du pré : elle se fond dans le sol"""
+    uv = {'herbe': (2, 134, 64, 190.5), 'seche': (2, 196, 64, 254.5), 'haute': (64, 134, 128, 254.5)}[nom]; uv = [v / 256 for v in uv]; anc = objets.lod; objets.lod = lod; a = R.uniform(0, 3.14); e = eclaire((250, 252, 214), np.array([0, 1.0, 0])); cc = [abgr(tuple(min(255, int(v * f)) for v in e)) for f in (.98, .98, 1.18, 1.18)]
+    for k in range(2):
+        b = a + k * R.uniform(1.2, 1.9); dx, dz = math.cos(b) * w / 2, math.sin(b) * w / 2; p, q = (x - dx, z - dz), (x + dx, z + dz); y0, y1 = sol(*p) - .05, sol(*q) - .05; objets.carte([(p[0], y0, p[1]), (q[0], y1, q[1]), (q[0], y1 + h, q[1]), (p[0], y0 + h, p[1])], cc, 'plantes', ((uv[0], uv[3]), (uv[2], uv[3]), (uv[2], uv[1]), (uv[0], uv[1])))
+    objets.lod = anc
+def semer(x, z, R, secs):
+    n = R.randint(4, 11); foret = max(abs(x), abs(z)) > 70; sorte = R.random(); fait = 0
+    for k in range(n):
+        a, b = x + R.gauss(0, 1.7) * (k > 0), z + R.gauss(0, 1.7) * (k > 0)
+        if k and not permis(a, b, .25, False): continue
+        g = R.random(); fait += 1; h = R.uniform(.24, .58) * (1.2 if k == 0 else .9)
+        if secs: tapis(a, b, h, R.uniform(.7, 1.4), 'seche' if g < .7 else 'herbe', R, 3)
+        elif sorte < (.30 if MAB else .10) and k < 3: touffe2(objets, a, b, R.uniform(.40, .75), R.uniform(.8, 1.3), 'fougere', R, 1 if k == 0 else 3, planche='arbres')
+        elif sorte > .93 and k < 4: touffe2(objets, a, b, R.uniform(.35, .5), R.uniform(.9, 1.4), 'fleurs', R, 3, planche='arbres')
+        else: tapis(a, b, h * (1 if g < .8 else 1.35), R.uniform(.8, 1.6), 'herbe' if g < .80 else 'haute' if g < .90 else 'seche', R, 1 if g < .12 else 3)
+    if (MAB or foret) and not secs and R.random() < (.10 if MAB else .04):      # sous-bois
+        s = R.uniform(.9, 1.8); objets.lod = 0; bouquet(objets, (x, sol(x, z) + s * .34, z), (s * 1.5, s), 'haie', (R.uniform(-1, 1), .45, R.uniform(-1, 1)), R.uniform(.72, .92), (236, 244, 214)); objets.lod = 1
+    return fait
 vegetaliser_v1 = vegetaliser
 def vegetaliser():
-    vegetaliser_v1(); R = random.Random(41); nc = nt = 0
+    vegetaliser_v1(); R = random.Random(41); nc = nt = 0; dens = {'camps': .3, 'mabila_ruines': .5, 'fuite': .4}.get(NOM_SORTIE, 1); secs = NOM_SORTIE in ('camps', 'mabila_ruines')
     for ir, r in enumerate(ROUTES_I):
         for sg in (-1, 1):
             tot = r['l'][3][-1]; e = r['larg'] / 2 + 1.5; suite = []; troncons = []; maxi = R.uniform(8, 17)
@@ -233,20 +280,24 @@ def vegetaliser():
                 if len(suite) > 3: troncons.append(suite)
                 suite = []; maxi = R.uniform(8, 17)
             for q in troncons:
-                if R.random() < .22: continue
+                if R.random() < 1 - .78 * dens: continue
                 L = math.dist(q[0], q[-1])
                 cloture_bois(objets, *q[0], *q[-1], R); nc += 1
                 for _ in range(int(L * 1.5)):
                     t = R.random(); x = q[0][0] + (q[-1][0] - q[0][0]) * t + R.uniform(-.5, .5); z = q[0][1] + (q[-1][1] - q[0][1]) * t + R.uniform(-.5, .5)
                     g = R.random(); touffe2(objets, x, z, R.uniform(.35, .8), R.uniform(.5, .9), 'haute' if g < .5 else 'herbe', R, 0 if g < .3 else 1) if g < .86 else touffe2(objets, x, z, .4, .8, 'fleurs' if g < .93 else 'fougere', R, 1, planche='arbres')
-    for _ in range(26000):
-        if nt >= 2600: break
+    for _ in range(26000 if KIV else 60000):
+        if nt >= (2600 if KIV else TOUFFES_V[NOM_SORTIE]): break
         x, z = R.uniform(-DEMI + 4, DEMI - 4), R.uniform(-DEMI + 4, DEMI - 4)
+        if not KIV:
+            if max(abs(x), abs(z)) > 118 and R.random() < .7: continue
+            if permis(x, z, .25, False) and terre_en(x, z) < .55:                # une touffe et ses voisines ; fougères et fleurs en forêt et au bord des prés
+                nt += semer(x, z, R, secs)
+            continue
         if terre_en(x, z) > .5 and (terre_en(x, z) > .8 or R.random() < .7) or not permis(x, z, .25, False): continue
-        g = R.random(); touffe2(objets, x, z, R.uniform(.22, .5), R.uniform(.5, 1.0), 'herbe' if g < .7 else 'haute' if g < .88 else 'seche', R, 3); nt += 1
+        g = R.random(); touffe2(objets, x, z, R.uniform(.22, .5), R.uniform(.5, 1.0), ('herbe' if g < .7 else 'haute' if g < .88 else 'seche') if not secs else 'seche' if g < .7 else 'herbe', R, 3); nt += 1
     print('bords de rue : %d clôtures, %d touffes' % (nc, nt))
 
 # ================================================================ sols et ombres
-def lum03(x, z): return _lum03(x, z)
 OMBRES2 = {}
 exec(open(os.path.join(RACINE, 'outils', 'ombres_sol.py')).read())

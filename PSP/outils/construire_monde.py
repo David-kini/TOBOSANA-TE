@@ -53,6 +53,8 @@ if PACKS:                    # sol à 2 m, exactement sur les triangles de la gr
     _h = np.zeros((2 * N - 1, 2 * N - 1), np.float32); _h[::2, ::2] = H; _h[1::2, ::2] = (H[:-1] + H[1:]) / 2; _h[::2, 1::2] = (H[:, :-1] + H[:, 1:]) / 2; _h[1::2, 1::2] = (H[1:, :-1] + H[:-1, 1:]) / 2
     H = _h; N, PAS = 2 * N - 1, PAS / 2
 DEMI = T['taille'] / 2 - 2.0
+RUISSEAU2 = PACKS and ZONE == 'mabila' and os.environ.get('MAKILA_VILLAGE') != 'ancien'
+if RUISSEAU2: exec(open(os.path.join(RACINE, 'outils', 'decor_mabila.py')).read()); H, RIVE_D = creuser(H)   # 27/12 : le lit du ruisseau, avant tout ce qui se pose sur le sol
 rnd = random.Random(1992)    # année de naissance de Patrick : graine fixe, carte reproductible
 _RND_GLOBAL = [rnd]
 rnd_v = random.Random(31)    # variété de la végétation (espèces, branches) : tirage à part, ne décale pas le reste
@@ -1679,7 +1681,7 @@ if GOMA:   # façades, fenêtres, tôles et rues peintes (24/12)
 GOMA2 = GOMA and os.environ.get('MAKILA_GOMA') != 'peinte'
 if GOMA2:   # ville moderne d'après les images de dev (27/12)
     exec(open(os.path.join(RACINE, 'outils', 'decor_goma2.py')).read())
-VILLAGE2 = PACKS and ZONE == ZONE_REELLE and ZONE in ('kivunda',) and os.environ.get('MAKILA_VILLAGE') != 'ancien'
+VILLAGE2 = PACKS and ZONE == ZONE_REELLE and ZONE in ('kivunda', 'mabila', 'pinga', 'sud_kivu', 'camps', 'fuite') and os.environ.get('MAKILA_VILLAGE') != 'ancien'
 if VILLAGE2:   # villages d'après les images de dev (27/12)
     exec(open(os.path.join(RACINE, 'outils', 'decor_village2.py')).read())
 
@@ -2213,6 +2215,7 @@ def normale(i, j):
     dx = (H[j, i1] - H[j, i0]) / ((i1 - i0) * PAS); dz = (H[j1, i] - H[j0, i]) / ((j1 - j0) * PAS)
     n = np.array([-dx, 1.0, -dz]); return n / np.linalg.norm(n)
 if PACKS: boites_finales(); preparer_sols(); vegetaliser()
+if RUISSEAU2: decor_ruisseau()
 COUL = np.zeros((N, N), np.uint32)
 HERBE_P = np.zeros((N, N), np.float32)   # part d'herbe (touffes)
 if PACKS: couleurs_integrees()
@@ -2386,6 +2389,7 @@ def texture_psp(nom, chemin, mode, taille):
     from PIL import Image, ImageEnhance
     if mode == 'soleil': return texture_soleil(nom)
     if mode == 'ombres': return texture_ombres(nom)
+    if mode == 'eau': mode = 'planche'
     if mode in ('alpha', 'ombre'):
         return texture_psp_alpha(nom, chemin, mode, taille)
     if mode == 'brique_a':
@@ -2495,7 +2499,7 @@ with open(SORTIE, 'wb') as f:
     for nom, chemin, mode, taille, _ in MATERIAUX:
         t, niveaux, clut = texture_psp(nom, chemin, mode, taille)
         if ZONE_REELLE == 'prairie' and MAT_ID[nom] not in PRAIRIE_MATS: niveaux = [np.zeros((16, 16), np.uint8)]   # texture sans usage ici : la mémoire va à l'herbe
-        drapeau = {'alpha': 1, 'ombre': 2, 'vent': 3, 'sol': 4, 'soleil': 4, 'ombres': 5}.get(mode, 0)   # 1 = découpée (test alpha), 2 = mélangée (ombre)
+        drapeau = {'alpha': 1, 'ombre': 2, 'vent': 3, 'sol': 4, 'soleil': 4, 'ombres': 5, 'eau': 6}.get(mode, 0)   # 1 = découpée (test alpha), 2 = mélangée (ombre)
         if GOMA2 and (mode == 'soleil' or nom in ('herbe', 'marquages', 'trottoir')): drapeau |= 256   # rien au-delà de 100 m
         if VILLAGE2 and nom in ('taches', 'chemins', 'plantes', 'divers', 'menuiserie'): drapeau |= 256
         f.write(struct.pack('<4H', niveaux[0].shape[1], niveaux[0].shape[0], len(niveaux), drapeau) + struct.pack('<256I', *clut))

@@ -130,8 +130,8 @@ def sacs(g, x, z, L, a=0.0, h=1.15, ep=.75):
         carre(g, [P(x0, h, ep / 2 - .12), P(x1, h, ep / 2 - .12), P(x1, h, -ep / 2 + .12), P(x0, h, -ep / 2 + .12)], 'divers', (u0, v0, u1, v0 + (v1 - v0) * .42), (250, 246, 236))
     for s in (1, -1): q = [P(s * L / 2, -.05, s * ep / 2), P(s * L / 2, -.05, -s * ep / 2), P(s * L / 2, h, -s * (ep / 2 - .12)), P(s * L / 2, h, s * (ep / 2 - .12))]; carre(g, q, 'divers', (u0, v0, u0 + (u1 - u0) * .34, v1), (240, 232, 216))
     boite_col(x, z, L / 2, ep / 2, a, h)
-def mirador(g, x, z, a):
-    P = repere(x, z, a, 0); b = ('divers', 'poteau'); pl = ('divers', 'planches'); h = 4.6
+def mirador(g, x, z, a, y=0):
+    P = repere(x, z, a, y); b = ('divers', 'poteau'); pl = ('divers', 'planches'); h = 4.6
     for sx in (-1, 1):
         for sz in (-1, 1): tige(g, P(sx * 1.25, -.1, sz * 1.25), P(sx * 1.0, h + 2.5, sz * 1.0), .11, .09, 4, 'ecorce', (190, 160, 128))
     for f in range(4):

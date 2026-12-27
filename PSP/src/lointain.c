@@ -11,7 +11,7 @@
 #include "monde.h"
 #include "gu_base.h"
 typedef struct { float u, v; u32 c; float x, y, z; } S;
-typedef struct { u16 w, h, niv, drapeau; u32 *clut; u8 *bloc, *px[4]; } T;
+typedef struct { u16 w, h, niv, drapeau; u32 *clut, *clut0; u8 *bloc, *px[4]; } T;
 typedef struct { short u, v; u16 c; short x, y, z; } C;   /* sommet compact, comme dans la carte : 12 octets au lieu de 24 */
 typedef struct { int tex, genre; u32 n; float c[3], r; C *v; float uv; } Lot;
 #define MAX_T 12
@@ -19,7 +19,7 @@ typedef struct { int tex, genre; u32 n; float c[3], r; C *v; float uv; } Lot;
 static T tx[MAX_T]; static Lot lots[MAX_L]; static int nt, nl; int lointain_stat_tris;
 int lointain_present(void) { return nl > 0; }
 void lointain_liberer(void) {
-	for (int i = 0; i < nt; i++) { free(tx[i].clut); free(tx[i].bloc); } for (int i = 0; i < nl; i++) free(lots[i].v);
+	for (int i = 0; i < nt; i++) { free(tx[i].clut); free(tx[i].clut0); free(tx[i].bloc); } for (int i = 0; i < nl; i++) free(lots[i].v);
 	memset(tx, 0, sizeof tx); memset(lots, 0, sizeof lots); nt = nl = 0;
 }
 int lointain_charger(const char *mkw) {
@@ -29,8 +29,8 @@ int lointain_charger(const char *mkw) {
 	for (u32 i = 0; ok && i < k[0]; i++) {
 		T *t = &tx[i]; if (fread(t, 2, 4, f) != 4 || t->w > 512 || t->h > 512 || t->niv > 4) { ok = 0; break; }
 		int total = 0; for (int n = 0; n < t->niv; n++) total += (t->w >> n) * (t->h >> n);
-		t->clut = memalign(16, 1024); t->bloc = memalign(16, total); nt = i + 1; if (!t->clut || !t->bloc) { ok = 0; break; }
-		ok = fread(t->clut, 4, 256, f) == 256; u8 *d = t->bloc;
+		t->clut = memalign(16, 1024); t->clut0 = malloc(1024); t->bloc = memalign(16, total); nt = i + 1; if (!t->clut || !t->clut0 || !t->bloc) { ok = 0; break; }
+		ok = fread(t->clut0, 4, 256, f) == 256; memcpy(t->clut, t->clut0, 1024); u8 *d = t->bloc;
 		for (int n = 0; ok && n < t->niv; n++) { int w = t->w >> n, h = t->h >> n; ok = fread(tmp, 1, w * h, f) == (size_t)(w * h); gu_swizzle8(d, tmp, w, h); t->px[n] = d; d += w * h; }
 	}
 	for (u32 i = 0; ok && i < k[1]; i++) {
@@ -50,6 +50,12 @@ int lointain_charger(const char *mkw) {
 	}
 	free(tmp); fclose(f); if (!ok) { lointain_liberer(); return 0; }
 	sceKernelDcacheWritebackAll(); return 1;
+}
+void lointain_teinter(const float *g) {
+	for (int i = 0; i < nt; i++) {
+		for (int k = 0; k < 256; k++) { u32 o = tx[i].clut0[k], q = o & 0xff000000; for (int s = 0; s < 3; s++) { int v = (int)((o >> s * 8 & 255) * g[s]); q |= (u32)(v > 255 ? 255 : v) << s * 8; } tx[i].clut[k] = q; }
+		sceKernelDcacheWritebackRange(tx[i].clut, 1024);
+	}
 }
 static void poser_tex(int i) {
 	if (i < 0) { sceGuDisable(GU_TEXTURE_2D); return; }
