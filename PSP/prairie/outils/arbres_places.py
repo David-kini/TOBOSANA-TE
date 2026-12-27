@@ -22,7 +22,7 @@ while len(L) < TOTAL and essais < 90000:
     if z + .93 * cote(k) * e > haut: e = (haut - z) / cote(k) / .93
     if e < .42: continue
     if any((x - p[0]) ** 2 + (y - p[1]) ** 2 < (5.2 if pres else 6.0) ** 2 for p in L): continue
-    L.append((x, y, z, cote(k) * e, k, mi, r.uniform(.72, 1.0))); nl += pres
+    L.append((x, y, z, cote(k) * e, k, mi, r.uniform(.72, 1.0), int(d > 18))); nl += pres
 b = b''
-for x, y, z, c, k, mi, v in L: g = int(255 * v); b += struct.pack('<5f4BI', x, z - .5, -y, c, c, k, mi, 0, 0, 0xff000000 | g << 16 | g << 8 | g)
+for x, y, z, c, k, mi, v, pied in L: g = int(255 * v); b += struct.pack('<5f4BI', x, z - .5, -y, c, c, k, mi, pied, 0, 0xff000000 | g << 16 | g << 8 | g)
 open(sortie, 'wb').write(struct.pack('<III', len(tex), len(tex2), len(L)) + tex + tex2 + b); d = np.hypot([p[0] for p in L], [p[1] for p in L]); print('arbres placés', len(L), 'dont lisière', nl, 'textures', len(tex), len(tex2), 'distance', np.percentile(d, [5, 50, 95]).round())

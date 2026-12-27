@@ -87,7 +87,7 @@ static void os_translation(int i, float x, float y, float z) {
 
 /* herbe écartée par Patrick et assombrie par son ombre : les touffes modifiées sont remises en place ensuite */
 #define MAX_ACT 640
-typedef struct { Bloc *b; u16 c; s16 p[2][3]; u32 col[4]; float ex, ez, bas, ombre[2]; u8 vu; } Active;
+typedef struct { Bloc *b; u16 c; s16 p[2][3]; u32 col[4]; float ex, ez, bas, ombre[2]; u8 vu, regard; } Active;
 static Active act[MAX_ACT]; static int nb_act;
 static Active *chercher(Bloc *b, int c) {
 	for (int i = 0; i < nb_act; i++) if (act[i].b == b && act[i].c == c) return &act[i];
@@ -105,20 +105,30 @@ void herbe_maj(float dt, float t, V3 pied, V3 dir, float vit) {
 	static float force; force += (.30f + .70f * terrain_soleil(pied.x, pied.z) - force) * borner(dt * 4, 0, 1);      /* à l'ombre d'une bosse, son ombre s'efface */
 	float sx = -SOLEIL.x / .9890f, sz = -SOLEIL.z / .9890f;                       /* sens de l'ombre */
 	float mx = pied.x + sx * LONG / 2, mz = pied.z + sz * LONG / 2, portee = LONG / 2 + 1.5f + cote * .71f;
+	/* couloir du regard : entre l'oeil et la taille de Patrick, l'herbe trop haute se couche pour ne jamais le cacher */
+	float rx = cam.pos.x - pied.x, rz = cam.pos.z - pied.z, rl = sqrtf(rx * rx + rz * rz) + .01f; int regard = rl > 1.2f && rl < 16; rx /= rl; rz /= rl;
 	for (int i = 0; i < nb_act; i++) act[i].vu = 0;
 	for (int i = 0; i < nb_blocs; i++) {
-		Bloc *b = &blocs[i]; float ex = b->x - mx, ez = b->z - mz; if (ex * ex + ez * ez > portee * portee) continue;
+		Bloc *b = &blocs[i]; float ex = b->x - mx, ez = b->z - mz, qx = b->x - pied.x, qz = b->z - pied.z, qa = borner(qx * rx + qz * rz, 0, rl); qx -= rx * qa; qz -= rz * qa;
+		if (ex * ex + ez * ez > portee * portee && !(regard && qx * qx + qz * qz < 6.6f * 6.6f)) continue;
 		int n = b->nb[C_PRES] + b->nb[C_MILIEU];
 		for (int c = 0; c < n; c++) {
 			float x = b->x + b->pied[c][0] * (ech / 32768) - pied.x, z = b->z + b->pied[c][1] * (ech / 32768) - pied.z;
 			float l = x * sx + z * sz, tr = fabsf(x * sz - z * sx), d2 = x * x + z * z;
-			if (d2 > RAY * RAY && !(l > -.6f && l < LONG + .6f && tr < 1.25f)) continue;
+			float ra = x * rx + z * rz, bv = 0;
+			if (regard && ra > .5f && ra < rl - .6f && fabsf(x * rz - z * rx) < .62f) {
+				float q = ra / rl, ligne = (pied.y + (cam.pos.y - pied.y > 1.6f ? .95f : .75f)) * (1 - q) + (cam.pos.y - .25f) * q; const SommetHerbe *h = b->s + c * 4; int ya = -40000;
+				for (int k = 0; k < nb_act; k++) if (act[k].b == b && act[k].c == c) { ya = act[k].p[0][1]; break; }
+				if (ya == -40000) ya = h[2].y; float haut = b->y + ya * (ech / 32768); bv = borner(haut - ligne + .10f, 0, .85f * (haut - b->y - h[0].y * (ech / 32768)));
+			}
+			if (d2 > RAY * RAY && !(l > -.6f && l < LONG + .6f && tr < 1.25f) && bv < .03f) continue;
 			Active *a = chercher(b, c); if (!a) continue;
 			a->vu = 1; float d = sqrtf(d2) + .001f, bx = 0, bz = 0, bas = 0;
 			if (d < RAY) { float k = 1 - d / RAY; k = k * (2 - k); bx = x / d * k * .55f + dir.x * k * vit * .05f; bz = z / d * k * .55f + dir.z * k * vit * .05f; bas = k * .30f; }
+			a->regard = bv > bas; if (a->regard) bas = bv;
 			float v = borner(dt * 11, 0, 1);
 			if (bas > a->bas) { a->ex += (bx - a->ex) * v; a->ez += (bz - a->ez) * v; a->bas += (bas - a->bas) * v; }
-			else { float r = borner(dt * .55f, 0, 1); a->ex += (bx - a->ex) * r; a->ez += (bz - a->ez) * r; a->bas += (bas - a->bas) * r; }
+			else { float r = borner(dt * (a->regard ? 3.0f : .55f), 0, 1); a->ex += (bx - a->ex) * r; a->ez += (bz - a->ez) * r; a->bas += (bas - a->bas) * r; }
 			/* ombre calculée à chaque bout de la touffe : étroite aux pieds, plus douce au loin */
 			const SommetHerbe *p = b->s + c * 4; float ux = ech / 32768;
 			for (int k = 0; k < 2; k++) {
@@ -129,7 +139,7 @@ void herbe_maj(float dt, float t, V3 pied, V3 dir, float vit) {
 	}
 	for (int i = 0; i < nb_act; i++) {
 		Active *a = &act[i]; SommetHerbe *s = a->b->s + a->c * 4;
-		if (!a->vu) { float r = borner(dt * .55f, 0, 1); a->ex -= a->ex * r; a->ez -= a->ez * r; a->bas -= a->bas * r; for (int k = 0; k < 2; k++) a->ombre[k] -= a->ombre[k] * borner(dt * 14, 0, 1); }
+		if (!a->vu) { float r = borner(dt * (a->regard ? 3.0f : .55f), 0, 1); a->ex -= a->ex * r; a->ez -= a->ez * r; a->bas -= a->bas * r; for (int k = 0; k < 2; k++) a->ombre[k] -= a->ombre[k] * borner(dt * 14, 0, 1); }
 		int repos = !a->vu && fabsf(a->ex) + fabsf(a->ez) + a->bas < .012f && a->ombre[0] + a->ombre[1] < .02f; if (repos) a->ex = a->ez = a->bas = a->ombre[0] = a->ombre[1] = 0;
 		float q = 32768 / ech, km[2] = {1 - .50f * a->ombre[0], 1 - .50f * a->ombre[1]};
 		for (int k = 0; k < 2; k++) { s[2 + k].x = a->p[k][0] + (int)(a->ex * q); s[2 + k].y = a->p[k][1] - (int)(a->bas * q); s[2 + k].z = a->p[k][2] + (int)(a->ez * q); }

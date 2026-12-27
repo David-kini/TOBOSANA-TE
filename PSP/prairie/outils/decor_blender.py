@@ -123,12 +123,16 @@ def scene_loin():
             l = R.choice([18, 26, 34, 40]); bloc(a, r + R.uniform(-25, 25), l, 14, h + R.uniform(-dh, dh), t + R.normal(0, .05)); a += math.degrees((l + R.uniform(8, 15) + (26 if R.random() < .14 else 0)) / r)
     maillage('immeubles', V, F, f, lisser=False)
 
+def sol_est(x, y):
+    """à l'est, le plateau de la falaise descend vers la vallée par un long talus boisé (pas de mur)"""
+    d = dans_falaise(x, y); return np.maximum(sol(x, y), FOND + (-7.8 - FOND) * lisse(-95, 10, d + 16 * (fbm(x / 45, y / 45, 84, 3) - .5)))
 def scene_milieu():
     espece('a', 'island_tree_01', 13); espece('b', 'tree_small_02', 14); espece('c', 'island_tree_02', 11); espece('s', 'searsia_lucida', 3.6)
     m = mat_simple('sol', (.05, .06, .03), noeuds=attribut_couleur)
     q = grille_polaire(-180, 180, 2880, np.concatenate([np.linspace(95, 420, 60), np.linspace(426, 1650, 190)]), teinte_vallee); V, F, C = q; az = np.degrees(np.arctan2(V[:, 0], V[:, 1])); r = np.hypot(V[:, 0], V[:, 1])
     V[:, 2] = np.where((az > -80) & (az < 45), np.minimum(V[:, 2], FOND + 2.4), V[:, 2])      # le pied des collines appartient au plan lointain
     V[:, 2] += 15 * np.exp(-((az - 8.3) / 4.6) ** 2) * lisse(630, 1240, r) * (1 - lisse(1290, 1520, r)) * (np.abs(az - 8.3) < 20)      # il monte doucement au-dessus de la brume
+    est = (az > 62) & (az < 135); V[est, 2] = sol_est(V[est, 0], V[est, 1])
     # le champ labouré pâle de l'image (à droite du centre), avec ses sillons
     k = (lisse(5.0, 5.6, az) * (1 - lisse(10.8, 11.6, az)) * lisse(640, 690, r) * (1 - lisse(1290, 1330, r)))[:, None]; C = C * (1 - k) + TERRE * (1.35 + .16 * np.sin(r * .35)[:, None]) * k
     maillage('vallee', V, F, m, C)
@@ -147,7 +151,8 @@ def scene_milieu():
         if 8 < a < 86 or (4 < a < 12 and r > 420): continue
         n = R.integers(10, 60); s = R.uniform(10, 34); x = r * math.sin(rad(a)) + R.normal(0, s, n); y = r * math.cos(rad(a)) + R.normal(0, s * .7, n); planter(x, y, 'abc', (.75, 1.25), 2.4)
     # le plateau de la falaise se prolonge en collines boisées vers l'est
-    x, y = semis(2600, 84, 130, 330, 700); ok = fbm(x / 60, y / 60, 82, 3) > .36; planter(x[ok], y[ok], 'abc', (.85, 1.5), 3.0)
+    x, y = semis(2600, 84, 130, 330, 700); ok = fbm(x / 60, y / 60, 82, 3) > .36; planter(x[ok], y[ok], 'abc', (.85, 1.5), 3.0, z=sol_est(x[ok], y[ok]))
+    x, y = semis(9000, 72, 128, 235, 760); d = dans_falaise(x, y); ok = (d > -92) & (d < 110) & (fbm(x / 38, y / 38, 85, 3) > .24); planter(x[ok], y[ok], 'abc', (.8, 1.3), 3.0, z=sol_est(x[ok], y[ok])); print('talus de l\'est', ok.sum())
     # la crête boisée du sud
     x, y = semis(9000, 126, 248, 345, 640); az = np.degrees(np.arctan2(x, y)) % 360; ok = (sol(x, y) > FOND + 5) & (fbm(x / 45, y / 45, 81, 3) > .22); planter(x[ok], y[ok], 'abc', (.8, 1.25), 3.0)
 

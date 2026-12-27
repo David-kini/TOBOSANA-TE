@@ -26,6 +26,7 @@ void joueur_poser(float x, float z, float cap) { joueur_pos = (V3){x, terrain_y(
 static int cycle(int c) { for (int a = 0; a < 2; a++) if (c == gestes[a][1] || c == gestes[a][2] || c == gestes[a][4]) return 1; return 0; }
 static void jouer(int c) { if (c == clip) return; clip0 = clip; temps0 = temps; melange = 1; temps = cycle(c) && cycle(clip0) ? temps0 / clip_duree(&patrick, clip0) * clip_duree(&patrick, c) : 0; clip = c; }
 
+#define LIMITE 6.0f            /* mètres au-delà du bord du plateau */
 static const struct { float dist, haut, cote, tang, fov; } VUES[3] = {{3.3f, 1.72f, .62f, -.10f, 50}, {5.4f, 1.95f, .85f, -.20f, 45}, {13.0f, 2.3f, 1.6f, -.235f, 37}};
 
 void joueur_maj(float dt, u32 t, u32 n, float ax, float ay) {
@@ -44,12 +45,12 @@ void joueur_maj(float dt, u32 t, u32 n, float ax, float ay) {
 	float vmax = accroupi ? 1.15f : court ? 5.4f : 2.05f; if (l > .02f && !court) vmax *= .55f + .45f * l;
 	V3 but = {l > .02f ? dx / l * vmax : 0, 0, l > .02f ? dz / l * vmax : 0};
 	float k = borner(dt * (l > .02f ? 5.5f : 8.0f), 0, 1); vitesse.x += (but.x - vitesse.x) * k; vitesse.z += (but.z - vitesse.z) * k;
-	/* bord du plateau : on glisse le long, sans tomber */
+	/* bord du plateau : on descend un peu dans la pente pour voir la vallée, puis on glisse le long, sans tomber */
 	float nx = joueur_pos.x + vitesse.x * dt, nz = joueur_pos.z + vitesse.z * dt, b = terrain_bord(nx, nz);
-	if (b > -2.6f) {
+	if (b > LIMITE) {
 		float gx = terrain_bord(nx + .8f, nz) - terrain_bord(nx - .8f, nz), gz = terrain_bord(nx, nz + .8f) - terrain_bord(nx, nz - .8f), g = sqrtf(gx * gx + gz * gz) + 1e-5f; gx /= g; gz /= g;
 		float s = vitesse.x * gx + vitesse.z * gz; if (s > 0) { vitesse.x -= gx * s; vitesse.z -= gz * s; }
-		nx = joueur_pos.x + vitesse.x * dt - gx * (b + 2.6f) * borner(dt * 4, 0, 1); nz = joueur_pos.z + vitesse.z * dt - gz * (b + 2.6f) * borner(dt * 4, 0, 1);
+		nx = joueur_pos.x + vitesse.x * dt - gx * (b - LIMITE) * borner(dt * 4, 0, 1); nz = joueur_pos.z + vitesse.z * dt - gz * (b - LIMITE) * borner(dt * 4, 0, 1);
 	}
 	joueur_pos.x = nx; joueur_pos.z = nz; float y = terrain_y(nx, nz); joueur_pos.y += (y - joueur_pos.y) * borner(dt * 18, 0, 1);
 	joueur_vitesse = sqrtf(vitesse.x * vitesse.x + vitesse.z * vitesse.z);
@@ -73,8 +74,9 @@ void joueur_camera(float dt, V3 *pos, float *cap, float *tang, float *fov) {
 	float q = borner(dt * 9, 0, 1); pivot.x += (p.x - pivot.x) * q; pivot.y += (p.y - pivot.y) * borner(dt * 5, 0, 1); pivot.z += (p.z - pivot.z) * q;
 	float sc = sinf(vue_cap), cc = cosf(vue_cap), ct = cosf(vue_tang), st = sinf(vue_tang);
 	V3 o = {pivot.x - cc * s_vue - sc * ct * d_vue, pivot.y + h_vue - st * d_vue, pivot.z + sc * s_vue - cc * ct * d_vue};
-	float sol = terrain_y(o.x, o.z) + 1.15f; if (o.y < sol) o.y = sol;
-	*pos = o; *cap = vue_cap; *tang = vue_tang; *fov = f_vue;
+	/* jamais dans l'herbe : près du bord et dans la pente, l'oeil passe au-dessus des grandes herbes et se penche vers Patrick */
+	float sol = terrain_y(o.x, o.z) + 1.15f + .80f * adoucir((terrain_bord(o.x, o.z) + 15) / 9), leve = o.y < sol ? sol - o.y : 0; static float dh; dh += (leve - dh) * borner(dt * 7, 0, 1); if (dh < leve - .35f) dh = leve - .35f;
+	o.y += dh; *pos = o; *cap = vue_cap; *tang = vue_tang - atan2f(dh * .50f, d_vue); *fov = f_vue;
 }
 
 void joueur_dessiner(void) {

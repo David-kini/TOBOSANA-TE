@@ -83,9 +83,10 @@ def couche(nom, az0, az1, el0, el1, expo, sat=.92, filtre=(1, 1, 1), teinte=(1, 
     a = np.load(nom + '_lum.npy').astype(np.float32); g = np.load(nom + '_geo.npy'); al = np.clip(a[..., 3], 0, 1); ag = np.maximum(g[..., 3], 1e-3); d = g[..., 0] / ag * 8000; z = g[..., 1] / ag * 400 - 40
     H, L = al.shape; az = az0 + (np.arange(L) + .5) / L * (az1 - az0); el = el1 - (np.arange(H) + .5) / H * (el1 - el0); az, el = np.meshgrid(az, el)
     c = a[..., :3] / np.maximum(al, 1e-3)[..., None] * expo; c = c / (1 + .5 * np.maximum(c - .5, 0)); c = srgb(c); gr = c.mean(-1, keepdims=True); c = np.clip((gr + (c - gr) * sat) * (1 + (np.array(teinte) - 1) * (1 - lisse(.26, .46, gr))), 0, 1)      # teinte froide du soir sur le feuillage, pas sur la roche
+    z0 = z
     if 'loin' not in nom: z = z + 5.5 * (fbm(az / 2.2 + 11, el * 1.6, 470, 3) - .5)      # le dessus de la brume n'est pas une ligne droite
     banc = .35 + 1.3 * fbm(az / 6.5 + 40, np.log(np.maximum(d, 50)) * 3.1, 450, 3) if len(nom) and 'milieu' in nom else 1.; T = transmission(d, z, banc=banc, **k)[..., None]; T = np.where((d > 2700) & (d < 3480) & (z > -14) & ('loin' in nom), np.maximum(T[..., 0], .30), T[..., 0])[..., None]; T = np.where(al[..., None] > .01, T, 1)
-    if 'loin' not in nom: al = al * lisse(-30.5, -25.5, z)
+    if 'loin' not in nom: al = al * lisse(-30.5, -25.5, z0)
     return np.concatenate([(c * T + champ(BRUME, az, el) * (1 + (np.array(filtre) - 1) * lisse(.10, .50, T) * (1 - .75 * lisse(.26, .46, gr))) * (1 - T)) * al[..., None], al[..., None]], -1).astype(np.float32), az, el, d, z
 
 BLEU = None

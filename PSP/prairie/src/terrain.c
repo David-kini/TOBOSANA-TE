@@ -66,7 +66,7 @@ static SommetSol *voile;
 void terrain_voile(void) {
 	if (!voile) {
 		int N = nx * nz; voile = memalign(16, N * sizeof(SommetSol)); if (!voile) return;
-		for (int i = 0; i < N; i++) { V3 d = {som[i].x, 0, som[i].z}; voile[i] = som[i]; voile[i].u = borner((-2.5f - haut[i]) / 25.0f, .01f, .99f); voile[i].v = .5f; voile[i].y += .03f; voile[i].c = decor_brume(d.x, d.z) | 0xff000000; }
+		for (int i = 0; i < N; i++) { V3 d = {som[i].x, 0, som[i].z}; voile[i] = som[i]; voile[i].u = borner(fmaxf((-2.5f - haut[i]) / 25.0f, (bord[i] - 17) / 12), .01f, .99f);      /* au-delà de l'herbe, la pente disparaît dans la brume */ voile[i].v = .5f; voile[i].y += .03f; voile[i].c = decor_brume(d.x, d.z) | 0xff000000; }
 		for (int i = 0; i < 64; i++) { int a = (int)(250 * adoucir((i & 15) / 13.0f)); degrade[i] = (u32)a << 24 | 0xffffff; }
 		sceKernelDcacheWritebackAll();
 	}

@@ -77,12 +77,12 @@ nx = int((X1 - X0) / BLOC); ny = int((Y1 - Y0) / BLOC)
 for j in range(ny):
     for i in range(nx):
         cx = X0 + (i + .5) * BLOC; cy = Y0 + (j + .5) * BLOC
-        if bord(cx, cy) > 17: continue
+        if bord(cx, cy) > 25: continue
         r = np.random.default_rng(1000 + j * 100 + i); lots = []
         for cl in 'CBS':
             x, y = semer(cx, cy, DENS[cl], r); d = bord(x, y)
-            garde = d < (12 if cl != 'S' else 10)
-            garde &= r.random(len(x)) > .55 * lisse(1, 11, d)
+            garde = d < (20 if cl != 'S' else 15)      # l'herbe descend dans la pente : pas de talus nu vu du bord
+            garde &= r.random(len(x)) > .58 * lisse(2, 18, d)
             x, y = x[garde], y[garde]
             lots.append(cartes(x, y, cl, r) if len(x) else None); tot[cl] += len(x)
         n = [0 if l is None else len(l[0]) for l in lots]

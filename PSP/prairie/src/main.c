@@ -20,20 +20,24 @@ static int effets = 1, compteur, hud = 1;
 static int herbe_mode;                                 /* 0 automatique (s'allège si la console peine), 1 légère, 2 normale, 3 maximale */
 static const float QUALITES[4] = {1, .62f, 1, 1.5f};
 /* fichier d'essai facultatif (captures automatiques) : point de vue fixe, heure de l'animation */
-static struct { int actif, cam; float x, y, z, cap, tang, fov; int pos; float px, pz, pcap; int stats, sans; char geste[20]; } essai;
+static struct { int actif, cam; float x, y, z, cap, tang, fov; int pos; float px, pz, pcap; int stats, sans, journal; char geste[20]; } essai;
 static void lire_essai(void) {
 	FILE *f = fopen("essai.cfg", "r"); if (!f) return; char l[128]; essai.actif = 1;
 	while (fgets(l, sizeof l, f)) {
 		if (sscanf(l, "cam %f %f %f %f %f %f", &essai.x, &essai.y, &essai.z, &essai.cap, &essai.tang, &essai.fov) == 6) essai.cam = 1;
 		if (sscanf(l, "pos %f %f %f", &essai.px, &essai.pz, &essai.pcap) == 3) essai.pos = 1;
-		sscanf(l, "stats %d", &essai.stats); sscanf(l, "sans %d", &essai.sans); sscanf(l, "vue %d", &joueur_vue); sscanf(l, "qualite %f", &herbe_qualite); sscanf(l, "geste %19s", essai.geste);
+		sscanf(l, "stats %d", &essai.stats); sscanf(l, "journal %d", &essai.journal); sscanf(l, "sans %d", &essai.sans); sscanf(l, "vue %d", &joueur_vue); sscanf(l, "qualite %f", &herbe_qualite); sscanf(l, "geste %19s", essai.geste);
 	}
 	fclose(f);
 }
 static void message(const char *a, const char *b) {
 	image_debut(0xff000000); hud_debut(); hud_texte(240, 122, a, 2, 0xffc8d2dc, 1); if (b) hud_texte(240, 150, b, 1, 0xff8a94a0, 1); image_fin();
 }
-static void arret(const char *quoi, int code) { char t[96]; snprintf(t, sizeof t, "%s (%d)", quoi, code); while (running()) message("Fichier manquant ou abîmé", t); sceKernelExitGame(); }
+static void arret(const char *quoi, int code) {
+	char t[96]; snprintf(t, sizeof t, "%s (%d)", quoi, code);
+	while (running()) if (code == -4) message("Mémoire insuffisante", "Il faut une PSP-2000 ou plus récente, ou PPSSPP réglé sur ce modèle"); else message("Fichier manquant ou abîmé", t);
+	sceKernelExitGame();
+}
 
 int main(void) {
 	scePowerSetClockFrequency(333, 333, 166); setupCallbacks(); gu_demarrer(); hud_init();
@@ -99,6 +103,10 @@ int main(void) {
 			for (int i = 0; i < 5; i++) hud_texte(240, 100 + i * 20, tx[i], 1, i == choix ? 0xff7ab8f0 : 0xffb0b8c0, 1);
 		}
 		if (compteur || essai.stats) { char s[96]; snprintf(s, sizeof s, "%.0f i/s  %d tri  %d appels  %d touffes  %d tris  VRAM %u Ko", ips, stat_tris, stat_appels, herbe_cartes, herbe_tris_refaits, gu_vram_libre() / 1024); hud_texte(6, 4, s, 1, 0xff60ffff, 0); }
+		if (essai.journal) {   /* relevé des essais : place, charge de la puce graphique, mémoire */
+			static FILE *j; static int im; if (!j) j = fopen("journal.txt", "w");
+			if (j && im++ % 30 == 0) { fprintf(j, "%.1f ips %.0f tri %d appels %d touffes %d tris %d x %.1f z %.1f bord %.1f y %.2f cap %.0f libre %d\n", t, ips, stat_tris, stat_appels, herbe_cartes, herbe_tris_refaits, joueur_pos.x, joueur_pos.z, terrain_bord(joueur_pos.x, joueur_pos.z), joueur_pos.y, vue_cap * 180 / PI, (int)sceKernelTotalFreeMemSize() / 1024); fflush(j); }
+		}
 		image_fin();
 	}
 	sceKernelExitGame(); return 0;

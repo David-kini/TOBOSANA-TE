@@ -1,0 +1,31 @@
+MAKILA : PRAIRIE AU CRÉPUSCULE (petite zone à part, version PSP)
+
+Une prairie d'herbes hautes au coucher du soleil, au bord d'une vallée dans la
+brume. Tu t'y promènes avec Patrick. Il n'y a ni ennemi, ni char, ni mission.
+
+INSTALLER
+1. Décompresse le zip. Tu obtiens le dossier MAKILA_PRAIRIE.
+2. Copie ce dossier dans PSP/GAME, à côté du dossier MAKILA. Il ne remplace rien.
+3. Dans PPSSPP, ouvre « MAKILA - Prairie au crépuscule ».
+Il faut une PSP-2000 ou plus récente (3000, Go), ou PPSSPP. La PSP-1000 n'a pas
+assez de mémoire.
+
+BOUTONS
+Stick .............. marcher
+Croix (tenue) ...... courir
+L et R ............. tourner la vue (gauche et droite de la croix aussi)
+Haut et bas ........ lever ou baisser la vue
+Triangle ........... changer de vue : épaule, recul, vue haute
+Rond ............... s'accroupir, se relever
+Carré .............. lever ou baisser l'arme (il ne tire pas dans cette zone)
+Start .............. pause ; pendant l'ouverture : la passer
+Select ............. cacher ou montrer les textes (pour les captures d'écran)
+
+SI LE TÉLÉPHONE PEINE
+Start, puis « Herbe : légère ». Si ça ne suffit pas, « Lueur du soir : non ».
+Le réglage automatique marche sur une vraie PSP. Dans PPSSPP, choisis toi-même,
+car l'émulateur ralentit l'horloge du jeu avec lui.
+« Herbe : maximale » garde l'herbe détaillée plus loin, pour un téléphone puissant.
+
+SONS
+Seulement les pas dans l'herbe. Aucun bruit de vent.

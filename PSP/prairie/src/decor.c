@@ -11,7 +11,7 @@ typedef struct { float u, v; u32 c; float x, y, z; } SommetD;
 #define TYPE_D (GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D)
 typedef struct { s16 tex, na, ne, genre; float R, az0, az1, el0, el1, u0, u1, v0, v1, yc; u32 c; } PanFichier;      /* 56 octets */
 typedef struct { PanFichier p; SommetD *s; int nb; float azc, demi; } Panneau;
-typedef struct { float x, y, z, l, h; u8 image, miroir, _p[2]; u32 c; } Arbre;                                   /* 28 octets */
+typedef struct { float x, y, z, l, h; u8 image, miroir, pied, _p; u32 c; } Arbre;                                   /* 28 octets */
 static Tex *tex; static Panneau *pan; static Arbre *arb; static u16 *arb_ordre; static int nb_tex, nb_pan, nb_arb, tex_arbre = -1, tex_brume = -1;
 static u32 brume[64], bas[64], zenith[65]; static SommetD *cap, *jupe;
 
@@ -120,7 +120,7 @@ void decor_arbres(int lisiere) {
 		const Arbre *a = &arb[arb_ordre[i]]; if ((a->image > 7) != lisiere || !cam_voit(a->x, a->y + a->h / 2, a->z, a->h * .5f + a->l * .3f)) continue;
 		float dx = a->x - cam.pos.x, dz = a->z - cam.pos.z, d = sqrtf(dx * dx + dz * dz) + .01f, rx = -dz / d * a->l / 2, rz = dx / d * a->l / 2, pas = lisiere ? .5f : .25f;
 		int col = lisiere ? 1 : 3, im = a->image & 7; float u0 = (im & col) * pas + .003f, u1 = u0 + pas - .006f, v0 = (im >> (lisiere ? 1 : 2)) * .5f + .003f, dv = .494f; if (a->miroir) { float w = u0; u0 = u1; u1 = w; }
-		SommetD s[4][2]; for (int k = 0; k < 4; k++) { float y = a->y + a->h * niv[k], w = v0 + dv * (1 - niv[k]); u32 c = (a->c & 0xffffff) | (u32)(255 * densite(y)) << 24; s[k][0] = (SommetD){u0, w, c, a->x - rx, y, a->z - rz}; s[k][1] = (SommetD){u1, w, c, a->x + rx, y, a->z + rz}; }
+		SommetD s[4][2]; for (int k = 0; k < 4; k++) { float y = a->y + a->h * niv[k], w = v0 + dv * (1 - niv[k]); u32 c = (a->c & 0xffffff) | (u32)(255 * (k || !a->pied ? densite(y) : 0)) << 24; s[k][0] = (SommetD){u0, w, c, a->x - rx, y, a->z - rz}; s[k][1] = (SommetD){u1, w, c, a->x + rx, y, a->z + rz}; }
 		for (int k = 0; k < 3; k++) { v[m++] = s[k][0]; v[m++] = s[k][1]; v[m++] = s[k + 1][1]; v[m++] = s[k][0]; v[m++] = s[k + 1][1]; v[m++] = s[k + 1][0]; }
 	}
 	sceGuFog(20, lisiere ? 480 : 560, decor_brume(cam.av.x, cam.av.z)); if (m) dessin(GU_TRIANGLES, TYPE_D, m, 0, v);

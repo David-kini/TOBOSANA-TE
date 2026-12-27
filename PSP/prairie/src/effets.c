@@ -80,10 +80,10 @@ void effets_dessiner(float t) {
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGuDisable(GU_CULL_FACE); sceGuEnable(GU_DEPTH_TEST); sceGuDepthMask(1); sceGuDisable(GU_FOG); sceGuDisable(GU_LIGHTING); sceGuEnable(GU_BLEND);
 	/* poussière, de la plus lointaine à la plus proche */
 	u8 o[NB_V]; float pr[NB_V]; for (int i = 0; i < NB_V; i++) { pr[i] = (vo[i].p.x - cam.pos.x) * cam.av.x + (vo[i].p.z - cam.pos.z) * cam.av.z; int j = i; while (j > 0 && pr[o[j - 1]] < pr[i]) { o[j] = o[j - 1]; j--; } o[j] = i; }
-	SommetE *v = sceGuGetMemory(NB_V * 6 * sizeof(SommetE)), *s = v;
+	SommetE *v = sceGuGetMemory(NB_V * 6 * sizeof(SommetE)), *s = v; float dj = (joueur_pos.x - cam.pos.x) * cam.av.x + (joueur_pos.z - cam.pos.z) * cam.av.z;
 	for (int i = 0; i < NB_V; i++) {
 		const Volute *q = &vo[o[i]]; float d = pr[o[i]]; if (d < 3.5f || !cam_voit(q->p.x, q->p.y, q->p.z, q->t)) continue;
-		float a = q->a * adoucir(q->age / 2.2f) * adoucir((q->vie - q->age) / 4.5f) * borner((d - 3.5f) / 6, 0, 1); int al = (int)(255 * a); if (al < 3) continue;
+		float a = q->a * adoucir(q->age / 2.2f) * adoucir((q->vie - q->age) / 4.5f) * borner((d - 3.5f) / 6, 0, 1) * (.30f + .70f * adoucir((d - dj) / 5)); /* devant Patrick, la poussière reste légère */ int al = (int)(255 * a); if (al < 3) continue;
 		float u = (q->image & 1) * .5f + .002f, w = (q->image >> 1) * .5f + .002f, u2 = u + .496f; if (q->mir) { float x = u; u = u2; u2 = x; }
 		u32 c = meler(q->c | 0xff000000, decor_brume(q->p.x - cam.pos.x, q->p.z - cam.pos.z), borner(d / 170, 0, .6f)); s = carre(s, q->p, q->t, q->t * .72f, u, w, u2, w + .496f, (c & 0xffffff) | (u32)al << 24);
 	}
@@ -94,9 +94,9 @@ void effets_dessiner(float t) {
 		const Etincelle *e = &et[i]; float dx = e->p.x - cam.pos.x, dy = e->p.y - cam.pos.y, dz = e->p.z - cam.pos.z, d = sqrtf(dx * dx + dy * dy + dz * dz) + .01f; if (d < 1.0f || !cam_voit(e->p.x, e->p.y, e->p.z, .3f)) continue;
 		float a = adoucir(e->age / .7f) * adoucir((e->vie - e->age) / 1.1f), face = borner((dx * SOLEIL.x + dz * SOLEIL.z) / d, 0, 1), k = e->braise ? a * (.72f + .28f * sinf(e->ph + e->age * 11)) : a * (.10f + .55f * face * face);
 		float r = e->t * (e->braise ? 2.1f : 1.7f), mini = d * cam.tv / 136 * (e->braise ? 1.9f : 1.1f); if (r < mini) { k *= .55f + .45f * r / mini; r = mini; }
-		int R = (int)(255 * k), G = (int)((e->braise ? 148 : 214) * k), B = (int)((e->braise ? 46 : 150) * k); s = carre(s, e->p, r, r, 0, 0, 1, 1, ABGR(255, B, G, R));
+		float ciel = adoucir(dy / d * 7); int R = (int)(255 * k), G = (int)((e->braise ? 140 : 200) * k * (1 - .45f * ciel)), B = (int)((e->braise ? 42 : 132) * k * (1 - .55f * ciel));      /* devant le ciel clair : plus rouge, sinon le point paraît vert */ s = carre(s, e->p, r, r, 0, 0, 1, 1, ABGR(255, B, G, R));
 	}
-	if (s != v) { tex_mettre(&halo, GU_TFX_MODULATE, GU_CLAMP, GU_CLAMP, 0); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xffffff, 0xffffff); dessin(GU_TRIANGLES, TYPE_E, s - v, 0, v); }
+	if (s != v) { tex_mettre(&halo, GU_TFX_MODULATE, GU_CLAMP, GU_CLAMP, 0); sceGuBlendFunc(GU_ADD, GU_ONE_MINUS_DST_COLOR, GU_FIX, 0, 0xffffff);   /* éclaircir sans saturer : pas de reflets verts devant le ciel */ dessin(GU_TRIANGLES, TYPE_E, s - v, 0, v); }
 	(void)t; sceGuDepthMask(0); sceGuDisable(GU_BLEND); sceGuEnable(GU_CULL_FACE); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
 }
 
