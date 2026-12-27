@@ -1,7 +1,7 @@
 # La prairie au crépuscule : petite zone à part, jouable avec Patrick ou l'un des neuf soldats de l'image.
 # Les modules hud.c, son.c et gu_base.c sont ceux du jeu (../../src), sans aucune copie ni modification.
 TARGET = prairie
-OBJS = main.o base.o decor.o terrain.o herbe.o persos.o joueur.o groupe.o choix.o effets.o liens.o hud.o son.o gu_base.o callbacks.o
+OBJS = main.o base.o decor.o terrain.o herbe.o persos.o joueur.o groupe.o choix.o armes.o tirs.o choix_arme.o effets.o liens.o hud.o son.o gu_base.o callbacks.o
 JEU = ../../src
 vpath %.c $(JEU)
 INCDIR = . $(JEU)

@@ -88,9 +88,8 @@ def keffieh_rouge(nom, graine=4, n=1024, m=21):
 
 if __name__ == '__main__':
     camo('camo_fardc', [(146, 120, 78), (80, 80, 48), (92, 64, 41), (38, 36, 25)], (.46, .25, .24), 11, lx=.22, ly=.14)
-    camo('camo_m23', [(98, 98, 62), (72, 78, 48), (100, 78, 52), (50, 54, 36)], (.42, .16, .20), 31, contraste=.92)
+    camo('camo_m23', [(188, 160, 114), (150, 116, 76), (112, 82, 54), (84, 62, 44)], (.40, .22, .15), 31, lx=.24, ly=.13, contraste=.95)      # 27/12, dev : M23 bien différents des FARDC -> camouflage sable et brun (avant : vert, comme sur l'image)
     camo('camo_t2', [(112, 92, 68), (92, 76, 56), (84, 78, 56), (70, 56, 42)], (.40, .20, .18), 47, contraste=.8)
-    camo('olive_m23', [(98, 92, 60), (90, 86, 55), (100, 84, 56), (80, 76, 48)], (.40, .18, .16), 61, contraste=.7)
     camo('casquette_usee', [(140, 120, 80), (118, 102, 64), (104, 86, 52), (84, 70, 44)], (.34, .16, .07), 77, lx=.30, ly=.22, contraste=.85)      # toile kaki passée, plus sombre par endroits
     texte('texte_FARDC', 'FARDC', fond=(98, 98, 62)); texte('texte_M23', 'M23', fond=(38, 37, 36)); drapeau('drapeau'); ecu('ecu_fardc', ecu_fardc); ecu('ecu_m23', ecu_m23)
     keffieh('keffieh_noir', (212, 200, 186), [(38, 32, 31), (66, 46, 40)], 3, lo=.50, la=.31); keffieh_rouge('keffieh_rouge')
