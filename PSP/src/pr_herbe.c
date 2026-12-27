@@ -105,7 +105,7 @@ static void trier(Bloc *b, int classes) {
 	u16 *q = b->index;
 	for (int i = 0; i < n; i++) { u16 v = ordre[i] * 4; q[0] = v; q[1] = v + 1; q[2] = v + 2; q[3] = v; q[4] = v + 2; q[5] = v + 3; q += 6; }
 	sceKernelDcacheWritebackRange(b->index, n * 12 + 63);
-	b->nb_index = n * 6; b->classes = classes; b->cap = atan2f(dx, dz); b->cx = cam.pos.x; b->cz = cam.pos.z;
+	b->nb_index = n * 6; b->classes = classes; b->cap = pr_atan2(dx, dz); b->cx = cam.pos.x; b->cz = cam.pos.z;
 }
 
 /* distances d'apparition des trois sortes de touffes (elles sortent du sol au lieu d'apparaître d'un coup) */
@@ -243,7 +243,7 @@ void herbe_dessiner(float t) {
 	for (int i = nb_vus - 1; i >= 0; i--) {
 		Bloc *b = vus[i]; int cl = 0;
 		if (b->dist < PRES1) cl |= 1 << C_PRES; if (b->dist < MIL1) cl |= 1 << C_MILIEU; if (b->dist > BANDE0) cl |= 1 << C_BANDES;
-		float ec = fabsf(fmodf(b->cap - atan2f(b->x - cam.pos.x, b->z - cam.pos.z), 2 * PI)); if (ec > PI) ec = 2 * PI - ec;
+		float ec = fabsf(b->cap - pr_atan2(b->x - cam.pos.x, b->z - cam.pos.z)); if (ec > PI) ec = 2 * PI - ec;
 		float bouge = (fabsf(b->cx - cam.pos.x) + fabsf(b->cz - cam.pos.z));
 		int obligatoire = b->classes != cl, utile = b->prof < 16 ? bouge > .22f : ec > (haut ? .16f : .06f);
 		if (obligatoire || (utile && budget > 0)) { trier(b, cl); budget--; }

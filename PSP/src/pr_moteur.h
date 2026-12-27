@@ -31,6 +31,7 @@ typedef struct { V3 pos, av, dr, ht; float cap, tang, fov, th, tv; } Camera;    
 extern Camera cam;
 #define PLAN_LOIN 900.0f
 int cam_voit(float x, float y, float z, float r);      /* une sphère touche-t-elle l'image ? */
+float pr_atan2(float y, float x);
 float alea(void);                                      /* 0..1 */
 float borner(float x, float a, float b);
 float adoucir(float x);                                /* 0..1 -> courbe en S */

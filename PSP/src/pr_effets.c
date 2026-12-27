@@ -61,14 +61,16 @@ static SommetE *carre(SommetE *s, V3 p, float r, float h, float u0, float v0, fl
 /* bancs de brume qui dérivent dans la vallée, entre les arbres : la nappe n'est plus un lac plat */
 #define NB_B 44
 void effets_vallee(float t) {
-	static struct { float a, r, y, l, h, al, ph; u8 im, mir; } b[NB_B]; static int fait; static float pr[NB_B]; static u8 o[NB_B];
+	static struct { float a, r, y, l, h, al, ph; u8 im, mir; } b[NB_B]; static int fait; static float pr[NB_B], sa[NB_B], ca[NB_B]; static u8 o[NB_B]; static int im;
 	if (!pret) return;
 	if (!fait) { fait = 1; for (int i = 0; i < NB_B; i++) { o[i] = i; b[i].a = (i + alea()) * 2 * PI / NB_B; b[i].r = 130 + 270 * alea(); b[i].y = -25 + 9 * alea() * alea(); b[i].l = 26 + 34 * alea(); b[i].h = 7 + 7 * alea(); b[i].al = .22f + .24f * alea(); b[i].ph = alea() * 6.28f; b[i].im = (u8)(alea() * 3.99f); b[i].mir = alea() < .5f; } }
 	SommetE *v = sceGuGetMemory(NB_B * 6 * sizeof(SommetE)), *s = v; float th = fmodf(t * .11f, 2 * PI), derive = fmodf(t * .0016f, 2 * PI);
-	for (int i = 0; i < NB_B; i++) { float a = b[i].a + derive; pr[i] = (sinf(a) * b[i].r - cam.pos.x) * cam.av.x + (-cosf(a) * b[i].r - cam.pos.z) * cam.av.z; }
+	im++; for (int i = 0; i < NB_B; i++) {      /* la dérive est très lente : un banc sur huit est replacé à chaque image */
+		if (fait == 1 || ((i ^ im) & 7) == 0) { float a = b[i].a + derive; sa[i] = sinf(a); ca[i] = -cosf(a); } pr[i] = (sa[i] * b[i].r - cam.pos.x) * cam.av.x + (ca[i] * b[i].r - cam.pos.z) * cam.av.z;
+	} fait = 2;
 	for (int i = 1; i < NB_B; i++) { u8 k = o[i]; int j = i; while (j > 0 && pr[o[j - 1]] < pr[k]) { o[j] = o[j - 1]; j--; } o[j] = k; }
 	for (int n = 0; n < NB_B; n++) {
-		int i = o[n]; float a = b[i].a + derive; V3 p = {sinf(a) * b[i].r, b[i].y + .8f * sinf(b[i].ph + th), -cosf(a) * b[i].r}; if (pr[i] < 60 || !cam_voit(p.x, p.y, p.z, b[i].l)) continue;
+		int i = o[n]; if (pr[i] < 60) continue; V3 p = {sa[i] * b[i].r, b[i].y + .8f * sinf(b[i].ph + th), ca[i] * b[i].r}; if (!cam_voit(p.x, p.y, p.z, b[i].l)) continue;
 		float al = b[i].al * (.75f + .25f * sinf(b[i].ph * 1.7f + th)); u32 c = meler(decor_brume(p.x - cam.pos.x, p.z - cam.pos.z), 0xffb8c0d4, .22f);
 		float u = (b[i].im & 1) * .5f + .002f, w = (b[i].im >> 1) * .5f + .002f, u2 = u + .496f; if (b[i].mir) { float x = u; u = u2; u2 = x; }
 		s = carre(s, p, b[i].l, b[i].h, u, w, u2, w + .496f, (c & 0xffffff) | (u32)(255 * al) << 24);
