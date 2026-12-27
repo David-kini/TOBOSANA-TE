@@ -267,6 +267,7 @@ def preparer_sols():
         for a, b in PP.GROTTE[3:-3]: d = np.minimum(d, np.hypot(GX - a, GZ - b))
         for a, _, b in LAMPES: lu += 1 / (1 + (np.hypot(GX - a, GZ - b) / 3.4) ** 2)
         globals()['GROTTE_SOL'] = (1 - lisse_(d, 4.2, 6.2), lu); t = np.maximum(t, GROTTE_SOL[0])
+    if globals().get('RUISSEAU2'): t = np.maximum(t, (1 - lisse_(RIVE_D + (b3 - .5) * 2.2, .3, 2.6)))   # berges de terre et de galets
     TERRE_I = t; R = rnd_i
     if KIV:                                              # chemins de la porte à la route, entre 1,5 et 22 m, seulement si rien ne barre le passage
         for f_ in facades:

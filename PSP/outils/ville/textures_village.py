@@ -73,16 +73,16 @@ def sols():
         a = A(Image.open(os.path.join(d, nom + '.png')).convert('RGBA')).copy(); s = lisse(a[..., :3].max(-1) - a[..., :3].min(-1), 14, 40)[..., None]; a[..., :3] = a[..., :3] * (1 - s) + a[..., :3] * f * s; save(nom, Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA'))
     a = norme(A(lire('leafy_grass', 512)).mean(-1, keepdims=True).repeat(3, -1), (0,) * 3, 1.25, .9) * .9 + norme(A(lire('grass_path_2', 512)).mean(-1, keepdims=True).repeat(3, -1), (0,) * 3, 1.0, .9) * .35; save('herbe', I(a + 206).resize((256, 256), Image.LANCZOS))
     a = norme(A(lire('red_laterite_soil_stones', 512)).mean(-1, keepdims=True).repeat(3, -1), (0,) * 3, 1.0, .9) * .75 + norme(A(lire('red_dirt_mud_01', 512)).mean(-1, keepdims=True).repeat(3, -1), (0,) * 3, 1.0, .9) * .6; save('terre', I(a + 206).resize((256, 256), Image.LANCZOS))
-def panneaux():
+def panneaux(ecole='DE KIVUNDA', eglise='PAROISSE DE KIVUNDA', lieu='KIVUNDA', nom='panneaux'):
     r = np.random.default_rng(8); im = Image.new('RGB', (512, 512), (226, 221, 208)); C = PLANCHES_V['panneaux']; bleu = (24, 62, 150)
     def fond(n, c, cad=None):
         x0, y0, x1, y1 = C[n]; d = ImageDraw.Draw(im); d.rectangle([x0, y0, x1 - 1, y1 - 1], fill=c)
         if cad: d.rectangle([x0 + 3, y0 + 3, x1 - 4, y1 - 4], outline=cad, width=2)
         return x0, y0, x1, y1
-    x0, y0, x1, y1 = fond('ecole', (236, 234, 226), bleu); texte(im, 256, 30, 'ÉCOLE PRIMAIRE', 44, bleu, 'inter', larg=400); texte(im, 256, 70, 'DE KIVUNDA', 44, bleu, 'inter', larg=300)
-    for n, t, c, k in (('marche', 'MARCHÉ', (238, 234, 222), bleu), ('eglise', 'PAROISSE DE KIVUNDA', (238, 232, 214), (110, 52, 30)), ('sante', 'CENTRE DE SANTÉ', (238, 240, 236), (20, 120, 64)), ('e_alim', 'ALIMENTATION', (180, 40, 32), (246, 240, 224)), ('e_pharma', 'PHARMACIE', (240, 240, 232), (18, 120, 60)), ('e_coif', 'SALON DE COIFFURE', (34, 88, 160), (244, 240, 224)), ('e_quinc', 'QUINCAILLERIE', (222, 170, 40), (40, 34, 24)), ('e_cred', 'CRÉDIT - UNITÉS', (208, 92, 32), (250, 244, 230))):
+    x0, y0, x1, y1 = fond('ecole', (236, 234, 226), bleu); texte(im, 256, 30, 'ÉCOLE PRIMAIRE', 44, bleu, 'inter', larg=400); texte(im, 256, 70, ecole, 44, bleu, 'inter', larg=min(420, 30 * len(ecole)))
+    for n, t, c, k in (('marche', 'MARCHÉ', (238, 234, 222), bleu), ('eglise', eglise, (238, 232, 214), (110, 52, 30)), ('sante', 'CENTRE DE SANTÉ', (238, 240, 236), (20, 120, 64)), ('e_alim', 'ALIMENTATION', (180, 40, 32), (246, 240, 224)), ('e_pharma', 'PHARMACIE', (240, 240, 232), (18, 120, 60)), ('e_coif', 'SALON DE COIFFURE', (34, 88, 160), (244, 240, 224)), ('e_quinc', 'QUINCAILLERIE', (222, 170, 40), (40, 34, 24)), ('e_cred', 'CRÉDIT - UNITÉS', (208, 92, 32), (250, 244, 230))):
         x0, y0, x1, y1 = fond(n, c, k); texte(im, (x0 + x1) / 2, (y0 + y1) / 2 + 1, t, 34, k, larg=min(x1 - x0 - 26, 17 * len(t)))
-    im.paste(drapeau(128, 96), C['drapeau'][:2]); x0, y0, x1, y1 = fond('bienvenue', (232, 226, 208), (60, 90, 50)); texte(im, (x0 + x1) / 2, y0 + 34, 'BIENVENUE À', 32, (60, 90, 50), larg=170); texte(im, (x0 + x1) / 2, y0 + 68, 'KIVUNDA', 44, (60, 90, 50), 'inter', larg=230); im = user(im, r, .26, 18)
+    im.paste(drapeau(128, 96), C['drapeau'][:2]); x0, y0, x1, y1 = fond('bienvenue', (232, 226, 208), (60, 90, 50)); texte(im, (x0 + x1) / 2, y0 + 34, 'BIENVENUE À', 32, (60, 90, 50), larg=170); texte(im, (x0 + x1) / 2, y0 + 68, lieu, 44, (60, 90, 50), 'inter', larg=min(340, 33 * len(lieu))); im = user(im, r, .26, 18)
     for n, c in (('bache_bleue', (34, 92, 190)), ('bache_blanche', (226, 224, 214)), ('bache_beige', (206, 178, 128))):   # toile : plis, coutures, poussière
         t = 128; pl = bruit(t, t, (30, 8), r) * .6 + bruit(t, t, (10, 26), r) * .4; a = np.array(c) * (.74 + .52 * pl[..., None]) + (bruit(t, t, 1.2, r)[..., None] - .5) * 10; a[:, ::32] *= .86; q = lisse(bruit(t, t, 16, r), .55, .8)[..., None] * .22; a = a * (1 - q) + np.array([164, 116, 82]) * q; im.paste(I(a), C[n][:2])
     q = random.Random(7); a = Image.new('RGB', (512, 512)); d = ImageDraw.Draw(a)
@@ -90,7 +90,33 @@ def panneaux():
         y = k * 128; f, m1, m2 = [((28, 70, 150), (240, 180, 50), (200, 50, 40)), ((190, 60, 30), (244, 210, 90), (40, 30, 26)), ((30, 110, 80), (240, 236, 210), (230, 140, 40)), ((110, 36, 90), (240, 150, 60), (250, 230, 200))][k]; d.rectangle([0, y, 512, y + 128], fill=f)
         for i in range(9):
             for j in range(2): cx, cy = (i + .5 * j) * 64, y + 32 + 64 * j; d.ellipse([cx - 24, cy - 24, cx + 24, cy + 24], fill=m1); d.ellipse([cx - 14, cy - 14, cx + 14, cy + 14], fill=m2); d.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=m1)
-    im.paste(a.resize((128, 128), Image.LANCZOS), C['pagnes'][:2]); save('panneaux', im)
+    im.paste(a.resize((128, 128), Image.LANCZOS), C['pagnes'][:2]); save(nom, im)
+def panneaux_lieux():
+    """les mêmes enseignes, au nom de chaque lieu"""
+    for n, e, p, l in (('mabila', 'DE MABILA', 'PAROISSE DE MABILA', 'MABILA'), ('pinga', 'DE PINGA', 'PAROISSE DE PINGA', 'PINGA'), ('sud_kivu', 'DU LAC', 'PAROISSE DU LAC', 'LA RIVE DU LAC'), ('camps', 'DU CAMP', 'CHAPELLE DU CAMP', 'CAMP DES DÉPLACÉS'), ('fuite', 'DE MABILA', 'PAROISSE DE MABILA', 'MABILA')): panneaux(e, p, l, 'panneaux_' + n)
+def ecorce():
+    """écorce : longues plaques et fissures verticales, lichens clairs"""
+    r = np.random.default_rng(77); a = bruit(512, 512, (60, 7), r) * .55 + bruit(512, 512, (24, 3), r) * .45; f = np.clip(1 - np.abs(bruit(512, 512, (90, 13), r) - .5) * 9, 0, 1) * .9; g = bruit(512, 512, 3, r); l = lisse(bruit(512, 512, 34, r), .60, .74)[..., None] * .5
+    c = np.array([168, 150, 130]) * (.62 + .76 * a[..., None]) * (1 - .62 * f[..., None]) + (g[..., None] - .5) * 34; c = c * (1 - l) + np.array([176, 178, 152]) * (.7 + .5 * g[..., None]) * l; save('ecorce', I(c).resize((128, 128), Image.LANCZOS))
+def foret():
+    """arbres_mabila.png : la planche des arbres, avec hibiscus et feuillage de forêt à la place des jacarandas ; ruisseau et rochers moussus"""
+    q = random.Random(31); r = np.random.default_rng(12); B1, B2 = sources(); im = Image.open(os.path.join(DST, 'arbres.png')).convert('RGBA'); C = PLANCHES_V['arbres']
+    def poser(n, a): x0, y0, x1, y1 = C[n]; im.paste(a.resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
+    poser('jacaranda', touffe(768, 768, B1 + B2, 34, (.86, 1.22, .60), q, .36, (1.0, .74), taille=(.34, .48)))
+    a = Image.new('RGBA', (768, 768), (0, 0, 0, 0)); d = ImageDraw.Draw(a)                              # hibiscus : grandes feuilles vernies, fleurs rouges à cinq pétales
+    for k in range(110):
+        t = q.uniform(0, 6.28); u = math.sqrt(q.random()); x, y = 384 + math.cos(t) * u * 300, 420 + math.sin(t) * u * 300; e = math.atan2(y - 760, x - 384) + q.uniform(-.9, .9); L, w = q.uniform(120, 175), q.uniform(34, 50); f = (.42 + .75 * k / 110) * q.uniform(.85, 1.15); c = [int(min(255, v * f)) for v in (74, 132, 48)]
+        P = [(x + math.cos(e) * L * (s - .5) - math.sin(e) * w * o * math.sin(math.pi * s ** .8), y + math.sin(e) * L * (s - .5) + math.cos(e) * w * o * math.sin(math.pi * s ** .8)) for o, ss in ((1, np.linspace(0, 1, 9)), (-1, np.linspace(1, 0, 9))) for s in ss]; d.polygon(P, fill=(*c, 255)); d.line([P[0], P[8]], fill=(*[min(255, int(v * 1.35 + 14)) for v in c], 255), width=4); d.polygon(P[:9], fill=(*[int(v * .84) for v in c], 255)); d.line([P[0], P[8]], fill=(*[min(255, int(v * 1.35 + 14)) for v in c], 255), width=3)
+    for x, y, s in ((230, 300, 105), (500, 240, 120), (420, 470, 95), (600, 430, 88), (300, 560, 80)):
+        for k in range(5): t = k * 1.2566 + s; px, py = x + math.cos(t) * s * .56, y + math.sin(t) * s * .56; [d.ellipse([px - s * g, py - s * g, px + s * g, py + s * g], fill=(*co, 255)) for g, co in ((.50, (150, 22, 24)), (.45, (216, 40, 38)), (.28, (236, 74, 60)))]
+        d.ellipse([x - s * .2, y - s * .2, x + s * .2, y + s * .2], fill=(120, 14, 22, 255)); d.line([(x, y), (x + s * .5, y - s * .55)], fill=(250, 214, 90, 255), width=9)
+    poser('jacaranda2', a); save('arbres_mabila', im)
+    H = W = 512; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); out = np.zeros((256, 256, 3), np.float32)      # eau : moitié gauche calme, moitié droite rapide ; se répète dans le sens du courant (vertical)
+    for k, (deb, f1) in enumerate(((.69, .10), (.54, .62))):
+        g = np.random.default_rng(5 + k); n1, n2, n3 = bruit(512, 512, (70, 9), g), bruit(512, 512, (26, 5), g), bruit(512, 512, (9, 3), g); u = np.abs(xx / 511 - .5) * 2; ec = lisse(n1 * .45 + n2 * .35 + n3 * .30 + .16 * u ** 3, deb, deb + .16); b = np.array([62, 78, 70]) * (1 - .45 * n2[..., None]) + np.array([40, 62, 70]) * n1[..., None]; b = b * (1 - ec[..., None]) + np.array([232, 238, 236]) * (.78 + .3 * n3[..., None]) * ec[..., None]
+        out[:, 128 * k:128 * (k + 1)] = A(I(b).resize((128, 256), Image.LANCZOS))
+    save('eau', I(out))
+    a = norme(A(lire('mossy_rock', 512)), (0,) * 3, 1.25, .9); m = lisse(bruit(512, 512, 40, r) * .6 + bruit(512, 512, 9, r) * .4, .50, .66)[..., None]; save('roche', I((a + 128) * (1 - m) * np.array([1.0, .97, .90]) + (a * .8 + np.array([88, 104, 48])) * m).resize((256, 256), Image.LANCZOS))
 if __name__ == '__main__':
     os.makedirs(DST, exist_ok=True)
     for f in ([globals()[a] for a in sys.argv[1:]] or [arbres, feuillages, plantes, sols, panneaux]): f()

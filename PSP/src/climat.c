@@ -8,6 +8,7 @@
 #include <string.h>
 #include "climat.h"
 #include "monde.h"
+#include "lointain.h"
 
 #define SEC   {1.00f, 1.03f, 1.05f}, {1.03f, 1.07f, 1.10f}
 #define FRAIS {0.96f, 0.96f, 0.97f}, {0.98f, 0.98f, 0.98f}
@@ -131,6 +132,9 @@ static void climat_poser(int k) {
 	if (k >= 0) k = TEST_CLIMAT;
 #endif
 	climat = k < 0 ? 0 : &CLIMATS[k];
+	/* 27/12 : une carte entourée de vraies collines (data/*_loin.bin) se voit loin, sauf la nuit, sous l'orage ou au petit matin pluvieux */
+	static Climat ouvert; if (climat && lointain_present() && climat->vue > 119 && climat->vue < 400) { ouvert = *climat; ouvert.debut = 130; ouvert.vue = 1100; climat = &ouvert; }
+	if (climat) lointain_teinter(climat->g_mur);
 	if (climat) { climat_lointain = mel(climat_abgr(climat->horizon), climat_abgr(climat->relief), LOINTAIN_K); preparer(); }
 	monde_climat(climat);
 }

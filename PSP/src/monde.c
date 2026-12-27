@@ -48,7 +48,7 @@ static void choisir_tex(int mat) {
 	sceGuTexFilter(GU_LINEAR_MIPMAP_LINEAR, GU_LINEAR);
 	sceGuTexLevelMode(GU_TEXTURE_AUTO, climat && t == tex ? 0.75f : 0.0f);   /* pack 04 : grain du sol adouci à mi-distance (anneau moucheté autour du joueur) ; texture inchangée */
 	sceGuTexWrap(GU_REPEAT, GU_REPEAT);
-	sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0, 0);
+	sceGuTexScale(1.0f, 1.0f); sceGuTexOffset(0, t->drapeau == 6 ? -fmodf(((sceKernelGetSystemTimeLow() & 0x3fffffff) * 1e-6f) * 0.45f, 1.0f) : 0);   /* 6 : eau d'un ruisseau, la texture descend le courant */
 }
 void monde_tex_oublier(void) { tex_actuelle = -1; }
 float monde_tan_h = 0.95f;   /* tangente du demi-champ horizontal (mise à jour par la caméra) */
@@ -321,10 +321,11 @@ static void dessiner_sol4(int nb, float px, float pz) {
    les coordonnées de texture viennent de la position du sommet (matrice de texture), donc aucun triangle en plus en mémoire, même dans les pentes */
 static void dessiner_ombres_sol(int nb) {
 	const int VT = GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D | GU_INDEX_16BIT; int q = -1, nmc = (int)(sqrtf((float)nm) + 0.5f); float t = -x0;
+	for (int fin = 1; fin >= 0; fin--) { q = -1;   /* d'abord le petit sol fin, qui écrit sa profondeur : les morceaux, dessinés ensuite un peu plus loin, n'y ajoutent pas une deuxième ombre */
 	for (int mat = 1; mat <= nb_tex; mat++) {
 		if (tex[mat - 1].drapeau != 5) continue;
 		q++; int pris = 0, qi = q & 1, qj = q >> 1;
-		for (int j = 0; j <= nb; j++) {   /* le dernier tour : le petit sol fin sous la caméra */
+		for (int j = fin ? nb : 0; j < nb + fin; j++) {   /* j == nb : le petit sol fin sous la caméra */
 			int n1 = 0; const u16 *ix; const SommetT *sv;
 			if (j < nb) {
 				if ((vus[j] % nmc >= nmc / 2) != qi || (vus[j] / nmc >= nmc / 2) != qj) continue;
@@ -337,14 +338,14 @@ static void dessiner_ombres_sol(int nb) {
 			}
 			if (!n1) continue;
 			if (!pris) {
-				pris = 1; choisir_tex(mat); sceGuTexWrap(GU_CLAMP, GU_CLAMP); sceGuDepthOffset(40); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGBA);
+				pris = 1; choisir_tex(mat); sceGuTexWrap(GU_CLAMP, GU_CLAMP); sceGuDepthOffset(fin ? 60 : 40); sceGuDepthMask(fin ? GU_FALSE : GU_TRUE); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGBA);
 				ScePspFMatrix4 k; memset(&k, 0, sizeof k); k.x.x = k.z.y = 1 / t; k.w.x = 1 - qi; k.w.y = 1 - qj; k.w.z = k.w.w = 1;
 				sceGumMatrixMode(GU_TEXTURE); sceGumLoadMatrix(&k); sceGumUpdateMatrix(); sceGumMatrixMode(GU_MODEL); sceGuTexMapMode(GU_TEXTURE_MATRIX, 0, 0); sceGuTexProjMapMode(GU_POSITION);
 			}
 			sceGuDrawArray(GU_TRIANGLES, VT, n1, ix, sv); monde_stat_tris += n1 / 3; monde_stat_appels++;
 		}
-		if (pris) { sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0); sceGuTexProjMapMode(GU_UV); sceGuDepthOffset(0); }
-	}
+		if (pris) { sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0); sceGuTexProjMapMode(GU_UV); sceGuDepthOffset(0); sceGuDepthMask(GU_TRUE); tex_actuelle = -1; }
+	} }
 	pres_v = 0;
 }
 /* rues, chemins, flaques (drapeau 4) : juste après le sol, pour toutes les cartes */
@@ -398,7 +399,7 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 	/* objets, matériau par matériau ; ordre des passes : 0 opaques, 1 découpés, 2 mélangés */
 	for (int passe = 0; passe < 3; passe++)
 		for (int mat = 0; mat <= nb_tex; mat++) {
-			int dr = mat ? tex[mat - 1].drapeau : 0, vent = dr == 3; if (vent) dr = 1;
+			int dr = mat ? tex[mat - 1].drapeau : 0, vent = dr == 3; if (vent) dr = 1; if (dr == 6) dr = 0;
 			if (dr != passe) continue;
 			int pris = 0;
 			for (int j = 0; j < nb; j++) {
