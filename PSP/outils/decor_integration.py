@@ -308,12 +308,12 @@ def couleurs_integrees():
     b1, b2, b3, b4 = bruit_g(.07, 7), bruit_g(.19, 21), bruit_g(.42, 9), bruit_g(.11, 14); mel = lambda a, b, k: a + (np.asarray(b, float) - a) * k[..., None]
     if KIV: V, V2, V3, A, A2, A3 = [97, 101, 50], [134, 116, 64], [74, 84, 44], [146, 90, 60], [174, 120, 84], [112, 78, 54]
     else: V, V2, V3, A, A2, A3 = [122, 118, 66], [156, 138, 86], [98, 100, 58], [172, 124, 86], [196, 152, 110], [136, 98, 68]       # plaine des camps : plus sèche et plus claire
-    if VILLES and 'PALETTE_VILLE' in globals(): V, V2, V3, A, A2, A3 = PALETTE_VILLE      # decor_villes.py
+    if (VILLES or globals().get('VILLAGE2')) and 'PALETTE_VILLE' in globals(): V, V2, V3, A, A2, A3 = PALETTE_VILLE      # decor_villes.py
     vert = np.array(V, float) * (.86 + .26 * b1)[..., None]; vert = mel(vert, V2, lisse_(b2 * .6 + b1 * .4, .44, .78) * .75); vert = mel(vert, V3, lisse_(b4, .55, .85) * .6); terre = np.zeros_like(vert) + np.array(A, float); terre = mel(terre, A2, lisse_(b2, .45, .8) * .7); terre = mel(terre, A3, lisse_(b1, .5, .8) * .6)
     bord = lisse_(np.maximum(np.abs(GX), np.abs(GZ)), DEMI - 34, DEMI - 14) * (.5 if KIV else .3); terre = mel(terre, [104, 84, 56], bord)
     for j in range(N):
         for i in range(N):
-            t = float(TERRE_I[j, i]); c = vert[j, i] * (1 - t) + terre[j, i] * nuance(X0 + i * PAS, Z0 + j * PAS) * t; HERBE_P[j, i] = 1 - t
+            t = float(TERRE_I[j, i]); t = float(lisse_(t + (b3[j, i] - .5) * .5, .30, .72)) if globals().get('VILLAGE2') else t; c = vert[j, i] * (1 - t) + terre[j, i] * nuance(X0 + i * PAS, Z0 + j * PAS) * t; HERBE_P[j, i] = 1 - t
             if ZONE_REELLE == 'passage' and GROTTE_SOL[0][j, i] > 0: m = float(GROTTE_SOL[0][j, i]); c = c * (1 - m) + np.array([88, 78, 68]) * (.8 + .3 * b3[j, i]) * (np.array([1, 1, 1]) + np.array([1.3, .85, .4]) * GROTTE_SOL[1][j, i]) * m
             COUL[j, i] = abgr(eclaire(tuple(int(v) for v in np.clip(c * (.95 + .1 * rnd_i.random()), 0, 255)), normale(i, j)))
 _lum03 = lum03

@@ -1305,7 +1305,7 @@ static void lumieres(void) {
 		sceGuLightColor(1, GU_DIFFUSE, 0xff4c3830); sceGuAmbient(0xff787884);
 	}
 #endif
-	if (climat && climat->dir[1] > 0) { ScePspFVector3 bas = {climat->dir[0], climat->dir[1] + 0.12f, climat->dir[2]}; sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE, &bas); }   /* soleil couchant */
+	if (climat && climat->dir[1] > 0) { ScePspFVector3 bas = {climat->dir[0], climat->dir[1] + (SOLEIL_BAS(climat) ? 0.12f : 0), climat->dir[2]}; sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE, &bas); }   /* soleil couchant */
 	if (climat) { sceGuLightColor(0, GU_DIFFUSE, climat_abgr(climat->soleil)); sceGuLightColor(1, GU_DIFFUSE, climat_abgr(climat->ciel)); sceGuLightColor(2, GU_DIFFUSE, climat_abgr(climat->terre)); sceGuAmbient(climat_abgr(climat->ambiance)); }
 	sceGuColorMaterial(GU_AMBIENT | GU_DIFFUSE);
 }
@@ -1583,7 +1583,7 @@ static void dessiner_bras(float dt, int visee) {
 	{   /* les lumières sont données dans le monde : on les tourne dans le repère de l'arme (même éclairage qu'avant) */
 		float ca = cosf(p->a), sa = sinf(p->a), ct = cosf(-tangage), st = sinf(-tangage);
 		ScePspFVector3 *lv[3]; ScePspFVector3 soleil = {0.45f, 0.8f, 0.4f}, ciel = {-0.5f, 0.55f, -0.45f}, sol_r = {0.0f, -1.0f, 0.0f};
-		if (climat && climat->dir[1] > 0) soleil = (ScePspFVector3){climat->dir[0], climat->dir[1] + 0.12f, climat->dir[2]};
+		if (climat && climat->dir[1] > 0) soleil = (ScePspFVector3){climat->dir[0], climat->dir[1] + (SOLEIL_BAS(climat) ? 0.12f : 0), climat->dir[2]};
 		lv[0] = &soleil; lv[1] = &ciel; lv[2] = &sol_r;
 		for (int i = 0; i < 3; i++) {
 			float x = lv[i]->x, y = lv[i]->y, z = lv[i]->z;
@@ -2379,7 +2379,7 @@ int main(void) {
 #define FICHIER_CARTE "data/kivunda.mkw"
 #endif
 	chargement_boot(0.10f, "Chargement du village");
-	int ok = monde_charger(FICHIER_CARTE) == 0;
+	int ok = monde_charger(FICHIER_CARTE) == 0; if (ok) lointain_charger(FICHIER_CARTE);   /* 27/12 : collines autour de Kivunda, première carte ouverte */
 	if (ok) ville_maisons(1);
 	regler_climat(1);
 	chargement_boot(0.50f, "Chargement des personnages");

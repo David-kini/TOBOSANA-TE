@@ -20,6 +20,12 @@ import json, math, struct, random, sys, os
 import numpy as np
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_cross = np.cross
+def _cross3(a, b, **k):
+    """même calcul que np.cross, trois fois plus rapide pour deux vecteurs seuls (un million d'appels par carte)"""
+    if len(a) != 3 or len(b) != 3 or getattr(a, 'ndim', 1) != 1 or getattr(b, 'ndim', 1) != 1 or k: return _cross(a, b, **k)
+    x0, x1, x2 = a; y0, y1, y2 = b; return np.array([x1 * y2 - x2 * y1, x2 * y0 - x0 * y2, x0 * y1 - x1 * y0])
+np.cross = _cross3
 ZONE = os.environ.get('MAKILA_ZONE', 'kivunda')   # v1.3 : zone 2 = 'mabila' (MAKILA_ZONE=mabila ; plan : monde/plan_mabila.json, voir outils/plan_zone2.py)
 RUINES = os.environ.get('MAKILA_RUINES') == '1' and ZONE == 'mabila'   # Mabila de la partie 2 (mission 9) : village en ruines ; écrit data/mabila_ruines.mkw, data/mabila.mkw n'est pas touché
 NOM_SORTIE = ZONE + ('_ruines' if RUINES else '')
@@ -1673,6 +1679,9 @@ if GOMA:   # façades, fenêtres, tôles et rues peintes (24/12)
 GOMA2 = GOMA and os.environ.get('MAKILA_GOMA') != 'peinte'
 if GOMA2:   # ville moderne d'après les images de dev (27/12)
     exec(open(os.path.join(RACINE, 'outils', 'decor_goma2.py')).read())
+VILLAGE2 = PACKS and ZONE == ZONE_REELLE and ZONE in ('kivunda',) and os.environ.get('MAKILA_VILLAGE') != 'ancien'
+if VILLAGE2:   # villages d'après les images de dev (27/12)
+    exec(open(os.path.join(RACINE, 'outils', 'decor_village2.py')).read())
 
 nb_bat = 0
 facades = []   # (x, z, largeur, profondeur, angle, y) des bâtiments, pour les petits objets devant
@@ -1880,6 +1889,7 @@ def cloture(g, x0, z0, x1, z1):
             xm, zm = (xa + xb) / 2, (za + zb) / 2
             P = repere(xm, zm, a, (sol(xa, za) + sol(xb, zb)) / 2)
             boite(g, P, -0.03, 0.03, hy, hy + 0.07, -L / n / 2, L / n / 2, tuple(int(v * 0.9) for v in bois_c))
+if VILLAGE2: cloture_neuve()
 objets.lod = 1
 nb_obj = 0
 for x, z, w, d, th, y0 in facades:
@@ -2286,7 +2296,7 @@ for mj in range(nm):
 # grands triangles découpés : la PSP écarte un triangle entier quand un de ses sommets sort trop de l'écran
 # (garde-bande), ce qui arrive aux murs et carrosseries quand la caméra est tout près -> « maison transparente »
 DECOUPE_M = float(os.environ.get('DECOUPE_M', '2.5'))
-DECOUPE_MATS = {0} | {MAT_ID[n] for n in ('enduit', 'brique', 'bois', 'tole', 'tole_rouille', 'chaume', 'tuile') + (('ouvertures',) if GOMA else ('ouvertures', 'pise', 'bache') if VILLES and PACKS else ()) if n in MAT_ID} | ({MAT_ID[n] for n in MATS_DECOUPE2} if GOMA2 else set())   # bâtiments, véhicules (pas feuillage ni ombres)
+DECOUPE_MATS = {0} | {MAT_ID[n] for n in ('enduit', 'brique', 'bois', 'tole', 'tole_rouille', 'chaume', 'tuile') + (('ouvertures',) if GOMA else ('ouvertures', 'pise', 'bache') if VILLES and PACKS else ()) if n in MAT_ID} | ({MAT_ID[n] for n in MATS_DECOUPE2} if GOMA2 or VILLAGE2 else set())   # bâtiments, véhicules (pas feuillage ni ombres)
 def _milieu(s1, s2):
     p1, c1, m1, uv1 = s1; p2, c2, m2, uv2 = s2
     c = 0
@@ -2299,7 +2309,7 @@ def decouper(tri, sortie, prof=0):
     k = int(np.argmax(l))
     # v1.0 : planches, linteaux, bandeaux (triangles minces, hauteur < 0,35 m) découpés seulement au-delà de 6 m
     mince = np.linalg.norm(np.cross(b[0] - a[0], c[0] - a[0])) / max(l[k], 1e-6) < 0.35
-    haut_ = GOMA2 and min(a[0][1], b[0][1], c[0][1]) > 3.0   # 27/12 : étages et toits, jamais au ras de l'œil : grands triangles
+    haut_ = GOMA2 and min(a[0][1], b[0][1], c[0][1]) > 3.0 or VILLAGE2 and a[2] % LOD_BASE not in (MAT_ID['enduit'], MAT_ID['brique']) and min(q[0][1] - sol(q[0][0], q[0][2]) for q in (a, b, c)) > 3.0   # 27/12 : étages et toits, jamais au ras de l'œil : grands triangles
     if l[k] <= (40.0 if mince and haut_ else 6.0 if mince or haut_ else DECOUPE_M) or prof > 8 or a[2] % LOD_BASE not in DECOUPE_MATS:
         sortie += [a, b, c]; return
     if k == 1: a, b, c = b, c, a
@@ -2322,19 +2332,20 @@ objets.t = _t
 # occlusion ambiante cuite (v0.7) : bas des murs, des véhicules et des troncs plus sombres
 AO_MATS = DECOUPE_MATS | {MAT_ID['ecorce']}
 for k, (p, c, mid, uv) in enumerate(objets.t):
-    if mid % LOD_BASE not in AO_MATS or GOMA2 and mid % LOD_BASE == MAT_ID['divers']: continue
+    if mid % LOD_BASE not in AO_MATS or (GOMA2 or VILLAGE2) and mid % LOD_BASE == MAT_ID['divers']: continue
     h = p[1] - sol(p[0], p[2])
     t = min(1.0, max(0.0, h / 2.0)); f = 0.6 + 0.4 * t * t * (3 - 2 * t)
     if f >= 0.999: continue
     r_, g_, b_ = c & 255, (c >> 8) & 255, (c >> 16) & 255
     # poussière de latérite projetée sur le bas des murs et des carrosseries (v0.8)
-    pz = min(1.0, max(0.0, 1.0 - h / 0.8)) * (0.16 if GOMA2 else 0.4)
+    pz = min(1.0, max(0.0, 1.0 - h / 0.8)) * (0.16 if GOMA2 else 0.22 if VILLAGE2 else 0.4)
     if mid % LOD_BASE != MAT_ID['ecorce'] and pz > 0:
         r_, g_, b_ = r_ * (1 - pz) + POUSSIERE[0] * pz, g_ * (1 - pz) + POUSSIERE[1] * pz, b_ * (1 - pz) + POUSSIERE[2] * pz
     # un peu de teinte chaude (lumière renvoyée par la latérite) dans l'ombre
     objets.t[k] = (p, (c & 0xff000000) | (min(255, int(b_ * f * 0.97)) << 16) | (min(255, int(g_ * f)) << 8) | min(255, int(r_ * (f + (1 - f) * 0.25))), mid, uv)
 print('objets : %d triangles -> %d après découpe à %.1f m' % (avant, len(objets.t) // 3, DECOUPE_M))
 if GOMA2: ombres_goma2()
+if VILLAGE2: ombres_village()
 if LUM04:
     exec(open(os.path.join(RACINE, 'outils', 'lumiere04.py')).read()); cuire_objets(objets.t)
 # objets rangés par morceau (centre du triangle), puis par matériau (une texture par appel de dessin)
@@ -2374,6 +2385,7 @@ def texture_psp_alpha(nom, chemin, mode, taille):
 def texture_psp(nom, chemin, mode, taille):
     from PIL import Image, ImageEnhance
     if mode == 'soleil': return texture_soleil(nom)
+    if mode == 'ombres': return texture_ombres(nom)
     if mode in ('alpha', 'ombre'):
         return texture_psp_alpha(nom, chemin, mode, taille)
     if mode == 'brique_a':
@@ -2483,8 +2495,9 @@ with open(SORTIE, 'wb') as f:
     for nom, chemin, mode, taille, _ in MATERIAUX:
         t, niveaux, clut = texture_psp(nom, chemin, mode, taille)
         if ZONE_REELLE == 'prairie' and MAT_ID[nom] not in PRAIRIE_MATS: niveaux = [np.zeros((16, 16), np.uint8)]   # texture sans usage ici : la mémoire va à l'herbe
-        drapeau = {'alpha': 1, 'ombre': 2, 'vent': 3, 'sol': 4, 'soleil': 4}.get(mode, 0)   # 1 = découpée (test alpha), 2 = mélangée (ombre)
+        drapeau = {'alpha': 1, 'ombre': 2, 'vent': 3, 'sol': 4, 'soleil': 4, 'ombres': 5}.get(mode, 0)   # 1 = découpée (test alpha), 2 = mélangée (ombre)
         if GOMA2 and (mode == 'soleil' or nom in ('herbe', 'marquages', 'trottoir')): drapeau |= 256   # rien au-delà de 100 m
+        if VILLAGE2 and nom in ('taches', 'chemins', 'plantes', 'divers', 'menuiserie'): drapeau |= 256
         f.write(struct.pack('<4H', niveaux[0].shape[1], niveaux[0].shape[0], len(niveaux), drapeau) + struct.pack('<256I', *clut))
         for lv in niveaux: f.write(lv.tobytes())
     tot_tri = 0

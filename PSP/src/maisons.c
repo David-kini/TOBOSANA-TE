@@ -32,7 +32,7 @@ static float ma_lumiere(const float *p, const float *nl) {
 		for (int i = 0; i < 2; i++) { float fx = i ? m->xf2 : m->xf, fz = i ? -m->hz : m->hz; d = sqrtf((qx - fx) * (qx - fx) + (qz - fz) * (qz - fz)); if (d < 2.6f) k += 0.26f * (1 - d / 2.6f); }
 		return k > 1 ? 1 : k;
 	}
-	float nx = nl[0] * m->c + nl[2] * m->s, nz = -nl[0] * m->s + nl[2] * m->c, s = nx * 0.45f + nl[1] * 0.8f + nz * 0.4f, ciel = 0.5f + 0.5f * nl[1];
+	float nx = nl[0] * m->c + nl[2] * m->s, nz = -nl[0] * m->s + nl[2] * m->c, s = climat && climat->dir[1] > 0 ? nx * climat->dir[0] + nl[1] * climat->dir[1] + nz * climat->dir[2] : nx * 0.45f + nl[1] * 0.8f + nz * 0.4f, ciel = 0.5f + 0.5f * nl[1];
 	return 0.60f + 0.10f * ciel + 0.36f * (s > 0 ? s : 0);
 }
 static void ma_sommet(MaBuf *b, const float *p, float u, float v, u32 col) {

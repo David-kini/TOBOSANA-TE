@@ -36,8 +36,8 @@ def nuages(W=4096, H=256):
         fl = lambda t, s: gaussian_filter(t.astype(np.float32), s); a = lisse(fl(a, 3.0), .25, .85) * .97; lum = fl(lum * (zc > -1e8), 1.6) / np.maximum(fl((zc > -1e8).astype(np.float32), 1.6), .05); c = np.array([150, 170, 198]) * (1 - np.clip((lum[..., None] - .45) / .5, 0, 1)) + np.array([255, 254, 250]) * np.clip((lum[..., None] - .45) / .5, 0, 1); voile = np.clip(1 - (el - 3) / 16, 0, .55); c = c * (1 - voile) + np.array([196, 214, 236]) * voile
         ix = np.arange(x0, x1) % w; A_ = al[y0:y1][:, ix]; C_ = coul[y0:y1][:, ix]; na = a + A_ * (1 - a); nc = (c * a[..., None] + C_ * (A_ * (1 - a))[..., None]) / np.maximum(na[..., None], 1e-3); al[y0:y1, ix] = na; coul[y0:y1, ix] = nc
     al2 = al.reshape(H, k, W, k).mean((1, 3)); c2 = (coul * al[..., None]).reshape(H, k, W, k, 3).mean((1, 3)) / np.maximum(al2[..., None], 1e-3); return c2, al2
-def panorama():
-    a = np.load(os.path.join(REN, 'pano.npy')).astype(np.float32); al = a[..., 3]; c = a[..., :3] / np.maximum(al[..., None], 1e-3); d = a[..., 4:5]; f = 1 - np.exp(-(d / 10500) ** .9); c = c * 1.05; c = srgb(c * (1 - f * .66) + BRUME * np.array([.72, .86, 1.0]) * f * .66); cn, an = nuages(); A_ = al + an * (1 - al); C = (c * al[..., None] + cn * (an * (1 - al))[..., None]) / np.maximum(A_[..., None], 1e-3)
+def panorama(nom='pano.npy'):
+    a = np.load(os.path.join(REN, nom)).astype(np.float32); al = a[..., 3]; c = a[..., :3] / np.maximum(al[..., None], 1e-3); d = a[..., 4:5]; f = 1 - np.exp(-(d / 10500) ** .9); c = c * 1.05; c = srgb(c * (1 - f * .66) + BRUME * np.array([.72, .86, 1.0]) * f * .66); cn, an = nuages(); A_ = al + an * (1 - al); C = (c * al[..., None] + cn * (an * (1 - al))[..., None]) / np.maximum(A_[..., None], 1e-3)
     H = C.shape[0]; el = 20.5 - (np.arange(H) + .5) * 22.5 / H; A_ = A_ * np.clip((20.3 - el) / 1.5, 0, 1)[:, None]
     C[A_ < .02] = (190, 212, 236); return np.concatenate([C, A_[..., None] * 255], -1)
 def palettiser(im, n=256):
@@ -124,8 +124,8 @@ def lac(pano):
             if Zs[j + 1] < rive((Xs[i] + Xs[i + 1]) / 2) - 40: continue
             q = [som(Xs[i], Zs[j + 1]), som(Xs[i + 1], Zs[j + 1]), som(Xs[i + 1], Zs[j]), som(Xs[i], Zs[j])]; S += [q[0], q[1], q[2], q[0], q[2], q[3]]
     lot(t, 2, S)
-if __name__ == '__main__':
-    p = panorama(); Image.fromarray(np.clip(p, 0, 255).astype(np.uint8), 'RGBA').save('/tmp/pano_final.png'); H, W = p.shape[:2]; RAY = 520.0
+def poser_panorama(p):
+    H, W = p.shape[:2]; RAY = 520.0
     for k in range(8):
         t = tex(p[:, W * k // 8:W * (k + 1) // 8], 1, 2); S = []; NS, NV = 6, 4
         for i in range(NS):
@@ -134,9 +134,11 @@ if __name__ == '__main__':
                 for a, b in ((i, j + 1), (i + 1, j + 1), (i + 1, j), (i, j)): az = ((k + a / NS) / 8 - .5) * 2 * math.pi; el = math.radians(20.5 - 22.5 * b / NV); q.append((min(.999, max(.001, a / NS)), min(.998, max(.002, b / NV)), 0xffffffff, math.cos(az) * RAY, math.tan(el) * RAY, math.sin(az) * RAY))
                 S += [q[0], q[1], q[2], q[0], q[2], q[3]]
         lot(t, 0, S)
-    faubourgs(); lac(p); out = sys.argv[1]
+def ecrire(out):
     with open(out, 'wb') as f:
         f.write(b'LOI1' + struct.pack('<2I', len(TEX), len(LOTS)))
         for niv, pal, dr in TEX: f.write(struct.pack('<4H', niv[0].shape[1], niv[0].shape[0], len(niv), dr) + struct.pack('<256I', *pal)); [f.write(a.tobytes()) for a in niv]
         for t, g, S, c, ra in LOTS: f.write(struct.pack('<2iI4f', t, g, len(S), *c, ra)); f.write(b''.join(struct.pack('<2fI3f', *v) for v in S))
     print(out, os.path.getsize(out) // 1024, 'Ko', sum(len(l[2]) for l in LOTS) // 3, 'triangles', len(LOTS), 'lots')
+if __name__ == '__main__':
+    p = panorama(); Image.fromarray(np.clip(p, 0, 255).astype(np.uint8), 'RGBA').save('/tmp/pano_final.png'); poser_panorama(p); faubourgs(); lac(p); ecrire(sys.argv[1])
