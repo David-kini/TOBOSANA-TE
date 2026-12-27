@@ -9,7 +9,7 @@ set -e
 D=$(realpath -m "$1"); shift; cd "$(dirname "$0")/.."; [ -f src/EBOOT.PBP ] || { echo "compiler d'abord src/"; exit 1; }
 python3 outils/contenus.py construire "$D/en_ligne"
 rm -rf "$D/MAKILA" "$D/MAKILA_PSP.zip"; mkdir -p "$D/MAKILA/data"; cp src/EBOOT.PBP LICENCE.txt CREDITS.txt "$D/MAKILA/"; cp outils/sons_libres/CREDITS_SONS.md "$D/MAKILA/CREDITS_SONS.txt"; cp data/* "$D/MAKILA/data/"
-rm -f "$D"/MAKILA/data/{essai_maison,pack01,pack02,pack03}.mkw
+rm -f "$D"/MAKILA/data/{essai_maison,pack01,pack02,pack03,kibati}.mkw "$D"/MAKILA/data/kibati_feux.bin   # kibati : ancienne carte de la bataille, gardée dans le dépôt
 for v in contenus/sources/cartes/ville_*; do v=${v##*/ville_}; rm -f "$D/MAKILA/data/$v.mkw" "$D/MAKILA/data/${v}_feux.bin" "$D/MAKILA/data/${v}_voies.bin"; done
 cp "$D/en_ligne/catalog.json" "$D/MAKILA/data/catalogue_depart.json"
 for a in "$@"; do echo "serveur=$a" >> "$D/MAKILA/data/contenus.cfg"; done

@@ -77,7 +77,9 @@ static u32 couleur_sol(float x, float z) {
 /* petit morceau de sol très fin (0,5 m) sous la caméra : la PSP écarte les triangles qui passent derrière la caméra
    (trou blanc en bas de l'écran) ; avec de petits triangles, il ne manque plus rien de visible. */
 static u16 index_pres[16 * 16 * 6];
+int monde_sans_sol;   /* 27/12 : le sol est dessiné ailleurs (la prairie, pr_terrain.c) */
 static void sol_pres(float px, float pz) {
+	if (monde_sans_sol) return;
 	static int pret = 0;
 	if (!pret) {
 		int k = 0;

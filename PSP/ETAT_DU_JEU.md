@@ -1,6 +1,8 @@
 # MAKILA PSP — État actuel du jeu : version 1.6 (22/12/2026)
 
-> **27/12 : version la plus récente, branche `psp-modernisation`, 19 missions.** Voir `RAPPORT_AMELIORATION_MAKILA.md`.
+> **27/12, soir : version la plus récente, branche `psp-bataille-prairie` (la première mission se passe sur la prairie au crépuscule).** Voir `RAPPORT_BATAILLE_PRAIRIE.md`.
+
+> **27/12 : branche `psp-modernisation`, 19 missions.** Voir `RAPPORT_AMELIORATION_MAKILA.md`.
 
 > **24/12 : version à essayer, branche `psp-reperes`.** Voir `RAPPORT_REPERES.md`, `RAPPORT_EN_LIGNE.md` et `RAPPORT_VERSION_REUNIE.md`.
 

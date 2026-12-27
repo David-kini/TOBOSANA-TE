@@ -10,7 +10,7 @@ void gu_demarrer(void);
 void gu_debut_image(unsigned int ciel);
 void gu_fin_image(void);
 void *gu_vram_texture(unsigned int taille);
-unsigned int gu_vram_libre(void);
+unsigned int gu_vram_libre(void); extern unsigned int gu_tampon;
 void gu_vram_reset(void);
 void gu_swizzle8(unsigned char *out, const unsigned char *in, unsigned int largeur, unsigned int hauteur);
 extern unsigned int __attribute__((aligned(16))) gu_liste[262144];
