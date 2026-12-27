@@ -125,7 +125,7 @@ int main(void) {
 			hud_texte(12, 238, "Stick : marcher     Croix : courir     Rond : s’accroupir     Carré : lever l’arme", 1, co, 0);
 			hud_texte(12, 253, "L et R : tourner la vue     Triangle : changer de vue     Gauche, droite : autre personnage", 1, co, 0);
 		}
-		if (nom > 0 && hud && !pause && !choisir && (!essai.actif || essai.choix >= 0)) { int o = (int)(255 * borner(nom / .8f, 0, 1) * borner((3 - nom) * 5, 0, 1)); if (o > 4) { hud_texte(240, 26, perso_groupe(moi), 1, (u32)o << 24 | 0x8aa6c4, 1); hud_texte(240, 40, perso_nom(moi), 2, (u32)o << 24 | 0xe6eef6, 1); } }
+		if (nom > 0 && hud && !pause && !choisir && !(essai.sans & 4)) { int o = (int)(255 * borner(nom / .8f, 0, 1) * borner((3 - nom) * 5, 0, 1)); if (o > 4) { hud_texte(240, 26, perso_groupe(moi), 1, (u32)o << 24 | 0x8aa6c4, 1); hud_texte(240, 40, perso_nom(moi), 2, (u32)o << 24 | 0xe6eef6, 1); } }
 		if (pause && !choisir) {
 			static const char *herbes[4] = {"automatique", "légère", "normale", "maximale"}; char tx[7][64];
 			snprintf(tx[0], 64, "Reprendre"); snprintf(tx[1], 64, "Choisir le personnage (%s)", perso_nom(moi)); snprintf(tx[2], 64, "Les autres personnages : %s", groupe_present ? "présents" : "absents"); snprintf(tx[3], 64, "Herbe : %s", herbes[herbe_mode]); snprintf(tx[4], 64, "Lueur du soir : %s", effets ? "oui" : "non"); snprintf(tx[5], 64, "Images par seconde : %s", compteur ? "affichées" : "cachées"); snprintf(tx[6], 64, "Quitter");

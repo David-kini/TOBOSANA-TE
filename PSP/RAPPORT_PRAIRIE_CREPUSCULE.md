@@ -1,19 +1,74 @@
 # Prairie au crépuscule (petite zone à part)
 
-Demande de dev, 27/12/2026 : créer pour la PSP la zone d'une image de référence (prairie d'herbes hautes, crépuscule rose, vallée dans la brume), jouable avec Patrick, sans chars ni soldats, avec la meilleure qualité graphique possible, puis : « construis une petite zone ».
+Demandes de dev, 27/12/2026 :
+
+1. dans la nuit : créer pour la PSP la zone d'une image de référence (prairie d'herbes hautes, crépuscule rose, vallée dans la brume), jouable avec Patrick, sans chars ni soldats, avec la meilleure qualité graphique possible, puis « construis une petite zone » ;
+2. à 13 h 20 : y mettre les personnages de sa planche (trois soldats FARDC, trois M23, trois terroristes), au maximum de la qualité, et « pouvoir choisir qui je veux faire marcher dans la prairie ».
+
+La deuxième demande est décrite plus bas, dans « Les personnages ».
 
 La zone est un programme à part (`PSP/prairie/`), avec son propre EBOOT. Le code du jeu MAKILA n'est pas modifié : `perso.c`, `hud.c`, `son.c`, `gu_base.c` et `callbacks.c` sont relus tels quels depuis `PSP/src`.
 
 ## Ce qu'on y trouve
 
-- Un plateau d'environ 10 400 m² (132 x 92 m), où Patrick marche, court, s'accroupit et lève son arme. Il peut descendre de 6 m dans la pente pour regarder la vallée. Il glisse le long du bord, sans tomber.
-- 152 000 touffes d'herbe calculées brin par brin, dont des plaques de grands brins dorés qui prennent le dernier soleil, comme sur l'image. La puce graphique anime le vent elle-même. L'herbe s'écarte sur le passage de Patrick, garde sa trace quelques secondes et se couche si elle le cache à la caméra.
-- La lumière de l'image : bandes dorées sur les bosses, creux vert sombre, zone d'herbe sèche à droite, premier plan dans l'ombre. L'ombre de Patrick s'allonge vers l'est.
+- Un plateau d'environ 10 400 m² (132 x 92 m), où le personnage choisi marche, court, s'accroupit et lève son arme. Il peut descendre de 6 m dans la pente pour regarder la vallée. Il glisse le long du bord, sans tomber.
+- 152 000 touffes d'herbe calculées brin par brin, dont des plaques de grands brins dorés qui prennent le dernier soleil, comme sur l'image. La puce graphique anime le vent elle-même. L'herbe s'écarte sur le passage des personnages, garde leur trace quelques secondes et se couche si elle cache à la caméra celui que l'on fait marcher.
+- La lumière de l'image : bandes dorées sur les bosses, creux vert sombre, zone d'herbe sèche à droite, premier plan dans l'ombre. Les ombres des personnages s'allongent vers l'est.
 - Autour : colline boisée, immeubles lointains, montagnes, falaise de craie et sa forêt, 900 arbres dans une mer de brume, soleil voilé à l'ouest.
 - Étincelles, poussière rousse, bancs de brume qui dérivent, lueur du soir, bords de l'image assombris.
-- Une ouverture de 8 secondes depuis le point de vue de l'image, trois vues de caméra, un menu pause avec les réglages de l'herbe et de la lueur.
+- Une ouverture de 8 secondes depuis le point de vue de l'image, quatre vues de caméra, un menu pause avec le choix du personnage et les réglages de l'herbe et de la lueur.
 
 Les couleurs ont été relevées dans l'image de référence, zone par zone (`outils/essais/mesures.py`). Aucun fichier ni logo de cette image n'est utilisé. Aucun crédit de génération 3D n'a été dépensé.
+
+## Les personnages
+
+Demande de dev, 27/12 à 13 h 20 : ses personnages dans la prairie, au maximum, et pouvoir choisir lequel marche. Ce que j'ai retenu : les neuf soldats de sa planche et Patrick, tous jouables, les autres présents dans la prairie. Personne ne se bat, car dev ne l'a pas demandé.
+
+### Dans le jeu
+
+- Écran du début, « Qui marche dans la prairie ? » : les dix personnages côte à côte dans une clairière. Gauche et droite passent de l'un à l'autre, L et R le font tourner, Triangle montre son visage de près, Carré ses gestes, Croix le choisit. Le menu pause ramène à cet écran.
+- En marchant, gauche et droite changent de personnage sans arrêter le jeu. Le personnage quitté reprend son poste. La vue se tourne avec L et R.
+- Les neuf autres vivent dans la prairie en trois groupes : FARDC et Patrick au milieu, M23 à l'ouest, terroristes à l'est. Chacun a sa routine (garde, visée debout ou un genou à terre, patrouille, course). Ils se contournent, tournent la tête vers celui qui s'approche et se retournent s'il arrive dans leur dos. Le menu pause peut les enlever.
+
+### Les modèles
+
+| Personnage | Triangles de près | Vers 7 m | Au-delà de 20 m |
+|---|---|---|---|
+| Patrick (version fine) | 9 144 | 2 898 | 899 |
+| FARDC, béret noir | 7 255 | 2 658 | 907 |
+| FARDC, béret bleu | 7 256 | 2 657 | 907 |
+| FARDC, casquette | 7 036 | 2 641 | 890 |
+| M23, béret rouge | 7 380 | 2 658 | 906 |
+| M23, béret vert | 7 379 | 2 657 | 907 |
+| M23, keffieh rouge | 7 907 | 2 658 | 907 |
+| Terroriste, cagoule | 6 693 | 2 658 | 907 |
+| Terroriste, keffieh noir | 7 188 | 2 658 | 907 |
+| Terroriste, lunettes noires | 7 164 | 2 643 | 890 |
+
+Le fusil est compris dans ces nombres (726 triangles de près). Chaque soldat porte quatre textures de 512 x 512 en 256 couleurs (tête, veste, gilet, pantalon). À titre de comparaison, celles des soldats du jeu MAKILA font 128 x 128, et celles de Patrick v13 256 x 256.
+
+- Corps : Human ZBuilder, la même base que les autres personnages du jeu, avec un visage différent pour chacun (morphes du modèle, peau peinte).
+- Vêtements : coupés autour du corps, puis plissés par une simulation de tissu dans Blender pendant que le corps prend la pose de l'image, fusil en travers. Les plis des coudes, des genoux et au-dessus des bottes viennent de cette simulation.
+- Équipement : gilets, poches, bretelles, ceinturon, écussons, bérets, casquettes, cagoule, keffiehs, lunettes et bottes, modelés pièce par pièce en version détaillée et en version légère. La texture de la version légère est calculée depuis la version détaillée.
+- Couleurs, camouflages, inscriptions « FARDC » et « M23 » : relevés sur la planche de dev.
+- Fusil : l'AK de Quantek Studio (CC BY 4.0), refait en version légère. Crédit obligatoire, gardé dans `CREDITS.txt`.
+- Patrick : même modèle que le v13 du jeu, exporté plus finement. Le v13 et `data/patrick.mkm` (premier Patrick de la prairie) sont gardés.
+- Gestes : neuf, communs aux dix personnages (calme, surveille, marche, course, accroupi, marche accroupie, visée, marche en visant, genou à terre). Les transitions se font en rotations, sans écraser les corps.
+
+Aucun crédit de génération 3D n'a été dépensé. Aucun signe religieux n'est utilisé : l'écusson des terroristes montre deux fusils croisés.
+
+### Refaire les personnages
+
+Dans `PSP/prairie/outils/persos`, avec Python, numpy, scipy, Pillow et `bpy`. Deux variables disent où sont les sources (`SOURCES`) et où va le travail (`TRAVAIL`).
+
+1. `corps.py humain_rig.blend soldat.glb SOURCES/corps.npz` et `anim.py soldat.glb SOURCES/anim.npz` : le corps et les gestes.
+2. `matieres.py` : camouflages, inscriptions, écussons, keffiehs.
+3. `tissu.py pantalon`, `tissu.py veste`, `tissu.py chemise` : simulation du tissu, environ 2 minutes chacune.
+4. `cuisson.py tete NOM`, `cuisson.py haut TENUE`, `cuisson.py bas tous` : versions légères et textures. Noms des têtes : `fardc_1` à `fardc_3`, `m23_1` à `m23_3`, `cagoule`, `keffieh`, `lunettes` ; tenues : `fardc`, `m23`, `cagoule`, `keffieh`, `lunettes`.
+5. `fusil.py source_500k.glb` : le fusil. `patrick_fin.py -- patrick_fin.glb psp` : Patrick.
+6. `exporter.py ../../data/persos.bin patrick_fin.glb` : le fichier du jeu, environ 30 secondes. `emblemes.py ../../data/emblemes.bin` : les écussons de l'écran de choix.
+
+Les résultats des étapes 1 à 5 sont gardés hors du dépôt, dans `/mnt/project-files/psp/prairie_crepuscule/sources/personnages.tar.xz`. Avec eux, l'étape 6 suffit pour changer les finesses ou les gestes.
 
 ## Mesures (émulateur PPSSPP, sans écran)
 

@@ -186,11 +186,11 @@ void acteurs_dessiner(void) {
 	sceGuDisable(GU_BLEND); sceGuDisable(GU_ALPHA_TEST); sceGuEnable(GU_CULL_FACE); sceGuEnable(GU_DEPTH_TEST); sceGuDepthMask(0); sceGuEnable(GU_FOG);
 	ScePspFVector3 so = {SOLEIL.x, SOLEIL.y + .06f, SOLEIL.z}, ci = {.30f, .90f, .32f}, he = {.80f, -.35f, .30f}, fa = {-.62f, .45f, .64f};
 	for (int i = 0; i < persos_vus; i++) {
-		const Acteur *a = vus[i]; const Perso *p = &persos[a->perso]; int f = finesse(loin[i]); if (f < a->mini) f = a->mini; float st = a->studio, k = .44f + .56f * fmaxf(a->sol, st), c = 1 + .30f * st;
+		const Acteur *a = vus[i]; const Perso *p = &persos[a->perso]; int f = finesse(loin[i]); if (f < a->mini) f = a->mini; float st = a->studio, k = .58f + .42f * fmaxf(a->sol, st), c = 1 + .06f * st;
 		/* soleil rasant et chaud (à l'ombre d'une bosse, il s'éteint), ciel mauve, léger rebond de l'herbe ; écran de choix : une lumière douce de face */
 		sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE, &so); sceGuLightColor(0, GU_DIFFUSE, ABGR(255, (int)(128 * k), (int)(196 * k), (int)(255 * k)));
-		sceGuLight(1, GU_DIRECTIONAL, GU_DIFFUSE, &ci); sceGuLightColor(1, GU_DIFFUSE, ABGR(255, (int)(76 * c), (int)(67 * c), (int)(64 * c)));
-		sceGuLight(2, GU_DIRECTIONAL, GU_DIFFUSE, &he); sceGuLightColor(2, GU_DIFFUSE, ABGR(255, 16, 24, 24)); sceGuAmbient(ABGR(255, (int)(62 * c), (int)(57 * c), (int)(58 * c)));
+		sceGuLight(1, GU_DIRECTIONAL, GU_DIFFUSE, &ci); sceGuLightColor(1, GU_DIFFUSE, ABGR(255, (int)(84 * c), (int)(76 * c), (int)(74 * c)));
+		sceGuLight(2, GU_DIRECTIONAL, GU_DIFFUSE, &he); sceGuLightColor(2, GU_DIFFUSE, ABGR(255, 16, 24, 24)); sceGuAmbient(ABGR(255, (int)(80 * c), (int)(74 * c), (int)(76 * c)));
 		if (st > .02f) { sceGuEnable(GU_LIGHT3); sceGuLight(3, GU_DIRECTIONAL, GU_DIFFUSE, &fa); sceGuLightColor(3, GU_DIFFUSE, ABGR(255, (int)(118 * st), (int)(134 * st), (int)(150 * st))); } else sceGuDisable(GU_LIGHT3);
 		sceGuFog(14, 330, decor_brume(a->pos.x - cam.pos.x, a->pos.z - cam.pos.z)); matrice(a);
 		for (int j = 0; j < p->nb; j++) { const Element *e = &elements[p->e[j]]; tex_mettre(&e->tex, GU_TFX_MODULATE, GU_CLAMP, GU_CLAMP, -.45f); morceaux(e, f, peaux[i]); }

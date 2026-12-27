@@ -1,28 +1,53 @@
 MAKILA : PRAIRIE AU CRÉPUSCULE (petite zone à part, version PSP)
 
 Une prairie d'herbes hautes au coucher du soleil, au bord d'une vallée dans la
-brume. Tu t'y promènes avec Patrick. Il n'y a ni ennemi, ni char, ni mission.
+brume. Tu choisis qui marche dedans : Patrick, ou l'un des neuf personnages de
+ton image. Les autres vivent dans la prairie en trois groupes : ils montent la
+garde, patrouillent, courent, visent. Personne ne se bat. Il n'y a pas de mission.
+
+LES DIX PERSONNAGES
+Héros .................. Patrick
+Soldats FARDC .......... béret noir, béret bleu, casquette
+Soldats M23 ............ béret rouge, béret vert, keffieh rouge
+Terroristes (Dinguene) . cagoule, keffieh noir, lunettes noires
 
 INSTALLER
 1. Décompresse le zip. Tu obtiens le dossier MAKILA_PRAIRIE.
-2. Copie ce dossier dans PSP/GAME, à côté du dossier MAKILA. Il ne remplace rien.
+2. Copie ce dossier dans PSP/GAME, à côté du dossier MAKILA. Il ne touche pas au
+   jeu MAKILA. Si tu avais déjà la première version de la prairie, supprime
+   d'abord son dossier MAKILA_PRAIRIE, puis mets celui-ci à la place.
 3. Dans PPSSPP, ouvre « MAKILA - Prairie au crépuscule ».
 Il faut une PSP-2000 ou plus récente (3000, Go), ou PPSSPP. La PSP-1000 n'a pas
 assez de mémoire.
 
-BOUTONS
+CHOISIR QUI MARCHE (écran du début)
+Gauche, droite ou stick . passer au personnage suivant ou précédent
+L et R .................. le faire tourner sur lui-même
+Triangle ................ voir son visage de près, ou tout le corps
+Carré ................... voir ses gestes : visée, genou à terre, marche, course
+Croix ................... le choisir et entrer dans la prairie
+
+DANS LA PRAIRIE
 Stick .............. marcher
 Croix (tenue) ...... courir
-L et R ............. tourner la vue (gauche et droite de la croix aussi)
+Gauche, droite ..... prendre un autre personnage, sans s'arrêter
+L et R ............. tourner la vue
 Haut et bas ........ lever ou baisser la vue
-Triangle ........... changer de vue : épaule, recul, vue haute
+Triangle ........... changer de vue : épaule, recul, vue haute, tout près
 Rond ............... s'accroupir, se relever
 Carré .............. lever ou baisser l'arme (il ne tire pas dans cette zone)
 Start .............. pause ; pendant l'ouverture : la passer
 Select ............. cacher ou montrer les textes (pour les captures d'écran)
 
+MENU PAUSE (Start)
+- Choisir le personnage : revient à l'écran du début (Rond pour annuler).
+- Les autres personnages : présents ou absents, si tu veux être seul.
+- Herbe, Lueur du soir : voir plus bas.
+- Images par seconde : affiche la vitesse du jeu.
+
 SI LE TÉLÉPHONE PEINE
-Start, puis « Herbe : légère ». Si ça ne suffit pas, « Lueur du soir : non ».
+Start, puis « Herbe : légère ». Si ça ne suffit pas, « Les autres personnages :
+absents », puis « Lueur du soir : non ».
 Le réglage automatique marche sur une vraie PSP. Dans PPSSPP, choisis toi-même,
 car l'émulateur ralentit l'horloge du jeu avec lui.
 « Herbe : maximale » garde l'herbe détaillée plus loin, pour un téléphone puissant.
