@@ -211,6 +211,13 @@ static Engin *k12_engin(int type, float x, float z, float a) {
 static int engin_num(const Engin *e) { return (int)(e - engins); }
 /* place un personnage sur le plateau d'un engin (repère local : x à droite, z vers l'avant) */
 static void monter(Perso *p, Engin *e, float lx, float lz) { if (!p || !e) return; p->etat = E_SCRIPT; p->k_mont = engin_num(e) + 1; p->k_mx = lx; p->k_mz = lz; p->k_ma = 3.14159f; p->k_sv = 0; p->k_sfin = c_att(p); }
+/* 27/12 (dev : « les armes bien tenues ») : le tireur du pick-up tient les deux poignées de la mitrailleuse, au lieu de garder son fusil devant lui */
+static int cine_actif;
+static void servir_mitr(Perso *g, const Engin *e) {
+	if (!so_ok || !g || !e) return; if (!so_mains_nues(g->m)) g->m = so_mains(g->m, 1);
+	g->k_mx = -sinf(e->tr) * 0.62f; g->k_mz = -0.85f - cosf(e->tr) * 0.62f; g->k_ma = e->tr;
+	const int cote = fabsf(sinf(e->tr)) > (g->k_sfin == so_mitr[1][0] || g->k_sfin == so_mitr[1][1] ? 0.45f : 0.60f); g->k_sfin = so_mitr[cote][e->rafale > 0 && e->tir_cd < 0.2f && !cine_actif];   /* sur le côté, il se colle aux poignées : la benne est étroite */
+}
 static void engin_local(const Engin *e, float lx, float lz, float *x, float *z) { float c = cosf(e->a), s = sinf(e->a); *x = e->x + lz * s + lx * c; *z = e->z + lz * c - lx * s; }
 #define PLATEAU_Y 1.3f
 #define PICKUP_Y 1.05f
@@ -455,7 +462,7 @@ static void maj_pickup(Engin *e, float dt) {
 	/* la mitrailleuse tourne vers Patrick ; le tireur reste derrière elle */
 	float voulu = angle_vers(patrick->x - e->x, patrick->z - e->z) - e->a, d = ecart_angle(e->tr, voulu), m = 1.6f * dt;
 	e->tr += d > m ? m : d < -m ? -m : d;
-	g->k_mx = -sinf(e->tr) * 0.62f; g->k_mz = -0.85f - cosf(e->tr) * 0.62f; g->k_ma = e->tr; g->k_sfin = cs_m23.tir;
+	g->k_mx = -sinf(e->tr) * 0.62f; g->k_mz = -0.85f - cosf(e->tr) * 0.62f; g->k_ma = e->tr; if (!so_ok) g->k_sfin = cs_m23.tir; servir_mitr(g, e);
 	if (cine_actif || fabsf(d) > 0.12f) return;
 	float dx = patrick->x - e->x, dz = patrick->z - e->z, dist = sqrtf(dx * dx + dz * dz); if (dist > 75) return;
 	e->tir_cd -= dt; if (e->tir_cd > 0) return;
@@ -670,6 +677,13 @@ static void modele_rigide(const Modele *m, float x, float y, float z, float a, f
 	sceGumUpdateMatrix();
 	modele_dessiner(m, clip, t);
 }
+/* 27/12 : le motard du M23 est un des six combattants de la prairie, assis sur la Honda (chaque moto a le sien) ; touché, il est jeté à terre à côté d'elle */
+static void so_pilote(const Engin *e, float d2) {
+	const int a = SO_M23 + (engin_num(e) * 5 + 1) % (NB_ALLURES - SO_M23), d = d2 < 9 * 9 ? 0 : d2 < 16 * 16 ? 1 : 2;
+	if (d2 < 12 * 12) sceGuDisable(GU_CULL_FACE); modele_simple(d2 > 22 * 22);
+	if (e->detruit) modele_rigide(&so[a][0][d], e->x, e->y, e->z, e->a, 0, so_moto_c, e->chute); else modele_rigide(&so[a][0][d], e->x, e->y, e->z, e->a, e->roul, so_moto, e->t);
+	modele_simple(0); sceGuEnable(GU_CULL_FACE);
+}
 static void k12_ombres_engins(float ex, float ez) {   /* v1.5 : ombre de contact sous les véhicules (ils semblaient flotter) */
 	for (int i = 0; i < MAX_ENGINS; i++) {
 		Engin *e = &engins[i]; if (!e->actif || e->type == EN_BARQUE || e->type == EN_HELICO) continue;
@@ -740,7 +754,7 @@ static void k12_dessiner_engins(float ex, float ez, float dx, float dz) {
 				sceGuDisable(GU_CULL_FACE);
 				if (e->detruit) modele_rigide(h, e->x, e->y, e->z, e->a, 0, clip_h_c, e->chute); else modele_rigide(h, e->x, e->y, e->z, e->a, e->seul ? 0.16f : e->roul, clip_h_r, e->seul ? 0 : e->roue);
 				sceGuEnable(GU_CULL_FACE);
-				if (!e->seul) { if (e->detruit) modele_rigide(&mod_pilote, e->x, e->y, e->z, e->a, 0, clip_p_c, e->chute); else modele_rigide(&mod_pilote, e->x, e->y, e->z, e->a, e->roul, clip_p_r, e->t); }
+				if (!e->seul && so_ok) so_pilote(e, qx * qx + qz * qz); else if (!e->seul) { if (e->detruit) modele_rigide(&mod_pilote, e->x, e->y, e->z, e->a, 0, clip_p_c, e->chute); else modele_rigide(&mod_pilote, e->x, e->y, e->z, e->a, e->roul, clip_p_r, e->t); }
 			} else if (moto_ok) { if (e->detruit && clip_moto_c >= 0) modele_rigide(&mod_moto, e->x, e->y, e->z, e->a, 0, clip_moto_c, e->chute); else modele_rigide(&mod_moto, e->x, e->y, e->z, e->a, e->roul, clip_moto_r, e->t); }
 			else {
 				sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D); sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
@@ -1670,7 +1684,7 @@ static void m8_ennemis(int arrives) {   /* trois motos puis le pick-up, par la p
 	for (int i = 0; i < 3; i++) { Engin *m = k12_engin(EN_MOTO, 0, 156, 3.14f); if (!m) continue; m->chemin = 1; m->boucle = (int)chemins[1].l[3]; m->s = (arrives ? 60 : 24) - i * 7; m->v = 9; m->tir_cd = 3 + i; chemin_pos(1, m->s, &m->x, &m->z, &m->a); m->y = monde_sol(m->x, m->z); nb_m23_total++; }
 	m8_pick = k12_engin(EN_PICKUP, 0, 158, 3.14f); if (!m8_pick) return;
 	m8_pick->chemin = 2; m8_pick->s = arrives ? 30 : 0; m8_pick->v = arrives ? 9 : 0; m8_pick->tir_cd = 2.5f; m8_pick->a = 3.14f;
-	Perso *g = k12_m23(0, 150, 3.14f, 0); if (g) { monter(g, m8_pick, 0, -1.45f); m8_pick->tireur = (int)(g - persos) + 1; }
+	Perso *g = k12_m23(0, 150, 3.14f, 0); if (g) { monter(g, m8_pick, 0, -1.45f); m8_pick->tireur = (int)(g - persos) + 1; servir_mitr(g, m8_pick); }
 }
 /* --- cinématique d'ouverture : la colonne des déplacés */
 static void m8_a1(float t, float T, int d) {

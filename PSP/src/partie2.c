@@ -46,7 +46,7 @@ static void p2_abriter(Perso *p, float x, float z, float cap) { if (!p || p->eta
 static Engin *p2_pickup(int chemin, float s, float v) {   /* pick-up du M23 et son tireur, sur un chemin déjà défini (chemin < 0 : à placer) */
 	Engin *e = k12_engin(EN_PICKUP, 0, 0, 0); if (!e) return 0;
 	if (chemin >= 0) { e->chemin = chemin; e->s = s; e->v = v; chemin_pos(chemin, s, &e->x, &e->z, &e->a); e->y = monde_sol(e->x, e->z); }
-	e->tir_cd = 2.5f; Perso *g = k12_m23(e->x, e->z, 0, 0); if (g) { monter(g, e, 0, -1.45f); e->tireur = (int)(g - persos) + 1; }
+	e->tir_cd = 2.5f; Perso *g = k12_m23(e->x, e->z, 0, 0); if (g) { monter(g, e, 0, -1.45f); e->tireur = (int)(g - persos) + 1; servir_mitr(g, e); }
 	return e;
 }
 static void p2_motos(int n, int chemin, float s0, int boucle) {

@@ -221,7 +221,7 @@ static void b_tech_tirer(Engin *e, float dt) {   /* la mitrailleuse de nos voitu
 	e->pt -= dt; static Perso *cib[MAX_ENGINS]; static float cx[MAX_ENGINS], cz[MAX_ENGINS]; int k = engin_num(e);
 	if (e->pt <= 0) { e->pt = 1.1f; cib[k] = m23_proche(e->x, e->z, 74, 1, e->y + 2.2f); if (cib[k]) { cx[k] = cib[k]->x; cz[k] = cib[k]->z; } else { Fig *f = b_fig_proche(e->x, e->z, 95, 0); if (f) { cx[k] = f->p.x; cz[k] = f->p.z; } else { cx[k] = e->x + b_alea(-20, 20); cz[k] = e->z - 60; } } }
 	if (cib[k] && cib[k]->etat != E_MORT && cib[k]->x < 4000) { cx[k] = cib[k]->x; cz[k] = cib[k]->z; } else cib[k] = 0;
-	float d = tourelle_vers(e, cx[k], cz[k], 1.8f, dt); g->k_mx = -sinf(e->tr) * 0.62f; g->k_mz = -0.85f - cosf(e->tr) * 0.62f; g->k_ma = e->tr; g->k_sfin = cs_fardc.tir;
+	float d = tourelle_vers(e, cx[k], cz[k], 1.8f, dt); g->k_mx = -sinf(e->tr) * 0.62f; g->k_mz = -0.85f - cosf(e->tr) * 0.62f; g->k_ma = e->tr; if (!so_ok) g->k_sfin = cs_fardc.tir; servir_mitr(g, e);
 	if (d > 0.14f || (e->tir_cd -= dt) > 0) return;
 	if (e->rafale <= 0) e->rafale = 7 + rand() % 6; e->rafale--; e->tir_cd = e->rafale > 0 ? 0.105f : b_alea(0.8f, 1.8f);
 	float ga = e->a + e->tr, px, pz; engin_local(e, 0, -0.85f, &px, &pz); float bx = px + sinf(ga) * 1.35f, bz = pz + cosf(ga) * 1.35f, by = e->y + PICKUP_Y + 1.15f, ex = cx[k] + b_alea(-2, 2), ez = cz[k] + b_alea(-2, 2), ey = monde_sol(ex, ez) + b_alea(0, 1.6f);
@@ -270,7 +270,7 @@ static int b_engin_maj(Engin *e, float dt) {   /* 1 : mouvement réglé ici, pas
 }
 static Engin *b_pickup_ennemi(int c, int n, const float (*p)[2], float s, float v) { chemin_def(c, n, p); Engin *e = p2_pickup(c, s, v); if (e) { e->role = 0; e->pv = 460; if (b_nenn < 4) b_enn[b_nenn++] = e; } return e; }
 static Engin *b_voiture(float x, float z, int nom) {   /* une des nôtres, drapeau de la RDC, et son mitrailleur */
-	Engin *e = k12_engin(EN_PICKUP, x, z, PI); if (!e) return 0; e->role = 1; e->tir_cd = 2 + alea(); Perso *g = k12_fardc(x, z, PI, nom, 1); if (g) { monter(g, e, 0, -1.45f); e->tireur = (int)(g - persos) + 1; } return e;
+	Engin *e = k12_engin(EN_PICKUP, x, z, PI); if (!e) return 0; e->role = 1; e->tir_cd = 2 + alea(); Perso *g = k12_fardc(x, z, PI, nom, 1); if (g) { monter(g, e, 0, -1.45f); e->tireur = (int)(g - persos) + 1; servir_mitr(g, e); } return e;
 }
 
 /* ================================================================ snipers, mortier, obus */

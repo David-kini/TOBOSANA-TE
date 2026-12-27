@@ -5,9 +5,10 @@
 #define NB_ALLURES 9
 #define SO_M23 3   /* allures 0 à 2 : FARDC (béret noir, béret bleu, casquette) ; 3 à 8 : M23 (béret rouge, béret vert, keffieh rouge, cagoule, keffieh, lunettes), un seul camp */
 #define SO_GESTES 32
-static Modele so[NB_ALLURES][2][4];                    /* allure, arme (0 fusil, 1 machette), distance (près, moyen, loin, silhouette) */
+static Modele so[NB_ALLURES][3][4];                    /* allure, arme (0 fusil, 1 machette, 2 mains nues : mitrailleuse du pick-up), distance (près, moyen, loin, silhouette) */
 static int so_ok; static u8 *so_bloc; static s8 so_bas[SO_GESTES]; static float so_vit[SO_GESTES];   /* so_vit : vitesse naturelle du geste (m/s), 0 s'il reste sur place */
 static int so_coup[3], so_calme;                       /* trois coups de machette différents, au même rythme ; machette au repos */
+static int so_moto, so_moto_c, so_mitr[2][2];          /* assis sur la Honda, jeté à terre avec elle ; derrière la mitrailleuse : [tournée sur le côté][elle tire] */
 #define SO_MORT_GENOU 1.72f                            /* moment de la chute où il est à genoux : un soldat touché un genou à terre tombe à partir de là */
 
 static int so_geste(const char *nom) { const Modele *m = &so[0][0][0]; for (int i = 0; i < m->nb_clips; i++) if (!strncmp(m->clips[i].nom, nom, 15)) return i; return -1; }
@@ -32,21 +33,24 @@ static int soldats_charger(void) {
 		for (int d = 0; d < 4; d++) {
 			const int nb = *(const u32 *)q; q += 4; PartiePeau *l = calloc(nb, sizeof *l);
 			for (int k = 0; k < nb; k++, q += 4) { const u16 *e = (const u16 *)q; l[k] = p[e[0]]; l[k].arme = e[1]; }
-			for (int w = 0; w < 2; w++) so[a][w][d] = (Modele){.nb_parties = nb, .nb_os = 54, .nb_clips = ng, .p = l, .clips = c, .nb_tex = nt, .m3 = 1, .tex = t, .arme = w + 1, .rang = rang, .os_clip = no, .ech = ech, .bas = so_bas};
+			PartiePeau *l2 = malloc(nb * sizeof *l2 + 1); memcpy(l2, l, nb * sizeof *l2);   /* mains nues : les mains du fusil sans le fusil */
+			for (int k = 0; k < nb; k++) if (l2[k].arme && l2[k].nb_os == 1 && l2[k].os[0] == 1) l2[k].arme = 9;
+			for (int w = 0; w < 3; w++) so[a][w][d] = (Modele){.nb_parties = nb, .nb_os = 54, .nb_clips = ng, .p = w == 2 ? l2 : l, .clips = c, .nb_tex = nt, .m3 = 1, .tex = t, .arme = w == 1 ? 2 : 1, .rang = rang, .os_clip = no, .ech = ech, .bas = so_bas};
 		}
-		for (int w = 0; w < 2; w++) { Modele *m = so[a][w]; m[0].proche = &m[0]; m[0].moyen = &m[1]; m[1].loin = &m[2]; m[2].loin = &m[3]; }
+		for (int w = 0; w < 3; w++) { Modele *m = so[a][w]; m[0].proche = &m[0]; m[0].moyen = &m[1]; m[1].loin = &m[2]; m[2].loin = &m[3]; }
 	}
 	for (int i = 0; i < ng; i++) { const u16 *e = (const u16 *)(q + 16); memcpy(c[i].nom, q, 16); c[i].nb = e[0]; c[i].ips = e[1]; c[i].boucle = e[2]; so_vit[i] = e[3] * 0.001f; q += 24; c[i].m = (float *)q; q += 48 * no * c[i].nb; }
 	free(p);
 	static const char *const B[][2] = {{"arme", "bas_arme"}, {"marche", "bas_marche"}, {"tir", "bas_tir"}, {"recul", "bas_recul"}, {"touche", "bas_touche"}, {"m_arme", "m_bas_arme"}, {"m_calme", "m_bas_arme"}};
 	memset(so_bas, -1, sizeof so_bas); for (unsigned i = 0; i < sizeof B / sizeof *B; i++) { int a = so_geste(B[i][0]), b = so_geste(B[i][1]); if (a >= 0) so_bas[a] = b; }
-	const int r = so_geste("recul"); for (int a = 0; a < na; a++) for (int w = 0; w < 2; w++) for (int d = 0; d < 4; d++) so[a][w][d].recul = w ? -1 : r;
+	const int r = so_geste("recul"); for (int a = 0; a < na; a++) for (int w = 0; w < 3; w++) for (int d = 0; d < 4; d++) so[a][w][d].recul = w ? -1 : r;
 	mod_m23 = so[SO_M23][0][0]; mod_m23m = so[SO_M23][1][0]; mod_fardc = so[0][0][0]; fardc_ok = so_ok = 1; return 1;
 }
 static void soldats_gestes(void) {   /* mêmes gestes pour les deux camps */
 	const ClipsSoldat f = {so_geste("arme"), so_geste("marche"), so_geste("course"), so_geste("tir"), so_geste("changer"), so_geste("touche"), so_geste("mort")};
 	const ClipsSoldat m = {so_geste("m_arme"), so_geste("m_marche"), so_geste("m_course"), so_geste("m_coup"), so_geste("m_arme"), so_geste("m_touche"), so_geste("m_mort")};
 	cs_m23 = cs_fardc = f; cs_m23m = m; so_coup[0] = m.tir; so_coup[1] = so_geste("m_coup2"); so_coup[2] = so_geste("m_coup3"); so_calme = so_geste("m_calme");
+	so_moto = so_geste("moto"); so_moto_c = so_geste("moto_chute"); so_mitr[0][0] = so_geste("mitr"); so_mitr[0][1] = so_geste("mitr_tir"); so_mitr[1][0] = so_geste("mitr_p"); so_mitr[1][1] = so_geste("mitr_tir_p");
 }
 /* six allures du M23, distribuées comme un paquet de cartes : six combattants de suite sont tous différents */
 static int so_carte(int *paquet, int *reste, int n) {
@@ -56,9 +60,14 @@ static int so_carte(int *paquet, int *reste, int n) {
 static int so_allure_m23(void) { static int p[NB_ALLURES - SO_M23], r; return so_carte(p, &r, NB_ALLURES - SO_M23); }
 static int so_allure_fardc(void) { static int p[SO_M23], r; return so_carte(p, &r, SO_M23); }
 
+/* les mêmes mains, sans arme (oui) ou avec le fusil (non) */
+static const Modele *so_mains(const Modele *m, int oui) { const int i = (int)(m - so[0][0]); return !so_ok || i < 0 || i >= NB_ALLURES * 12 ? m : &so[i / 12][oui ? 2 : 0][0]; }
+static int so_mains_nues(const Modele *m) { const int i = (int)(m - so[0][0]); return i >= 0 && i < NB_ALLURES * 12 && i / 4 % 3 == 2; }
+
 /* pas accordés à la vitesse réelle (les pieds ne glissent plus), jambes tournées vers le sens de la marche, recul du tir qui s'amortit. Une fois par image, après les déplacements. */
 static void soldat_rythme(Perso *p, float dt) {
 	if (!p->m || !p->m->rang || p->x > 4000 || dt <= 0) return;
+	if (!p->k_mont && p->etat != E_MORT && so_mains_nues(p->m)) p->m = so_mains(p->m, 0);   /* descendu du pick-up : il reprend son fusil */
 	float dx = p->x - p->k_ax, dz = p->z - p->k_az, v = sqrtf(dx * dx + dz * dz) / dt, but = 0; p->k_ax = p->x; p->k_az = p->z;
 	if (p->k_recul > 0) { p->k_recul -= 7.5f * dt; if (p->k_recul < 0) p->k_recul = 0; }
 	if (v < 9) p->k_v += (v - p->k_v) * (dt * 9 > 1 ? 1 : dt * 9);

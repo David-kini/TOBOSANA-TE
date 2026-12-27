@@ -2368,6 +2368,10 @@ static void soldats_banc(void) {
 		Perso *p = &persos[i + 1]; memset(p, 0, sizeof *p); p->type = (a0 + i) % NB_ALLURES < SO_M23 ? T_FARDC : T_M23; p->m = &so[(a0 + i) % NB_ALLURES][w][0]; p->x = p->k_ax = X + (i - (n - 1) * 0.5f) * e; p->z = p->k_az = Z; p->y = monde_sol(p->x, p->z);
 		p->clip = so_geste(g); p->t = p->k_tp = t; p->acc = ac; p->k_han = ha / 0.85f; p->k_recul = re; p->clip_ant = so_geste(ga); p->melange = ml; if (p->clip < 0) p->clip = 0; if (p->clip_ant < 0) p->clip_ant = 0;
 	}
+	for (int i = 0; i < MAX_ENGINS; i++) engins[i].actif = 0;
+	if (!strncmp(g, "moto", 4)) for (int i = 0; i < n && i < MAX_ENGINS; i++) {   /* les motards sur leur Honda */
+		persos[i + 1].x = 5000; Engin *q = &engins[(a0 + i) % MAX_ENGINS]; memset(q, 0, sizeof *q); q->type = EN_MOTO; q->actif = 1; q->x = X + (i - (n - 1) * 0.5f) * e; q->z = Z; q->y = monde_sol(q->x, Z); q->t = q->chute = t; q->detruit = !strcmp(g, "moto_chute"); q->roul = ha; }
+	if (!strncmp(g, "mitr", 4)) { Engin *q = &engins[0]; memset(q, 0, sizeof *q); q->type = EN_PICKUP; q->actif = 1; q->x = X; q->z = Z; q->y = monde_sol(X, Z); q->tr = ha; persos[1].k_mont = 1; servir_mitr(&persos[1], q); persos[1].k_han = 0; persos[1].x = X + persos[1].k_mx; persos[1].z = Z + persos[1].k_mz; persos[1].y = q->y + PICKUP_Y; persos[1].a = q->tr; }
 	fov = ch; const float y = monde_sol(X, Z); dessiner_3d(X + sinf(an) * d, y + h, Z + cosf(an) * d, X, y + cy, Z);
 }
 #endif

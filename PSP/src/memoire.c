@@ -33,8 +33,8 @@ static void habitants_charger(void) {
 }
 static void vehicules_charger(void) {   /* véhicules que la mission 19 n'utilise pas */
 	/* v1.5 : Honda de l'APK et véhicules militaires libres (outils/vehicules_libres.sh) */
-	honda_ok = modele_charger(&mod_honda, "data/honda.mkm") == 0 && ((nb_tenues && modele_charger(&mod_pilote, "data/pilote_m23_sable.mkm") == 0) || modele_charger(&mod_pilote, "data/pilote_m23.mkm") == 0);
-	if (honda_ok) { modele_charger_loin(&mod_honda, "data/honda_loin.mkm"); clip_h_r = modele_clip(&mod_honda, "Rouler"); clip_h_c = modele_clip(&mod_honda, "Chute"); clip_p_r = modele_clip(&mod_pilote, "Rouler"); clip_p_c = modele_clip(&mod_pilote, "Chute"); }
+	honda_ok = modele_charger(&mod_honda, "data/honda.mkm") == 0 && (so_ok || (nb_tenues && modele_charger(&mod_pilote, "data/pilote_m23_sable.mkm") == 0) || modele_charger(&mod_pilote, "data/pilote_m23.mkm") == 0);
+	if (honda_ok) { modele_charger_loin(&mod_honda, "data/honda_loin.mkm"); clip_h_r = modele_clip(&mod_honda, "Rouler"); clip_h_c = modele_clip(&mod_honda, "Chute"); if (!so_ok) { clip_p_r = modele_clip(&mod_pilote, "Rouler"); clip_p_c = modele_clip(&mod_pilote, "Chute"); } }   /* so_ok : les motards sont dans soldats.bin */
 	jeep_ok = modele_charger(&mod_jeep, "data/jeep_fardc.mkm") == 0; if (jeep_ok) clip_j_r = modele_clip(&mod_jeep, "Rouler");
 	barque_ok = modele_charger(&mod_barque, "data/barque.mkm") == 0;   /* v1.6 : mission 13 */
 	moto_ok = !honda_ok && ((nb_tenues && modele_charger(&mod_moto, "data/moto_m23_sable.mkm") == 0) || modele_charger(&mod_moto, "data/moto_m23.mkm") == 0); if (moto_ok) { clip_moto_r = modele_clip(&mod_moto, "Rouler"); int c = modele_clip(&mod_moto, "Chute"); clip_moto_c = (c != clip_moto_r) ? c : -1; }
