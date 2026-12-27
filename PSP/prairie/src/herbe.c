@@ -1,4 +1,4 @@
-/* Herbe haute : 129 000 touffes en blocs de 8 m. La puce graphique anime le vent elle-même (os et poids) ;
+/* Herbe haute : 152 000 touffes en blocs de 8 m. La puce graphique anime le vent elle-même (os et poids) ;
    le processeur trie les touffes de l'arrière vers l'avant (transparence propre) et écarte l'herbe autour de Patrick. */
 #include <stdlib.h>
 #include <string.h>
@@ -13,6 +13,7 @@ enum { C_PRES, C_MILIEU, C_BANDES };
 typedef struct {
 	float x, y, z; u16 nb[3]; int total;
 	SommetHerbe *s; u16 *index; s16 (*pied)[2];
+	u8 *vue, *prise;                                     /* par touffe : opacité selon l'angle de vue ; 1 = confiée à herbe_maj */
 	int nb_index, classes, rang; float cap, cx, cz;      /* état du dernier tri */
 	float dist, prof;
 } Bloc;
@@ -30,7 +31,8 @@ int herbe_charger(const char *chemin) {
 		Bloc *b = &blocs[i]; u16 q[4]; u8 vide[12]; fread(&b->x, 4, 3, f); fread(q, 2, 4, f); fread(vide, 1, 12, f);
 		for (int k = 0; k < 3; k++) { b->nb[k] = q[k]; b->total += q[k]; }
 		b->s = memalign(16, b->total * 4 * sizeof(SommetHerbe)); b->index = memalign(64, b->total * 12 + 64); b->pied = malloc(b->total * 4);
-		if (!b->s || !b->index || !b->pied) { fclose(f); return -4; }
+		b->vue = malloc(b->total); b->prise = calloc(b->total, 1); if (!b->s || !b->index || !b->pied || !b->vue || !b->prise) { fclose(f); return -4; }
+		memset(b->vue, 255, b->total);
 		fread(b->s, sizeof(SommetHerbe), b->total * 4, f); b->classes = -1;
 		for (int k = 0; k < b->total; k++) { const SommetHerbe *s = b->s + k * 4; b->pied[k][0] = (s[0].x + s[1].x) / 2; b->pied[k][1] = (s[0].z + s[1].z) / 2; }
 	}
@@ -47,10 +49,18 @@ V3 herbe_vent(float x, float z, float t) {
 	return (V3){.62f * k, -.13f * fabsf(k), .16f * raf * b + .10f * c};
 }
 
+/* opacité d'une touffe proche : vue par la tranche, elle s'efface (sinon elle ressemble à un bâton) */
+static int tranche(const Bloc *b, const SommetHerbe *s, float ex, float ez, float e) {
+	float tx = s[1].x - s[0].x, ty = s[1].y - s[0].y, tz = s[1].z - s[0].z, hx = s[3].x - s[0].x, hy = s[3].y - s[0].y, hz = s[3].z - s[0].z;
+	float ey = b->y - cam.pos.y + (s[0].y + s[3].y) * .5f * (ech / 32768), nx = ty * hz - tz * hy, ny = tz * hx - tx * hz, nz = tx * hy - ty * hx;
+	float si = fabsf(nx * ex + ny * ey + nz * ez) / (sqrtf((nx * nx + ny * ny + nz * nz) * (ex * ex + ey * ey + ez * ez)) + 1);
+	int op = (int)(255 * adoucir((si - .12f) / .26f)); return e > 8 ? op + (int)((255 - op) * (e - 8) / 3) : op;
+}
+
 /* tri par paquets, du plus loin au plus près de l'oeil : il reste juste quand la caméra tourne, il n'est refait que si elle se déplace */
 static u16 ordre[2048]; static u8 cle[2048]; static u16 num[2048];
 static void trier(Bloc *b, int classes) {
-	int n = 0, c[130], o = 0; memset(c, 0, sizeof c);
+	int n = 0, c[130], o = 0, ecrit = 0; memset(c, 0, sizeof c);
 	float dx = b->x - cam.pos.x, dz = b->z - cam.pos.z, d = sqrtf(dx * dx + dz * dz) + 1e-3f; int pres = d < 14;
 	int ax = (int)(dx / d * 256), az = (int)(dz / d * 256); float u = ech / 32768;
 	for (int k = 0; k < 3; o += b->nb[k], k++) {
@@ -60,11 +70,15 @@ static void trier(Bloc *b, int classes) {
 			if (pres) {   /* bloc proche : vraie distance ; les touffes collées à l'objectif sont sautées */
 				float ex = x * u + dx, ez = z * u + dz, e = sqrtf(ex * ex + ez * ez); if (e < 1.5f && cam.pos.y - b->y < 3.2f) continue;
 				p = 127 - (int)(e * 6);
+				SommetHerbe *s = b->s + i * 4; int op = e < 11 ? tranche(b, s, ex, ez, e) : 255;
+				if (!b->prise[i] && (abs(op - b->vue[i]) > 7 || (op != b->vue[i] && (op == 255 || op == 0)))) { b->vue[i] = op; for (int j = 0; j < 4; j++) s[j].c = (s[j].c & 0xffffff) | (u32)op << 24; ecrit = 1; }
+				if (op < 8 && !b->prise[i]) continue;
 			} else p = 64 - ((x * ax + z * az) >> 17);
 			if (p < 0) p = 0; if (p > 127) p = 127;
 			cle[n] = p; num[n++] = i; c[p + 1]++;
 		}
 	}
+	if (ecrit) sceKernelDcacheWritebackRange(b->s, b->total * 4 * sizeof *b->s);
 	for (int i = 0; i < 128; i++) c[i + 1] += c[i];
 	for (int i = 0; i < n; i++) ordre[c[cle[i]]++] = num[i];
 	u16 *q = b->index;
@@ -87,7 +101,7 @@ static void os_translation(int i, float x, float y, float z) {
 
 /* herbe écartée par Patrick et assombrie par son ombre : les touffes modifiées sont remises en place ensuite */
 #define MAX_ACT 640
-typedef struct { Bloc *b; u16 c; s16 p[2][3]; u32 col[4]; float ex, ez, bas, ombre[2]; u8 vu, regard; } Active;
+typedef struct { Bloc *b; u16 c; s16 p[2][3], v; u32 col[4]; float ex, ez, bas, ombre[2]; u8 vu, regard; } Active;
 static Active act[MAX_ACT]; static int nb_act;
 static Active *chercher(Bloc *b, int c) {
 	for (int i = 0; i < nb_act; i++) if (act[i].b == b && act[i].c == c) return &act[i];
@@ -95,7 +109,7 @@ static Active *chercher(Bloc *b, int c) {
 	Active *a = &act[nb_act++]; memset(a, 0, sizeof *a); a->b = b; a->c = c;
 	for (int k = 0; k < 2; k++) { a->p[k][0] = b->s[c * 4 + 2 + k].x; a->p[k][1] = b->s[c * 4 + 2 + k].y; a->p[k][2] = b->s[c * 4 + 2 + k].z; }
 	for (int k = 0; k < 4; k++) a->col[k] = b->s[c * 4 + k].c;
-	return a;
+	a->v = b->s[c * 4].v; b->prise[c] = 1; return a;
 }
 static u32 assombrir(u32 c, float k) { int q = (int)(256 * k); return (c & 0xff000000) | ((((c >> 16 & 255) * q) >> 8) << 16) | ((((c >> 8 & 255) * q) >> 8) << 8) | (((c & 255) * q) >> 8); }
 
@@ -144,8 +158,12 @@ void herbe_maj(float dt, float t, V3 pied, V3 dir, float vit) {
 		float q = 32768 / ech, km[2] = {1 - .50f * a->ombre[0], 1 - .50f * a->ombre[1]};
 		for (int k = 0; k < 2; k++) { s[2 + k].x = a->p[k][0] + (int)(a->ex * q); s[2 + k].y = a->p[k][1] - (int)(a->bas * q); s[2 + k].z = a->p[k][2] + (int)(a->ez * q); }
 		for (int k = 0; k < 4; k++) s[k].c = assombrir(a->col[k], km[k == 1 || k == 2]);
+		/* touffe couchée : son pied sombre s'enfonce et s'efface, il ne reste que les pointes (sinon elle ressemble à une planche) */
+		float pli = borner((a->bas + .45f * sqrtf(a->ex * a->ex + a->ez * a->ez)) * q / (a->p[0][1] - s[0].y + 1) * 1.25f, 0, 1); float ex = a->b->x + (s[0].x + s[1].x) * .5f / q - cam.pos.x, ez = a->b->z + (s[0].z + s[1].z) * .5f / q - cam.pos.z, e = sqrtf(ex * ex + ez * ez);
+		int op = e < 11 ? tranche(a->b, s, ex, ez, e) : 255, al = (int)(op * (1 - pli)); a->b->vue[a->c] = op;
+		for (int k = 0; k < 2; k++) { s[k].v = a->v + (int)((s[3].v - a->v) * .42f * pli); s[k].c = (s[k].c & 0xffffff) | (u32)al << 24; s[2 + k].c = (s[2 + k].c & 0xffffff) | (u32)op << 24; }
 		sceKernelDcacheWritebackRange(s, 4 * sizeof *s);
-		if (repos) { act[i] = act[--nb_act]; i--; }
+		if (repos) { a->b->prise[a->c] = 0; act[i] = act[--nb_act]; i--; }
 	}
 }
 

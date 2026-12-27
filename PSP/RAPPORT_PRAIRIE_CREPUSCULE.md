@@ -7,7 +7,7 @@ La zone est un programme à part (`PSP/prairie/`), avec son propre EBOOT. Le cod
 ## Ce qu'on y trouve
 
 - Un plateau d'environ 10 400 m² (132 x 92 m), où Patrick marche, court, s'accroupit et lève son arme. Il peut descendre de 6 m dans la pente pour regarder la vallée. Il glisse le long du bord, sans tomber.
-- 152 000 touffes d'herbe calculées brin par brin. La puce graphique anime le vent elle-même. L'herbe s'écarte sur le passage de Patrick, garde sa trace quelques secondes et se couche si elle le cache à la caméra.
+- 152 000 touffes d'herbe calculées brin par brin, dont des plaques de grands brins dorés qui prennent le dernier soleil, comme sur l'image. La puce graphique anime le vent elle-même. L'herbe s'écarte sur le passage de Patrick, garde sa trace quelques secondes et se couche si elle le cache à la caméra.
 - La lumière de l'image : bandes dorées sur les bosses, creux vert sombre, zone d'herbe sèche à droite, premier plan dans l'ombre. L'ombre de Patrick s'allonge vers l'est.
 - Autour : colline boisée, immeubles lointains, montagnes, falaise de craie et sa forêt, 900 arbres dans une mer de brume, soleil voilé à l'ouest.
 - Étincelles, poussière rousse, bancs de brume qui dérivent, lueur du soir, bords de l'image assombris.
@@ -20,12 +20,12 @@ Les couleurs ont été relevées dans l'image de référence, zone par zone (`ou
 | | |
 |---|---|
 | Images par seconde | 60 partout où Patrick est passé |
-| Triangles par image | 22 000 au bord, 50 000 à 62 000 au milieu |
-| Appels de dessin | 85 à 227 |
+| Triangles par image | 22 000 au bord, 50 000 à 63 400 au milieu |
+| Appels de dessin | 85 à 230 |
 | Mémoire vidéo libre | 57 Ko |
 | Taille du dossier | 27 Mo |
 
-Essais faits : quatre longues marches jusqu'aux bords (nord, est, sud, ouest), huit points de vue au bord, marche, course, accroupi, arme levée, trois vues, rotation de la caméra, menu pause, rendu logiciel exact de la PSP à quatre endroits.
+Essais faits : quatre longues marches jusqu'aux bords (nord, est, sud, ouest), deux courses jusqu'au bout de la pente (nord, ouest), huit points de vue au bord, marche, course, accroupi, arme levée, trois vues, rotation de la caméra, menu pause, rendu logiciel exact de la PSP à cinq endroits.
 
 ## Pas testé
 
@@ -58,4 +58,5 @@ Fichier d'essai facultatif `essai.cfg`, à côté de l'EBOOT : `pos x z cap`, `c
 - Le tri des touffes se fait par bloc et seulement quand la caméra se déplace : ne pas ajouter de touffes qui dépassent de leur bloc de plus de 8 m.
 - La lueur du soir s'ajoute à l'image : autour du soleil, garder le ciel peint sous (215, 170, 125), sinon il vire au jaune vert.
 - Les appels de dessin directs (`perso.c`) ont besoin de `sceGumUpdateMatrix()` avant.
+- Une touffe est une image plate : vue par la tranche, elle ressemble à un bâton ; couchée, à une planche. `herbe.c` efface donc les touffes proches vues par la tranche et le pied de celles qui se couchent.
 - Les bandes d'herbe lointaines doivent faire face au centre du plateau, sinon on les voit par la tranche (motif de grillage).

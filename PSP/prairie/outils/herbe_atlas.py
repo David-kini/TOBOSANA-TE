@@ -1,5 +1,5 @@
 """Atlas de l'herbe : 2 x 4 cases de 256 x 128 points (512 x 512, 256 couleurs avec transparence, 6 niveaux).
-Cases : 0-2 touffes au soleil, 3-4 à l'ombre, 5 = touffe sombre | herbe sèche, 6-7 = bandes lointaines de 3 m (soleil, ombre)."""
+Cases : 0-1 touffes au soleil, 2 = grands brins clairs, 3-4 touffes à l'ombre, 5 = touffe sombre | herbe sèche, 6-7 = bandes lointaines de 3 m (soleil, ombre)."""
 import numpy as np, sys, os, struct
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -36,9 +36,10 @@ def bande(cases, graine, n=12):
 if __name__ == '__main__':
     def charger_(i): q = charger(i, 256, 128 - LIBRE); return np.concatenate([np.zeros((LIBRE, 256, 4), q.dtype), q], 0)
     s = [ton(charger_(i), EXPO['soleil']) for i in (1, 2, 3)]; o = [ton(charger_(i), EXPO['ombre'], filtre=(.86, 1.06, 1.30)) for i in (4, 5)]
+    g = ton(charger_(8), 3.0, .92, (1, 1, 1.06))
     d = ton(charger_(6), EXPO['sombre'], filtre=(.80, 1.05, 1.25)); y = ton(charger_(7), EXPO['sec'])
     c5 = np.concatenate([bords(d[:, :128]), bords(y[:, 128:])], 1)
-    cases = [bords(q) for q in s] + [bords(q) for q in o] + [c5, bas_fondu(bande(s, 4)), bas_fondu(bande(o, 5))]
+    cases = [bords(q) for q in s[:2] + [g]] + [bords(q) for q in o] + [c5, bas_fondu(bande(s, 4)), bas_fondu(bande(o, 5))]
     atlas = np.zeros((512, 512, 4), np.float32)
     for k, q in enumerate(cases): atlas[(k // 2) * 128:(k // 2 + 1) * 128, (k % 2) * 256:(k % 2 + 1) * 256] = q
     niv = couverture(niveaux(atlas, 6), .30, .8)
@@ -48,6 +49,9 @@ if __name__ == '__main__':
         for i in range(4):
             for j in range(4):
                 w = q[i * hc:(i + 1) * hc, j * lc:(j + 1) * lc]; al = w[..., 3:]; c = w[..., :3] / np.maximum(al, 1e-3); m = (w[..., :3].sum((0, 1)) / max(al.sum(), 1e-3)); w[..., :3] = np.clip(m + (c - m) * f, .01, 1) * al
+    # grands brins : ils restent visibles dans les images réduites
+    for k, f in ((1, 1.25), (2, 1.55), (3, 1.75), (4, 1.6)):
+        q = niv[k]; h_, l_ = q.shape[0] // 4, q.shape[1] // 2; w = q[h_:2 * h_, :l_]; al = w[..., 3:]; w *= np.clip(al * f, 0, 1) / np.maximum(al, 1e-4)
     ech = np.concatenate([n.reshape(-1, 4) for n in niv[:4]]); vus = ech[ech[:, 3] > .012]
     print('points visibles', len(vus), 'alpha moyen par case', [round(float(q[..., 3].mean()), 2) for q in cases])
     pal = palette(vus, 256, 16, poids_alpha=.75, fixe=[[0, 0, 0, 0]])

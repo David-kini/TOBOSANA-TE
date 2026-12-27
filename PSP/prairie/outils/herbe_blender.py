@@ -15,6 +15,8 @@ TOUFFES = [
     dict(g=6,  n=500, h=(.44, 1.01), pied=.52, vent=.60, etale=.34, soleil=0, sec=.16),
     dict(g=8,  n=460, h=(.56, .97), pied=.15, vent=.08, etale=.46, soleil=.35, sec=.03, sombre=1, cx=-.375),
     dict(g=9,  n=230, h=(.42, .92), pied=.22, vent=.20, etale=.26, soleil=1, sec=.92, epis=16, cx=.375),
+    # grands brins clairs, larges et presque droits, qui dépassent du pré et prennent le dernier soleil
+    dict(g=12, n=40,  h=(.52, 1.02), pied=.60, vent=.30, etale=.17, soleil=1, sec=.70, large=(.011, .021), courbe=.30, casse=.16, voisins=dict(n=440, h=(.44, .93), pied=.54, vent=.36, etale=.38, soleil=1, sec=.32)),
 ]
 
 def brins(t, graine, decal=(0, 0), densite=1.0):
@@ -26,9 +28,10 @@ def brins(t, graine, decal=(0, 0), densite=1.0):
     L = t['h'][0] + (t['h'][1] - t['h'][0]) * r.beta(1.6, 1.9, n)
     az = r.uniform(0, 2 * math.pi, n); pen = np.abs(r.normal(0, t['etale'], n))          # départ écarté de la verticale
     dx = np.sin(pen) * np.cos(az) + x0 / max(t['pied'], .1) * .16; dy = np.sin(pen) * np.sin(az) * .7
-    courbe = r.gamma(2.2, .20, n) + .10                                                    # le brin retombe vers le bout
+    courbe = (r.gamma(2.2, .20, n) + .10) * t.get('courbe', 1)                              # le brin retombe vers le bout
+    casse = np.where(r.random(n) < t.get('casse', 0), r.integers(4, 7, n), 99); sens = r.choice([-1, 1], n)      # brins cassés
     vx = t['vent'] * r.uniform(.4, 1.5, n); vy = r.normal(0, .16, n)
-    lar = r.uniform(.0042, .0088, n) * (1.0 + .35 * (r.random(n) < .15))
+    lar = r.uniform(*t.get('large', (.0042, .0088)), n) * (1.0 + .35 * (r.random(n) < .15))
     tour = r.uniform(0, math.pi, n)
     sec = r.random(n) < t['sec']; ton = r.random(n); vif = r.uniform(.70, 1.25, n)
     epi = np.zeros(n, bool); epi[:t.get('epis', 0)] = True
@@ -45,6 +48,7 @@ def brins(t, graine, decal=(0, 0), densite=1.0):
         C[:, s, :, 0] = ton[:, None]; C[:, s, :, 1] = u; C[:, s, :, 2] = sec[:, None]; C[:, s, :, 3] = vif[:, None] * .5
         # le brin s'incline de plus en plus : vent + poids
         d = d + (np.stack([vx * (.35 + u), vy * u, -courbe * (.25 + 1.5 * u)], 1) + np.stack([dx, dy, np.zeros(n)], 1) * courbe[:, None] * .8) / S * 1.15
+        d[casse == s] = np.stack([.9 * sens, .2 * np.ones(n), -.25 * np.ones(n)], 1)[casse == s]
         d /= np.linalg.norm(d, axis=1)[:, None]; p = p + d * (L / S)[:, None]
     base = (np.arange(n) * (S + 1) * 2)[:, None] + np.arange(S)[None] * 2
     F = np.stack([base, base + 1, base + 3, base + 2], -1).reshape(-1, 4)
@@ -98,7 +102,7 @@ def rendre(i):
             if gx == 0 and gy == 0: continue
             k += 1
             if k % 1: continue
-            V, F, C = brins({**t, 'epis': 0, 'h': (t['h'][0] * .86, t['h'][1] * .80)}, 100 + k, (gx * .72 + (gy % 2) * .3, gy * .42), .34)
+            q = {**t, **t.get('voisins', {})}; V, F, C = brins({**q, 'epis': 0, 'h': (q['h'][0] * .86, q['h'][1] * .80)}, 100 + k, (gx * .72 + (gy % 2) * .3, gy * .42), .34)
             o = objet('v%d' % k, V, F, C, mat); o.visible_camera = False
     bpy.ops.mesh.primitive_plane_add(size=30, location=(0, 0, -.02)); p = bpy.context.object; p.visible_camera = False
     mt = bpy.data.materials.new('terre'); mt.use_nodes = True; mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.035, .028, .016, 1); mt.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 1; p.data.materials.append(mt)

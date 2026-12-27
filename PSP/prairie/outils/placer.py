@@ -14,7 +14,7 @@ def teintes(x, y, r, v=None, loin=False, eclat=None):
     n = len(x); L = eclairage(x, y); B = zone_brune(x, y); S = zone_sombre(x, y) * (0 if loin else 1); D = bord(x, y)
     L = L * (1 - .74 * ombre_avant(x, y))
     L = np.clip(L * (1 - .36 * S) + .22 * lisse(-16, -2, D) * (1 - S), 0, 1)       # la crête prend toujours un peu de soleil
-    if eclat is not None: L = np.where(eclat, np.maximum(L, .92), L)      # quelques touffes plus hautes attrapent le dernier soleil, même dans l'ombre
+    if eclat is not None: L = np.where(eclat, np.maximum(L, r.uniform(.45, 1, n) * (1 - .42 * ombre_avant(x, y))), L)      # même dans l'ombre
     g = fbm(x / 14, y / 14, 90, 3) - .5; g2 = fbm(x / 3.2, y / 3.2, 95, 2) - .5
     if v is None: v = r.uniform(.86, 1.12, n)
     # au soleil : or olive ; à l'ombre : vert profond, un peu bleuté par le ciel
@@ -25,7 +25,8 @@ def teintes(x, y, r, v=None, loin=False, eclat=None):
     c *= (1 - .17 * S[:, None]) * (v * (1 + (.12 if loin else .35) * g2))[:, None]
     # dans la pente qui descend vers la vallée : plus sombre
     c *= (1 - .45 * lisse(1, 10, D))[:, None]
-    haut = np.clip(c, 0, 1); bas = np.clip(c * np.array([.52, .53, .54]), 0, 1); return haut, bas, L, B, S, D
+    if eclat is not None: c = np.where(eclat[:, None], c * np.array([1.18, 1.14, 1.20]), c)
+    haut = np.clip(c, 0, 1); bas = np.clip(c * np.array([.43, .44, .45]), 0, 1); return haut, bas, L, B, S, D
 
 def semer(cx, cy, dens, r):
     """points répartis sans amas : grille décalée"""
@@ -35,7 +36,8 @@ def semer(cx, cy, dens, r):
 
 def cartes(x, y, classe, r):
     """sommets (4 par touffe : bas gauche, bas droit, haut droit, haut gauche) en repère du jeu"""
-    n = len(x); long_ = classe == 'S'; eclat = (r.random(n) < .085) & (not long_); haut, bas, L, B, S, D = teintes(x, y, r, eclat=eclat); hh = hauteur_herbe(x, y) * np.where(eclat, 1.18, 1)
+    n = len(x); long_ = classe == 'S'; eclat = (r.random(n) < .035 + .29 * lisse(.44, .64, fbm(x / 7, y / 7, 60, 2))) & (not long_);      # grands brins clairs, par plaques, qui dépassent et attrapent le dernier soleil
+    haut, bas, L, B, S, D = teintes(x, y, r, eclat=eclat); hh = hauteur_herbe(x, y) * np.where(eclat, 1.24, 1)
     if long_: vb_ = r.uniform(.94, 1.06, n)
     larg = np.where(long_, 3.0, 1.5) * r.uniform(.88, 1.14, n)
     H = hh * r.uniform(.84, 1.22, n) * (1.0 if not long_ else 1.04) / .94     # .94 : hauteur utile de l'image
@@ -49,10 +51,10 @@ def cartes(x, y, classe, r):
     # choix de l'image
     soleil = r.random(n) < (.80 if not long_ else 1) * lisse(.18, .66, L + r.normal(0, .10, n))
     sec = (r.random(n) < .06 + .62 * B) if not long_ else np.zeros(n, bool); sombre = (r.random(n) < .74 * S) if not long_ else np.zeros(n, bool)
-    case = np.where(soleil, r.choice([0, 1, 2], n, p=[.40, .36, .24]), r.choice([3, 4], n))
+    case = np.where(eclat, 2, np.where(soleil, r.choice([0, 1, 2], n, p=[.47, .43, .10]), r.choice([3, 4], n)))
     if long_: case = np.where(soleil, 6, 7)
     u0 = (case % 2) * .5; v0 = (case // 2) * .25; du = np.full(n, .5)
-    demi = sec | sombre
+    sec &= ~eclat; sombre &= ~eclat; demi = sec | sombre
     u0 = np.where(sombre, .5, np.where(sec, .75, u0)); v0 = np.where(demi, .5, v0); du = np.where(demi, .25, du)
     larg = np.where(demi, larg * .55, larg); H = np.where(sombre, H * 1.12, H)
     e = 1.5 / 512; ua, ub = u0 + e, u0 + du - e; ua, ub = np.where(miroir, ub, ua), np.where(miroir, ua, ub); va = v0 + 11 / 512; vb = v0 + .25 - .003
