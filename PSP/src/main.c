@@ -18,6 +18,7 @@
 #include "gu_base.h"
 #include "perso.h"
 #include "monde.h"
+#include "prairie.h"
 #include "hud.h"
 #include "images_villes.h"
 #include "son.h"
@@ -309,7 +310,7 @@ static InfoMission info[NB_MISSIONS + 3] = {   /* la case M_DL est remplie par m
 	{"data/camp_siege.mkw", "data/camp_siege_feux.bin", "Le camp...", "Mission 12 : Derrière la clôture.", "Entre dans le camp", "Le camp ne se rend pas", {0, 0}, 0xff8ea4b0, 0},
 	{"data/camp_siege.mkw", "data/camp_siege_feux.bin", "Le camp assiégé...", "Mission 13 : Les quatre portes.", "Défends les quatre portes", "Fin de la première partie", {0, 0}, 0xff8ea4b0, 0},
 	/* 26/12, soir : la grande bataille d'ouverture (bataille.c), jouée avant tout le reste */
-	{"data/kibati.mkw", "data/kibati_feux.bin", "La plaine de Kibati...", "Prologue : la plaine de Kibati.", "La bataille de Goma", "La plaine est reprise", {0, 0}, 0xff5a7ab0, 0},
+	{"data/prairie.mkw", "data/prairie_feux.bin", "La prairie de Kibati...", "Prologue : la prairie de Kibati.", "La bataille de Goma", "La prairie est reprise", {0, 0}, 0xff5a7ab0, 0},
 };
 static int balade, balade_haut; static Campagne camp_avant;   /* quartier d'essai : la campagne est mise de côté puis rendue telle quelle */
 static int dl_en_cours, dl_echec, dl_sauv_avant; static void dl_sortir(void);   /* mission téléchargée : campagne mise de côté dans camp_avant */
@@ -326,7 +327,12 @@ static void villes_verifier(void) {   /* missions dont la carte est lisible, liv
 	mission_ok[M_LIGNE] = mission_ok[11]; contenu_modifie = 0;
 }
 static void ville_maisons(int carte);
-static void b_rendre(void);   /* bataille.c */
+static void b_rendre(void);   /* bataille.c */ static void habitants_ranger(void); static void habitants_revenir(void);   /* memoire.c */
+#ifdef TEST_MEM   /* test : mémoire occupée à une étape du chargement */
+static void mem_noter(const char *ou) { int lib = 0; for (int p = 1 << 24; p >= 4096; p >>= 1) { void *q = malloc(lib + p); if (q) { free(q); lib += p; } } FILE *f = fopen("ms0:/mem.txt", "a"); if (f) { fprintf(f, "%s : occupé %d Ko, plus grand bloc libre %d Ko, vram libre %u Ko\n", ou, (int)mallinfo().uordblks / 1024, lib / 1024, gu_vram_libre() / 1024); fclose(f); } }
+#else
+#define mem_noter(ou)
+#endif
 static void charger_carte(int mission) {
 	int voulue = (mission >= 1 && mission <= M_LIGNE && mission_ok[mission]) ? mission : (mission == 0 && balade && mission_ok[0]) ? 0 : 1;
 	const char *fichier = contenu_data(info[voulue].mkw);   /* ville téléchargée, sinon data/ */
@@ -335,11 +341,18 @@ static void charger_carte(int mission) {
 	gu_debut_image(0xff000000); hud_debut(); hud_texte(240, 130, info[voulue].chargement, 1, 0xffffffff, 1); gu_fin_image();
 	monde_liberer(); monde_tex_oublier(); perso_tex_oublier();
 	if (voulue != 19) b_rendre();   /* les modèles de la bataille d'ouverture partent AVANT la carte suivante : Kivunda ne tient pas en mémoire à côté d'eux */
+	/* 27/12 : la bataille d'ouverture se passe sur la prairie (pr_*.c). Elle prend la place des habitants ; tout revient avec la carte suivante */
+	if (pr_active) { pr_liberer(); gu_vram_reset(); }
+	mem_noter("carte rendue");
+	if (voulue == 19) { habitants_ranger(); mem_noter("habitants rangés"); if (pr_charger() != 0) { mission_ok[19] = 0; voulue = 1; fichier = "data/kivunda.mkw"; b_rendre(); gu_vram_reset(); } }
+	if (voulue != 19) habitants_revenir();
+	mem_noter(voulue == 19 ? "prairie" : "habitants");
 	strcpy(mkw_charge, fichier);
 	if (monde_charger(mkw_charge) != 0) {   /* fichier absent : retour à Kivunda */
+		if (pr_active) { pr_liberer(); b_rendre(); habitants_revenir(); }
 		monde_liberer(); monde_charger("data/kivunda.mkw"); mission_ok[voulue] = 0; voulue = 1; strcpy(mkw_charge, "data/kivunda.mkw");
 	}
-	ville_maisons(voulue);
+	ville_maisons(voulue); mem_noter(info[voulue].mkw);
 	sceKernelDcacheWritebackAll();
 	carte_chargee = voulue;
 	regler_climat(voulue);
@@ -486,7 +499,7 @@ static void restaurer_checkpoint(void) {
 		if (camp.morts & (1 << k)) { Perso *q = &persos[i]; blesser(q, 999, 0, 0); q->t = 9; q->melange = 0; q->rafale = -1; }   /* les combattants déjà éliminés le restent (pas de munitions à reprendre) */
 		k++;
 	}
-	patrick->x = patrick->ox = camp.x; patrick->z = patrick->oz = camp.z; patrick->a = camp.a;
+	if (!pr_active || pr_bord(camp.x, camp.z) < -3) { patrick->x = patrick->ox = camp.x; patrick->z = patrick->oz = camp.z; } patrick->a = camp.a;   /* sauvegarde de la bataille faite sur l'ancienne plaine : la place de l'étape */
 	monde_pousser(&patrick->x, &patrick->z, 0.5f); patrick->y = monde_sol(patrick->x, patrick->z);
 	patrick->pv = camp.pv; munitions = camp.munitions; reserve = camp.reserve; grenades = camp.grenades; arme = arme_voulue = camp.arme; chg_t = 0;
 	if (K12(camp.mission)) { k12_sans_ak = camp.mission == 1 && k12_etape == 0; if (arme != A_AK && !arme_possedee(arme)) arme = arme_voulue = A_AK; if (k12_rail) maj_rail(); fil_reset(); fil_maj(); }
@@ -1314,6 +1327,38 @@ static int projeter(float x, float y, float z, int *sx, int *sy) {
 	return 1;
 }
 
+/* v1.3 : flaques de sang sous les corps (elles s'étendent pendant quelques secondes) */
+static void flaques_dessiner(Perso **vus, int nb_vus) {
+	int nf = 0; static const float cs8[9] = {1, 0.7071f, 0, -0.7071f, -1, -0.7071f, 0, 0.7071f, 1}, sn8[9] = {0, 0.7071f, 1, 0.7071f, 0, -0.7071f, -1, -0.7071f, 0};
+	for (int i = 0; i < nb_vus; i++) if ((vus[i]->etat == E_MORT || (i >= nb_persos && vus[i]->etat == E_PEUR)) && vus[i]->type != T_PATRICK && vus[i]->x < 4000) nf++;
+	if (nf) {
+		SommetC *v = sceGuGetMemory(24 * nf * sizeof(SommetC)); int k = 0;
+		for (int i = 0; i < nb_vus; i++) {
+			Perso *q = vus[i]; if (!(q->etat == E_MORT || (i >= nb_persos && q->etat == E_PEUR)) || q->type == T_PATRICK || q->x > 4000) continue;
+			float r = (q->sang_t < 0 ? 0 : 0.25f + (q->sang_t > 4.0f ? 4.0f : q->sang_t) * 0.17f) * (i >= nb_persos ? 0.55f : 1), cx = q->x + sinf(q->a) * 0.3f, cz = q->z + cosf(q->a) * 0.3f, cy = monde_sol(cx, cz) + 0.07f;
+			for (int j = 0; j < 8; j++) {
+				v[k++] = (SommetC){0xc808085a, cx, cy, cz};
+				v[k++] = (SommetC){0xc808085a, cx + cs8[j + 1] * r, cy, cz + sn8[j + 1] * r * 0.8f};
+				v[k++] = (SommetC){0xc808085a, cx + cs8[j] * r, cy, cz + sn8[j] * r * 0.8f};
+			}
+		}
+		sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_CULL_FACE); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+		sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, k, 0, v);
+		sceGuEnable(GU_CULL_FACE);
+	}
+}
+/* 27/12 : la prairie. Temps propre (il s'arrête en pause) ; l'herbe s'écarte autour des sept marcheurs les plus proches */
+static float temps_prairie, prairie_dt;
+static void prairie_herbe(float ex, float ez, float dx, float dz) {
+	Foulee f[7]; float d2[7]; int n = 0;
+	if (!k12_helico) for (int i = 0; i < nb_persos; i++) {
+		Perso *p = &persos[i]; if (p->x > 4000 || p->k_mont) continue; float qx = p->x - ex, qz = p->z - ez, d = qx * qx + qz * qz; if (d > 24 * 24 || (d > 9 && qx * dx + qz * dz < -1)) continue;
+		int k; if (n < 7) k = n++; else if (d < d2[6]) k = 6; else continue; while (k > 0 && d2[k - 1] > d) { d2[k] = d2[k - 1]; f[k] = f[k - 1]; k--; }
+		d2[k] = d; f[k] = (Foulee){{p->x, p->y, p->z}, {sinf(p->a), 0, cosf(p->a)}, p == patrick ? p->vit : p->clip == cs_m23.course || p->clip == cs_fardc.course ? 3 : 0, p->etat == E_MORT || d > 17 * 17 ? 0 : 1, 0, i};
+	}
+	pr_herbe(scene == S_PAUSE ? 0 : prairie_dt, temps_prairie, f, n);
+	perso_tex_oublier(); monde_tex_oublier(); sceGuEnable(GU_FOG); sceGuFog(14, 330, BRUME); lumieres();
+}
 static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float cz) {
 	oe[0] = ex; oe[1] = ey; oe[2] = ez; ov[0] = cx; ov[1] = cy; ov[2] = cz;
 #ifdef TEST_SANS3D   /* mesures d'équilibre : rien à dessiner, l'essai va plus vite */
@@ -1322,7 +1367,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 #ifdef TEST_SAUT   /* essais avec captures à la seconde ronde : on ne dessine qu'autour d'elle */
 	{ int ms = (int)((sceKernelGetSystemTimeWide() / 1000) % 1000); if (ms > 120 && ms < 800) return; }
 #endif
-	sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity(); sceGumPerspective(fov, 480.0f / 272.0f, cine_actif ? plan_proche : 0.3f, 600.0f);
+	sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity(); sceGumPerspective(fov, 480.0f / 272.0f, cine_actif ? plan_proche : 0.3f, pr_active ? 900.0f : 600.0f);
 	sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
 	float hx = 0, hz = 0;
 	if (roulis != 0) { float dx = cx - ex, dz = cz - ez, l = sqrtf(dx * dx + dz * dz) + 1e-4f; hx = -dz / l * sinf(roulis); hz = dx / l * sinf(roulis); }
@@ -1344,12 +1389,14 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_BLEND);
 	sceGuEnable(GU_CULL_FACE);
 	sceGuFog(balade ? 55.0f : climat ? climat->debut : 30.0f, balade ? 175.0f : vue_m, BRUME);
-	if (climat) climat_ciel(ex, ey, ez);
-	monde_dessiner_horizon(ex, ez);
 	float dx = cx - ex, dz = cz - ez, l = sqrtf(dx * dx + dz * dz) + 1e-4f; dx /= l; dz /= l;
+	if (pr_active) {   /* 27/12 : la prairie au crépuscule : son ciel, sa vallée et son sol ; les objets de la carte par-dessus, dans la même brume */
+		pr_camera(ex, ey, ez, cx, cy, cz, fov); pr_fond(temps_prairie); monde_tex_oublier(); BRUME = pr_brume(dx, dz); sceGuFog(14, 330, BRUME);
+	} else { if (climat) climat_ciel(ex, ey, ez); monde_dessiner_horizon(ex, ez); }
 	sceGuEnable(GU_FOG);
 	monde_tan_h = tanf(fov * 0.5f * PI / 180.0f) * RAPPORT;
-	nb_morceaux_vus = monde_dessiner(ex, ez, dx, dz, vue_m); monde_abris_dessiner(ex, ez, dx, dz);
+	monde_sans_sol = pr_active; nb_morceaux_vus = monde_dessiner(ex, ez, dx, dz, vue_m); monde_abris_dessiner(ex, ez, dx, dz);
+	if (pr_active) { pr_vallee(temps_prairie); monde_tex_oublier(); sceGuEnable(GU_FOG); sceGuFog(14, 330, BRUME); }
 	dessiner_lac(ex, ez); dessiner_riviere(ex, ez);   /* v1.4 : mission 07 */
 	/* ombres rondes sous les personnages (avant eux : mélangées sur le sol) */
 	Perso *vus[MAX_PERSOS + 32]; int nb_vus = nb_persos; for (int i = 0; i < nb_persos; i++) vus[i] = &persos[i];
@@ -1417,6 +1464,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	coupe_dessiner(ex, ez);
 	sceGuEnable(GU_CULL_FACE);
 	k12_dessiner_engins(ex, ez, dx, dz);   /* v1.4 : char, camion, motos, fusil au sol */
+	if (pr_active) { flaques_dessiner(vus, nb_vus); taches_dessiner(ex, ez); prairie_herbe(ex, ez, dx, dz); }   /* l'herbe cache les pieds et le sang au sol : après eux */
 	sceGuAmbient(0xff9a9a9a);
 	sceGuDisable(GU_LIGHTING);
 	/* traçantes et éclairs de bouche */
@@ -1472,27 +1520,8 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 			sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, k, 0, v);
 		}
 	}
-	/* v1.3 : flaques de sang sous les corps (elles s'étendent pendant quelques secondes) */
-	{
-		int nf = 0; static const float cs8[9] = {1, 0.7071f, 0, -0.7071f, -1, -0.7071f, 0, 0.7071f, 1}, sn8[9] = {0, 0.7071f, 1, 0.7071f, 0, -0.7071f, -1, -0.7071f, 0};
-		for (int i = 0; i < nb_vus; i++) if ((vus[i]->etat == E_MORT || (i >= nb_persos && vus[i]->etat == E_PEUR)) && vus[i]->type != T_PATRICK && vus[i]->x < 4000) nf++;
-		if (nf) {
-			SommetC *v = sceGuGetMemory(24 * nf * sizeof(SommetC)); int k = 0;
-			for (int i = 0; i < nb_vus; i++) {
-				Perso *q = vus[i]; if (!(q->etat == E_MORT || (i >= nb_persos && q->etat == E_PEUR)) || q->type == T_PATRICK || q->x > 4000) continue;
-				float r = (q->sang_t < 0 ? 0 : 0.25f + (q->sang_t > 4.0f ? 4.0f : q->sang_t) * 0.17f) * (i >= nb_persos ? 0.55f : 1), cx = q->x + sinf(q->a) * 0.3f, cz = q->z + cosf(q->a) * 0.3f, cy = monde_sol(cx, cz) + 0.07f;
-				for (int j = 0; j < 8; j++) {
-					v[k++] = (SommetC){0xc808085a, cx, cy, cz};
-					v[k++] = (SommetC){0xc808085a, cx + cs8[j + 1] * r, cy, cz + sn8[j + 1] * r * 0.8f};
-					v[k++] = (SommetC){0xc808085a, cx + cs8[j] * r, cy, cz + sn8[j] * r * 0.8f};
-				}
-			}
-			sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_CULL_FACE); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
-			sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, k, 0, v);
-			sceGuEnable(GU_CULL_FACE);
-		}
-	}
-	taches_dessiner(ex, ez);
+	if (!pr_active) flaques_dessiner(vus, nb_vus);
+	if (!pr_active) taches_dessiner(ex, ez);
 	/* v1.1 : grenades en vol (petits octaèdres olive) et explosions (boule de feu puis fumée, plans face à la caméra) */
 	for (int i = 0; i < 4; i++) {
 		Gren *g = &grens[i]; if (!g->actif) continue;
@@ -1518,6 +1547,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	ville_panaches(ex, ez, dx, dz);
 	feu_dessiner(ex, ey, ez, dx, dz);
 	pluie_dessiner(ex, ey, ez, dx, dz);
+	if (pr_active) { pr_air(scene == S_PAUSE ? 0 : prairie_dt, temps_prairie); monde_tex_oublier(); perso_tex_oublier(); }
 	sceGuDepthMask(GU_FALSE); sceGuDisable(GU_BLEND);
 }
 
@@ -2019,6 +2049,8 @@ static int lod_v10(Modele *q, const char *moyen, const char *loin) {
 }
 
 
+#include "memoire.c"   /* 27/12 : ce qui quitte la mémoire pendant la mission 19 */
+
 /* ------------------------------------------------------------------ v1.2 : menus (principal, pause, options, crédits, confirmations) */
 #define ORANGE 0xff6894b0
 static int vol_gen = 100, vol_voix = 100, vol_mus = 60, vol_eff = 100;
@@ -2347,23 +2379,7 @@ int main(void) {
 	chargement_boot(0.50f, "Chargement des personnages");
 	ok &= modele_charger(&mod_patrick, "data/patrick.mkm") == 0;
 	ok &= modele_charger(&mod_m23, "data/m23.mkm") == 0;
-	const char *civ[4] = {"data/homme.mkm", "data/femme.mkm", "data/garcon.mkm", "data/vendeuse.mkm"};
-	const char *civ_loin[4] = {"data/homme_loin.mkm", "data/femme_loin.mkm", "data/garcon_loin.mkm", "data/vendeuse_loin.mkm"};
-	const char *civ_hd[4] = {"data/homme_hd.mkm", "data/femme_hd.mkm", "data/garcon_hd.mkm", "data/vendeuse_hd.mkm"};
-	const char *civ_v10[4] = {"data/homme_v10.mkm", "data/femme_v10.mkm", "data/garcon_v10.mkm", "data/vendeuse_v10.mkm"};   /* v1.0 : remodelés dans Blender, prioritaires (l'_hd n'est alors pas chargé : mémoire) */   /* v0.9 : de près */
-	/* v1.0 : chaîne de détail tirée des modèles _v10 : _v10 (< 9 m), _v10_moyen (9-16 m), _v10_loin (> 16 m).
-	   Si elle est complète, les anciens _loin ne sont pas chargés (mémoire) ; sinon tout marche comme avant. */
-	const char *civ_moy[4] = {"data/homme_v10_moyen.mkm", "data/femme_v10_moyen.mkm", "data/garcon_v10_moyen.mkm", "data/vendeuse_v10_moyen.mkm"};
-	const char *civ_vl[4] = {"data/homme_v10_loin.mkm", "data/femme_v10_loin.mkm", "data/garcon_v10_loin.mkm", "data/vendeuse_v10_loin.mkm"};
-	for (int i = 0; i < 4; i++) if (modele_charger(&mod_civ[nb_mod_civ], civ[i]) == 0) {
-		Modele *b = &mod_civ[nb_mod_civ], *q = &mod_civ_hd[nb_mod_civ];
-		int v10 = modele_charger(q, civ_v10[i]) == 0;
-		if ((v10 || modele_charger(q, civ_hd[i]) == 0) && q->nb_clips == b->nb_clips) b->proche = q; else v10 = 0;
-		if (!(v10 && lod_v10(q, civ_moy[i], civ_vl[i]))) modele_charger_loin(b, civ_loin[i]); else modele_alleger(b);
-		clips_civil(b, &cc[nb_mod_civ]); nb_mod_civ++; }
-	if (nb_mod_civ == 4 && modele_charger(&mod_civ[4], "data/fille.mkm") == 0) {   /* v1.4 : fillette (Merveille, Grâce) ; à défaut, le garçon */
-		modele_charger_loin(&mod_civ[4], "data/fille_loin.mkm"); clips_civil(&mod_civ[4], &cc[4]); nb_mod_civ = 5; }
-	enfants_charger();
+	habitants_charger();   /* memoire.c */
 	int m23m = ok && modele_charger(&mod_m23m, "data/m23_machette.mkm") == 0;
 	if (m23m) tenues_charger();
 	if (nb_tenues) { mod_m23.proche = &tenues[0][0][0]; clips_machette(&mod_m23m, &cs_m23m); }   /* les anciens modèles ne servent alors plus qu'à leurs animations */
@@ -2402,13 +2418,8 @@ int main(void) {
 	char_ok = modele_charger(&mod_char, "data/char_v3.mkm") == 0 || modele_charger(&mod_char, "data/char_camoufle.mkm") == 0 || modele_charger(&mod_char, "data/char.mkm") == 0;
 	tourelle_ok = modele_charger(&mod_tourelle, "data/char_tourelle_v3.mkm") == 0 || modele_charger(&mod_tourelle, "data/char_tourelle_camoufle.mkm") == 0 || modele_charger(&mod_tourelle, "data/char_tourelle.mkm") == 0;
 	camion_ok = modele_charger(&mod_camion, "data/camion_fardc2.mkm") == 0 || modele_charger(&mod_camion, "data/camion_fardc.mkm") == 0; if (camion_ok) clip_cam_r = modele_clip(&mod_camion, "Rouler");
-	/* v1.5 : Honda de l'APK et véhicules militaires libres (outils/vehicules_libres.sh) */
-	honda_ok = modele_charger(&mod_honda, "data/honda.mkm") == 0 && ((nb_tenues && modele_charger(&mod_pilote, "data/pilote_m23_sable.mkm") == 0) || modele_charger(&mod_pilote, "data/pilote_m23.mkm") == 0);
-	if (honda_ok) { modele_charger_loin(&mod_honda, "data/honda_loin.mkm"); clip_h_r = modele_clip(&mod_honda, "Rouler"); clip_h_c = modele_clip(&mod_honda, "Chute"); clip_p_r = modele_clip(&mod_pilote, "Rouler"); clip_p_c = modele_clip(&mod_pilote, "Chute"); }
-	jeep_ok = modele_charger(&mod_jeep, "data/jeep_fardc.mkm") == 0; if (jeep_ok) clip_j_r = modele_clip(&mod_jeep, "Rouler");
+	vehicules_charger();   /* memoire.c : Honda, jeep, barque, moto */
 	pickup_ok = modele_charger(&mod_pickup, "data/pickup_m23.mkm") == 0 && modele_charger(&mod_mitr, "data/mitrailleuse.mkm") == 0; if (pickup_ok) clip_pk_r = modele_clip(&mod_pickup, "Rouler");
-	barque_ok = modele_charger(&mod_barque, "data/barque.mkm") == 0;   /* v1.6 : mission 13 */
-	moto_ok = !honda_ok && ((nb_tenues && modele_charger(&mod_moto, "data/moto_m23_sable.mkm") == 0) || modele_charger(&mod_moto, "data/moto_m23.mkm") == 0); if (moto_ok) { clip_moto_r = modele_clip(&mod_moto, "Rouler"); int c = modele_clip(&mod_moto, "Chute"); clip_moto_c = (c != clip_moto_r) ? c : -1; }
 	/* v0.8 : AK en textures 256 px si présent, sinon l'ancien bras.mkm (128 px) */
 	/* v1.7 : bras_v13 / bras_machette_v13 / bras_grenade_v13 = manches et mains du nouveau Patrick */
 	/* 26/12 : une paire de mains pour toutes les armes tenues à deux mains, une autre pour celles tenues à une main (outils/armes_mkm.py) */
@@ -2766,6 +2777,7 @@ int main(void) {
 					}
 				}
 			}
+			prairie_dt = dt; if (scene != S_PAUSE) temps_prairie += dt; if (temps_prairie > 3600) temps_prairie = 0; if (pr_active) { float q = ips_lisse < 50 ? -0.10f * dt : ips_lisse > 57 ? 0.02f * dt : 0; pr_qualite += q; if (pr_qualite < 0.45f) pr_qualite = 0.45f; if (pr_qualite > 1) pr_qualite = 1; }   /* l'herbe lointaine s'allège si la console peine */
 			float cible_fov = scene == S_JEU && visee_levee() ? visee_arme()->fov : FOV_NORMAL;
 			if (scene == S_JEU) { visee_k += ((visee_levee() ? 1.0f : 0.0f) - visee_k) * (dt * 12 > 1 ? 1 : dt * 12); if (visee_k > 0.995f) visee_k = 1; if (visee_k < 0.005f) visee_k = 0; }
 			if (!cine_actif) fov += (cible_fov - fov) * (dt * 10 > 1 ? 1 : dt * 10);
@@ -2817,6 +2829,7 @@ int main(void) {
 			cam_x += (vx - cam_x) * k; cam_y += (vy - cam_y) * k; cam_z += (vz - cam_z) * k;
 			dessiner_3d(cam_x, cam_y, cam_z, px + fx * 6, patrick->y + 1.45f, pz + fz * 6);
 			}
+			if (pr_active) { pr_image(1); monde_tex_oublier(); perso_tex_oublier(); }   /* lueur du soir et bords assombris, avant le HUD */
 #ifndef CAPTURE_SANS_HUD
 			if (en_ligne) ligne_hud(appuye_menu, visee);
 			else if (!balade && scene != S_LIGNE) dessiner_hud(visee);

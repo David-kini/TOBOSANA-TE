@@ -1,12 +1,13 @@
 """Place l'herbe et le sol de la petite zone : écrit data/terrain.bin et data/herbe.bin.
-Usage : python placer.py DATA ATLAS.bin SOL.bin"""
-import numpy as np, sys, os, struct, math
+Usage : python placer.py DATA ATLAS.bin SOL.bin (PRAIRIE_CARTE=nom : une autre carte que carte.py, voir outils/prairie_bataille)"""
+import numpy as np, sys, os, struct, math, importlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from carte import *
+_c = importlib.import_module(os.environ.get('PRAIRIE_CARTE', 'carte')); globals().update({k: v for k, v in vars(_c).items() if not k.startswith('__')})
 DATA, ATLAS, SOL = sys.argv[1:4]
 R = np.random.default_rng(20)
 BLOC = 8.0; ECH = 8.0          # blocs de 8 m ; positions 16 bits : 1.0 = 8 m autour du centre du bloc
-DENS = dict(C=4.6, B=3.6, S=1.15)   # cartes par mètre carré : près, milieu, bandes lointaines de 3 m
+DENS = dict(C=4.6, B=3.6, S=1.15)
+densite = globals().get('densite') or (lambda cx, cy: DENS); nu = globals().get('nu'); PENTE = globals().get('PENTE', dict(C=20, B=20, S=15)); SERRE = globals().get('SERRE', dict(C=2.7, B=1.5))   # cartes par mètre carré : près, milieu, bandes lointaines de 3 m
 SAUT = np.array([0, 0, 0, 0], float)
 
 def teintes(x, y, r, v=None, loin=False, eclat=None):
@@ -82,16 +83,17 @@ for j in range(ny):
     for i in range(nx):
         cx = X0 + (i + .5) * BLOC; cy = Y0 + (j + .5) * BLOC
         if bord(cx, cy) > 25: continue
-        r = np.random.default_rng(1000 + j * 100 + i); lots = []
+        r = np.random.default_rng(1000 + j * 100 + i); lots = []; DENS = densite(cx, cy)
         for cl in 'CBS':
             x, y = semer(cx, cy, DENS[cl], r); d = bord(x, y)
-            garde = d < (20 if cl != 'S' else 15)      # l'herbe descend dans la pente : pas de talus nu vu du bord
+            garde = d < PENTE[cl]      # l'herbe descend dans la pente : pas de talus nu vu du bord
             garde &= r.random(len(x)) > .58 * lisse(2, 18, d)
+            if nu: garde &= r.random(len(x)) > nu(x, y)           # terre nue
             ra = rase(x, y)
             if cl == 'S': garde &= ra < .4                        # pas de longue bande en travers d'une clairière
             x, y = x[garde], y[garde]
             if cl != 'S' and ra.max() > .3:                      # herbe rase : des touffes plus petites, mais plus serrées
-                a, b = semer(cx, cy, DENS[cl] * (2.7 if cl == 'C' else 1.5), r); k = rase(a, b) > .45; x, y = np.r_[x, a[k]], np.r_[y, b[k]]
+                a, b = semer(cx, cy, DENS[cl] * SERRE[cl], r); k = (rase(a, b) > .45) & (r.random(len(a)) > nu(a, b) if nu else True); x, y = np.r_[x, a[k]], np.r_[y, b[k]]
             lots.append(cartes(x, y, cl, r) if len(x) else None); tot[cl] += len(x)
         n = [0 if l is None else len(l[0]) for l in lots]
         if sum(n) == 0: continue

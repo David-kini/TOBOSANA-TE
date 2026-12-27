@@ -17,7 +17,7 @@
 #define NUIT_H {0.27f, 0.31f, 0.40f}, {0.28f, 0.32f, 0.42f}
 #define NUIT_V {0.26f, 0.34f, 0.44f}, {0.34f, 0.40f, 0.54f}
 #define DIFFUS {0.93f, 0.95f, 0.97f}
-enum { C_KIVUNDA, C_KIVUNDA_COUVERT, C_MABILA, C_PINGA_COUVERT, C_CAMPS, C_MABILA_RUINES, C_CAMPS_PLUIE, C_GOMA, C_PINGA, C_LAC, C_NUIT, C_NUIT_PLUIE, C_GROTTE, C_AUBE_PLUIE, C_SOIR, C_COUCHANT, C_VOILE, C_VOILE_FORET, C_APREM, C_DORE };
+enum { C_KIVUNDA, C_KIVUNDA_COUVERT, C_MABILA, C_PINGA_COUVERT, C_CAMPS, C_MABILA_RUINES, C_CAMPS_PLUIE, C_GOMA, C_PINGA, C_LAC, C_NUIT, C_NUIT_PLUIE, C_GROTTE, C_AUBE_PLUIE, C_SOIR, C_COUCHANT, C_VOILE, C_VOILE_FORET, C_APREM, C_DORE, C_CREPUSCULE };
 static const Climat CLIMATS[] = {
 	[C_KIVUNDA] = {"journée normale", 0x4f7fb2, 0x86adcf, 0xc2d1da, 0xf6f6f2, 0xa2abb8, 0.62f, 0.30f, 0.88f, 0x9c9480, 0x2c3a4c, 0x503626, 0xa0a2a6, 0x64796f, 58, 126, SEC, NEUTRE, NEUTRE, 1.0f, 0},
 	[C_KIVUNDA_COUVERT] = {"journée couverte", 0x7590a8, 0xa0b2c0, 0xc0cacf, 0xdfe3e5, 0xacb5be, 0.08f, 0.74f, 0.88f, 0x7c7c76, 0x363e48, 0x443026, 0xa6a8aa, 0x68786f, 52, 126, FRAIS, DIFFUS, DIFFUS, 0.70f, 0},
@@ -41,11 +41,13 @@ static const Climat CLIMATS[] = {
 	[C_VOILE_FORET] = {"éclaircies, forêt d'altitude", 0x5488b0, 0x8eb4c6, 0xc4d4d4, 0xf0f3f0, 0xaab6bc, 0.42f, 0.42f, 0.80f, 0x908c7a, 0x2e3c4a, 0x40382a, 0xa2a6a6, 0x54766c, 56, 138, {0.98f, 1.00f, 1.00f}, {1.00f, 1.02f, 1.03f}, {0.98f, 1.00f, 0.96f}, {0.98f, 1.00f, 1.00f}, 0.88f, 0},
 	[C_APREM] = {"fin d'après-midi", 0x5c8cb4, 0xa4bcc4, 0xe2d2b0, 0xfcf0d8, 0xb4a8a4, 0.62f, 0.32f, 0.82f, 0xbc9c6c, 0x2e3a4c, 0x543c26, 0xa89e92, 0x7c7c68, 58, 140, {1.08f, 1.02f, 0.92f}, {1.12f, 1.05f, 0.94f}, {1.08f, 1.02f, 0.84f}, {1.06f, 1.00f, 0.90f}, 1.0f, 0},
 	[C_DORE] = {"soir doré", 0x5a7ca4, 0xb8b4ae, 0xf0c896, 0xfadcb4, 0x9c8a90, 0.56f, 0.34f, 0.80f, 0xc8965c, 0x343c50, 0x4c3424, 0xa4968a, 0x7a7068, 56, 136, {1.04f, 0.94f, 0.84f}, {1.08f, 0.97f, 0.85f}, {1.04f, 0.95f, 0.78f}, {1.03f, 0.93f, 0.82f}, 1.0f, 0},
+	/* 27/12, dev : la bataille d'ouverture sur la prairie au crépuscule. Ciel, brume et sol viennent de pr_*.c ; ici, la lumière des soldats, des véhicules et de l'arme (celle des personnages de la prairie) */
+	[C_CREPUSCULE] = {"crépuscule sur la prairie", 0x8d8b9e, 0xcfa698, 0xe9b89a, 0xf3d2b4, 0x9a8388, 0.50f, 0.40f, 0.0f, 0xffc890, 0x5c5e6c, 0x2c2620, 0x74707a, 0x9a8088, 14, 190, NEUTRE, NEUTRE, NEUTRE, NEUTRE, 1.0f, 0, {-0.9674f, 0.1478f, -0.2056f}},
 	[C_LAC] = {"journée normale, rive du lac", 0x4a80b8, 0x84b0d2, 0xc4d6de, 0xf8f8f4, 0xa6b0bc, 0.68f, 0.28f, 0.86f, 0x9c9684, 0x2e3e50, 0x504430, 0xa2a4a8, 0x5e8086, 65, 140, SEC, NEUTRE, NEUTRE, 1.0f, 0},
 };
 /* le temps suit l'histoire : beau temps, puis couvert à l'arrivée du char (03 et 04) ; averse passée avant la mission 10 */
 /* 27/12 : une journée continue pour Kivunda et la fuite (matin bleu, voile à l'arrivée du char, fin d'après-midi sur la route, soir doré à la rivière), puis la nuit des barques */
-static const signed char CLIMAT_MISSION[CLIMAT_DL] = {-1, C_KIVUNDA, C_KIVUNDA, C_VOILE, C_VOILE, C_APREM, C_APREM, C_DORE, C_CAMPS, C_MABILA_RUINES, C_CAMPS_PLUIE, C_VOILE, C_PINGA, C_LAC, C_NUIT, C_NUIT_PLUIE, C_NUIT_PLUIE, C_CAMPS, C_VOILE, C_COUCHANT};
+static const signed char CLIMAT_MISSION[CLIMAT_DL] = {-1, C_KIVUNDA, C_KIVUNDA, C_VOILE, C_VOILE, C_APREM, C_APREM, C_DORE, C_CAMPS, C_MABILA_RUINES, C_CAMPS_PLUIE, C_VOILE, C_PINGA, C_LAC, C_NUIT, C_NUIT_PLUIE, C_NUIT_PLUIE, C_CAMPS, C_VOILE, C_CREPUSCULE};
 const Climat *climat; u32 climat_lointain;
 
 /* pack 04, éclairage : part du relief dans la couleur du lointain (0,30 avant : les derniers arbres étaient plus pâles que les collines derrière eux) */

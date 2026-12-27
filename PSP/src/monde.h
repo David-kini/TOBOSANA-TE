@@ -20,7 +20,7 @@ extern float monde_tan_h;   /* demi-taille de la zone jouable */
 
 int monde_charger(const char *chemin);
 void monde_liberer(void);   /* libère la carte (RAM + VRAM) avant d'en charger une autre */
-float monde_sol(float x, float z);
+float monde_sol(float x, float z); extern int monde_sans_sol;
 /* dessine les morceaux visibles depuis la caméra (position, direction horizontale normalisée) */
 int monde_dessiner(float px, float pz, float dx, float dz, float vue);
 void monde_dessiner_horizon(float px, float pz);

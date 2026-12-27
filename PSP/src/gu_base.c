@@ -7,6 +7,7 @@
 
 unsigned int __attribute__((aligned(16))) gu_liste[262144];
 
+unsigned int gu_tampon;   /* adresse, en mémoire vidéo, de l'image en cours de dessin (la lueur du soir de la prairie la relit) */
 static unsigned int vram_ptr = 0;
 static void *vram_alloc(unsigned int taille) { void *r = (void *)vram_ptr; vram_ptr += taille; return r; }
 /* reste de la VRAM (2 Mo) après les images : textures. Renvoie une adresse absolue (NULL si plus de place). */
@@ -80,5 +81,9 @@ void gu_fin_image(void) {
 	sceGuSync(0, 0);
 #endif
 	sceDisplayWaitVblankStart();
+#ifdef PORTABLE
 	sceGuSwapBuffers();
+#else
+	gu_tampon = (unsigned)sceGuSwapBuffers() & 0x1fffff;
+#endif
 }

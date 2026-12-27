@@ -26,7 +26,7 @@ NOM_SORTIE = ZONE + ('_ruines' if RUINES else '')
 PLAN = sys.argv[1] if len(sys.argv) > 1 else ('/home/user/tobosana-te/PLANS/zone_kivunda_plan.json' if ZONE == 'kivunda' else os.path.join(RACINE, 'monde', 'plan_%s.json' % NOM_SORTIE))
 TERR = os.path.join(RACINE, 'monde', '%s_terrain.json' % ZONE)
 # 26/12 : cartes de la fin de la première partie ; elles se construisent comme une carte existante, plus leur propre décor (decor_passage.py, decor_camp_siege.py, decor_kibati.py)
-ZONE_REELLE = ZONE; ZONE = {'passage': 'fuite', 'camp_siege': 'camps', 'kibati': 'camps'}.get(ZONE, ZONE)
+ZONE_REELLE = ZONE; ZONE = {'passage': 'fuite', 'camp_siege': 'camps', 'kibati': 'camps', 'prairie': 'camps'}.get(ZONE, ZONE)
 SORTIE = os.environ.get('MAKILA_SORTIE') or os.path.join(RACINE, 'data', '%s.mkw' % NOM_SORTIE)
 
 plan = json.load(open(PLAN))
@@ -67,6 +67,8 @@ if ZONE == 'couchant':   # quartier d'essai au couchant : soleil bas et doré, o
     SOLEIL = np.array([-0.84, 0.44, -0.16]); SOLEIL /= np.linalg.norm(SOLEIL); CIEL_COUVERT = False; AMB, DIF, OMBRE_K = 0.42, 0.78, 1.0
 if ZONE_REELLE == 'kibati':   # 26/12 : la bataille d'ouverture : soleil presque couché, devant le joueur (nord-ouest) ; même direction dans src/climat.c (C_COUCHANT)
     SOLEIL = np.array([-0.55, 0.30, -0.78]); SOLEIL /= np.linalg.norm(SOLEIL); AMB, DIF, OMBRE_K = 0.62, 0.86, 1.0
+if ZONE_REELLE == 'prairie':   # 27/12 : la bataille d'ouverture sur la prairie au crépuscule : même soleil que prairie/outils/carte.py
+    SOLEIL = np.array([-0.9674, 0.1478, -0.2056]); AMB, DIF, OMBRE_K = 0.56, 0.80, 1.0
 ECLAIRAGE_V11 = True   # False = éclairage v1.0 (un seul facteur gris)
 # v1.1 : éclairage hémisphérique cuit dans les couleurs de sommets (coût nul sur la PSP) : lumière du soleil chaude,
 # ombre froide (ciel), rebond rougeâtre de la terre sur les faces tournées vers le sol. Moyenne ≈ v1.0 : la luminosité ne bouge pas.
@@ -77,6 +79,7 @@ else:
 if ZONE == 'couchant':
     TEINTE_SOLEIL = np.array([1.34, 1.04, 0.62]); TEINTE_CIEL = np.array([0.82, 0.90, 1.08]); TEINTE_SOL = np.array([1.08, 0.94, 0.80])
 if CLIMAT04: TEINTE_SOLEIL = np.array([1.08, 1.01, 0.88]); TEINTE_CIEL = np.array([0.92, 0.98, 1.08]); TEINTE_SOL = np.array([1.08, 0.96, 0.84])
+if ZONE_REELLE == 'prairie': TEINTE_SOLEIL = np.array([1.30, 0.98, 0.70]); TEINTE_CIEL = np.array([0.94, 0.92, 1.02]); TEINTE_SOL = np.array([1.04, 0.92, 0.80])
 if ZONE_REELLE == 'kibati': TEINTE_SOLEIL = np.array([1.26, 1.04, 0.72]); TEINTE_CIEL = np.array([0.94, 0.95, 1.02]); TEINTE_SOL = np.array([1.12, 0.94, 0.80])
 def eclaire(c, n):
     sun = max(0.0, float(np.dot(n, SOLEIL)))
@@ -2296,6 +2299,7 @@ def decouper(tri, sortie, prof=0):
     elif k == 2: a, b, c = c, a, b
     m = _milieu(a, b)             # coupe le plus long côté (a,b) : garde le sens des faces
     decouper((a, m, c), sortie, prof + 1); decouper((m, b, c), sortie, prof + 1)
+if ZONE_REELLE == 'prairie': prairie_seule()   # decor_prairie.py : le sol, l'herbe et le ciel viennent du rendu de la prairie (src/pr_*.c)
 avant = len(objets.t) // 3
 _t = []
 for k in range(0, len(objets.t), 3):
@@ -2449,6 +2453,7 @@ def boost(c):
     r, g, b2 = c & 255, (c >> 8) & 255, (c >> 16) & 255
     return 0xff000000 | (min(255, int(b2 * 1.22)) << 16) | (min(255, int(g * 1.22)) << 8) | min(255, int(r * 1.22))
 
+if ZONE_REELLE == 'prairie': horizon = []
 if ZONE != 'kivunda' or FEUX:
     with open(os.path.join(RACINE, 'data', '%s_feux.bin' % NOM_SORTIE), 'wb') as ff:
         ff.write(struct.pack('<4sI', b'FEU1', len(FEUX)))
@@ -2468,6 +2473,7 @@ with open(SORTIE, 'wb') as f:
     f.write(struct.pack('<I', len(MATERIAUX)))
     for nom, chemin, mode, taille, _ in MATERIAUX:
         t, niveaux, clut = texture_psp(nom, chemin, mode, taille)
+        if ZONE_REELLE == 'prairie' and MAT_ID[nom] not in PRAIRIE_MATS: niveaux = [np.zeros((16, 16), np.uint8)]   # texture sans usage ici : la mémoire va à l'herbe
         drapeau = {'alpha': 1, 'ombre': 2, 'vent': 3, 'sol': 4}.get(mode, 0)   # 1 = découpée (test alpha), 2 = mélangée (ombre)
         f.write(struct.pack('<4H', niveaux[0].shape[1], niveaux[0].shape[0], len(niveaux), drapeau) + struct.pack('<256I', *clut))
         for lv in niveaux: f.write(lv.tobytes())
