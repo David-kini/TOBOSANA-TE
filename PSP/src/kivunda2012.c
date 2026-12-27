@@ -536,6 +536,15 @@ static void ambiance_engins(float dt) {
 		Engin *e = &engins[i]; if (!e->actif || e->detruit || e->type == EN_BARQUE || e->type == EN_HELICO || (e->type == EN_MOTO && e->seul)) continue;
 		float qx = e->x - oe[0], qz = e->z - oe[2], d = sqrtf(qx * qx + qz * qz);
 		float v = e->type == EN_CHAR ? (e->chemin >= 0 ? e->v : 0) : e->v;
+		if (e->type == EN_PICKUP || e->type == EN_CAMION) {   /* 27/12 : dégâts progressifs : fumée claire sous 70 %, puis noire et plus épaisse, avec des étincelles, sous 35 % */
+			static float pv_max[MAX_ENGINS], fume[MAX_ENGINS]; if (e->t < 0.2f || e->pv > pv_max[i]) pv_max[i] = e->pv;
+			float k = pv_max[i] > 0 ? e->pv / pv_max[i] : 1;
+			if (k < 0.70f && d < 90) {
+				fume[i] += dt * (k < 0.35f ? 5.5f : 2.6f) * (d < 45 ? 1 : 0.6f);
+				while (fume[i] >= 1) { fume[i] -= 1; float x, z, av = e->type == EN_CAMION ? 2.3f : 1.5f, h = e->type == EN_CAMION ? 1.7f : 1.05f; engin_local(e, (alea() - 0.5f) * 0.8f, av, &x, &z);
+					feu_nuage(x, e->y + h, z, sinf(e->a) * v * 0.35f, 1.1f + alea() * 0.9f, cosf(e->a) * v * 0.35f, 0.30f, 1.5f + alea(), k < 0.35f ? 0x282a2c : 0x8c9094); }
+			}
+		}
 		if (v > 2.0f && d < 60) {
 			reste[i] += dt * (v > 10 ? 10 : v) * (e->type == EN_MOTO ? 0.55f : 1.0f);
 			while (reste[i] >= 1) { reste[i] -= 1; float x, z, lx = e->type == EN_MOTO ? 0 : (rand() & 1) ? 0.85f : -0.85f; engin_local(e, lx, e->type == EN_CAMION ? -2.6f : e->type == EN_CHAR ? -3.0f : e->type == EN_MOTO ? -0.8f : -1.5f, &x, &z); feu_poussiere(x, monde_sol(x, z), z, sinf(e->a) * v * 0.25f, cosf(e->a) * v * 0.25f, terre[camp.mission <= CAMP_NB_MISSIONS ? camp.mission : 1]); }

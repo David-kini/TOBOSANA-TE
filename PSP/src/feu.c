@@ -82,10 +82,10 @@ static void naitre(int type, int fi, float x, float y, float z, float vx, float 
 
 void feu_poussiere(float x, float y, float z, float vx, float vz, unsigned int bgr) { c_pouss = bgr; naitre(P_POUSS, 0, x + alea2(-0.25f, 0.25f), y + 0.2f, z + alea2(-0.25f, 0.25f), vx, alea2(0.7f, 1.3f), vz, alea2(2.4f, 3.8f), alea2(0.35f, 0.6f)); }
 
-/* 27/12 : petit nuage (impact d'une balle, poussière d'une roue, fumée d'un moteur touché) ; rien au-delà de 45 m */
+/* 27/12 : petit nuage (impact d'une balle, poussière d'une roue, fumée d'un moteur touché) ; rien au-delà de 45 m (90 m pour les gros) */
 static float vue_x, vue_z;
 void feu_nuage(float x, float y, float z, float vx, float vy, float vz, float taille, float vie, unsigned int bgr) {
-	float dx = x - vue_x, dz = z - vue_z; if (dx * dx + dz * dz > 45 * 45) return;
+	float dx = x - vue_x, dz = z - vue_z; float dm = taille > 0.25f ? 90 : 45; if (dx * dx + dz * dz > dm * dm) return;
 	for (int i = 0; i < MAX_FP; i++) if (pf[i].vie <= 0) { Pf *p = &pf[i]; *p = (Pf){x, y, z, vx, vy, vz, vie, vie, taille, alea() * 4, P_POUSS, 0, bgr}; return; }
 }
 /* 27/12 : explosion en textures douces, qui se développe : éclair bref, boule de feu qui roule, terre soulevée, puis fumée. g : 1 = grenade, 1,9 = obus.
@@ -93,7 +93,7 @@ void feu_nuage(float x, float y, float z, float vx, float vy, float vz, float ta
 void feu_explosion(float x, float y, float z, float g) {
 	float dx = x - vue_x, dz = z - vue_z, d2 = dx * dx + dz * dz; if (d2 > 170 * 170) return;
 	int q = d2 < 40 * 40 ? 2 : d2 < 85 * 85 ? 1 : 0;
-	naitre(P_ECLAIR, 0, x, y + 0.7f * g, z, 0, 0, 0, 0.16f, 2.6f * g); if (q) naitre(P_SOL, 0, x, y + 0.08f, z, 0, 0, 0, 0.32f, 4.2f * g);
+	naitre(P_ECLAIR, 0, x, y + 0.7f * g, z, 0, 0, 0, q ? 0.13f : 0.09f, (q ? 2.1f : 1.5f) * g); if (q) naitre(P_SOL, 0, x, y + 0.08f, z, 0, 0, 0, 0.32f, 4.2f * g);
 	for (int i = 0; i < 4 + 3 * q; i++) { float a = alea() * 6.28f, v = alea2(0.6f, 2.6f) * g; naitre(P_BOULE, 0, x + cosf(a) * 0.3f * g, y + alea2(0.3f, 0.9f) * g, z + sinf(a) * 0.3f * g, cosf(a) * v, alea2(1.2f, 4.2f) * g, sinf(a) * v, alea2(0.30f, 0.62f), alea2(0.55f, 1.0f) * g); }
 	for (int i = 0; i < 3 + 2 * q; i++) { float a = alea() * 6.28f, v = alea2(0.3f, 1.4f); naitre(P_FUMEE, 0, x + cosf(a) * 0.6f * g, y + alea2(0.5f, 1.6f) * g, z + sinf(a) * 0.6f * g, cosf(a) * v, alea2(1.4f, 3.2f) * g, sinf(a) * v, alea2(2.2f, 4.2f), alea2(0.7f, 1.1f) * g); }
 	for (int i = 0; i < 3 * q; i++) { float a = alea() * 6.28f, v = alea2(1.5f, 4.5f); feu_poussiere(x + cosf(a) * 0.5f, y, z + sinf(a) * 0.5f, cosf(a) * v, sinf(a) * v, 0x486480); }
@@ -219,7 +219,8 @@ void feu_dessiner(float ex, float ey, float ez, float dx, float dz) {
 				}
 				else if (p->type == P_BOULE) {   /* jaune pâle, orange, puis rouge sombre avant de laisser la fumée */
 					float s = p->taille * (0.55f + 1.7f * k), a = (k < 0.12f ? k / 0.12f : (1 - k) / 0.88f) * 175.0f; unsigned int cb = (unsigned int)(110 * (1 - k) * (1 - k)), cg = (unsigned int)(215 - 165 * k), cr = (unsigned int)(255 - 90 * k);
-					float sg = p->ph > 2 ? -s : s; w = quad(w, p->x, p->y, p->z, rx * sg, rz * sg, s, s, 5, ((unsigned int)a << 24) | (cb << 16) | (cg << 8) | cr);
+					float sg = p->ph > 2 ? -s : s; int im = ((int)p->ph) & 3, fl = i & 1;   /* une sur deux a la forme d'une langue de feu : la boule n'est plus un rond flou */
+					w = quad(w, p->x, p->y, p->z, rx * sg * (fl ? 0.9f : 1), rz * sg * (fl ? 0.9f : 1), s, s * (fl ? 1.5f : 1), fl ? im : 5, ((unsigned int)a << 24) | (cb << 16) | (cg << 8) | cr);
 				}
 				else if (p->type == P_ECLAIR) { float s = p->taille * (0.8f + 0.5f * k); w = quad(w, p->x, p->y, p->z, rx * s, rz * s, s, s, 4, ((unsigned int)((1 - k) * 130) << 24) | 0x90d0ff); }
 				else if (p->type == P_SOL) {   /* lumière brève sur le sol */

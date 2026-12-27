@@ -49,10 +49,10 @@ static int postes_arrives, postes_familles;                              /* affi
 static void postes_reset(void) { postes_vague = postes_vagues = 0; postes_porte = -1; postes_arrives = postes_familles = 0; caisse_cd = 0; as_actif = 0; }
 static void postes_hud(void) {
 	portes_hud(); char b[64]; int y = 61;
-	if (postes_familles) { sprintf(b, "À L'ABRI  %d / %d", postes_arrives, postes_familles); hud_rect(9, y, hud_largeur(b, 1) + 12, 13, 0x70000000); hud_texte(15, y, b, 1, 0xff90d0a0, 0); y += 14; }
-	if (postes_vagues) { sprintf(b, "VAGUE  %d / %d", postes_vague, postes_vagues); hud_rect(9, y, hud_largeur(b, 1) + 12, 13, 0x70000000); hud_texte(15, y, b, 1, 0xffd0d0d0, 0); y += 14; }
+	if (postes_familles) { sprintf(b, "À L'ABRI  %d / %d", postes_arrives, postes_familles); hud_degrade(8, y, hud_largeur(b, 1) + 12, 13, HUD_PANNEAU_H, HUD_PANNEAU_B); hud_texte(15, y, b, 1, 0xff90d0a0, 0); y += 14; }
+	if (postes_vagues) { sprintf(b, "VAGUE  %d / %d", postes_vague, postes_vagues); hud_degrade(8, y, hud_largeur(b, 1) + 12, 13, HUD_PANNEAU_H, HUD_PANNEAU_B); hud_texte(15, y, b, 1, 0xffd0d0d0, 0); y += 14; }
 	if (postes_porte >= 0) {
-		int w = hud_largeur("PORTE ", 1), l = (int)(postes_porte * 0.8f); hud_rect(9, y, w + 98, 13, 0x70000000); hud_texte(15, y, "PORTE", 1, postes_porte < 40 ? 0xff4c54ff : 0xffd0d0d0, 0);
+		int w = hud_largeur("PORTE ", 1), l = (int)(postes_porte * 0.8f); hud_degrade(8, y, w + 98, 13, HUD_PANNEAU_H, HUD_PANNEAU_B); hud_texte(15, y, "PORTE", 1, postes_porte < 40 ? 0xff4c54ff : 0xffd0d0d0, 0);
 		hud_rect(17 + w, y + 4, 80, 5, 0x90202020); hud_rect(17 + w, y + 4, l, 5, postes_porte < 40 ? 0xff4c54ff : 0xff58b0d8);
 	}
 }

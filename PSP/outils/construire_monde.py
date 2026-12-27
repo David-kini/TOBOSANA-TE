@@ -77,7 +77,7 @@ else:
 if ZONE == 'couchant':
     TEINTE_SOLEIL = np.array([1.34, 1.04, 0.62]); TEINTE_CIEL = np.array([0.82, 0.90, 1.08]); TEINTE_SOL = np.array([1.08, 0.94, 0.80])
 if CLIMAT04: TEINTE_SOLEIL = np.array([1.08, 1.01, 0.88]); TEINTE_CIEL = np.array([0.92, 0.98, 1.08]); TEINTE_SOL = np.array([1.08, 0.96, 0.84])
-if ZONE_REELLE == 'kibati': TEINTE_SOLEIL = np.array([1.36, 1.00, 0.60]); TEINTE_CIEL = np.array([0.90, 0.92, 1.08]); TEINTE_SOL = np.array([1.12, 0.94, 0.80])
+if ZONE_REELLE == 'kibati': TEINTE_SOLEIL = np.array([1.26, 1.04, 0.72]); TEINTE_CIEL = np.array([0.94, 0.95, 1.02]); TEINTE_SOL = np.array([1.12, 0.94, 0.80])
 def eclaire(c, n):
     sun = max(0.0, float(np.dot(n, SOLEIL)))
     if not ECLAIRAGE_V11:

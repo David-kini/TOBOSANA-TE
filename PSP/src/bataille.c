@@ -570,6 +570,6 @@ static void b_hud(void) {
 	for (int i = 0; i < 4; i++) if (b_vivant(b_snip[i])) b_marque(b_snip[i]->x, b_snip[i]->y + 2.5f, b_snip[i]->z, (i & 1) && b_vivant(b_snip[i - 1]) ? 0 : "");
 	if (k12_etape == 2 && b_barrage && !b_barrage->detruit) { b_marque(b_barrage->x, b_barrage->y + 3.6f, b_barrage->z, ""); int sx, sy; if (dist_p(patrick) < 1 && projeter(b_barrage->x, b_barrage->y + 3.6f, b_barrage->z, &sx, &sy) && sy > 62 && sx > 40 && sx < 440) { hud_rect(sx - 26, sy + 1, 52, 4, 0x90000000); hud_rect(sx - 25, sy + 2, (int)(50 * (b_barrage->pv > 0 ? b_barrage->pv : 0) / 950.0f), 2, 0xff3838f0); } }
 	for (int i = 0; i < b_nenn; i++) if (b_enn[i] && !b_enn[i]->detruit) b_marque(b_enn[i]->x, b_enn[i]->y + 3.4f, b_enn[i]->z, "");
-	for (int i = 0; i < 3; i++) if (b_vivant(b_serv[i])) b_marque(b_serv[i]->x, b_serv[i]->y + 2.5f, b_serv[i]->z, "");
-	hud_rect(350, 48, 122, 14, 0x78000000); int w = (int)(62 * b_force); hud_texte(354, 48, "RDC", 1, 0xffe0a040, 0); hud_texte(469, 48, "M23", 1, 0xff5050f0, 2); hud_rect(380, 53, 62, 4, 0xff3838d0); hud_rect(380, 53, w, 4, 0xffe09030); hud_rect(380 + w, 51, 1, 8, 0xffffffff);   /* rapport de forces */
+	for (int i = 0, k = 0; i < 3; i++) if (b_vivant(b_serv[i])) b_marque(b_serv[i]->x, b_serv[i]->y + 2.5f, b_serv[i]->z, k++ ? 0 : "");   /* une seule distance : ils sont côte à côte */
+	hud_degrade(350, 34, 122, 14, HUD_PANNEAU_H, HUD_PANNEAU_B); int w = (int)(62 * b_force); hud_texte(354, 34, "RDC", 1, 0xffe0a040, 0); hud_texte(469, 34, "M23", 1, 0xff5050f0, 2); hud_rect(380, 39, 62, 4, 0xff3838d0); hud_rect(380, 39, w, 4, 0xffe09030); hud_rect(380 + w, 37, 1, 8, 0xffffffff);   /* rapport de forces */
 }

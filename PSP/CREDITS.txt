@@ -9,6 +9,13 @@ Les créations de MAKILA appartiennent à David Kini (voir [LICENCE.txt](LICENCE
 - « Submachine gun (scorpion inspired) » par Kutejnikov (OpenGameArt), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), modèle allégé : https://opengameart.org/content/submachine-gun-scorpion-inspired
 - « Various small arms » par Tabasco (OpenGameArt), licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/deed.fr) ou CC0, Dragunov allégé : https://opengameart.org/content/various-small-arms-assault-rifles-sniper-pistol
 
+- « Toyota Hilux Low Poly » par sebodeweb (Sketchfab), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), modèle allégé et repeint (FARDC et M23) : https://sketchfab.com/3d-models/toyota-hilux-low-poly-87dc5e8d45724fe6b4b68b1f432976fc
+- « Kamaz 5330 » par Brout (Sketchfab), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), modèle allégé et repeint : https://sketchfab.com/3d-models/kamaz-5330-e86a62f4b8c84e03b2c6e32c51474bc7
+- « Mi-24 Hind » par Duane's Mind (Sketchfab), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), modèle allégé et repeint : https://sketchfab.com/3d-models/mi-24-hind-004d68143e1a4df88e136dbc0a05f181
+- « US Army UH-60M Black Hawk low poly model » par Yi Tsung Lee (Sketchfab), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), modèle allégé et repeint : https://sketchfab.com/3d-models/us-army-uh-60m-black-hawk-low-poly-model-854bf0feee5b42dc92ac5329976f7942
+- « PKP_pecheneg » par chipmunkman (Sketchfab), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), modèle allégé : https://sketchfab.com/3d-models/pkp-pecheneg-ee7b308b1a7d45479776aa1ca57faf0f
+- « Recon Tank (update) » par Mophs, d'après « Recon Tank » de MNDV.ecb / Eric Buisson (OpenGameArt), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), modèle allégé et repeint : https://opengameart.org/content/recon-tank-update
+
 ## Domaine public (CC0)
 
 - « Soviet special sniper rifle 3D » par GGBotNet : https://opengameart.org/content/soviet-special-sniper-rifle-3d
@@ -23,7 +30,7 @@ Les créations de MAKILA appartiennent à David Kini (voir [LICENCE.txt](LICENCE
 - Moteurs : domasx2 (OpenGameArt), https://opengameart.org/content/racing-car-engine-sound-loops
 - Cris : HaelDB (OpenGameArt), https://opengameart.org/content/male-gruntyelling-sounds
 
-- Bataille d'ouverture (hélicoptère, camion à logo, module laser, sons d'hélicoptère, de laser et de mitrailleuse) : faits pour MAKILA
+- Bataille d'ouverture (sacs de sable, herbes dorées, sons d'hélicoptère et de mitrailleuse), sons de l'interface : faits pour MAKILA
 
 ## Autres sources
 

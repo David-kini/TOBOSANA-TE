@@ -8,14 +8,50 @@ def arbre(g, x, z, y, s, espece):   # petits arbres de plaine ; la lisière du b
     if g is objets and max(abs(x), abs(z)) > DEMI - 28 and rnd_k.random() < .62: return 0
     return _arbre_pack(g, x, z, y, s * .66, 'acacia' if espece not in ('buisson',) and rnd_k.random() < .7 else espece)
 def kb_solide(x, z, yaw, hx, hz, h): th = math.radians(yaw); boites.append((x, z, hx, hz, math.cos(th), math.sin(th), h)); emprises.append((x, z, max(hx, hz)))
+# 27/12 : sacs de sable arrondis en toile de jute, grandes herbes dorées, sol plus sec (images de référence de dev)
+for _a, _m in (('brique', ('sac', os.path.join(RACINE, 'decors', 'kibati', 'sac.png'), 'couleur', 128, 1.0)), ('ouvertures', ('herbe_or', os.path.join(RACINE, 'decors', 'kibati', 'herbe_or.png'), 'vent', (256, 256), 1.0))):   # à la place de deux textures de maisons : il n'y en a pas dans la plaine
+    MATERIAUX[MAT_ID[_a] - 1] = _m; MAT_ID[_m[0]] = MAT_ID.pop(_a); MAT_INFO[_m[0]] = _m
+PALETTE_VILLE = ([164, 142, 84], [190, 164, 104], [136, 124, 74], [186, 146, 100], [206, 168, 120], [152, 118, 82])   # herbe rase dorée, terre ocre claire et poussiéreuse
+KB_SACS = []
+KB_PROF = [(.86, .02), (1.0, .40), (.66, .97), (-.66, .97), (-1.0, .40), (-.86, .02)]   # profil d'un sac : épaisseur, hauteur
+def kb_sac(P, u, y, d0, dl, h, dp, tourne, ton):
+    """un sac bombé : 4 sections de près (moins de 48 m), 2 au loin ; normales arrondies, donc lumière douce"""
+    ct, st = math.cos(tourne), math.sin(tourne); o = np.array(P(0, 0, 0)); anc = objets.lod
+    for lod, secs in ((1, ((-1, .60), (-.70, 1), (.70, 1), (1, .60))), (2, ((-1, .9), (1, .9)))):
+        objets.lod = lod; R = []
+        for a, k in secs:
+            l = []
+            for q, (cz, cy) in enumerate(KB_PROF):
+                lx, lz = a * dl, cz * dp * (.45 + .55 * k); ly = (cy - .45) * h * k + .45 * h; n = np.array([a * (1 - k) * 1.6, (cy - .42) * 1.7, cz]); n /= np.linalg.norm(n)
+                p = P(u + lx * ct + lz * st, y + ly, d0 - lx * st + lz * ct); pn = np.array(P(n[0] * ct + n[2] * st, n[1], -n[0] * st + n[2] * ct)) - o
+                occ = .80 + .20 * min(1, max(0, (cy + (1 if y > .1 else .3)) / 1.2)); l.append((p, abgr(tuple(min(255, int(v * ton * occ)) for v in eclaire((232, 232, 232), pn))), (.5 + a * .5, q / 5 * 1.0)))
+            R.append(l)
+        for i in range(len(R) - 1):
+            for j in range(5): A, B, C, D = R[i][j], R[i + 1][j], R[i + 1][j + 1], R[i][j + 1]; objets.tri_uv((A[0], B[0], C[0]), (A[2], B[2], C[2]), (A[1], B[1], C[1]), 'sac'); objets.tri_uv((A[0], C[0], D[0]), (A[2], C[2], D[2]), (A[1], C[1], D[1]), 'sac')
+        for l, s in ((R[0], -1), (R[-1], 1)):                       # les deux bouts
+            for j in range(1, 5): t = [l[0], l[j], l[j + 1]]; t = t if s > 0 else t[::-1]; objets.tri_uv([q[0] for q in t], [(.04, q[2][1]) for q in t], [q[1] for q in t], 'sac')
+    objets.lod = anc
 def kb_sacs(x, z, yaw, l, rangs=4):
-    """muret de sacs de sable en quinconce"""
-    P = repere(x, z, yaw, sol(x, z)); n = max(2, round(l / .62))
+    """muret de sacs de sable en quinconce, un peu irrégulier ; même emprise et même hauteur de collision qu'avant"""
+    P = repere(x, z, yaw, sol(x, z)); n = max(2, round(l / .62)); KB_SACS.append((x, z, l / 2 + .8))
     for r in range(rangs):
         for k in range(n - (r & 1)):
-            u = -l / 2 + (k + .5 + (r & 1) * .5) * l / n; j = rnd_k.uniform(.88, 1.08); d = .24 - r * .012
-            boite(objets, P, u - l / n * .48, u + l / n * .48, r * .23 - (.35 if r == 0 else 0), r * .23 + .22, -d, d, tuple(int(v * j) for v in kb_SAC), mat=None)
+            u = -l / 2 + (k + .5 + (r & 1) * .5) * l / n
+            if r == rangs - 1 and rangs > 3 and rnd_k.random() < .16: continue          # créneaux : la rangée du haut n'est pas parfaite
+            kb_sac(P, u, r * .23 - (.12 if r == 0 else .02), rnd_k.uniform(-.03, .03), l / n * .54, .30 if r else .38, .29 - r * .012, rnd_k.uniform(-.09, .09), rnd_k.uniform(.84, 1.06))
+    for k in range(2): kb_sac(P, rnd_k.uniform(-l / 2, l / 2), -.05, rnd_k.choice((-1, 1)) * rnd_k.uniform(.48, .62), .30, .26, .22, rnd_k.uniform(-.8, .8), rnd_k.uniform(.8, 1.0))   # sacs tombés au pied
     kb_solide(x, z, yaw, l / 2, .26, rangs * .23)
+def kb_herbe(x, z, kind, h, larg, ton, lods=(1,)):
+    """touffe dorée : deux plans croisés de près, un seul au loin ; le pied suit la pente"""
+    U = {'haut': (0, .5, .5, 1), 'large': (0, 0, 1, .5), 'bas': (.5, .67, 1, 1)}[kind]; a0 = rnd_k.uniform(0, math.pi); anc = objets.lod; e = np.array(eclaire((255, 255, 255), np.array([0., 1., 0.]))) * ton
+    c = [abgr(tuple(min(255, int(v * k)) for v in e)) for k in (.86, 1.25)]
+    for lod in lods:
+        objets.lod = lod
+        for q in range(2 if lod == 1 else 1):
+            a = a0 + q * math.pi / 2; dx, dz = math.cos(a) * larg / 2, math.sin(a) * larg / 2
+            A, B = (x - dx, sol(x - dx, z - dz) - .04, z - dz), (x + dx, sol(x + dx, z + dz) - .04, z + dz); C, D = (B[0], B[1] + h, B[2]), (A[0], A[1] + h, A[2])
+            objets.carte((A, B, C, D), (c[0], c[0], c[1], c[1]), 'herbe_or', ((U[0], U[3] - .004), (U[2], U[3] - .004), (U[2], U[1] + .012), (U[0], U[1] + .012)))
+    objets.lod = anc
 def kb_caisses(x, z, yaw, n=2, c=kb_KAKI):
     P = repere(x, z, yaw, sol(x, z))
     for k in range(n): boite(objets, P, -.5, .5, k * .45 - (.2 if k == 0 else 0), k * .45 + .43, -.35, .35, tuple(int(v * rnd_k.uniform(.9, 1.1)) for v in c), mat='bois' if c == kb_BOIS else None)
@@ -59,3 +95,22 @@ for k in range(5):
     a = math.pi / 2 + k * 2 * math.pi / 5; f = lambda r, t: (.52 + r * math.cos(t), 1.5 + r * math.sin(t))
     kb_etoffe([(.52, 1.5), f(.14, a - .63), f(.36, a), f(.14, a + .63)], (247, 214, 24), .012)
 print('kibati : %d boîtes' % len(boites))
+
+# ---- 27/12 : grandes herbes sèches en nappes, hors de la route, des sacs, des cratères et du sommet des buttes ; plus basses là où l'on se bat, pour ne cacher personne
+kb_n = 0; kb_vides = [(a, b, r * 1.25) for a, b, r in PK.CRATERES] + [(a, b, 11) for a, b, *_ in PK.BUTTES] + KB_SACS + [(-5.6, 55.5, 1.2)]
+for _ in range(40000):
+    if kb_n >= 7600: break
+    x, z = rnd_k.uniform(-150, 150), rnd_k.uniform(-150, 150); nappe = .62 * PK.bruit(x, z, .045, 31) + .38 * PK.bruit(x, z, .15, 32); d = min(PK.distance(x, z), PK.distance(x, z, PK.PISTE) + 1.2)
+    if nappe < (.43 if abs(x) < 80 and abs(z) < 110 else .53) or d < 3.6 or any((x - a) ** 2 + (z - b) ** 2 < (r + .3) ** 2 for a, b, r in kb_vides): continue
+    if 44 < z < 62 and abs(x) < 46 and rnd_k.random() < .75: continue                      # la ligne des FARDC : sol piétiné
+    k = min(1, (nappe - .47) * 5); couloir = abs(x) < 34 and -100 < z < 50; h = (rnd_k.uniform(.38, .62) if couloir else rnd_k.uniform(.62, 1.15)) * (.75 + .35 * k); q = rnd_k.random()
+    if q < .30: kb_herbe(x, z, 'bas', h * .62, rnd_k.uniform(.8, 1.2), rnd_k.uniform(.86, 1.08))
+    elif q < .62: kb_herbe(x, z, 'haut', h, h * rnd_k.uniform(.85, 1.15), rnd_k.uniform(.86, 1.08))
+    else: kb_herbe(x, z, 'large', h, h * rnd_k.uniform(2.0, 2.6), rnd_k.uniform(.88, 1.10), (1, 2) if rnd_k.random() < .55 else (1,))
+    kb_n += 1
+for _ in range(20000):   # petites touffes de près (moins de 20 m) : le sol ne paraît plus nu autour du joueur
+    if kb_n >= 13500: break
+    x, z = rnd_k.uniform(-70, 70), rnd_k.uniform(-108, 64)
+    if min(PK.distance(x, z), PK.distance(x, z, PK.PISTE) + 1.2) < 3.0 or rnd_k.random() > .35 + PK.bruit(x, z, .09, 33) or any((x - a) ** 2 + (z - b) ** 2 < (r * .9) ** 2 for a, b, r in kb_vides): continue
+    h = rnd_k.uniform(.16, .42); kb_herbe(x, z, 'bas' if rnd_k.random() < .7 else 'large', h, h * rnd_k.uniform(1.6, 2.6), rnd_k.uniform(.84, 1.06), (3,)); kb_n += 1
+print('touffes dorées', kb_n)
