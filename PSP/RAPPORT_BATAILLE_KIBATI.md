@@ -2,6 +2,8 @@
 
 Branche privée `psp-bataille-kibati` = `psp-histoire-camp` + ce travail. Rien sur le site.
 
+> **27/12** : la bataille est une scène du futur (Patrick soldat), avec deux scènes de machettes, des véhicules téléchargés et un terrain refait. Voir `RAPPORT_AMELIORATION_MAKILA.md`.
+
 ## Place dans le jeu
 Mission interne 19, affichée « Prologue » (00 dans la liste des niveaux). NOUVELLE PARTIE l'ouvre ; à la fin, le jeu enchaîne sur l'introduction historique puis Kivunda, juillet 2012 (« un an plus tôt »). Les autres missions gardent leur numéro. Une ancienne sauvegarde reste lisible ; la mission 19 y est jouable par CHOISIR UN NIVEAU.
 
@@ -26,11 +28,11 @@ Chaque étape est un point de contrôle. Le M23 et les FARDC reçoivent des renf
 
 ## Réglages (haut de `bataille.c`)
 `B_COMBAT_MIN` (300 s), `B_LIGNE`, `B_VOL`, `B_M23` (M23 vivants autour de Patrick : 8, 13, 16 selon la difficulté), `FIG_MAX` (26 figurants au loin), `B_FRONT` (ligne de front par étape).
-Armes de départ : fusil laser, AK-47, Dragunov, VSS, fusil à pompe, Scorpion, pistolet, machette, grenades, bombe. « Laser » = fusil à visée laser et traits rouges : lecture de Claude, à valider par dev.
+Armes de départ : AK-47, Dragunov, VSS, fusil à pompe, Scorpion, pistolet, machette, grenades, bombe. L'arme laser a été retirée le 27/12 à la demande de dev.
 
 ## Fichiers
 - Carte : `outils/plan_kibati.py`, puis `MAKILA_ZONE=kibati python3 outils/construire_monde.py` (`outils/decor_kibati.py` pour le décor). Climat « couchant » : `climat.c`.
-- Soldats : `outils/fardc_pro.sh`. Véhicules : `outils/vehicules_kibati.sh`. Sons : `outils/sons_bataille.py`. Arme laser : `outils/armes_mkm.py`.
+- Soldats : `outils/fardc_pro.sh`. Véhicules : `outils/vehicules_kibati.sh`. Sons : `outils/sons_bataille.py`.
 - Textes : `R_M19_*` (français et lingala).
 
 ## Essais

@@ -659,7 +659,7 @@ static void boite3d(float x, float y, float z, float a, float ox, float oy, floa
 	sceGuDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 36, 0, v);
 }
 static void modele_rigide(const Modele *m, float x, float y, float z, float a, float roul, int clip, float t) {
-	if (m->loin) { float dx = x - oe[0], dy = y - oe[1], dz = z - oe[2]; if (dx * dx + dy * dy + dz * dz > 30 * 30) m = m->loin; }   /* 27/12 : version allégée au loin */
+	if (m->loin) { float dx = x - oe[0], dy = y - oe[1], dz = z - oe[2]; if (dx * dx + dy * dy + dz * dz > (k12_helico ? 22 * 22 : 30 * 30)) m = m->loin; }   /* 27/12 : version allégée au loin */
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
 	ScePspFVector3 tr = {x, y, z}; sceGumTranslate(&tr); sceGumRotateY(a); if (roul != 0) sceGumRotateZ(roul);
 	sceGumUpdateMatrix();
@@ -2054,6 +2054,7 @@ static void k12_sous_titre(int bas) {
 	if (!qui) { hud_coupe_e(t, bas, al | 0xd8e8f0, 1, lmax, 8); return; }   /* narration : italique impossible, couleur plus froide */
 	char b[180]; snprintf(b, sizeof b, "%s : %s", qui, t);
 	int w = hud_largeur(b, 1); if (w > lmax) w = lmax;
+	if (!cine_actif && bas > 200 && w > 176) bas = w >= lmax ? 183 : 191;   /* réplique longue : au-dessus du cadre de l'arme, jamais dessus */
 	if (!cine_actif) hud_rect(240 - w / 2 - 8, bas - (w >= lmax ? 10 : 2), w + 16, w >= lmax ? 34 : 18, (u32)(a * 0x90) << 24);
 	/* nom en couleur (Patrick ocre, soldats vert olive, civils sable), puis la réplique */
 	u32 cn = !strcmp(qui, "Patrick") ? 0x6894e0 : (strstr(qui, "Makwala") || !strcmp(qui, "Joel") || !strcmp(qui, "Kalume") || !strcmp(qui, "Bahati") || !strcmp(qui, "Tshibangu") || !strcmp(qui, "Mwamba") || strstr(qui, "FARDC") || !strcmp(qui, "Lubuaku") || !strcmp(qui, "Ebembe") || !strcmp(qui, "Chafu") || !strcmp(qui, "Lemba") || !strcmp(qui, "Zobalazo") || strstr(qui, "Ilunga") || strstr(qui, "Mbayo")) ? 0x80c8a0 : 0x90c8e8;

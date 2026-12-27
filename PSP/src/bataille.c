@@ -51,11 +51,13 @@ static void patrick_soldat(int oui) {
 	} else if (!oui && b_ps.nb_parties) { mod_patrick.proche = &mod_patrick_v10; if (b_psl.nb_parties) b_vider(&b_psl, &b_ps, &b_psm, 0); if (b_psm.nb_parties) b_vider(&b_psm, &b_ps, 0, 0); b_vider(&b_ps, 0, 0, 0); }
 	patrick_bras(oui);
 }
+static Modele b_fardc_sil;
 static void b_charger(void) {
 	if (b_mod) return; b_mod = 1;
 	const Modele *deja[2] = {&mod_fardc, &mod_b_fardc};
 	if (fardc_ok && modele_charger_tenue(&mod_b_fardc, "data/fardc_pro.mkm", &mod_fardc, deja, 1) == 0) {
-		b_pro = 1; if (modele_charger_tenue(&mod_b_fardc_loin, "data/fardc_pro_loin.mkm", &mod_fardc, deja, 2) == 0) mod_b_fardc.loin = &mod_b_fardc_loin; }
+		b_pro = 1; if (modele_charger_tenue(&mod_b_fardc_loin, "data/fardc_pro_loin.mkm", &mod_fardc, deja, 2) == 0) mod_b_fardc.loin = &mod_b_fardc_loin;
+		if (mod_b_fardc.loin && modele_charger_tenue(&b_fardc_sil, "data/fardc_pro_silhouette.mkm", &mod_fardc, deja, 2) == 0) { b_fardc_sil.arme = mod_b_fardc_loin.arme; mod_b_fardc_loin.loin = &b_fardc_sil; } }   /* 27/12 : silhouette au-delà de 30 m */
 	/* 27/12 (dev : « voitures : télécharge des modèles 3D, modifie le rendu, chaque objet réel mais léger ») : outils/vehicules_telecharges.sh ; les premiers modèles restent dans data/ et servent de repli */
 	b_tech_ok = pickup_ok && (b_engin_charger(&mod_b_tech, "hilux_fardc") || modele_charger(&mod_b_tech, "data/pickup_fardc.mkm") == 0); b_camion_ok = b_engin_charger(&mod_b_camion, "camion2_rdc") || modele_charger(&mod_b_camion, "data/camion_rdc.mkm") == 0;
 	b_camion23_ok = b_engin_charger(&mod_b_camion23, "camion2_m23") || modele_charger(&mod_b_camion23, "data/camion_m23.mkm") == 0; b_helico_ok = b_engin_charger(&mod_b_helico, "helico2_fardc") || modele_charger(&mod_b_helico, "data/helico_fardc.mkm") == 0;
@@ -67,6 +69,7 @@ static void b_charger(void) {
 }
 static void b_rendre(void) {
 	if (!b_mod) return; b_mod = 0; perso_tex_oublier();
+	if (b_fardc_sil.nb_parties) b_vider(&b_fardc_sil, &mod_fardc, &mod_b_fardc, 0);
 	if (mod_b_fardc.loin) b_vider(&mod_b_fardc_loin, &mod_fardc, &mod_b_fardc, 0); if (b_pro) b_vider(&mod_b_fardc, &mod_fardc, 0, 0);
 	if (b_tech_ok) b_engin_rendre(&mod_b_tech); if (b_camion_ok) b_engin_rendre(&mod_b_camion); if (b_camion23_ok) b_engin_rendre(&mod_b_camion23); if (b_helico_ok) b_engin_rendre(&mod_b_helico);
 	if (b_tech23_ok) b_engin_rendre(&mod_b_tech23); if (b_mi24_ok) b_engin_rendre(&mod_b_mi24); if (b_blinde_ok) b_engin_rendre(&mod_b_blinde);
@@ -319,7 +322,7 @@ static void b_mi24_tirer(float dt) {
 	float bx, bz; engin_local(e, reste & 1 ? 2.2f : -2.2f, 1.0f, &bx, &bz); ajouter_trace(bx, e->y + 1.3f, bz, x, monde_sol(x, z), z, 0xa070b0f0); for (int i = 0; i < 3; i++) feu_nuage(bx, e->y + 1.3f, bz, 0, 0, 0, 0.35f, 1.2f, 0x909498); obus_tomber(x, z); b_fig_souffle(x, z, 0);
 }
 static void b_rail(void) {   /* Patrick, assis à la porte */
-	Engin *e = b_hel; if (!e) return; float x, z; engin_local(e, 0.98f, 0.2f, &x, &z); patrick->x = patrick->ox = x; patrick->z = patrick->oz = z; patrick->y = e->y + 0.80f - 0.56f; patrick->vit = 0; accroupi = 0;
+	Engin *e = b_hel; if (!e) return; float x, z; engin_local(e, 1.26f, 0.2f, &x, &z); patrick->x = patrick->ox = x; patrick->z = patrick->oz = z; patrick->y = e->y + 0.80f - 0.56f; patrick->vit = 0; accroupi = 0;
 	static float ap; static int av; if (av) patrick->a += ecart_angle(ap, e->a); ap = e->a; av = k12_helico; float n = e->a + 1.5708f, d = ecart_angle(n, patrick->a); if (fabsf(d) > 0.85f) patrick->a = n + (d > 0 ? 0.85f : -0.85f); if (tangage > 0.35f) tangage = 0.35f;
 }
 static int b_tir_helico(float bx, float by, float bz) {   /* la balle va où l'on regarde, jusqu'au sol ; gros calibre : tout ce qui est à deux mètres est touché */

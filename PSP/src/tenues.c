@@ -6,6 +6,7 @@
 static const char *const TENUE_FICHIER[NB_TENUES] = {"uniforme", "singlet_chapeau", "singlet", "torse"};
 static const int TENUE_PART[NB_TENUES] = {20, 32, 24, 24};   /* sur 100 combattants */
 static Modele tenues[NB_TENUES][2][3];   /* tenue, arme (0 fusil, 1 machette), distance (près, moyen, loin) */
+static Modele tenue_loin[NB_TENUES][2];   /* 27/12 : silhouette au-delà de 30 m */
 static int nb_tenues;
 
 static void tenues_charger(void) {
@@ -18,10 +19,11 @@ static void tenues_charger(void) {
 			if (bon) deja[n++] = &tenues[nb_tenues][0][d];
 		}
 		if (!bon) break;
+		char fs[64]; snprintf(fs, sizeof fs, "data/m23_t_%s_silhouette.mkm", TENUE_FICHIER[i]); int sil = modele_charger_tenue(&tenue_loin[nb_tenues][0], fs, &mod_m23, deja, n) == 0; tenue_loin[nb_tenues][1] = tenue_loin[nb_tenues][0];
 		for (int a = 0; a < 2; a++) {
 			Modele *q = tenues[nb_tenues][a];
 			for (int d = 0; d < 3; d++) { if (a) { q[d] = tenues[nb_tenues][0][d]; q[d].clips = mod_m23m.clips; q[d].nb_clips = mod_m23m.nb_clips; } q[d].loin = q[d].proche = q[d].moyen = 0; q[d].arme = a + 1; }
-			q[0].proche = &q[0]; q[0].moyen = &q[1]; q[1].loin = &q[2];
+			q[0].proche = &q[0]; q[0].moyen = &q[1]; q[1].loin = &q[2]; if (sil) { Modele *s = &tenue_loin[nb_tenues][a]; if (a) { s->clips = mod_m23m.clips; s->nb_clips = mod_m23m.nb_clips; } s->arme = a + 1; q[2].loin = s; }
 		}
 		nb_tenues++;
 	}

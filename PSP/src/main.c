@@ -59,6 +59,7 @@ static unsigned int brume_v = 0xffa69e96;   /* ABGR (150,158,166) : égal à BRU
 #define BRUME brume_v
 #define VUE 115.0f
 #define LOD_PERSO 16.0f
+#define LOD_SILHOUETTE 30.0f   /* 27/12 : au-delà, soldats et combattants passent à leur silhouette (data/*_silhouette.mkm, outils/silhouettes_mkm.py) */
 #define LOD_PROCHE 9.0f   /* en deçà : modèle détaillé (~10 000 triangles) */   /* distance (m) où les personnages passent à leur version allégée */
 #define PI 3.14159265f
 
@@ -325,6 +326,7 @@ static void villes_verifier(void) {   /* missions dont la carte est lisible, liv
 	mission_ok[M_LIGNE] = mission_ok[11]; contenu_modifie = 0;
 }
 static void ville_maisons(int carte);
+static void b_rendre(void);   /* bataille.c */
 static void charger_carte(int mission) {
 	int voulue = (mission >= 1 && mission <= M_LIGNE && mission_ok[mission]) ? mission : (mission == 0 && balade && mission_ok[0]) ? 0 : 1;
 	const char *fichier = contenu_data(info[voulue].mkw);   /* ville téléchargée, sinon data/ */
@@ -332,6 +334,7 @@ static void charger_carte(int mission) {
 	gu_fin_image();   /* on est au milieu d'une image : on la termine, on affiche l'écran de chargement, puis on rouvre une image vide */
 	gu_debut_image(0xff000000); hud_debut(); hud_texte(240, 130, info[voulue].chargement, 1, 0xffffffff, 1); gu_fin_image();
 	monde_liberer(); monde_tex_oublier(); perso_tex_oublier();
+	if (voulue != 19) b_rendre();   /* les modèles de la bataille d'ouverture partent AVANT la carte suivante : Kivunda ne tient pas en mémoire à côté d'eux */
 	strcpy(mkw_charge, fichier);
 	if (monde_charger(mkw_charge) != 0) {   /* fichier absent : retour à Kivunda */
 		monde_liberer(); monde_charger("data/kivunda.mkw"); mission_ok[voulue] = 0; voulue = 1; strcpy(mkw_charge, "data/kivunda.mkw");
@@ -1393,6 +1396,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 			float lk = p->taille > 0 ? 0.45f : 1;   /* 24/12 : la foule s'allège plus tôt */
 			mo = d2 < LOD_PROCHE * LOD_PROCHE * lk && !(groupe_serre && cine_actif) ? q : (d2 < LOD_PERSO * LOD_PERSO * lk || !q->moyen->loin) ? q->moyen : q->moyen->loin;
 		}
+		{ float z = fov / FOV_NORMAL; if (d2 * z * z > LOD_SILHOUETTE * LOD_SILHOUETTE * (k12_helico ? 0.36f : 1) && mo->loin) mo = mo->loin; }   /* 27/12 : silhouette (environ 700 triangles) ; la lunette rapproche, elle garde la version précédente */
 		/* v1.1 : au-delà de 18 m, les personnages sont plus lumineux (ils se détachaient mal du décor, surtout sous le ciel couvert) */
 		sceGuAmbient(balade ? 0xff808088 : climat ? climat_ambiante(d2, 0) : d2 > 18 * 18 ? (d2 > 30 * 30 ? 0xffd0d0d0 : 0xffc0c0c0) : 0xff9a9a9a);
 		if (p->taille > 0) {   /* habitants de la foule : vêtements de teintes légèrement différentes */
@@ -2393,7 +2397,7 @@ int main(void) {
 #endif
 	/* v1.4 : modèles de Kivunda 2012 (tous facultatifs) */
 	int f11 = modele_charger(&mod_fardc, "data/fardc_v12.mkm") == 0; fardc_ok = f11 || modele_charger(&mod_fardc, "data/fardc.mkm") == 0;
-	if (fardc_ok) { modele_charger_loin(&mod_fardc, f11 ? "data/fardc_v12_loin.mkm" : "data/fardc_loin.mkm"); clips_soldat(&mod_fardc, &cs_fardc); } else cs_fardc = cs_m23;
+	if (fardc_ok) { modele_charger_loin(&mod_fardc, f11 ? "data/fardc_v12_loin.mkm" : "data/fardc_loin.mkm"); if (f11 && mod_fardc.loin) { static Modele s; const Modele *t[2] = {&mod_fardc, mod_fardc.loin}; if (modele_charger_tenue(&s, "data/fardc_v12_silhouette.mkm", &mod_fardc, t, 2) == 0) { s.arme = mod_fardc.loin->arme; mod_fardc.loin->loin = &s; } } clips_soldat(&mod_fardc, &cs_fardc); } else cs_fardc = cs_m23;
 	/* 22/12 : char T-55 détaillé sans branches (dev : « les branches ne sont pas obligées ») ; repli : char camouflé puis char simple */
 	char_ok = modele_charger(&mod_char, "data/char_v3.mkm") == 0 || modele_charger(&mod_char, "data/char_camoufle.mkm") == 0 || modele_charger(&mod_char, "data/char.mkm") == 0;
 	tourelle_ok = modele_charger(&mod_tourelle, "data/char_tourelle_v3.mkm") == 0 || modele_charger(&mod_tourelle, "data/char_tourelle_camoufle.mkm") == 0 || modele_charger(&mod_tourelle, "data/char_tourelle.mkm") == 0;

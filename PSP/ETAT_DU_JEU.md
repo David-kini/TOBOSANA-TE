@@ -1,5 +1,7 @@
 # MAKILA PSP — État actuel du jeu : version 1.6 (22/12/2026)
 
+> **27/12 : version la plus récente, branche `psp-modernisation`, 19 missions.** Voir `RAPPORT_AMELIORATION_MAKILA.md`.
+
 > **24/12 : version à essayer, branche `psp-reperes`.** Voir `RAPPORT_REPERES.md`, `RAPPORT_EN_LIGNE.md` et `RAPPORT_VERSION_REUNIE.md`.
 
 13 missions jouables avec cinématiques sur 7 cartes : Kivunda (1 à 4), Mabila (5, 6), Pinga (7, 12), camps (8, 10), Mabila en ruines (9), Goma (11), Minova (13). Voix de l'histoire pas encore enregistrées. Détail : `rapports/RAPPORT_V1_6.md`. Ce qui suit décrit la v1.2 et reste valable pour les commandes.
