@@ -14,7 +14,7 @@ static void tir_patrick(int bombe);
 #define B_VOL 95.0f           /* séquence en hélicoptère, au plus */
 #define FIG_MAX 26            /* figurants ; le nombre dessiné suit la fluidité */
 static const float B_FRONT[8] = {60, 54, 40, 29, 19, 13, -6, -20};   /* ligne de front (z) à chaque étape : elle ne bouge presque pas pendant les six tâches */
-static const int B_M23[3] = {8, 13, 16};                              /* M23 vivants autour de Patrick, selon la difficulté */
+static const int B_M23[3] = {9, 15, 18};                              /* M23 vivants autour de Patrick, selon la difficulté */
 #define B_LZ_X 0.0f
 #define B_LZ_Z (-18.0f)
 #define B_MORT_X (-51.0f)
@@ -103,7 +103,9 @@ static float b_couloir(int est, float z) {   /* x d'un blindé à la hauteur z :
 static float b_borner(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
 static int b_visible(float x, float z) {   /* un soldat qui apparaît là se verrait */
 	float ux = ov[0] - oe[0], uz = ov[2] - oe[2], l = sqrtf(ux * ux + uz * uz) + 1e-4f, qx = x - oe[0], qz = z - oe[2], av = (qx * ux + qz * uz) / l, lat = fabsf(qx * uz - qz * ux) / l;
-	return av > 0 && lat < av * 1.05f + 2 && av < 63 && monde_vue_libre(oe[0], oe[1], oe[2], x, monde_sol(x, z) + 1.4f, z);
+	if (!(av > 0 && lat < av * 1.05f + 2 && av < 63)) return 0;
+	float y = monde_sol(x, z) + 1.6f; if (av > 22) for (int i = 2; i < 10; i++) { float u = i * 0.1f; if (monde_sol(oe[0] + qx * u, oe[2] + qz * u) + 0.55f > oe[1] + (y - oe[1]) * u) return 0; }   /* un pli du terrain le cache : il en sortira en courant */
+	return monde_vue_libre(oe[0], oe[1], oe[2], x, y - 0.2f, z);
 }
 
 /* ================================================================ les figurants : la bataille autour, des deux côtés */
@@ -185,13 +187,13 @@ static void b_m23_maj(float dt) {
 	if ((b_cd_m23 -= dt) > 0 || n >= B_M23[difficulte]) return;
 	b_cd_m23 = 0.4f + alea() * 0.7f;
 	for (int e = 0; e < 8; e++) {
-		float x = patrick->x + b_alea(-46, 46), z = (patrick->z < b_front ? patrick->z : b_front) - b_alea(28, 50);
+		float x = patrick->x + b_alea(-46, 46), z = (patrick->z < b_front ? patrick->z : b_front) - b_alea(24, 46);
 		if (e >= 4) z = patrick->z - b_alea(64, 74);   /* tout est en vue : il arrive de plus loin, dans la brume */
 		if (b_fuite) { x = patrick->x + (alea() < 0.5f ? -1 : 1) * b_alea(14, 44); z = patrick->z - b_alea(20, 48); }
 		if (z < B_NORD + 2) z = B_NORD + 2 + alea() * 5; if (fabsf(x) > B_LARGE || !sol_libre(x, z, 0.6f) || b_visible(x, z)) continue;
 		Perso *q = k12_m23(x, z, 0, 1); if (!q) return;
 		if (b_fuite && alea() < 0.72f) { b_fuir(q); return; }
-		q->k_loin = b_alea(10, 28); if (alea() < 0.36f) { a_la_machette(q); q->pv = DIF->pv * 7 / 10; }
+		q->k_loin = b_alea(9, 23); if (alea() < 0.36f) { a_la_machette(q); q->pv = DIF->pv * 7 / 10; }
 		return;
 	}
 }
@@ -255,7 +257,7 @@ static int b_engin_maj(Engin *e, float dt) {   /* 1 : mouvement réglé ici, pas
 	}
 	if (e->role != 1) return 0;
 	if (e->chemin >= 0) { e->s += e->v * dt; if (e->s >= chemin_long(e->chemin) - (e->type == EN_CAMION ? e->choc : 0)) { e->chemin = -1; e->v = 0; } else { float x, z, a; chemin_pos(e->chemin, e->s, &x, &z, &a); e->x = x + cosf(a) * e->lat; e->z = z - sinf(a) * e->lat; e->a += ecart_angle(e->a, a) * (dt * 3 > 1 ? 1 : dt * 3); e->roue += e->v * dt / 2.8f; } e->y = monde_sol(e->x, e->z); }
-	else if (e->type == EN_PICKUP) { float av = e == b_tech[0] ? 6 : 17, z = b_front + av; if (k12_etape < 3 && z < 39 + av * 0.5f) z = 39 + av * 0.5f; b_rouler(e, b_route(z) + (e == b_tech[0] ? 2.4f : -2.2f), z, 5, dt); }
+	else if (e->type == EN_PICKUP) { float av = e == b_tech[0] ? 6 : 17, z = b_front + av; if (k12_etape < 3 && z < 39 + av * 0.5f) z = 39 + av * 0.5f; if (z < e->z - 1.5f) b_rouler(e, b_route(z) + (e == b_tech[0] ? 2.4f : -2.2f), z, 5, dt); else e->v = 0; }   /* elle n'avance que vers le nord */
 	else if (e->type == EN_CHAR) { float z = b_front + 20; if (z > 71) z = 71; b_rouler(e, b_couloir(1, z), z, 3.2f, dt); }
 	if (!k12_rail && !cine_actif) b_solide(e, e->type == EN_CHAR ? 3.9f : e->type == EN_CAMION ? 3.9f : 2.9f, e->type == EN_CHAR ? 2.2f : 1.55f);
 	if (e->type == EN_PICKUP) b_tech_tirer(e, dt);
@@ -406,7 +408,7 @@ static void b_plan_tete(float t, float T, int d) {   /* le deuxième perd la tê
 static void b_plan_poste2(float t, float T, int d) { if (d) b_mass_creer(17, 18.4f); if (t > T + 0.5f) return; b_mass_courir(t); float k = lisse(t / T); cine_cam_sol(b_mx - 5.2f + 1.0f * k, 1.9f, b_mz + 5.6f - 1.0f * k, b_mx + 1.5f, 1.0f, b_mz - 6); cine_noir = 0; }
 static const Plan M19_M[] = {{R_M19_P4, 3.8f, b_plan_poste2}, {R_M19_P5, 4.2f, b_plan_tete}};
 static void b_suivante(void); static void b_m_fin(void) { b_mass_fin(); b_suivante(); }
-static void b_plan_convoi(float t, float T, int d) { if (d) b_mass_fin(); static const float a[6] = {-15, 6.5f, 116, 2, 1.5f, 84}, b[6] = {-11, 3.2f, 103, 0, 2.0f, 64}; if (d) { b_convoi_creer(); for (int i = 0; i < 3; i++) if (b_conv[i]) b_conv[i]->v = 7; } cine_cam_de(t / T, a, b); cine_noir = 1 - lisse(t / 1.6f); }
+static void b_plan_convoi(float t, float T, int d) { if (d) b_mass_fin(); static const float a[6] = {-15, 6.5f, 116, 2, 1.5f, 84}, b[6] = {-11, 3.2f, 103, 0, 2.0f, 64}; if (d) { b_convoi_creer(); for (int i = 0; i < 3; i++) if (b_conv[i]) b_conv[i]->v = 6; } cine_cam_de(t / T, a, b); cine_noir = 1 - lisse(t / 1.6f); }
 static void b_plan_duo(int de, int vers) { Perso *a = p2_qui(de), *b = p2_qui(vers); if (a && b) { scr_regarder(a, b->x, b->z); scr_regarder(b, a->x, a->z); m4_sur(b, a); } cine_noir = 0; }
 static void b_plan_makwala(float t, float T, int d) { (void)t; (void)T; (void)d; b_plan_duo(N_MAKWALA, 0); }
 static void b_plan_patrick(float t, float T, int d) { (void)t; (void)T; (void)d; b_plan_duo(0, N_MAKWALA); }
@@ -484,7 +486,7 @@ static void m19_peupler(int e) {
 	p2_soldat(N_MAKWALA, patrick->x - 1.8f, patrick->z + 1.6f, 1); p2_soldat(N_JOEL, patrick->x + 1.9f, patrick->z + 1.9f, 2);
 	{ static const int N[3] = {N_LEMBA, N_LUBUAKU, N_ZOBALAZO}; for (int i = 0; i < 3; i++) { Perso *q = k12_fardc(patrick->x - 8 + i * 8, patrick->z + 5, PI, N[i], 1); if (q) { q->etat = E_ALERTE; q->bx = PI; } } }
 	for (int i = 0; i < 7; i++) { float x = -27 + i * 9 + b_alea(-1.5f, 1.5f), o = b_alea(2, 16); if (e == 7) o += 6; b_soldat(x, b_front + o + (e == 0 ? 10 : 0), x, o); }
-	b_tech[0] = b_voiture(b_route(b_front + 6) + 2.4f, b_front + 6, N_CHAFU); b_tech[1] = b_voiture(b_route(b_front + 17) - 2.2f, b_front + 17, 0);
+	b_tech[0] = b_voiture(b_route(b_front + 6) + 2.4f, b_front + 6, N_CHAFU); b_tech[1] = e == 0 ? b_voiture(-9.5f, b_front + 5, 0) : b_voiture(b_route(b_front + 17) - 2.2f, b_front + 17, 0);   /* au début, à l'écart : elle bouchait la vue de Patrick */
 	for (int i = 0; i < 2; i++) if (b_tech[i] && e < 3 && b_tech[i]->z < 45 + i * 7) b_tech[i]->z = 45 + i * 7;
 	{ float z = b_front + 20 > 71 ? 71 : b_front + 20; b_char = k12_engin(EN_CHAR, b_couloir(1, z), z, PI); } if (b_char) { b_char->role = 1; b_char->tir_cd = 6; }
 	b_hel = k12_engin(EN_HELICO, 0, 0, 0); if (b_hel) { b_hel->role = 1; if (e >= 6) b_helico_attend(); else b_hel->y = -200; }
@@ -499,7 +501,7 @@ static void m19_peupler(int e) {
 #endif
 }
 static void b_convoi_creer(void) {   /* ouverture : trois camions des FARDC montent au front, drapeaux sur les flancs */
-	static const float P[][2] = {{1, 150}, {3, 118}, {3, 103}, {0, 86}, {-3, 52}}; chemin_def(2, 5, P); for (int i = 0; i < 3; i++) { Engin *e = k12_engin(EN_CAMION, 0, 0, PI); if (!e) return; e->role = 1; e->chemin = 2; e->s = 36 - i * 16; e->v = 7; e->choc = i * 9.5f; e->lat = -4.4f; chemin_pos(2, e->s, &e->x, &e->z, &e->a); e->x += cosf(e->a) * e->lat; e->y = monde_sol(e->x, e->z); b_conv[i] = e; }
+	static const float P[][2] = {{1, 150}, {3, 118}, {3, 103}, {2, 92}}; chemin_def(2, 4, P); for (int i = 0; i < 3; i++) { Engin *e = k12_engin(EN_CAMION, 0, 0, PI); if (!e) return; e->role = 1; e->chemin = 2; e->s = 32 - i * 15; e->v = 6; e->choc = i * 9.5f; e->lat = -4.4f; chemin_pos(2, e->s, &e->x, &e->z, &e->a); e->x += cosf(e->a) * e->lat; e->y = monde_sol(e->x, e->z); b_conv[i] = e; }
 }
 static void m19_auto(float dt) {   /* essais : pilote automatique des tâches */
 #ifdef TEST_AUTO

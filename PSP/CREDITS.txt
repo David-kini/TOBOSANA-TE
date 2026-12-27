@@ -31,6 +31,7 @@ Les créations de MAKILA appartiennent à David Kini (voir [LICENCE.txt](LICENCE
 - Cris : HaelDB (OpenGameArt), https://opengameart.org/content/male-gruntyelling-sounds
 
 - Bataille d'ouverture (sacs de sable, herbes dorées, sons d'hélicoptère et de mitrailleuse), sons de l'interface : faits pour MAKILA
+- Prairie au crépuscule (herbe, sol, ciel, vallée, brume) : faite pour MAKILA ; arbres de la vallée calculés à partir de modèles Poly Haven (CC0)
 
 ## Autres sources
 

@@ -54,7 +54,7 @@ const Climat *climat; u32 climat_lointain;
 #define LOINTAIN_K 0.60f
 unsigned int climat_ambiante(float d2, int plus) {   /* personnages et véhicules : ambiance du climat, un peu relevée avec la distance, sans palier (avant : sauts à 18 et 30 m) */
 	u32 a = climat ? climat->ambiance : 0x9a9a9a, r = 0xff000000; float t = (sqrtf(d2) - 12) / 28; t = t < 0 ? 0 : t > 1 ? 1 : t; t = t * t * (3 - 2 * t);
-	int m = plus + (int)((42 - plus) * t);
+	int m = plus + (int)(((climat && climat->vue > 180 ? 84 : 42) - plus) * t);   /* prairie au crépuscule : les soldats lointains prennent plus de lumière du ciel, on les distingue de l'herbe */
 	for (int s = 0; s < 24; s += 8) { int v = (int)(a >> s & 255) + m; r |= (u32)(v > 255 ? 255 : v) << (16 - s); }
 	return r;
 }

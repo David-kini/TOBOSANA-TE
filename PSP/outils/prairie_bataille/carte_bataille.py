@@ -70,8 +70,8 @@ def pietine(x, y):          # herbe basse : ligne des FARDC, abris, aire, bords 
     for a, b, l in ((-9, 41.5, 5), (17, 18.6, 5)): s = np.maximum(s, .84 * (1 - lisse(.7, 1.35, np.hypot(x - a, (z - b) / 1.25) / l + .5 * n)))      # les deux postes submergés : on doit voir la scène
     return s
 def rase(x, y): return np.maximum(pietine(x, y), terre(x, y))
-def hauteur_herbe(x, y):    # là où l'on se bat, l'herbe reste à mi-cuisse : elle ne cache personne et Patrick voit par-dessus
-    x = np.asarray(x, float); y = np.asarray(y, float); h = _hauteur0(x, y); c = (1 - lisse(30, 46, np.abs(x))) * lisse(28, 20, y); return h * (1 - .26 * c)
+def hauteur_herbe(x, y):    # là où l'on se bat, l'herbe s'arrête au genou : elle ne cache personne et Patrick voit venir le M23 de loin
+    x = np.asarray(x, float); y = np.asarray(y, float); h = _hauteur0(x, y); c = (1 - lisse(40, 58, np.abs(x))) * lisse(30, 22, y); return h * (1 - .46 * c)
 def clairiere(x, y): return np.zeros(np.broadcast(np.asarray(x, float), np.asarray(y, float)).shape)
 def nu(x, y): return .96 * lisse(.35, .8, terre(x, y))      # part des touffes retirées
 def densite(cx, cy):        # touffes par m² : pleine densité dans le couloir de la bataille et sur la crête, moins sur les côtés et derrière la ligne
