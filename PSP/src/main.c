@@ -1800,7 +1800,7 @@ static void hud_sante(void) {
 	if (coup_t > 0 && vivant) { hf_tir_recu(-ecart_angle(patrick->a, coup_a), coup_t > 0.5f ? 0.9f : coup_t * 1.8f); coup_t -= dt; }
 	if (pv > trainee) trainee = pv; if (pv < avant - 0.5f && avant > trainee) trainee = avant; avant = pv; if (trainee > pv) { trainee -= 28 * dt * (trainee - pv > 12 ? 1.6f : 1); if (trainee < pv) trainee = pv; }   /* la perte reste visible en blanc, puis se résorbe */
 	if (!hud_montre(PIECE_VIE)) return;
-	HudVue v = {0}; v.pv = pv; v.pv_avant = trainee; v.bat = pv < 25 && vivant ? 0.65f + 0.35f * sinf(temps_scene * 7) : 1;
+	HudVue v = {0}; v.pv = pv; v.pv_avant = trainee; v.dessous = en_ligne; v.bat = pv < 25 && vivant ? 0.65f + 0.35f * sinf(temps_scene * 7) : 1;
 	{ const char *p = he_posture_nom(); v.posture = !p ? 0 : p[0] == 'C' ? 2 : 1; } if (couvert && vivant && !k12_calme()) v.abri = couvert == 1 ? (oeil_h < 1.3f ? "À couvert" : "Tir à couvert") : pench_x * pench_x + pench_z * pench_z > 0.1f ? "Penché" : "Au mur";
 	hf_vie(&v, en_ligne && hud_forme == HUD_CADRANS ? HUD_DRAPEAU : hud_forme);   /* en ligne il n'y a pas de radar : la vie reste en haut */
 }
@@ -1843,7 +1843,7 @@ static void hud_arme(int visee) {
 }
 static void hud_messages(void) {
 	if (sous_titre_t > 0 && hud_montre(PIECE_DIALOGUES)) hf_dialogue(0, sous_titre, HC_CREME, 259, sous_titre_t < 0.3f ? sous_titre_t / 0.3f : 1, hud_forme);   /* réplique en cours, en bas de l'écran */
-	if (message_t > 0) hf_message(message, 66, message_t < 0.4f ? message_t / 0.4f : 1);
+	if (message_t > 0) hf_message(message, 80, message_t < 0.4f ? message_t / 0.4f : 1);
 }
 static void dessiner_hud(int visee) {
 	hud_debut();

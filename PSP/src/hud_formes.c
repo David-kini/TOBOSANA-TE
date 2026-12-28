@@ -21,7 +21,7 @@ static int hud_forme = HUD_DRAPEAU, hud_pieces = HUD_PIECES_DEPART;
 static int hud_montre(int piece) { return (hud_pieces & piece) != 0; }
 
 typedef struct {
-	float pv, pv_avant, bat; int posture; const char *abri;                       /* vie ; pv_avant : la perte qu'on voit encore en blanc ; bat : 0 à 1, elle bat quand elle est basse */
+	float pv, pv_avant, bat; int posture, dessous; const char *abri;                       /* vie ; pv_avant : la perte qu'on voit encore en blanc ; bat : 0 à 1, elle bat quand elle est basse ; dessous : posture sous la barre, pas à côté */
 	const char *but, *plus; int etapes, fini; float dist, porte;                  /* objectif ; plus : « 4/9 à l'abri » ; etapes : -1 = pas de cases ; dist, porte : -1 = rien */
 	const char *camp; int reste, vague, vagues, perdus, perdus_max; float forces; /* combat ; forces : part de la RDC dans la bataille, -1 = rien */
 	int arme, feu, balles, chargeur, stock, grenades, bombes, sans_fin, pose; float recharge; const char *nom, *aide;   /* arme ; recharge : 0 à 1, -1 = non */
@@ -156,6 +156,7 @@ static void hf_vie(const HudVue *v, int forme) {
 		hf_goutte(16.8f, 9, 14, pv, c); hf_cases(&HF_VIE, 27, 13.6f, 1, 0, 10, hf_vide()); hf_cases(&HF_VIE, 27, 13.6f, 1, hf_case_de(pv), hf_case_de(av), HC_BLANC); hf_cases(&HF_VIE, 27, 13.6f, 1, 0, hf_case_de(pv), c);
 		x = 129.5f + hf_nombre(129.5f, 22.1f, (int)pv, 15, cn, 0) + 3; y = 22.1f;
 	}
+	if (v->dessous) { x = 13; y = forme == HUD_PLAQUES ? 45 : 40; }
 	if (v->posture) { hf_posture(x, y, v->posture, HC_CREME); x += v->posture == 2 ? 28 : 17; }
 	if (v->abri) hf_ecrire(x + 2, y - 0.6f, v->abri, 10, HC_CREME, 0, HF_TEXTE);
 }
@@ -188,18 +189,18 @@ static void hf_etape(const char *t, float a) {   /* petite ligne : point de cont
 static void hf_combat(const HudVue *v, int forme) {
 	const int plaque = forme == HUD_PLAQUES, vg = v->vagues > 0 && v->vagues <= 6, hb = v->perdus_max > 0; const int zero = v->reste <= 0 && v->forces < 0;   /* plus personne ; dans la grande bataille, le nombre est celui des abattus */ const u32 cm = zero ? HC_VERT : HC_CREME, cl = zero ? HC_VERT : HC_ROUGE; const float x = plaque ? 463 : 468; float yy;
 	if (plaque) {
-		hf_plaque(366, 8, 104, 23 + 12 * vg + 16 * hb + (v->forces >= 0 ? 14 : 0), 1, HC_ROUGE); hf_ecart = 0.4f; hf_ecrire(376, 24.4f, v->camp, 12.5f, HC_CREME, 0, HF_TEXTE); hf_ecart = 0;
+		hf_plaque(350, 8, 120, 23 + 12 * vg + 16 * hb + (v->forces >= 0 ? 14 : 0), 1, HC_ROUGE); hf_ecart = 0.4f; hf_ecrire(360, 24.4f, v->camp, 12.5f, HC_CREME, 0, HF_TEXTE); hf_ecart = 0;
 		const float w = hf_nombre(x, 27.4f, v->reste, 20, cm, 2); hf_centre(HI_LOSANGE, x - w - 9, 20, 0.92f, 0, cl); yy = 34.6f;
 	} else {
 		const float w = hf_nombre(x, 27.2f, v->reste, 22, cm, 2); hf_centre(HI_LOSANGE, x - w - 10, 19, 1, 0, cl); hf_ecart = 0.4f; hf_ecrire(x - w - 19.5f, 23.2f, v->camp, 12.5f, HC_CREME, 2, HF_TEXTE); hf_ecart = 0; yy = 35.5f;
 	}
 	if (vg) {
 		const float X = x + 0.4f - 13 * v->vagues; hf_cases(&HF_ETAPE, X, yy, 1, 0, v->vagues, plaque ? HUD_ALPHA(HC_CREME, 0x38) : hf_vide()); hf_cases(&HF_ETAPE, X, yy, 1, 0, v->vague, HC_CREME);
-		hf_ecart = 0.5f; if (plaque) hf_ecrire(376, yy + 5.8f, "VAGUE", 9.6f, HC_CREME, 0, HF_TEXTE); else hf_ecrire(X - 5, yy + 5.8f, "VAGUE", 10, HC_CREME, 2, HF_TEXTE); hf_ecart = 0; yy += 10.5f;
+		hf_ecart = 0.5f; if (plaque) hf_ecrire(360, yy + 5.8f, "VAGUE", 9.6f, HC_CREME, 0, HF_TEXTE); else hf_ecrire(X - 5, yy + 5.8f, "VAGUE", 10, HC_CREME, 2, HF_TEXTE); hf_ecart = 0; yy += 10.5f;
 	}
 	if (hb) {
 		const int n = v->perdus_max > 8 ? 8 : v->perdus_max; for (int i = 0; i < n; i++) { const float cx = x - 5 - (n - 1 - i) * 12.2f; const int p = i >= n - v->perdus; hf_image(HI_PERSONNE, cx - 6, yy - 1, 1, p ? HC_ROUGE : HC_CREME); if (p) hf_image(HI_BARRE, cx - 6, yy - 1, 1, HC_BLANC); }
-		const float X = x - n * 12.2f - 4; hf_ecart = 0.5f; if (!plaque) hf_ecrire(X, yy + 9.4f, "HABITANTS", 10, HC_CREME, 2, HF_TEXTE); else hf_ecrire(376, yy + 9.4f, n > 3 ? "HAB." : "HABITANTS", 9.6f, HC_CREME, 0, HF_TEXTE); hf_ecart = 0; yy += 15;
+		const float X = x - n * 12.2f - 4; hf_ecart = 0.5f; if (!plaque) hf_ecrire(X, yy + 9.4f, "HABITANTS", 10, HC_CREME, 2, HF_TEXTE); else hf_ecrire(360, yy + 9.4f, n > 3 ? "HAB." : "HABITANTS", 9.6f, HC_CREME, 0, HF_TEXTE); hf_ecart = 0; yy += 15;
 	}
 	if (v->forces >= 0) {   /* grande bataille : la part de chaque camp */
 		const float X = x - 104, k = 78 * v->forces; yy += 1; hf_ecrire(X - 5, yy + 6.8f, "RDC", 10, HC_BLEU, 2, HF_TEXTE); hf_ecrire(x, yy + 6.8f, "M23", 10, HC_ROUGE, 2, HF_TEXTE);
