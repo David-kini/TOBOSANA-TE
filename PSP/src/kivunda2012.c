@@ -237,11 +237,18 @@ static void cine_cam_de(float u, const float a[6], const float b[6]) {   /* inte
 	cine_cam_sol(e[0], e[1], e[2], e[3], e[4], e[5]);
 }
 #define EV(x) (cine_prec < (x) && t >= (x))
+/* 28/12 : aucune herbe collée à l'objectif, ni devant le personnage filmé près du sol (cine_place : x, z, rayon ; 0 = rien de plus) */
+static float cine_place[3];
+static void cine_degager(int nouveau) {
+	static float cx, cz; const float dx = cine_e[0] - cx, dz = cine_e[2] - cz; if (!nouveau && dx * dx + dz * dz < 0.7f * 0.7f) return;
+	cx = cine_e[0]; cz = cine_e[2]; const float d[2][3] = {{cx, cz, cine_e[1] - monde_sol(cx, cz) < 2.6f ? 1.4f : 0}, {cine_place[0], cine_place[1], cine_place[2]}}; monde_plantes_ecarter(d, 2);
+}
 static void cine_plan_debut(void) {
 	const Plan *p = &cine_plans[cine_i];
 	cine_T = p->duree; cine_t = 0; cine_prec = -1;
 	if (p->rep >= 0) { float d = k12_dire(p->rep); if (d > cine_T) cine_T = d; } else { k12_ligne = -1; }
 	if (p->fn) p->fn(0, cine_T, 1);
+	cine_degager(1);
 }
 static void cine_lancer(const Plan *p, int n, void (*fin)(void)) {
 	for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_FARDC && persos[i].etat != E_MORT) { persos[i].k_terre = 0; persos[i].k_degats = 0; }   /* tous debout pour la scène */
@@ -252,7 +259,7 @@ static void cine_lancer(const Plan *p, int n, void (*fin)(void)) {
 	cine_plan_debut();
 }
 static void cine_terminer(void) {
-	cine_actif = 0; k12_ligne = -1; son_voix_stop(); cine_noir = 0;
+	cine_actif = 0; k12_ligne = -1; son_voix_stop(); cine_noir = 0; cine_place[2] = 0; monde_plantes_remettre();
 	patrick->k_invuln = 0;
 	if (patrick->etat == E_SCRIPT) { if (!patrick->k_mont) patrick->etat = E_CALME; else patrick->etat = E_CALME; }
 	tangage = 0;
@@ -270,6 +277,7 @@ static void cine_maj(float dt, u32 appuye) {
 	if ((appuye & PSP_CTRL_CROSS) && cine_t > 1.0f && k12_ligne >= 0) cine_t = cine_T;   /* X : réplique suivante */
 	const Plan *p = &cine_plans[cine_i];
 	if (p->fn) p->fn(cine_t, cine_T, 0);
+	cine_degager(0);
 	if (cine_t >= cine_T) {
 		if (++cine_i >= cine_n) { cine_terminer(); return; }
 		cine_plan_debut();
@@ -1335,7 +1343,7 @@ static int m7_coups(float t, const float *c, int n) {
 	return touche;
 }
 static void m7_f3(float t, float T, int d) {   /* plus de balles : ils lâchent les fusils et courent sur lui */
-	static int fait; if (d) { fait = 0; m7_f_cd = 0; ami_coupe = C_MAIN; ami_cri0 = SON_CRI0; ami_cri1 = SON_CRI1; if (!m7_de_pres()) cine_T = 5.2f; }
+	static int fait; if (d) { fait = 0; m7_f_cd = 0; ami_coupe = C_MAIN; ami_cri0 = SON_CRI0; ami_cri1 = SON_CRI1; if (!m7_de_pres()) cine_T = 5.2f; cine_place[0] = m7_reste->x; cine_place[1] = m7_reste->z; cine_place[2] = 4.2f; }
 	if (!mod_m23m.nb_parties) {   /* sans le modèle à la machette : la fin d'avant */
 		if (t < 1.1f) m7_tirs(0.13f, 1); else if (!fait) { fait = 1; blesser(m7_reste, 999, m7_f[0] ? m7_f[0]->x : 0, m7_f[0] ? m7_f[0]->z : 0); }
 	} else {
@@ -1407,7 +1415,7 @@ static void ami_preparer(void) {
 	if (m7_reste->k_nom == N_KALUME && conv) { float x, z; engin_local(conv, -4.5f, -9.5f, &x, &z); m7_reste->x = m7_reste->ox = x; m7_reste->z = m7_reste->oz = z; m7_reste->y = monde_sol(x, z); }   /* sorti de derrière le camion, qui cacherait tout */
 	m7_ra = m7_reste->a; float mieux = -1;   /* côté d'où la caméra voit bien : pas d'arbre ni de mur devant */
 	for (int k = 0; k < 12; k++) { float a = k * PI / 6 + 0.2f, n = ami_libre(a, 6.4f) * 3 + ami_libre(a, 3.3f) * 2 + ami_libre(a + 0.45f, 6.4f) + ami_libre(a - 0.45f, 6.4f) + ami_libre(a + PI, 8); if (n > mieux) { mieux = n; m7_ra = a; } }
-	m7_reste->a = m7_ra + PI; scr_tenir(m7_reste, cs_fardc.tir);
+	m7_reste->a = m7_ra + PI; scr_tenir(m7_reste, cs_fardc.tir); cine_place[0] = m7_reste->x; cine_place[1] = m7_reste->z; cine_place[2] = 4.2f;
 }
 static void ami_0(float t, float T, int d) {   /* la phrase du scénario, sur lui : il tient encore, seul */
 	static const float c[4] = {0.9f, 1.05f, 1.9f, 2.6f};
@@ -1872,7 +1880,7 @@ static void k12_peupler(void) {
 	memset(engins, 0, sizeof engins); monde_boites_reset(); feu_vider_extra(); k12_prot_max = 3; k12_but_r = 0; k12_bidon = 0; k12_lac = 0; lac_z0 = 56; lac_clair = 1; postes_reset(); camp_reset();
 	k12_fini = k12_echec_prot = 0; k12_prot_morts = 0; k12_obj = -1; k12_minuteur = -1; k12_t = 0; k12_tp = 0; k12_sans_ak = 0; k12_ak_pose = 0;
 	k12_echo_t = 0; k12_nfile = 0; k12_ligne = -1; k12_enchainer = 0; k12_rail = 0; k12_volant = 0; k12_riviere = 0; k12_ralenti = 1; k12_noir_fin = 0; k12_fin_partie = 0; k12_compte = k12_compte_max = 0; k12_helico = 0; if (camp.mission == 19) b_charger(); else b_rendre();
-	cine_actif = 0; cine_noir = 0; fov = 55; son_voix_stop(); rail_lz = -2.2f;
+	cine_actif = 0; cine_noir = 0; fov = 55; son_voix_stop(); rail_lz = -2.2f; cine_place[2] = 0; monde_plantes_remettre();
 	k12_etape = k12_etape_depart;
 	patrick->k_invuln = 0;
 	switch (camp.mission) {

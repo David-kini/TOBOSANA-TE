@@ -246,11 +246,49 @@ void monde_ruine(float k) {
 	sceKernelDcacheWritebackAll();
 }
 void monde_ruine_reset(void) { if (!nb_ruine) return; for (int i = 0; i < nb_ruine; i++) { SommetT *v = ruine[i].v; v->x = ruine[i].x; v->y = ruine[i].y; v->z = ruine[i].z; v->c = ruine[i].c; } sceKernelDcacheWritebackAll(); ruine_vider(); }
+/* 28/12 : scènes filmées près du sol. Les nouvelles cartes ont beaucoup d'herbes hautes : une touffe pouvait cacher tout le plan. Les plantes basses qui touchent un des
+   disques (x, z, rayon) disparaissent le temps du plan : leurs triangles sont repliés sur un point, puis remis. Arbres, troncs, murs et collisions ne changent pas. */
+typedef struct { void *v; int compact; union { float f[6]; short s[6]; } p; } Pli;
+static Pli *plis; static int nb_plis, cap_plis;
+void monde_plantes_remettre(void) {
+	if (!nb_plis) return;
+	for (int i = 0; i < nb_plis; i++) {
+		const Pli *q = &plis[i];
+		if (q->compact) { SommetC16 *v = q->v; for (int j = 0; j < 2; j++) { v[j].x = q->p.s[j * 3]; v[j].y = q->p.s[j * 3 + 1]; v[j].z = q->p.s[j * 3 + 2]; } }
+		else { SommetT *v = q->v; for (int j = 0; j < 2; j++) { v[j].x = q->p.f[j * 3]; v[j].y = q->p.f[j * 3 + 1]; v[j].z = q->p.f[j * 3 + 2]; } }
+	}
+	nb_plis = 0; sceKernelDcacheWritebackAll();
+}
+static void plantes_oublier(void) { free(plis); plis = 0; nb_plis = cap_plis = 0; }
+void monde_plantes_ecarter(const float (*d)[3], int nd) {
+	monde_plantes_remettre();
+	for (int m = 0; m < nm; m++) {
+		const Morceau *mo = &morceaux[m]; int pres = 0; const float k = mo->r / 32768;
+		for (int i = 0; i < nd; i++) { float dx = mo->cx - d[i][0], dz = mo->cz - d[i][1], r = mo->r + d[i][2]; if (d[i][2] > 0 && dx * dx + dz * dz < r * r) pres = 1; }
+		if (!pres) continue;
+		for (int g = 0; g < mo->ng; g++) {
+			const Groupe *gr = &mo->g[g]; const int dr = gr->mat > 0 && gr->mat <= nb_tex ? tex[gr->mat - 1].drapeau : 0; if ((dr != 1 && dr != 3) || gr->lod == 2 || gr->lod == 5) continue;
+			for (int t = 0; t + 2 < gr->n; t += 3) {
+				SommetC16 *c = gr->c ? gr->c + t : 0; SommetT *v = gr->c ? 0 : gr->v + t; int dedans = 0;
+				const float x = c ? mo->cx + c->x * k : v->x, z = c ? mo->cz + c->z * k : v->z;
+				for (int i = 0; i < nd; i++) { float dx = x - d[i][0], dz = z - d[i][1]; if (d[i][2] > 0 && dx * dx + dz * dz < d[i][2] * d[i][2]) dedans = 1; }
+				if (!dedans) continue;
+				float haut_ = -1e9f; for (int j = 0; j < 3; j++) { float y = c ? mo->cy + c[j].y * k : v[j].y; if (y > haut_) haut_ = y; }
+				if (haut_ - monde_sol(x, z) > 2.2f) continue;   /* feuillage d'un arbre : il reste */
+				if (nb_plis == cap_plis) { int n2 = cap_plis ? cap_plis * 2 : 256; Pli *q = n2 > 4096 ? 0 : realloc(plis, n2 * sizeof *plis); if (!q) { sceKernelDcacheWritebackAll(); return; } plis = q; cap_plis = n2; }
+				Pli *q = &plis[nb_plis++]; q->compact = c != 0;
+				if (c) { q->v = c + 1; for (int j = 0; j < 2; j++) { q->p.s[j * 3] = c[j + 1].x; q->p.s[j * 3 + 1] = c[j + 1].y; q->p.s[j * 3 + 2] = c[j + 1].z; c[j + 1].x = c->x; c[j + 1].y = c->y; c[j + 1].z = c->z; } }
+				else { q->v = v + 1; for (int j = 0; j < 2; j++) { q->p.f[j * 3] = v[j + 1].x; q->p.f[j * 3 + 1] = v[j + 1].y; q->p.f[j * 3 + 2] = v[j + 1].z; v[j + 1].x = v->x; v[j + 1].y = v->y; v[j + 1].z = v->z; } }
+			}
+		}
+	}
+	sceKernelDcacheWritebackAll();
+}
 static void maisons_oublier(void);
 void monde_liberer(void) {
 	if (!morceaux) return;
 	maisons_oublier();
-	ruine_vider();
+	ruine_vider(); plantes_oublier();
 	for (int m = 0; m < nm; m++) {
 		Morceau *mo = &morceaux[m];
 		free(mo->sv); free(mo->si); free(mo->fin);

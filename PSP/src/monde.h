@@ -48,6 +48,8 @@ void monde_abris_ombres(float px, float pz);
 int  monde_ruine_preparer(float cx, float cz);   /* v1.6 : retient la maison (boîte) qui contient ce point ; renvoie le nombre de sommets, 0 si rien */
 void monde_ruine(float k);                       /* 0 = debout, 1 = tas de décombres */
 void monde_ruine_reset(void);                    /* remet la maison debout */
+void monde_plantes_ecarter(const float (*d)[3], int nd);   /* 28/12 : cache les plantes basses dans ces disques (x, z, rayon) le temps d'un plan filmé */
+void monde_plantes_remettre(void);
 /* 24/12 : maisons où l'on entre (maisons.c). Repère de la maison : porte sur la face +z ; xd = centre de la porte, xf et xf2 = fenêtres de façade et du fond. */
 typedef struct { float cx, cz, c, s, hx, hz, h, y0, xd, xf, xf2; int habitee; } Maison;
 int monde_maisons_ouvrir(int n_max, const float (*exclus)[2], int nb_ex);   /* une fois, juste après monde_charger */
