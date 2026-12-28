@@ -1,0 +1,4 @@
+pc_normal: 99373
+pc_leger: 24985
+android_normal: 15701
+android_leger: 9139
