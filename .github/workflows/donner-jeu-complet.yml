@@ -1,0 +1,34 @@
+# MAKILA complet, en un seul fichier, dans une Release de ce dépôt PRIVÉ (lien direct, connexion GitHub). Ne publie rien dans un dépôt public ni sur le site.
+# Le zip (plus de 100 Mo) est posé en morceaux dans la branche « morceaux-complet », avec son empreinte et l'étiquette de la version.
+# Bouton : onglet Actions > Donner MAKILA complet > Run workflow. Un push sur « morceaux-complet » fait seulement l'essai, sans Release.
+name: Donner MAKILA complet
+on:
+  workflow_dispatch:
+  push:
+    branches: [morceaux-complet]
+permissions:
+  contents: write
+jobs:
+  donner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Réunir et contrôler le fichier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh auth setup-git
+          git clone -q --depth 1 --single-branch -b morceaux-complet "https://github.com/$GITHUB_REPOSITORY" /tmp/m
+          cd /tmp/m
+          cat MAKILA_COMPLET.zip.partie-* > /tmp/MAKILA_COMPLET.zip
+          (cd /tmp && sha256sum -c /tmp/m/MAKILA_COMPLET.zip.sha256 && unzip -tq MAKILA_COMPLET.zip && ls -l MAKILA_COMPLET.zip)
+      - name: Créer la Release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG="$(cat /tmp/m/VERSION)"
+          gh release create "$TAG" /tmp/MAKILA_COMPLET.zip --repo "$GITHUB_REPOSITORY" --title "MAKILA complet ($TAG)" --notes-file /tmp/m/NOUVEAUTES.md
+          echo "Release : https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
