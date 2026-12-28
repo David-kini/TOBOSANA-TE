@@ -16,6 +16,7 @@
 #include <math.h>
 #include "callbacks.h"
 #include "graphismes.h"
+#include "realisme.h"
 #include "gu_base.h"
 #include "perso.h"
 #include "monde.h"
@@ -1450,6 +1451,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 #ifndef PORTABLE
 	if (he_ok) { if (!pr_active) pr_camera(ex, ey, ez, cx, cy, cz, fov); he_preparer(ex, ez); }
 #endif
+	if (!pr_active) pr_camera(ex, ey, ez, cx, cy, cz, fov);   /* realisme.c s'en sert aussi */
 	if (!pr_active) {
 		if (climat) climat_ciel(ex, ey, ez);
 		if (lointain_present()) lointain_dessiner(ex, ey, ez, dx, dz); else monde_dessiner_horizon(ex, ez);   /* 27/12 : volcan, faubourgs et lac, si la ville en a */
@@ -1977,7 +1979,7 @@ static void options_sauver(void) {
 }
 static void options_charger(void) {
 #ifdef TEST_FICHIER   /* essais : forme et pièces du HUD, vue ; « forme=2 », « pieces=255 », « vue=3 » */
-	hud_forme = essai("forme", hud_forme); hud_pieces = essai("pieces", hud_pieces); vue_choix = essai("vue", vue_choix); gfx_choisir(essai("gfx", gfx_choix));
+	hud_forme = essai("forme", hud_forme); hud_pieces = essai("pieces", hud_pieces); vue_choix = essai("vue", vue_choix); gfx_choisir(essai("gfx", gfx_choix)); rl_actif = essai("rl", 1);
 #endif
 	unsigned char o[15] = {0}; FILE *f = fopen(F_OPT, "rb"); if (!f) return;
 	int n = fread(o, 1, 15, f);   /* 9 octets (v1.3) ou 10 (v1.4, avec la langue) */
@@ -2523,9 +2525,10 @@ int main(void) {
 			  int k = (int)(temps_scene / 1.6f) % NVL; const float *v = VL[k];
 			  dessiner_3d(v[0], monde_sol(v[0], v[2]) + v[1], v[2], v[3], monde_sol(v[3], v[5]) + v[4], v[5]); }
 #elif defined(TEST_VUESF)   /* 27/12 : vues lues dans ms0:/vues.txt (« x y z cap tangage champ » en mètres et degrés, y au-dessus du sol), une par seconde, sans recompiler ; carte et climat de la mission TEST_VUESF */
-			{ static float vf[64][6]; static int nvf = -1; if (nvf < 0) { nvf = 0; FILE *f = fopen("ms0:/vues.txt", "r"); if (f) { while (nvf < 64 && fscanf(f, "%f %f %f %f %f %f", &vf[nvf][0], &vf[nvf][1], &vf[nvf][2], &vf[nvf][3], &vf[nvf][4], &vf[nvf][5]) == 6) nvf++; fclose(f); } charger_carte(TEST_VUESF); if (TEST_VUESF != 19) nb_persos = 0; temps_scene = 0; }
+			{ static float vf[64][6]; static int nvf = -1; if (nvf < 0) { nvf = 0; FILE *f = fopen("ms0:/vues.txt", "r"); if (f) { while (nvf < 64 && fscanf(f, "%f %f %f %f %f %f", &vf[nvf][0], &vf[nvf][1], &vf[nvf][2], &vf[nvf][3], &vf[nvf][4], &vf[nvf][5]) == 6) nvf++; fclose(f); } charger_carte(TEST_VUESF); if (TEST_VUESF != 19) nb_persos = 0; if (TEST_VUESF >= 13 && TEST_VUESF <= 15) { k12_lac = 1; if (TEST_VUESF > 13) { lac_z0 = 8; lac_clair = 0.42f; } } temps_scene = 0; }
 			  int k = (int)(sceKernelGetSystemTimeLow() * 1e-6f - 6); if (k < 0) k = 0; if (k >= nvf) k = nvf - 1; const float *v = vf[k < 0 ? 0 : k]; float a = v[3] * PI / 180, t = v[4] * PI / 180, y = monde_sol(v[0], v[2]) + v[1]; fov = v[5];
 			  dessiner_3d(v[0], y, v[2], v[0] + sinf(a) * cosf(t) * 10, y + sinf(t) * 10, v[2] + cosf(a) * cosf(t) * 10);
+			  rl_image(); perso_tex_oublier();
 			  static int ecrit = -1; if (k != ecrit) { ecrit = k; FILE *f = fopen("ms0:/vues_res.txt", "a"); if (f) { fprintf(f, "vue %d triangles %d appels %d morceaux %d\n", k, monde_stat_tris, monde_stat_appels, nb_morceaux_vus); fclose(f); } } }
 #elif defined(TEST_VUES)   /* v1.1 : 8 vues fixes de référence (2 s chacune) pour les comparaisons avant / après, même caméra */
 			{ static const float V[11][6] = {
@@ -2848,6 +2851,7 @@ int main(void) {
 			cam_x += (vx - cam_x) * k; cam_y += (vy - cam_y) * k; cam_z += (vz - cam_z) * k;
 			dessiner_3d(cam_x, cam_y, cam_z, px + fx * 6, patrick->y + 1.45f, pz + fz * 6);
 			}
+			if (!pr_active) { rl_image(); perso_tex_oublier(); }
 			if (pr_active) { pr_image(gfx->lueur); monde_tex_oublier(); perso_tex_oublier(); }   /* lueur du soir et bords assombris, avant le HUD */
 #ifndef CAPTURE_SANS_HUD
 #ifndef PORTABLE

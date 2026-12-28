@@ -10,6 +10,7 @@
 #include "graphismes.h"
 #include "climat.h"
 #include "gu_base.h"
+#include "realisme.h"
 static float sol_terrain(float x, float z);   /* le terrain seul ; monde_sol ajoute le plancher des maisons ouvertes */
 
 static int nm, n; static float x0, z0, pas; static float *haut;
@@ -132,6 +133,9 @@ static int nb_cercles; static Cercle *cercles;
 static float cercle_rmax;
 static int cercle_ordre(const void *a, const void *b) { float d = ((const Cercle *)a)->x - ((const Cercle *)b)->x; return d < 0 ? -1 : d > 0; }
 static void cercles_ranger(void) { qsort(cercles, nb_cercles, sizeof(Cercle), cercle_ordre); cercle_rmax = 0; for (int i = 0; i < nb_cercles; i++) if (cercles[i].r > cercle_rmax) cercle_rmax = cercles[i].r; }
+static u8 flaque[MAX_TEX];   /* 1 : cette texture montre de l'eau (flaques) */
+static int eau_couleur(u32 o) { int r = o & 255, v = o >> 8 & 255, b = o >> 16 & 255, mx = r > v ? r : v, mn = r < v ? r : v; if (b > mx) mx = b; if (b < mn) mn = b; return (o >> 24) > 0x80 && mx - mn < 20 && b >= r - 8 && mx > 50; }
+static u32 *feuille0[MAX_TEX]; static int contre_jour;   /* palettes des feuillages sous le climat du moment (feuilles_soleil) */
 int monde_nb_points; PointCarte *monde_points;
 float monde_demi;
 
@@ -147,7 +151,7 @@ int monde_charger(const char *chemin) {
 	cm = 8; if (v4) { fread(&u, 4, 1, f); cm = u; fread(&u, 4, 1, f); mat_herbe = u; }
 	haut = malloc(4 * n * n); fread(haut, 4, n * n, f);
 	if (v4) { herbe = malloc((n - 1) * (n - 1)); fread(herbe, 1, (n - 1) * (n - 1), f); }
-	fread(&u, 4, 1, f); nb_tex = u;
+	fread(&u, 4, 1, f); nb_tex = u; rl_reserver();
 	for (int i = 0; i < nb_tex && i < MAX_TEX; i++) {
 		Tex *t = &tex[i];
 		u16 h4[4]; fread(h4, 2, 4, f); t->w = h4[0]; t->h = h4[1]; t->niv = h4[2]; t->drapeau = h4[3] & 255; t->court = h4[3] >> 8;   /* 27/12 : court : rien au-delà de 100 m (ombres au sol, pelouse, marquages, trottoirs) */
@@ -161,12 +165,17 @@ int monde_charger(const char *chemin) {
 		for (int l = 0; l < t->niv; l++) {
 			int w = t->w >> l, h = t->h >> l;
 			fread(tmp, 1, w * h, f);
+			if (!l) { flaque[i] = 0; if (t->drapeau == 4) { int e = 0; for (int k = 0; k < w * h; k++) e += eau_couleur(t->clut0[tmp[k]]); flaque[i] = e > w * h / 25; } }
+			if (l < 2 && w * h > 32 * 32 && t->w <= 256 && (t->drapeau == 0 || t->drapeau == 4)) rl_relief(tmp, w, h, t->clut0, i == 0 || t->drapeau == 4 || (v4 && i + 1 == mat_herbe) ? 6 : 12);   /* pas les planches d'enseignes (512) ni les feuillages */
 			gu_swizzle8(ecrire, tmp, w, h);
 			t->px[l] = dest; dest += w * h; ecrire += w * h;
 		}
 		free(tmp);
 		if (t->vram) monde_tex_vram += total; else { monde_tex_ram += total; sceKernelDcacheWritebackAll(); }
 	}
+#ifdef TEST_MEM
+	extern unsigned rl_us; { FILE *g = fopen("ms0:/rl.txt", "a"); if (g) { fprintf(g, "relief %u ms\n", rl_us / 1000); fclose(g); } } unsigned rl_t0 = sceKernelGetSystemTimeLow(), rl_s = 0;
+#endif
 	morceaux = calloc(nm, sizeof(Morceau));
 	for (int i = 0; i < nm; i++) {
 		Morceau *m = &morceaux[i];
@@ -175,6 +184,13 @@ int monde_charger(const char *chemin) {
 		m->nsv = a[0]; m->nsi = a[1]; m->ng = u;
 		if (v4) fread(m->part, 2, 4, f);
 		m->sv = memalign(16, sizeof(SommetT) * m->nsv); fread(m->sv, sizeof(SommetT), m->nsv, f);
+#ifdef TEST_MEM
+		rl_t0 = sceKernelGetSystemTimeLow();
+#endif
+		for (int k = 0; k < m->nsv; k++) m->sv[k].c = rl_bruit_sol(m->sv[k].c, m->sv[k].x, m->sv[k].z);
+#ifdef TEST_MEM
+		rl_s += sceKernelGetSystemTimeLow() - rl_t0; if (i == nm - 1) { FILE *g = fopen("ms0:/rl.txt", "a"); if (g) { fprintf(g, "bruit %u ms\n", rl_s / 1000); fclose(g); } }
+#endif
 		m->si = memalign(16, 2 * m->nsi + 2); fread(m->si, 2, m->nsi, f);
 		if (m->nsi & 1) fseek(f, 2, SEEK_CUR);
 		m->g = calloc(m->ng ? m->ng : 1, sizeof(Groupe));
@@ -374,7 +390,7 @@ void monde_liberer(void) {
 	}
 	free(morceaux); morceaux = 0;
 	for (int i = 0; i < nb_tex && i < MAX_TEX; i++) { free(tex[i].clut); free(tex[i].clut0); if (!tex[i].vram) free(tex[i].px[0]); }
-	nb_tex = 0; tex_actuelle = -1; monde_tex_vram = monde_tex_ram = 0;
+	rl_oublier(); memset(flaque, 0, sizeof flaque); for (int i = 0; i < MAX_TEX; i++) { free(feuille0[i]); feuille0[i] = 0; } nb_tex = 0; tex_actuelle = -1; monde_tex_vram = monde_tex_ram = 0;
 	gu_vram_reset();
 	free(herbe); herbe = 0; v4 = 0; cm = 8;
 	free(haut); haut = 0; free(horizon); horizon = 0; free(boites); boites = 0; free(cercles); cercles = 0; free(monde_points); monde_points = 0;
@@ -481,8 +497,49 @@ static void dessiner_poses(int nb) {
 	}
 	sceGuDepthOffset(0);
 }
+/* 28/12 : feuilles à contre-jour : la lumière les traverse, elles deviennent plus claires et plus jaunes quand on regarde vers le soleil. Seule la palette change, par petits pas */
+static void feuilles_soleil(float dx, float dz) {
+	float s[3]; int q = 0; if (rl_actif && gfx->realisme && rl_soleil(s)) { float c = (s[0] * dx + s[2] * dz) / (sqrtf(s[0] * s[0] + s[2] * s[2]) + 1e-4f); if (c > 0) q = (int)(c * c * 20 + 0.5f); }
+	if (q == contre_jour) return; contre_jour = q;
+	for (int i = 0; i < nb_tex && i < MAX_TEX; i++) {
+		Tex *t = &tex[i]; if (!feuille0[i]) continue; const float g[3] = {1 + q * 0.014f, 1 + q * 0.015f, 1};
+		for (int k = 0; k < 256; k++) { u32 o = feuille0[i][k], r = o & 0xff000000; for (int c = 0; c < 3; c++) { int v = (int)((o >> c * 8 & 255) * g[c]); r |= (u32)(v > 255 ? 255 : v) << c * 8; } t->clut[k] = r; }
+		sceKernelDcacheWritebackRange(t->clut, 1024);
+	}
+}
+/* reflet du ciel et des arbres sur les ruisseaux de la carte (drapeau 6) */
+static void ruisseaux_reflet(int nb) {
+	int pris = 0;
+	for (int mat = 1; mat <= nb_tex; mat++) if (tex[mat - 1].drapeau == 6) for (int j = 0; j < nb; j++) {
+		Morceau *m = &morceaux[vus[j]]; if (vus_d2[j] > (90 + m->r) * (90 + m->r)) continue;
+		for (int g = 0; g < m->ng; g++) {
+			Groupe *gr = &m->g[g]; if (gr->mat != mat || !lod_visible(gr->lod, vus_d2[j], m->r)) continue;
+			if (!pris) { if (!rl_reflet_debut(1)) return; pris = 1; sceGuDepthOffset(16); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0x5c5c58, 0xb0b0b0); }
+			if (gr->c) { rl_reflet_carte(m->cx, m->cy, m->cz, m->r); vent_matrice(0, 0, m); sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_16BIT | GU_COLOR_5650 | GU_VERTEX_16BIT | GU_TRANSFORM_3D, gr->n, 0, gr->c); vent_matrice(0, 0, 0); }
+			else { rl_reflet_carte(0, 0, 0, 1); sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, gr->n, 0, gr->v); }
+		}
+	}
+	/* flaques des chemins : la partie mouillée de la texture est repérée au pochoir, puis reçoit le reflet */
+	for (int mat = 1; mat <= nb_tex; mat++) if (flaque[mat - 1]) {
+		static u32 masque[256] __attribute__((aligned(16))); int fait = 0;
+		for (int p = 0; p < 2; p++) for (int j = 0; j < nb; j++) {
+			Morceau *m = &morceaux[vus[j]]; if (vus_d2[j] > (45 + m->r) * (45 + m->r)) continue;
+			for (int g = 0; g < m->ng; g++) {
+				Groupe *gr = &m->g[g]; if (gr->mat != mat || gr->c || !lod_visible(gr->lod, vus_d2[j], m->r)) continue;
+				if (!pris) { if (!rl_reflet_debut(1)) return; pris = 1; }
+				if (fait == p) { fait = p + 1; sceGuEnable(GU_STENCIL_TEST); sceGuDepthOffset(32);
+					if (!p) { sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0); sceGuTexProjMapMode(GU_UV); choisir_tex(mat); for (int k = 0; k < 256; k++) masque[k] = eau_couleur(tex[mat - 1].clut0[k]) ? 0xffffffff : 0; sceKernelDcacheWritebackRange(masque, 1024); sceGuClutLoad(32, masque); sceGuTexFlush();
+						sceGuEnable(GU_ALPHA_TEST); sceGuAlphaFunc(GU_GREATER, 0x80, 0xff); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0, 0xffffff); sceGuStencilFunc(GU_ALWAYS, 0x5a, 0xff); sceGuStencilOp(GU_KEEP, GU_KEEP, GU_REPLACE); }
+					else { sceGuDisable(GU_ALPHA_TEST); rl_reflet_debut(0); sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xa0a0a0, 0x585858); sceGuStencilFunc(GU_EQUAL, 0x5a, 0xff); sceGuStencilOp(GU_KEEP, GU_KEEP, GU_ZERO); rl_reflet_carte(0, 0, 0, 1); } }
+				sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, gr->n, 0, gr->v);
+			}
+		}
+		if (fait) { sceGuDisable(GU_STENCIL_TEST); sceGuDisable(GU_ALPHA_TEST); if (fait == 1) break; }
+	}
+	if (pris) { sceGuDepthOffset(0); rl_reflet_fin(); }
+}
 int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
-	int nb = 0; tex_actuelle = -1;
+	int nb = 0; tex_actuelle = -1; feuilles_soleil(dx, dz);
 	regler_detail(); monde_stat_tris = monde_stat_appels = monde_stat_tex = 0;
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumUpdateMatrix();
 	float k = monde_tan_h * 1.08f + 0.05f, kr = sqrtf(1 + k * k);
@@ -543,14 +600,14 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 				if (pose) vent_matrice(0, 0, 0);
 			}
 		}
-	choisir_tex(0);
+	ruisseaux_reflet(nb); choisir_tex(0);
 	sceGuDisable(GU_TEXTURE_2D); tex_actuelle = -1;
 	return nb;
 }
 
 /* pack 04 : le climat ne touche ni à la géométrie ni aux textures, seulement aux palettes (sol, routes, plantes, murs, ombres) et à la couleur des collines */
 #define NB_CRETE (48 * 6)   /* collines : les derniers sommets de la liste « horizon » ; avant eux, l'ancien dôme de ciel s'il y en a un */
-void monde_climat(const Climat *c) {
+void monde_climat(const Climat *c) { contre_jour = 0;
 	for (int i = 0; i < nb_tex && i < MAX_TEX; i++) {
 		Tex *t = &tex[i];
 		const float *g = !c ? 0 : t->drapeau == 4 ? c->g_route : (t->drapeau == 1 || t->drapeau == 3) ? c->g_plante : (i == 0 || (v4 && i + 1 == mat_herbe)) ? c->g_sol : c->g_mur;
@@ -568,6 +625,7 @@ void monde_climat(const Climat *c) {
 			t->clut[k] = o;
 		}
 		sceKernelDcacheWritebackRange(t->clut, 1024);
+		if (t->drapeau == 1 || t->drapeau == 3) { if (!feuille0[i]) feuille0[i] = malloc(1024); if (feuille0[i]) memcpy(feuille0[i], t->clut, 1024); } else { free(feuille0[i]); feuille0[i] = 0; }
 	}
 	if (c && nb_hor >= NB_CRETE) {   /* collines : pied fondu dans le lointain, versants plus verts, sommets plus bleus */
 		SommetC *h = horizon + nb_hor - NB_CRETE;

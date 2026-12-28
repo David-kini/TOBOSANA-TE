@@ -15,6 +15,7 @@ typedef struct {
 	float herbe_min, herbe_max;      /* herbe haute de la prairie */
 	int lueur;               /* prairie : lueur du soir, qui relit toute l'image (lent sur un petit téléphone), poussières et braises */
 	float particules;        /* feu, fumée, pluie */
+	int realisme;            /* 28/12, realisme.c : reflets de l'eau, rayons, halo, courbe de cinéma, feuilles à contre-jour ; relit l'image comme la lueur de la prairie */
 } Graphismes;
 extern const Graphismes GRAPHISMES[GFX_NB], *gfx; extern int gfx_choix;
 void gfx_choisir(int n);

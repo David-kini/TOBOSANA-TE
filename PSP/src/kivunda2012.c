@@ -604,6 +604,7 @@ static float riv_centre(float x) { return RIV_Z + sinf(x * 0.035f) * 6.0f + sinf
 static int dans_riviere(float x, float z) { return k12_riviere && fabsf(z - riv_centre(x)) < RIV_L; }
 static void dessiner_lac(float ex, float ez) {   /* v1.6 : nappe d'eau horizontale, coupée par le terrain (la rive se dessine toute seule) */
 	if (!k12_lac) return;
+	if (rl_actif && gfx->realisme && climat) { rl_lac(temps_scene, LAC_Y, lac_z0, lac_clair); return; }   /* 28/12 : reflets, Fresnel, caustiques */
 	float t = temps_scene, x0 = floorf((ex - 130) / 10) * 10, z0 = floorf((ez - 130) / 10) * 10; if (z0 < lac_z0) z0 = lac_z0;
 	sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_CULL_FACE); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumUpdateMatrix();
@@ -654,7 +655,7 @@ static void dessiner_riviere(float ex, float ez) {   /* ruban d'eau boueuse qui 
 		}
 		sceGuDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, n, 0, v);
 	}
-	sceGuDisable(GU_BLEND); sceGuEnable(GU_CULL_FACE);
+	sceGuDisable(GU_BLEND); sceGuEnable(GU_CULL_FACE); rl_riviere(temps_scene, ex, riv_centre, RIV_L);
 	(void)ez;
 }
 
@@ -705,6 +706,9 @@ static void k12_ombres_engins(float ex, float ez) {   /* v1.5 : ombre de contact
 	}
 }
 static void k12_dessiner_engins(float ex, float ez, float dx, float dz) {
+	/* 28/12 : tôle peinte et vitres : reflet du soleil, plus serré que sur les tissus et la peau, qui restent mats */
+	float so[3]; const int brille = rl_actif && gfx->realisme && climat && rl_soleil(so);
+	if (brille) { ScePspFVector3 s = {so[0], so[1], so[2]}; sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE_AND_SPECULAR, &s); sceGuLightColor(0, GU_SPECULAR, climat_abgr(climat->soleil)); sceGuMaterial(GU_SPECULAR, 0xff909090); sceGuSpecular(16.0f); }
 	for (int i = 0; i < MAX_ENGINS; i++) {
 		Engin *e = &engins[i]; if (!e->actif || e->y < -100) continue;   /* y < -100 : l'hélicoptère attend son entrée */
 		float qx = e->x - ex, qz = e->z - ez; if (qx * qx + qz * qz > 110 * 110 || qx * dx + qz * dz < -8) continue;
@@ -801,6 +805,7 @@ static void k12_dessiner_engins(float ex, float ez, float dx, float dz) {
 		boite3d(k12_ak_x, y, k12_ak_z, 0.6f, 0, -0.06f, 0.1f, 0.03f, 0.03f, 0.1f, 0xff1c2024);
 		sceGuEnable(GU_LIGHTING);
 	}
+	if (brille) { sceGuMaterial(GU_SPECULAR, 0xff000000); ScePspFVector3 q = {so[0], so[1], so[2]}; sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE, &q); }
 }
 
 /* ================================================================== script des missions */
