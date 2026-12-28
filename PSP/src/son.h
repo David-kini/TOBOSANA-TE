@@ -18,6 +18,7 @@ enum { SON_TIR, SON_TIR_LOIN, SON_RECHARGE, SON_IMPACT, SON_VIDE, SON_TOUCHE, SO
        SON_TIR_SNIPER, SON_TIR_SILENCE, SON_TIR_POMPE, SON_TIR_PISTOLET, SON_TIR_PM,   /* 26/12 : armes des FARDC (outils/sons_armes.py) */
        SON_HELICO, SON_TIR_LASER, SON_TIR_MITR,   /* 26/12, soir : la bataille d'ouverture (outils/sons_bataille.py) */
        SON_OBJ_NEUF, SON_OBJ_FAIT,   /* 27/12 : interface (outils/sons_interface.py) */
+       SON_HERBE0, SON_HERBE1, SON_HERBE2, SON_HERBE3, SON_AK, SONP_POMPE, SONP_CHANGER, SONP_COUPE, SONP_CHARGEUR_OTE, SONP_CHARGEUR_MIS, SONP_CULASSE,   /* 28/12 : bruits de la prairie d'essai (outils/heros/exporter_heros.py) */
        NB_SONS };
 int son_init(const char *chemin);
 /* volume 0..1, panoramique -1 (gauche) .. 1 (droite) */

@@ -5,7 +5,7 @@
    Repère : x = est, y = haut, z = sud (le nord, vers la vallée, est -z), comme les cartes. main.c n'utilise que les fonctions pr_*. */
 #include <psptypes.h>
 typedef struct { float x, y, z; } V3;
-typedef struct { V3 pied, dir; float vitesse, ombre; int regard, qui; } Foulee;    /* un marcheur ; qui : numéro stable, 0 à PR_MARCHEURS - 1 */
+typedef struct { V3 pied, dir; float vitesse, ombre; int regard, qui; float couche; } Foulee;    /* un marcheur ; qui : numéro stable, 0 à PR_MARCHEURS - 1 ; couche : 1 = allongé de tout son long */
 #define PR_MARCHEURS 64
 int pr_charger(void);                                  /* data/prairie_*.bin et data/prairie_decor.bin ; 0 si tout est là (sinon rien ne reste en mémoire) */
 void pr_liberer(void);

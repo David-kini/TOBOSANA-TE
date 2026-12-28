@@ -46,7 +46,7 @@ int terrain_charger(const char *chemin); void terrain_rendre(void);
 float terrain_y(float x, float z), terrain_bord(float x, float z), terrain_soleil(float x, float z);
 void terrain_dessiner(void); void terrain_voile(void);
 int herbe_charger(const char *chemin); void herbe_rendre(void);
-void herbe_maj(float dt, const Foulee *l, int n); void herbe_dessiner(float t); V3 herbe_vent(float x, float z, float t);
+void herbe_maj(float dt, const Foulee *l, int n); void herbe_dessiner(float t); int herbe_couper(V3 q, float rayon); V3 herbe_vent(float x, float z, float t);
 int effets_charger(const char *chemin); void effets_rendre(void);
 void effets_maj(float dt, float t); void effets_vallee(float t); void effets_dessiner(float t); void effets_image(int lueur);
 extern const V3 SOLEIL;                                /* vers le soleil */
