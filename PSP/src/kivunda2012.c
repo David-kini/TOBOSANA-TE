@@ -1095,7 +1095,7 @@ static void m4_maj(float dt) {
 }
 
 /* ---------------------------------------------------------------- missions 05 et 06 : le convoi (route de Mabila) */
-static const float ROUTE[11][2] = {{-108, -158}, {-95, -120}, {-75, -90}, {-62, -60}, {-45, -30}, {-25, 0}, {-5, 25}, {8, 50}, {25, 85}, {45, 115}, {62, 150}};
+static const float ROUTE[11][2] = {{-108, -158}, {-102, -128}, {-88, -90}, {-70, -60}, {-52, -30}, {-40, -10}, {-18.2f, 20}, {3.6f, 50}, {33.5f, 91}, {47, 114}, {62, 150}};   /* 28/12 : dans l'axe de la route et sur le pont (avant, 6 m à côté : le camion traversait une maison) */
 static Engin *conv; static int m5_dehors;   /* Patrick vu du dehors pendant son sommeil */ static Perso *m5_joel, *m5_kal;
 static void enfants_plateau(void) {   /* les quatre écoliers sur le plateau de notre camion, contre la cabine */
 	static const float P[NB_POTES][2] = {{0.28f, -0.55f}, {-0.55f, -1.15f}, {0.02f, -1.2f}, {0.6f, -1.2f}};
