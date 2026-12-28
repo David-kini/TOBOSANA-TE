@@ -4,6 +4,7 @@
 #include <pspgum.h>
 #include <pspge.h>
 #include "gu_base.h"
+#include "graphismes.h"
 
 unsigned int __attribute__((aligned(16))) gu_liste[262144];
 
@@ -81,6 +82,9 @@ void gu_fin_image(void) {
 	sceGuSync(0, 0);
 #endif
 	sceDisplayWaitVblankStart();
+#ifndef PORTABLE   /* graphismes faibles : 30 images par seconde, régulières (une image déjà longue n'attend pas une fois de plus) */
+	{ static unsigned avant; while (gfx->images > 1 && sceDisplayGetVcount() - avant < (unsigned)gfx->images) sceDisplayWaitVblankStart(); avant = sceDisplayGetVcount(); }
+#endif
 #ifdef PORTABLE
 	sceGuSwapBuffers();
 #else

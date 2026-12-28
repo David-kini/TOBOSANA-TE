@@ -7,6 +7,7 @@
 #include <string.h>
 #include "monde.h"
 #include "feu.h"
+#include "graphismes.h"
 #include "climat.h"
 
 #define MAX_FEUX 64
@@ -110,7 +111,7 @@ void feu_maj(float dt, float cx, float cz) {
 	/* budget : nombre de feux proches -> qualité réduite quand il y en a plusieurs */
 	int proches = 0;
 	for (int i = 0; i < nb_feux; i++) { float dx = feux[i].x - cx, dz = feux[i].z - cz; if (dx * dx + dz * dz < PORTEE_EMIT * PORTEE_EMIT && feux[i].force > 0.02f) proches++; }
-	float q = proches > 0 ? (float)(MAX_FP - 20) / (proches * 22.0f) : 1; if (q > 1) q = 1;
+	float q = proches > 0 ? (float)(MAX_FP - 20) / (proches * 22.0f) : 1; if (q > 1) q = 1; q *= gfx->particules;
 	for (int i = 0; i < nb_feux; i++) {
 		Feu *f = &feux[i];
 		if (f->ext0 > 0) { f->ext -= dt; f->force = f->ext > 0 ? f->ext / f->ext0 : 0; f->force *= f->force * (3 - 2 * f->force); if (f->ext < 0) f->ext = 0; }

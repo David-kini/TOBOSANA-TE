@@ -5,7 +5,7 @@
    3. La bataille autour : rafales au loin, obus qui tombent à distance, feux.
    Règle gardée : aucun enfant n'est jamais touché, ni visé. Une balle qui passe près d'un enfant le fait fuir, c'est tout. */
 #define FOULE_MAX 28
-#define FOULE_VUE 14       /* habitants dessinés en même temps, au plus (fluidité) */
+#define FOULE_VUE 20       /* habitants dessinés en même temps, au plus (fluidité) ; le réglage « Graphismes » fixe la vraie limite : 7, 14 ou 20 */
 #define FOULE_VUE_MIN 4    /* quand l'image ralentit, les plus lointains ne sont plus dessinés, jusqu'à ce nombre */
 /* par mission : habitants autour de Patrick, intensité de la bataille (0 à 3), maisons ouvertes sur la carte */
 typedef struct { int foule, guerre, maisons; } Ville;
@@ -18,11 +18,12 @@ typedef struct { float x, y, z, a, cd; int n; } Poste; static Poste postes[3];
 static struct { int h, n; float cd, x, z; } rafale_v;   /* rafale en cours sur un habitant adulte */
 
 static int est_enfant(const Perso *p) { return (int)p->vit == 2 || (int)p->vit == 4; }
-static int foule_vue = FOULE_VUE; static float vue_cd, vue_essai = 5;   /* nombre dessiné, réglé en continu sur les images par seconde */
+static int foule_vue = 14; static float vue_cd, vue_essai = 5;   /* nombre dessiné, réglé en continu sur les images par seconde */
 static void foule_regler(float dt) {
+	if (foule_vue > gfx->foule) foule_vue = gfx->foule;
 	if ((vue_cd -= dt) > 0) return;
-	if (ips_lisse < 55) { if (foule_vue > FOULE_VUE_MIN) { foule_vue -= foule_vue > 9 ? 2 : 1; vue_essai = vue_essai < 20 ? vue_essai + 2 : 20; } vue_cd = 0.7f; }
-	else if (ips_lisse > 58.5f && foule_vue < FOULE_VUE) { foule_vue++; vue_cd = vue_essai; }
+	if (ips_vues() < 55) { if (foule_vue > FOULE_VUE_MIN) { foule_vue -= foule_vue > 9 ? 2 : 1; vue_essai = vue_essai < 20 ? vue_essai + 2 : 20; } vue_cd = 0.7f; }
+	else if (ips_vues() > 58.5f && foule_vue < gfx->foule) { foule_vue++; vue_cd = vue_essai; }
 }
 #ifdef TEST_MESURE   /* mesurer séparément : -DTEST_MESURE={foule,guerre,maisons} */
 #define villes villes_test
@@ -36,7 +37,7 @@ static int sol_libre(float x, float z, float r) {
 	float a = x, b = z; monde_pousser(&a, &b, r); return fabsf(a - x) + fabsf(b - z) < 0.12f;
 }
 static void ville_reset(void) {
-	memset(foule, 0, sizeof foule); memset(postes, 0, sizeof postes); rafale_v.n = 0; ville_t = 0; foule_cd = 0; victime_cd = 6; obus_cd = 7; poste_cd = 2; secourus = 0; ville_feux = 0; nb_panaches = 0; conseil_t = 0; foule_vue = FOULE_VUE; vue_cd = 2; vue_essai = 5;
+	memset(foule, 0, sizeof foule); memset(postes, 0, sizeof postes); rafale_v.n = 0; ville_t = 0; foule_cd = 0; victime_cd = 6; obus_cd = 7; poste_cd = 2; secourus = 0; ville_feux = 0; nb_panaches = 0; conseil_t = 0; foule_vue = gfx->foule; vue_cd = 2; vue_essai = 5;
 }
 /* maisons ouvertes : choisies au chargement de la carte ; ni celle de la mission 03, ni celles qui brûlent */
 static void ville_maisons(int carte) {

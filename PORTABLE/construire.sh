@@ -11,7 +11,7 @@ un() {
 	emcc $CF "$@" -c "$c" -o "$o"
 }
 P=()
-for f in main lan salle feu campagne perso monde climat hud images_villes son; do un "$J/$f.c" -DJEU_PSP -include "$ICI/compat/fichiers.h" "$@" & P+=($!); done
+for f in main graphismes lan salle feu campagne perso monde climat hud images_villes son; do un "$J/$f.c" -DJEU_PSP -include "$ICI/compat/fichiers.h" "$@" & P+=($!); done
 un "$ICI/src/gu_gl.c" "$@" & P+=($!)
 for f in systeme contenu_port; do un "$ICI/src/$f.c" -include "$ICI/compat/fichiers.h" "$@" & P+=($!); done
 for p in "${P[@]}"; do wait "$p"; done

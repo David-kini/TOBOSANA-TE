@@ -15,6 +15,7 @@
 #include <string.h>
 #include <math.h>
 #include "callbacks.h"
+#include "graphismes.h"
 #include "gu_base.h"
 #include "perso.h"
 #include "monde.h"
@@ -341,10 +342,12 @@ static int mission_ok[NB_MISSIONS + 3] = {0, [1 ... NB_MISSIONS] = 1, [M_LIGNE] 
 _Static_assert(M_DL == CLIMAT_DL, "climat.h : CLIMAT_DL doit valoir M_DL");
 static char mkw_charge[224] = "data/kivunda.mkw";   /* fichier de la carte en mémoire : deux missions qui le partagent ne le rechargent pas */
 static float li_allege;   /* 28/12, en ligne : 0 jusqu'à 10 joueurs, 1 à 40 : soldats simplifiés de plus en plus tôt, ceux qu'on ne voit pas ne sont pas dessinés */
-static float vue_m = VUE;   /* distance d'affichage du climat */
+static float vue_m = VUE;   /* distance d'affichage du climat, raccourcie par les graphismes faibles */
+static void vue_regler(void) { vue_m = climat ? climat->vue : VUE; if (vue_m > gfx->vue) vue_m = gfx->vue; }
+static float ips_vues(void) { return ips_lisse * gfx->images; }   /* fluidité comparée à celle voulue : 60 = tout va bien, aussi quand le jeu est réglé à 30 */
 static int climat_ligne = 11;   /* mission dont la partie en ligne prend le ciel */
 static void regler_climat(int m) {   /* pack 04 : ciel, lumière, visibilité et teintes de la mission */
-	climat_choisir(m == M_LIGNE ? climat_ligne : m); brume_v = climat ? climat_lointain : info[m].brume; vue_m = climat ? climat->vue : VUE;
+	climat_choisir(m == M_LIGNE ? climat_ligne : m); brume_v = climat ? climat_lointain : info[m].brume; vue_regler();
 }
 static void villes_verifier(void) {   /* missions dont la carte est lisible, livrée avec le jeu ou téléchargée ; à refaire après chaque passage dans le menu de téléchargement */
 	contenu_villes(); for (int m = 0; m <= NB_MISSIONS; m++) if (m != 1) mission_ok[m] = contenu_present(info[m].mkw);
@@ -1438,7 +1441,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	sceGuDepthMask(GU_FALSE);
 	sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_BLEND);
 	sceGuEnable(GU_CULL_FACE);
-	sceGuFog(balade ? 55.0f : climat ? climat->debut : 30.0f, balade ? 175.0f : vue_m, BRUME);
+	vue_regler(); { float debut = climat ? climat->debut : 30.0f; if (vue_m >= gfx->vue && debut > vue_m * 0.45f) debut = vue_m * 0.45f; sceGuFog(balade ? 55.0f : debut, balade ? 175.0f : vue_m, BRUME); }
 	float dx = cx - ex, dz = cz - ez, l = sqrtf(dx * dx + dz * dz) + 1e-4f; dx /= l; dz /= l; vu_x = ex; vu_y = ey; vu_z = ez; vu_dx = dx; vu_dz = dz;
 	if (pr_active) {   /* 27/12 : la prairie au crépuscule : son ciel, sa vallée et son sol ; les objets de la carte par-dessus, dans la même brume */
 		pr_camera(ex, ey, ez, cx, cy, cz, fov); pr_fond(temps_prairie); monde_tex_oublier(); BRUME = pr_brume(dx, dz); sceGuFog(14, 330, BRUME);
@@ -1467,12 +1470,12 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	for (int i = 0; i < nb_vus; i++) {
 		Perso *p = vus[i];
 		float qx = p->x - ex, qz = p->z - ez;
-		if (qx * qx + qz * qz > 45 * 45) continue;
+		if (qx * qx + qz * qz > gfx->ombre * gfx->ombre) continue;
 		if (qx * dx + qz * dz < -2 || fabsf(qx * dz - qz * dx) > (qx * dx + qz * dz) * (monde_tan_h * 1.08f + 0.05f) + 4) continue;   /* 24/12 : rien pour ceux qu'on ne voit pas */
 		if (p == patrick && (k12_volant || (vue_fps && !cine_actif && k12_rail) || he_dessine())) continue;
 		monde_ombre_loin(qx * qx + qz * qz > 12 * 12);
 		if (p->etat == E_MORT) monde_ombre_corps(p->x + sinf(p->a) * 0.6f, p->z + cosf(p->a) * 0.6f, sinf(p->a), cosf(p->a));
-		else monde_ombre_perso(p->x, p->z, p->type == T_CIVIL ? 1.6f : 1.8f, climat ? 0.75f : 0.62f, climat ? monde_fondu(qx * qx + qz * qz, 33, 45) : 1);
+		else monde_ombre_perso(p->x, p->z, p->type == T_CIVIL ? 1.6f : 1.8f, climat ? 0.75f : 0.62f, climat ? monde_fondu(qx * qx + qz * qz, gfx->ombre * 0.73f, gfx->ombre) : 1);
 	}
 	monde_ombre_loin(0);
 	k12_ombres_engins(ex, ez); monde_abris_ombres(ex, ez);
@@ -1502,15 +1505,15 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		sceGumUpdateMatrix();
 		/* LOD : au-delà de 14 m, version allégée (même squelette, mêmes animations) ; pas de mélange au-delà de 30 m */
 		float d2 = qx * qx + qz * qz;
-		const float zl = fov / FOV_NORMAL, dv = d2 * (zl < 1 ? zl * zl : 1);   /* distance vue à travers la lunette : le sniper garde des soldats détaillés */
-		const Modele *mo = (d2 > LOD_PERSO * LOD_PERSO && p->m->loin) ? p->m->loin : (d2 < LOD_PROCHE * LOD_PROCHE && p->m->proche) ? p->m->proche : p->m;
-		float md = monde_detail(); if (p->m->rang && md < 0.7f) md = 0.7f; md *= md; if (li_allege > 0) md *= 1 - 0.75f * li_allege;   /* image très chargée : versions légères plus tôt ; les nouveaux soldats, déjà légers, gardent leur forme jusqu'à 21 m */
+		const float zl = fov / FOV_NORMAL, kg = 1 / (gfx->perso * gfx->perso), dv = d2 * (zl < 1 ? zl * zl : 1) * kg;   /* distance vue à travers la lunette : le sniper garde des soldats détaillés */
+		const Modele *mo = (d2 * kg > LOD_PERSO * LOD_PERSO && p->m->loin) ? p->m->loin : (d2 * kg < LOD_PROCHE * LOD_PROCHE && p->m->proche) ? p->m->proche : p->m;
+		float md = gfx_choix == GFX_NORMAL ? monde_detail() : 1; if (p->m->rang && md < 0.7f) md = 0.7f; md *= md; if (li_allege > 0) md *= 1 - 0.75f * li_allege;   /* image très chargée : versions légères plus tôt ; les nouveaux soldats, déjà légers, gardent leur forme jusqu'à 21 m */
 		if (p->m->proche && p->m->proche->moyen) {   /* v1.0 : même modèle à toutes les distances (pas de saut d'apparence à 9 m ni à 16 m) */
 			const Modele *q = p->m->proche;
 			float lk = p->taille > 0 ? 0.45f : 1;   /* 24/12 : la foule s'allège plus tôt */
 			mo = dv < LOD_PROCHE * LOD_PROCHE * lk * (1 - 0.6f * li_allege) && !(groupe_serre && cine_actif) ? q : (dv < LOD_PERSO * LOD_PERSO * lk * md || !q->moyen->loin) ? q->moyen : q->moyen->loin;
 		}
-		{ float z = fov / FOV_NORMAL; if (d2 * z * z > LOD_SILHOUETTE * LOD_SILHOUETTE * (k12_helico ? 0.36f : 1) * md && mo->loin) mo = mo->loin; }   /* 27/12 : silhouette (environ 700 triangles) ; la lunette rapproche, elle garde la version précédente */
+		{ float z = fov / FOV_NORMAL; if (d2 * kg * z * z > LOD_SILHOUETTE * LOD_SILHOUETTE * (k12_helico ? 0.36f : 1) * md && mo->loin) mo = mo->loin; }   /* 27/12 : silhouette (environ 700 triangles) ; la lunette rapproche, elle garde la version précédente */
 		/* v1.1 : au-delà de 18 m, les personnages sont plus lumineux (ils se détachaient mal du décor, surtout sous le ciel couvert) */
 		sceGuAmbient(balade ? 0xff808088 : climat ? climat_ambiante(d2, 0) : d2 > 18 * 18 ? (d2 > 30 * 30 ? 0xffd0d0d0 : 0xffc0c0c0) : 0xff9a9a9a);
 		if (p->taille > 0) {   /* habitants de la foule : vêtements de teintes légèrement différentes */
@@ -1620,7 +1623,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	ville_panaches(ex, ez, dx, dz);
 	feu_dessiner(ex, ey, ez, dx, dz);
 	pluie_dessiner(ex, ey, ez, dx, dz);
-	if (pr_active) { pr_air(scene == S_PAUSE ? 0 : prairie_dt, temps_prairie); monde_tex_oublier(); perso_tex_oublier(); }
+	if (pr_active && gfx->lueur) { pr_air(scene == S_PAUSE ? 0 : prairie_dt, temps_prairie); monde_tex_oublier(); perso_tex_oublier(); }
 	sceGuDepthMask(GU_FALSE); sceGuDisable(GU_BLEND);
 }
 
@@ -1965,23 +1968,24 @@ static int lod_v10(Modele *q, const char *moyen, const char *loin) {
 /* ------------------------------------------------------------------ v1.2 : menus (principal, pause, options, crédits, confirmations) */
 #define ORANGE 0xff6894b0
 static int vol_gen = 100, vol_voix = 100, vol_mus = 60, vol_eff = 100;
-/* v1.3 : les options (volumes, vue) sont conservées dans ms0:/PSP/SAVEDATA/MAKILA00000/OPTIONS.BIN : 'MKOP', 5 octets ; langue, difficulté ; 28/12 : la vue de la prairie, puis la forme du HUD et ses pièces (un fichier plus ancien garde les réglages de départ) */
+/* v1.3 : les options (volumes, vue) sont conservées dans ms0:/PSP/SAVEDATA/MAKILA00000/OPTIONS.BIN : 'MKOP', 5 octets ; langue, difficulté ; 28/12 : la vue de la prairie, puis la forme du HUD et ses pièces, puis les graphismes (un fichier plus ancien garde les réglages de départ) */
 #define F_OPT "ms0:/PSP/SAVEDATA/MAKILA00000/OPTIONS.BIN"
 static void options_sauver(void) {
-	unsigned char o[14] = {'M', 'K', 'O', 'P', (unsigned char)vol_gen, (unsigned char)vol_voix, (unsigned char)vol_mus, (unsigned char)vol_eff, (unsigned char)(he_ok ? 1 : vue_fps), (unsigned char)langue, (unsigned char)difficulte, (unsigned char)vue_choix, (unsigned char)hud_forme, (unsigned char)hud_pieces};   /* v1.4 : + langue ; 24/12 : + difficulté */
+	unsigned char o[15] = {'M', 'K', 'O', 'P', (unsigned char)vol_gen, (unsigned char)vol_voix, (unsigned char)vol_mus, (unsigned char)vol_eff, (unsigned char)(he_ok ? 1 : vue_fps), (unsigned char)langue, (unsigned char)difficulte, (unsigned char)vue_choix, (unsigned char)hud_forme, (unsigned char)hud_pieces, (unsigned char)gfx_choix};   /* v1.4 : + langue ; 24/12 : + difficulté */
 	sceIoMkdir("ms0:/PSP", 0777); sceIoMkdir("ms0:/PSP/SAVEDATA", 0777); sceIoMkdir("ms0:/PSP/SAVEDATA/MAKILA00000", 0777);
-	FILE *f = fopen(F_OPT, "wb"); if (f) { fwrite(o, 1, 14, f); fclose(f); }
+	FILE *f = fopen(F_OPT, "wb"); if (f) { fwrite(o, 1, 15, f); fclose(f); }
 }
 static void options_charger(void) {
 #ifdef TEST_FICHIER   /* essais : forme et pièces du HUD, vue ; « forme=2 », « pieces=255 », « vue=3 » */
-	hud_forme = essai("forme", hud_forme); hud_pieces = essai("pieces", hud_pieces); vue_choix = essai("vue", vue_choix);
+	hud_forme = essai("forme", hud_forme); hud_pieces = essai("pieces", hud_pieces); vue_choix = essai("vue", vue_choix); gfx_choisir(essai("gfx", gfx_choix));
 #endif
-	unsigned char o[14] = {0}; FILE *f = fopen(F_OPT, "rb"); if (!f) return;
-	int n = fread(o, 1, 14, f);   /* 9 octets (v1.3) ou 10 (v1.4, avec la langue) */
+	unsigned char o[15] = {0}; FILE *f = fopen(F_OPT, "rb"); if (!f) return;
+	int n = fread(o, 1, 15, f);   /* 9 octets (v1.3) ou 10 (v1.4, avec la langue) */
 	if (n >= 10 && o[9] <= 1) langue = o[9];
 	if (n >= 11 && o[10] <= 2) difficulte = o[10];
 	if (n >= 12 && o[11] <= 3) vue_choix = o[11];
 	if (n >= 14 && o[12] < HUD_NB_FORMES) { hud_forme = o[12]; hud_pieces = o[13]; }
+	if (n >= 15 && o[14] < GFX_NB) gfx_choisir(o[14]);
 	if (n >= 9 && o[0] == 'M' && o[1] == 'K' && o[2] == 'O' && o[3] == 'P' && o[4] <= 100 && o[5] <= 100 && o[6] <= 100 && o[7] <= 100 && o[8] <= 1) {
 		vol_gen = o[4]; vol_voix = o[5]; vol_mus = o[6]; vol_eff = o[7]; vue_fps = o[8];
 		son_volume(0, vol_gen / 100.0f); son_volume(1, vol_voix / 100.0f); son_volume(2, vol_mus / 100.0f); son_volume(3, vol_eff / 100.0f);
@@ -2034,23 +2038,24 @@ static int ecran_hud(u32 ap) {   /* renvoie 1 quand on la quitte */
 static int ecran_options(u32 ap, int *sel) {
 	static int page_hud; if (page_hud) { if (ecran_hud(ap)) page_hud = 0; return 0; }
 	fond_sombre(0xd0);
-#ifdef PORTABLE   /* dix lignes au lieu de huit */
+#ifdef PORTABLE   /* deux lignes de plus */
 	hud_texte(240, 26, "OPTIONS", 2, ORANGE, 1);
 #else
-	hud_texte(240, 40, "OPTIONS", 2, ORANGE, 1);
+	hud_texte(240, 24, "OPTIONS", 2, ORANGE, 1);
 #endif
 #ifdef PORTABLE
-#define NB_OPT 11
-	char b[10][48];
+#define NB_OPT 12
+	char b[11][48];
 	sprintf(b[7], "Vitesse du regard : %d %%", port_reglage(REG_REGARD) * 10); { static const char *q[3] = {"automatique", "fine", "économe"}; sprintf(b[8], "Image : %s", q[port_reglage(REG_IMAGE)]); }
 #else
-#define NB_OPT 9
-	char b[8][48];
+#define NB_OPT 10
+	char b[9][48];
 #endif
 	sprintf(b[0], "Volume général : %d %%", vol_gen); sprintf(b[1], "Volume des voix : %d %%", vol_voix); sprintf(b[2], "Musique : %d %%", vol_mus);
 	sprintf(b[3], "Effets (tirs, pas, impacts) : %d %%", vol_eff); static const char *VUES[4] = {"à l'épaule", "en recul", "tout près", "1re personne"}; sprintf(b[4], "Vue : %s", he_ok ? VUES[vue_choix] : vue_fps ? "1re personne" : "3e personne");
 	sprintf(b[5], "Langue (textes et voix) : %s", langue ? "Lingala" : "Français");   /* v1.4 */
 	sprintf(b[6], "Difficulté : %s", DIF->nom);
+	sprintf(b[NB_OPT - 3], "Graphismes : %s", gfx->nom);   /* 28/12 */
 	sprintf(b[NB_OPT - 2], "HUD (forme, pièces) : %s", HUD_NOM[hud_forme]);   /* 28/12 */
 	const char *t[NB_OPT]; int act[NB_OPT]; for (int i = 0; i < NB_OPT; i++) { t[i] = i < NB_OPT - 1 ? b[i] : "Retour"; act[i] = 1; }
 	if (ap & PSP_CTRL_UP) { *sel = (*sel + NB_OPT - 1) % NB_OPT; son_jouer(SON_VIDE, 0.3f, 0); }
@@ -2065,19 +2070,21 @@ static int ecran_options(u32 ap, int *sel) {
 		else if (*sel == 4) { if (he_ok) vue_choix = (vue_choix + 4 + d) % 4; else vue_fps ^= 1; }
 		else if (*sel == 5) langue ^= 1;
 		else if (*sel == 6) difficulte = (difficulte + 3 + d) % 3;
+		else if (*sel == NB_OPT - 3) gfx_choisir((gfx_choix + GFX_NB + d) % GFX_NB);
 #ifdef PORTABLE
 		else if (*sel == 7) { int v = port_reglage(REG_REGARD) + d; port_regler(REG_REGARD, v < 3 ? 3 : v > 30 ? 30 : v); } else if (*sel == 8) port_regler(REG_IMAGE, (port_reglage(REG_IMAGE) + 3 + d) % 3);
 #endif
 		options_sauver();
 	}
 #ifdef PORTABLE   /* toucher la moitié gauche baisse, la moitié droite monte */
-	liste_menu(110, 56, 16, t, act, NB_OPT, *sel, 0);
-	for (int i = 0; i < NB_OPT; i++) if (zone_touche(90, 55 + i * 16, 150, 16, i >= NB_OPT - 2 ? PSP_CTRL_CROSS : PSP_CTRL_LEFT) || zone_touche(240, 55 + i * 16, 160, 16, i >= NB_OPT - 2 ? PSP_CTRL_CROSS : PSP_CTRL_RIGHT)) *sel = i;
-	if (*sel < NB_OPT - 2) { hud_texte(94, 56 + *sel * 16, "<", 1, 0xffffffff, 0); hud_texte(388, 56 + *sel * 16, ">", 1, 0xffffffff, 0); }
+	liste_menu(110, 50, 15, t, act, NB_OPT, *sel, 0);
+	for (int i = 0; i < NB_OPT; i++) if (zone_touche(90, 49 + i * 15, 150, 15, i >= NB_OPT - 2 ? PSP_CTRL_CROSS : PSP_CTRL_LEFT) || zone_touche(240, 49 + i * 15, 160, 15, i >= NB_OPT - 2 ? PSP_CTRL_CROSS : PSP_CTRL_RIGHT)) *sel = i;
+	if (*sel < NB_OPT - 2) { hud_texte(94, 50 + *sel * 15, "<", 1, 0xffffffff, 0); hud_texte(388, 50 + *sel * 15, ">", 1, 0xffffffff, 0); }
 #else
-	liste_menu(110, 66, 18, t, act, NB_OPT, *sel, 0);
+	liste_menu(110, 56, 17, t, act, NB_OPT, *sel, 0);
 #endif
-	hud_texte(240, 236, *sel == NB_OPT - 2 ? "Croix : ouvrir   Rond : retour" : "Gauche / droite : régler   Rond : retour", 1, 0xffb0b0b0, 1);
+	if (*sel == NB_OPT - 3) hud_texte(240, 231, gfx->aide, 1, 0xff4cc8e8, 1);
+	hud_texte(240, *sel == NB_OPT - 3 ? 246 : 236, *sel == NB_OPT - 2 ? "Croix : ouvrir   Rond : retour" : "Gauche / droite : régler   Rond : retour", 1, 0xffb0b0b0, 1);
 	return (ap & PSP_CTRL_CIRCLE) || ((ap & PSP_CTRL_CROSS) && *sel == NB_OPT - 1);
 }
 static int ecran_credits(u32 ap) {
@@ -2781,7 +2788,7 @@ int main(void) {
 #ifndef PORTABLE
 			if (scene != S_PAUSE && !he_planche) he_image(dt);
 #endif
-			prairie_dt = dt; if (scene != S_PAUSE) temps_prairie += dt; if (temps_prairie > 3600) temps_prairie = 0; if (pr_active) { float q = ips_lisse < 50 ? -0.10f * dt : ips_lisse > 57 ? 0.02f * dt : 0; pr_qualite += q; if (pr_qualite < 0.45f) pr_qualite = 0.45f; if (pr_qualite > 1) pr_qualite = 1; }   /* l'herbe lointaine s'allège si la console peine */
+			prairie_dt = dt; if (scene != S_PAUSE) temps_prairie += dt; if (temps_prairie > 3600) temps_prairie = 0; if (pr_active) { float q = ips_vues() < 50 ? -0.10f * dt : ips_vues() > 57 ? 0.02f * dt : 0; pr_qualite += q; if (pr_qualite < gfx->herbe_min) pr_qualite = gfx->herbe_min; if (pr_qualite > gfx->herbe_max) pr_qualite = gfx->herbe_max; }   /* l'herbe lointaine s'allège si la console peine */
 			float cible_fov = scene == S_JEU && visee_levee() ? visee_arme()->fov : FOV_NORMAL;
 			if (scene == S_JEU) { visee_k += ((visee_levee() ? 1.0f : 0.0f) - visee_k) * (dt * 12 > 1 ? 1 : dt * 12); if (visee_k > 0.995f) visee_k = 1; if (visee_k < 0.005f) visee_k = 0; }
 			if (!cine_actif) fov += (cible_fov - fov) * (dt * 10 > 1 ? 1 : dt * 10);
@@ -2841,7 +2848,7 @@ int main(void) {
 			cam_x += (vx - cam_x) * k; cam_y += (vy - cam_y) * k; cam_z += (vz - cam_z) * k;
 			dessiner_3d(cam_x, cam_y, cam_z, px + fx * 6, patrick->y + 1.45f, pz + fz * 6);
 			}
-			if (pr_active) { pr_image(1); monde_tex_oublier(); perso_tex_oublier(); }   /* lueur du soir et bords assombris, avant le HUD */
+			if (pr_active) { pr_image(gfx->lueur); monde_tex_oublier(); perso_tex_oublier(); }   /* lueur du soir et bords assombris, avant le HUD */
 #ifndef CAPTURE_SANS_HUD
 #ifndef PORTABLE
 			if (he_planche && scene == S_JEU) he_planche_ecran(); else   /* la planche des armes prend la place de l'affichage */

@@ -9,7 +9,7 @@ static void hud_tape(int x, int y, const char *t, float n, int ech, u32 c, int a
 #include "route_passage.h"
 
 /* ================================================================ outils communs */
-static void climat_change(const char *nom) { climat_forcer(nom); if (climat) { brume_v = climat_lointain; vue_m = climat->vue; } }
+static void climat_change(const char *nom) { climat_forcer(nom); if (climat) { brume_v = climat_lointain; vue_regler(); } }
 static float eclair_t, eclair_cd, tonnerre_t; static int camp_pierres, camp_arbre, camp_barrieres;
 static float camp_arbre_x, camp_arbre_z, camp_arbre_a;
 static struct { int actif; float etat, t; } portes[4]; static int portes_hud_on;
@@ -26,9 +26,9 @@ static void orage_maj(float dt) {
 }
 static void pluie_dessiner(float ex, float ey, float ez, float dx, float dz) {   /* traits qui tombent dans une boîte de 16 m autour de l'œil ; mélange activé par l'appelant */
 	if (!climat || climat->mouille != 2) return;
-	enum { NG = 150 }; static const float B = 16, H = 9; SommetC *v = sceGuGetMemory(2 * NG * sizeof(SommetC)); int n = 0; float t = temps_scene;
+	enum { NG = 190 }; static const float B = 16, H = 9; SommetC *v = sceGuGetMemory(2 * NG * sizeof(SommetC)); int n = 0; float t = temps_scene;
 	u32 c0 = eclair_t > 0 ? 0x90f8f0e8 : 0x58d0c4b8, c1 = c0 & 0x00ffffff;
-	for (int i = 0; i < NG; i++) {
+	for (int i = 0; i < NG && i < 150 * gfx->particules; i++) {
 		float gx = i * 7.31f, gz = i * 11.77f, gy = i * 3.17f - t * (15 + i % 5), x = gx - ex, z = gz - ez, y = gy - ey;
 		x -= floorf(x / B) * B; z -= floorf(z / B) * B; y -= floorf(y / H) * H; x += ex - B / 2; z += ez - B / 2; y += ey - H * 0.55f;
 		float qx = x - ex, qz = z - ez; if (qx * dx + qz * dz < 0.7f) continue;

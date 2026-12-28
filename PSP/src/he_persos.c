@@ -9,6 +9,7 @@
 #include <malloc.h>
 #include <pspkernel.h>
 #include "he_moteur.h"
+#include "graphismes.h"
 
 enum { OS_BASSIN, OS_DOS = 7, OS_BUSTE, OS_POITRINE, OS_CLAV_G, OS_CLAV_D = 14, OS_COU = 18, OS_TETE };
 typedef struct { u8 os[8], nb_os, poids; u16 nb_sommets, nb_index, nb_tri; void *s; u16 *index; } Morceau;
@@ -250,7 +251,7 @@ static void matrice(const Acteur *a) {
 	ScePspFVector3 p = {a->pos.x, a->pos.y, a->pos.z}; sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumTranslate(&p); sceGumRotateY(a->cap); if (fabsf(a->penche) > .002f) sceGumRotateZ(a->penche); if (a->couche > 0) { sceGumRotateX(-a->pente_av * a->couche); sceGumRotateZ(a->pente_cote * a->couche); }
 }
 /* finesse du maillage selon la taille à l'écran */
-static int finesse(float d) { d *= cam.tv / .4142f; return persos_finesse >= 0 ? persos_finesse : d < 7.5f ? 0 : d < 21 ? 1 : 2; }
+static int finesse(float d) { d *= cam.tv / .4142f / gfx->perso; return persos_finesse >= 0 ? persos_finesse : d < 7.5f ? 0 : d < 21 ? 1 : 2; }
 
 /* ceux que la caméra voit, du plus proche au plus lointain, et la pose de chacun pour cette image */
 static Acteur *vus[MAX_ACTEURS]; static float loin[MAX_ACTEURS], peaux[MAX_ACTEURS][NB_OS][12], tenues[MAX_ACTEURS][2][12];      /* tenues : l'arme, et le chargeur dans la main gauche */

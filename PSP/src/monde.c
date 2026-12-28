@@ -7,6 +7,7 @@
 #include <pspgu.h>
 #include <pspgum.h>
 #include "monde.h"
+#include "graphismes.h"
 #include "climat.h"
 #include "gu_base.h"
 static float sol_terrain(float x, float z);   /* le terrain seul ; monde_sol ajoute le plancher des maisons ouvertes */
@@ -55,7 +56,10 @@ float monde_tan_h = 0.95f;   /* tangente du demi-champ horizontal (mise à jour 
 /* 27/12 : détail automatique. Grande foule + décor chargé (plus de 130 000 triangles) : les petites herbes et les modèles fins s'arrêtent plus près, peu à peu ; tout revient quand l'image s'allège */
 extern int perso_stat_tris; static float detail = 1;
 float monde_detail(void) { return detail; }
-static void regler_detail(void) { int t = perso_stat_tris + monde_stat_tris; if (t > 130000 && detail > 0.45f) detail -= 0.01f; else if (t < 108000 && detail < 1) detail += 0.005f; }
+static void regler_detail(void) {   /* 28/12 : limites selon le réglage « Graphismes » */
+	int t = perso_stat_tris + monde_stat_tris; if (t > gfx->tris_haut) detail -= 0.01f; else if (t < gfx->tris_bas) detail += 0.005f;
+	if (detail < gfx->detail_min) detail = gfx->detail_min; if (detail > gfx->detail_max) detail = gfx->detail_max;
+}
 #define LOD_PRES 48.0f        /* groupes « près seulement » (touffes, petits bouquets) dessinés à moins de 48 m */
 
 /* couleur du sol en (x, z), interpolée dans la grille du morceau */
@@ -750,7 +754,7 @@ void monde_ombre_engin(float x, float z, float a, float demi_l, float demi_w, fl
 void monde_ombre_perso(float x, float z, float hauteur, float pente, float k) {
 	ombres_diriger(); const float sx = ombre_sx, sz = ombre_sz;
 	float L = hauteur * pente * ombre_l;                  /* longueur de l'ombre portée */
-	ombre_ell(x + sx * L * 0.5f, z + sz * L * 0.5f, sx, sz, L * 0.5f + 0.25f, climat ? 0.42f : 0.32f, (climat ? 0.52f : 0.34f) * k);
+	if (gfx->ombre_longue) ombre_ell(x + sx * L * 0.5f, z + sz * L * 0.5f, sx, sz, L * 0.5f + 0.25f, climat ? 0.42f : 0.32f, (climat ? 0.52f : 0.34f) * k);
 	ombre_ell(x, z, 1, 0, 0.42f, 0.34f, (climat ? 0.50f : 0.42f) * k);   /* contact sous les pieds */
 }
 /* v0.9 : corps au sol = ombre douce allongée le long du corps (avant : ellipse ronde très noire) */

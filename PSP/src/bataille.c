@@ -161,7 +161,7 @@ static void b_figs_maj(float dt) {
 	for (int i = 0; i < FIG_MAX; i++) { Fig *f = &b_figs[i]; f->eq = i % 5 < 2 ? 1 : 0; if (k12_helico) f->eq = i % 6 == 0; if (!f->actif) { if (((im + i) & 15) == 0) b_fig_naitre(f, 0); continue; } b_fig_maj(f, dt); }
 }
 static int b_fig_visibles(Perso **l, float ex, float ez, float dx, float dz) {   /* les plus proches, dans le champ ; 16 à 26 selon la fluidité */
-	static float d2[FIG_MAX]; int n = 0, max = foule_vue * 2; if (max < 16) max = 16; if (max > FIG_MAX) max = FIG_MAX;
+	static float d2[FIG_MAX]; int n = 0, max = foule_vue * 2; if (max < 16) max = 16; if (max > gfx->figurants) max = gfx->figurants;
 	for (int i = 0; i < FIG_MAX; i++) {
 		Fig *f = &b_figs[i]; if (!f->actif) continue; float qx = f->p.x - ex, qz = f->p.z - ez, d = qx * qx + qz * qz, av = qx * dx + qz * dz;
 		if (d > vue_m * vue_m || av < -1.5f || fabsf(qx * dz - qz * dx) > av * (monde_tan_h * 1.08f + 0.05f) + 2.5f || (cine_actif && d < 36)) continue;
