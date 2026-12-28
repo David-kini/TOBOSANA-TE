@@ -587,7 +587,7 @@ static void b_faisceau(float ex, float ez, float dx, float dz) {   /* le trait r
 }
 static void b_marque(float x, float y, float z, const char *t) {   /* cible de la tâche : chevron rouge et distance */
 	int sx, sy; if (!projeter(x, y, z, &sx, &sy) || sx < 10 || sx > 470 || sy < 62 || sy > 200) return; float dx = x - patrick->x, dz = z - patrick->z; char b[24];
-	for (int k = 0; k < 6; k++) hud_rect(sx - 5 + k, sy - 8 + k, 11 - 2 * k, 1, 0xf03838f0); if (!t || visee_lunette()) return; sprintf(b, "%s%d m", t, (int)sqrtf(dx * dx + dz * dz)); hud_texte(sx, sy - 22, b, 1, 0xf0ffffff, 1);
+	hf_centre(HI_POINTE, sx, sy - 5, 0.95f, PI, HC_ROUGE); if (!t || visee_lunette()) return; sprintf(b, "%s%d m", t, (int)sqrtf(dx * dx + dz * dz)); hf_ecrire(sx, sy - 13, b, 10.5f, HC_CREME, 1, HF_TEXTE);
 }
 static void b_hud(void) {
 	if (cine_actif) return;
@@ -595,5 +595,4 @@ static void b_hud(void) {
 	if (k12_etape == 2 && b_barrage && !b_barrage->detruit) { b_marque(b_barrage->x, b_barrage->y + 3.6f, b_barrage->z, ""); int sx, sy; if (dist_p(patrick) < 1 && projeter(b_barrage->x, b_barrage->y + 3.6f, b_barrage->z, &sx, &sy) && sy > 62 && sx > 40 && sx < 440) { hud_rect(sx - 26, sy + 1, 52, 4, 0x90000000); hud_rect(sx - 25, sy + 2, (int)(50 * (b_barrage->pv > 0 ? b_barrage->pv : 0) / 950.0f), 2, 0xff3838f0); } }
 	for (int i = 0; i < b_nenn; i++) if (b_enn[i] && !b_enn[i]->detruit) b_marque(b_enn[i]->x, b_enn[i]->y + 3.4f, b_enn[i]->z, "");
 	for (int i = 0, k = 0; i < 3; i++) if (b_vivant(b_serv[i])) b_marque(b_serv[i]->x, b_serv[i]->y + 2.5f, b_serv[i]->z, k++ ? 0 : "");   /* une seule distance : ils sont côte à côte */
-	hud_degrade(350, 34, 122, 14, HUD_PANNEAU_H, HUD_PANNEAU_B); int w = (int)(62 * b_force); hud_texte(354, 34, "RDC", 1, 0xffe0a040, 0); hud_texte(469, 34, "M23", 1, 0xff5050f0, 2); hud_rect(380, 39, 62, 4, 0xff3838d0); hud_rect(380, 39, w, 4, 0xffe09030); hud_rect(380 + w, 37, 1, 8, 0xffffffff);   /* rapport de forces */
 }

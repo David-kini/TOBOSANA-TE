@@ -2069,28 +2069,21 @@ static void hud_coupe_e(const char *t, int y, u32 c, int ech, int lmax, int ecar
 	if (coupe < 0) { hud_texte(240, y, t, ech, c, 1); return; }
 	a[coupe] = 0; hud_texte(240, y - ecart, a, ech, c, 1); hud_texte(240, y + ecart, a + coupe + 1, ech, c, 1);
 }
-static void hud_coupe_e2(const char *t, int x, int y, u32 c, int ecart) {   /* deux lignes centrées en x, coupées à l'espace le plus proche du milieu */
-	char a[160]; strncpy(a, t, 159); a[159] = 0; int n = strlen(a), c0 = -1;
-	for (int d = 0; d < n / 2 && c0 < 0; d++) { if (a[n / 2 - d] == ' ' && !strchr(":!?;", a[n / 2 - d + 1])) c0 = n / 2 - d; else if (a[n / 2 + d] == ' ' && !strchr(":!?;", a[n / 2 + d + 1])) c0 = n / 2 + d; }
-	if (c0 < 0) { hud_texte(x, y, t, 1, c, 1); return; }
-	a[c0] = 0; hud_texte(x, y, a, 1, c, 1); hud_texte(x, y + ecart, a + c0 + 1, 1, c, 1);
-}
 static void hud_coupe(const char *t, int y, u32 c) { hud_coupe_e(t, y, c, 1, 450, 8); }
 static void k12_sous_titre(int bas) {
 	if (k12_ligne < 0) return;
-	int lmax = cine_actif ? 450 : 330;   /* en jeu : entre le radar et le cadre de l'arme */
 	const char *qui = QUI(k12_ligne), *t = T(k12_ligne);
 	float a = k12_ligne_t < 0.25f ? k12_ligne_t * 4 : 1;
 	if (!cine_actif) a *= k12_ligne_t > k12_ligne_d - 0.3f ? (k12_ligne_d - k12_ligne_t) / 0.3f : 1;
 	if (a < 0) a = 0;
+	/* nom en couleur : Patrick ocre, soldats bleus, civils clairs */
+	const int patrick_parle = qui && !strcmp(qui, "Patrick"), soldat = qui && (strstr(qui, "Makwala") || !strcmp(qui, "Joel") || !strcmp(qui, "Kalume") || !strcmp(qui, "Bahati") || !strcmp(qui, "Tshibangu") || !strcmp(qui, "Mwamba") || strstr(qui, "FARDC") || !strcmp(qui, "Lubuaku") || !strcmp(qui, "Ebembe") || !strcmp(qui, "Chafu") || !strcmp(qui, "Lemba") || !strcmp(qui, "Zobalazo") || strstr(qui, "Ilunga") || strstr(qui, "Mbayo"));
+	if (!cine_actif) { hf_dialogue(qui, t, patrick_parle ? 0xff7cb0ff : soldat ? HC_BLEU : 0xff9ad6f2, bas, a, hud_forme); return; }   /* 28/12 : en jeu, entre le radar et l'arme (hud_formes.c) */
+	const int lmax = 450;
 	u32 al = (u32)(a * 255) << 24;
 	if (!qui) { hud_coupe_e(t, bas, al | 0xd8e8f0, 1, lmax, 8); return; }   /* narration : italique impossible, couleur plus froide */
 	char b[180]; snprintf(b, sizeof b, "%s : %s", qui, t);
-	int w = hud_largeur(b, 1); if (w > lmax) w = lmax;
-	if (!cine_actif && bas > 200 && w > 176) bas = w >= lmax ? 183 : 191;   /* réplique longue : au-dessus du cadre de l'arme, jamais dessus */
-	if (!cine_actif) hud_rect(240 - w / 2 - 8, bas - (w >= lmax ? 10 : 2), w + 16, w >= lmax ? 34 : 18, (u32)(a * 0x90) << 24);
-	/* nom en couleur (Patrick ocre, soldats vert olive, civils sable), puis la réplique */
-	u32 cn = !strcmp(qui, "Patrick") ? 0x6894e0 : (strstr(qui, "Makwala") || !strcmp(qui, "Joel") || !strcmp(qui, "Kalume") || !strcmp(qui, "Bahati") || !strcmp(qui, "Tshibangu") || !strcmp(qui, "Mwamba") || strstr(qui, "FARDC") || !strcmp(qui, "Lubuaku") || !strcmp(qui, "Ebembe") || !strcmp(qui, "Chafu") || !strcmp(qui, "Lemba") || !strcmp(qui, "Zobalazo") || strstr(qui, "Ilunga") || strstr(qui, "Mbayo")) ? 0x80c8a0 : 0x90c8e8;
+	const u32 cn = patrick_parle ? 0x6894e0 : soldat ? 0xffb45b : 0x90c8e8;
 	if (hud_largeur(b, 1) <= lmax) {
 		char n[40]; snprintf(n, sizeof n, "%s : ", qui); int wn = hud_largeur(n, 1), wt = hud_largeur(t, 1), x0 = 240 - (wn + wt) / 2;
 		hud_texte(x0, bas, n, 1, al | cn, 0); hud_texte(x0 + wn, bas, t, 1, al | 0xffffff, 0);
@@ -2100,33 +2093,28 @@ static void k12_hud_noms(void) {   /* noms au-dessus des enfants et des soldats 
 	for (int i = 0; i < nb_persos; i++) {
 		Perso *p = &persos[i]; if (p->etat == E_MORT || p->x > 4000 || (!p->k_nom && p->type != T_FARDC)) continue;
 		float d = dist_p(p);
-		if (p->k_terre > 0 && p->k_soin > 0) { hud_rect(170, 176, 140, 24, 0x90000000); hud_texte(240, 178, "Tu le relèves", 1, 0xf0ffffff, 1); hud_rect(180, 193, 120, 4, 0x60ffffff); hud_rect(180, 193, (int)(60 * p->k_soin), 4, 0xff80c8a0); continue; }   /* même place à l'écran quel que soit le regard */
+		if (p->k_terre > 0 && p->k_soin > 0) { hf_progres("Tu le relèves", p->k_soin * 0.5f); continue; }   /* même place à l'écran quel que soit le regard */
 		if (d > (p->type == T_FARDC ? 40 : 18) || d < 1.2f) continue;
 		int sx, sy; if (!projeter(p->x, p->y + (p->type == T_CIVIL && (p->k_nom == N_MERVEILLE || p->k_nom == N_GRACE || p->k_nom == N_JUNIOR) ? 1.45f : 2.05f), p->z, &sx, &sy)) continue;
 		if (sx < 0 || sx > 480 || sy < 0 || sy > 272) continue;
 		if (k12_volant && p->k_mont) continue;   /* sur le camion, les noms se superposent */
 		u32 a = d > 25 ? 0x90 : 0xe0;
 		if (p->k_terre > 0) {   /* à terre : croix rouge, puis la barre des soins */
-			if (!projeter(p->x, p->y + 0.9f, p->z, &sx, &sy)) continue; hud_rect(sx - 7, sy - 2, 14, 4, 0xf04048e0); hud_rect(sx - 2, sy - 7, 4, 14, 0xf04048e0); hud_texte(sx, sy + 9, "À terre", 1, 0xf0ffffff, 1);
+			if (!projeter(p->x, p->y + 0.9f, p->z, &sx, &sy)) continue; hud_rect(sx - 7, sy - 2, 14, 4, 0xf04048e0); hud_rect(sx - 2, sy - 7, 4, 14, 0xf04048e0); hf_ecrire(sx, sy + 20, "À terre", 10.5f, HC_CREME, 1, HF_TEXTE);
 			continue; }
-		if (p->type == T_FARDC) { hud_rect(sx - 3, sy + 2, 6, 2, (a << 24) | 0x60b080); hud_rect(sx - 1, sy + 4, 2, 2, (a << 24) | 0x60b080); }
-		if (p->k_nom && p->k_nom != N_FARDC && d < 18) hud_texte(sx, sy - 10, k12_noms[p->k_nom], 1, (a << 24) | (p->type == T_FARDC ? 0x90d8b0 : 0xb0e0f0), 1);
+		if (p->type == T_FARDC) { hud_rect(sx - 3, sy + 2, 6, 2, (a << 24) | 0xffb45b); hud_rect(sx - 1, sy + 4, 2, 2, (a << 24) | 0xffb45b); }
+		if (p->k_nom && p->k_nom != N_FARDC && d < 18) hf_ecrire(sx, sy + 1, k12_noms[p->k_nom], 11, (a << 24) | (p->type == T_FARDC ? 0xffc88a : 0xb0e0f0), 1, HF_TEXTE);
 	}
-	if (but_actif()) {   /* but : losange ocre et distance, collé au bord de l'écran s'il est hors champ */
+	if (but_actif() && hud_montre(PIECE_ETOILE)) {   /* but dans le décor, au bord de l'écran s'il est hors champ ; 28/12, dev : caché au départ, il reste en jaune sur le radar */
 		float dx = k12_but_x - patrick->x, dz = k12_but_z - patrick->z, d = sqrtf(dx * dx + dz * dz), ec = ecart_angle(patrick->a, angle_vers(dx, dz)); int sx, sy;
 		int cote = 0; if (fabsf(ec) > 0.70f || !projeter(k12_but_x, monde_sol(k12_but_x, k12_but_z) + 3.4f, k12_but_z, &sx, &sy)) { cote = ec > 0 ? -1 : 1; sx = 240 + cote * 216; sy = 120; }
 		if (sx < 24) sx = 24; if (sx > 456) sx = 456; if (sy < 70) sy = 70; if (sy > 180) sy = 180; if (sx > 205 && sx < 275 && sy > 100 && sy < 170) sy = 100;   /* jamais sur le viseur */
-		for (int p = 0; p < 2; p++) for (int k = 0; k < (p ? 7 : 9); k++) {   /* contour sombre, puis losange ; hors champ, une pointe montre le côté où tourner */
-			int m = p ? 6 : 8, w = m - k; u32 c = p ? 0xf04cb0e8 : 0x90000000;
-			if (!cote) { hud_rect(sx - w, sy - k, 2 * w + 1, 1, c); if (k) hud_rect(sx - w, sy + k, 2 * w + 1, 1, c); }
-			else { int x0 = cote < 0 ? sx - m + k : sx + m - k; hud_rect(x0, sy - k, 1, 2 * k + 1, c); }
-		}
-		char b[16]; sprintf(b, "%d m", (int)d); hud_texte(sx, sy + 9, b, 1, 0xf0ffffff, 1);
+		hf_etoile(sx, sy, d, cote);
 	}
 	if (camp.mission == 19) b_hud();
 	if (k12_ak_pose) {
 		int sx, sy; if (projeter(k12_ak_x, monde_sol(k12_ak_x, k12_ak_z) + 0.4f, k12_ak_z, &sx, &sy) && dist_p(patrick) >= 0) {
-			float dx = k12_ak_x - patrick->x, dz = k12_ak_z - patrick->z; if (dx * dx + dz * dz < 20 * 20) { hud_disque(sx, sy, 3, 0xe04cc8e8, 0x004cc8e8); hud_texte(sx, sy - 16, "Fusil : marche dessus", 1, 0xe0ffffff, 1); }
+			float dx = k12_ak_x - patrick->x, dz = k12_ak_z - patrick->z; if (dx * dx + dz * dz < 20 * 20) { hud_disque(sx, sy, 3, 0xe04cc8e8, 0x004cc8e8); hf_ecrire(sx, sy - 5, "Fusil : marche dessus", 11, HC_CREME, 1, HF_TEXTE); }
 		}
 	}
 }

@@ -173,9 +173,7 @@ static void volant_camera(float dt, float *e, float *c) {   /* derrière et au-d
 	route_pos(vo_s + 9, vo_lat * 0.4f, &tx, &tz, &a); for (int i = 0; i < 3; i++) e[i] = vo_cam[i]; c[0] = tx; c[1] = conv->y + 1.2f; c[2] = tz;
 }
 static void volant_hud(void) {
-	if (!k12_volant) return; char b[48];
-	hud_rect(168, 226, 144, 32, 0x80000000); hud_texte(176, 228, "CAMION", 1, 0xffd0d0d0, 0); sprintf(b, "%d km/h", (int)(vo_v * 3.6f)); hud_texte(304, 228, b, 1, 0xffffffff, 2);
-	float k = vo_pv / 100; u32 c = k > 0.5f ? 0xff80c8a0 : k > 0.25f ? 0xff4cb0e8 : 0xff4c54ff; hud_rect(176, 247, 128, 5, 0x60ffffff); hud_rect(176, 247, (int)(128 * k), 5, c);
+	if (!k12_volant) return; if (hud_montre(PIECE_VIE | PIECE_ARME)) hf_camion(vo_v * 3.6f, vo_pv, hud_forme);   /* 28/12 : à la place de l'arme, dans le coin */
 	#ifdef PORTABLE
 	static const char *const aide[3][2] = {{"Q et D : tourner      Z : accélérer", "S : freiner      Pousse leurs camions !"}, {"Pouce gauche : tourner      GAZ : accélérer", "FREIN : ralentir      Pousse leurs camions !"}, {"Stick : tourner      RT : accélérer", "LT : freiner      Pousse leurs camions !"}};
 	if (vo_aide > 0) { const char *const *a = aide[port_appareil()]; hud_rect(96, 184, 288, 36, 0x90000000); hud_texte_brut(240, 187, a[0], 1, 0xffffffff, 1); hud_texte_brut(240, 202, a[1], 1, 0xffffffff, 1); }

@@ -47,15 +47,7 @@ static void vague_loin(const float (*e)[2], int ne, int n, float disp, float loi
 static int postes_vague, postes_vagues; static float postes_porte = -1;   /* affichage : vague en cours, porte de 0 à 100 (-1 : pas affichée) */
 static int postes_arrives, postes_familles;                              /* affichage : personnes à l'abri */
 static void postes_reset(void) { postes_vague = postes_vagues = 0; postes_porte = -1; postes_arrives = postes_familles = 0; caisse_cd = 0; as_actif = 0; }
-static void postes_hud(void) {
-	portes_hud(); char b[64]; int y = 61;
-	if (postes_familles) { sprintf(b, "À L'ABRI  %d / %d", postes_arrives, postes_familles); hud_degrade(8, y, hud_largeur(b, 1) + 12, 13, HUD_PANNEAU_H, HUD_PANNEAU_B); hud_texte(15, y, b, 1, 0xff90d0a0, 0); y += 14; }
-	if (postes_vagues) { sprintf(b, "VAGUE  %d / %d", postes_vague, postes_vagues); hud_degrade(8, y, hud_largeur(b, 1) + 12, 13, HUD_PANNEAU_H, HUD_PANNEAU_B); hud_texte(15, y, b, 1, 0xffd0d0d0, 0); y += 14; }
-	if (postes_porte >= 0) {
-		int w = hud_largeur("PORTE ", 1), l = (int)(postes_porte * 0.8f); hud_degrade(8, y, w + 98, 13, HUD_PANNEAU_H, HUD_PANNEAU_B); hud_texte(15, y, "PORTE", 1, postes_porte < 40 ? 0xff4c54ff : 0xffd0d0d0, 0);
-		hud_rect(17 + w, y + 4, 80, 5, 0x90202020); hud_rect(17 + w, y + 4, l, 5, postes_porte < 40 ? 0xff4c54ff : 0xff58b0d8);
-	}
-}
+static void postes_hud(void) { portes_hud(); }   /* 28/12 : habitants à l'abri, vagues et porte de l'église sont dans les blocs « objectif » et « combat » (dessiner_hud) */
 /* une balle perdue vers les habitants : jamais vers un enfant */
 static void tir_sur_habitants(Perso *g, Perso **v, int n, int degats, float chance) {
 	if (!g || n <= 0) return; Perso *c = v[rand() % n]; float bx, by, bz; bouche(g, &bx, &by, &bz);
