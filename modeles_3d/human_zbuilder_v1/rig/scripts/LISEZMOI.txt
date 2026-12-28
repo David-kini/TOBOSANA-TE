@@ -1,0 +1,6 @@
+Rig automatique du Human ZBuilder (Blender 5.3 via pip "bpy").
+1) L'import FBX de Blender refuse les "in-between shapes" : dans io_scene_fbx/import_fbx.py,
+   remplacer la ligne  raise RuntimeError("FBX in-between Shapes are not currently supported")  par  pass
+2) python build_rig.py <Human_ZBuilder__FBX.FBX> joints.json <peau.jpg> <sortie_sans_extension>
+   -> squelette 52 os (noms Godot SkeletonProfileHumanoid), poids automatiques, .blend + .glb
+3) render.py : rendus de test (pose de garde + combinaisons de morphs)
