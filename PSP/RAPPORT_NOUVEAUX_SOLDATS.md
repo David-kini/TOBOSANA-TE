@@ -5,7 +5,7 @@ Demandes de dev, 27/12/2026 à 17 h (Kinshasa) :
 - « Tu prends tous ces personnages de la prairie. Ils vont être insérés dans mon jeu de PSP. Ils vont remplacer des autres M23 qui sont là. Et parmi les M23, les terroristes aussi, ils feront équipe avec les M23. Donc tous les deux seront considérés comme des M23. »
 - Les FARDC de la prairie remplacent aussi ceux du jeu. « Les armes bien touchées » (bien tenues), effort au maximum.
 
-Branche `psp-nouveaux-soldats` : part de `psp-prairie-crepuscule`, contient `psp-bataille-prairie` et `psp-villes-avancees` (Goma et Kivunda refaites). Rien n'est mis en ligne.
+Branche `psp-nouveaux-soldats` : part de `psp-prairie-crepuscule`, contient `psp-bataille-prairie` et `psp-villes-avancees` (toutes les villes refaites, voir `RAPPORT_VILLES_AVANCEES.md`). C'est donc la version réunie, à jour au 28/12. Rien n'est mis en ligne.
 
 ## Ce qui change dans le jeu
 
@@ -18,7 +18,12 @@ Branche `psp-nouveaux-soldats` : part de `psp-prairie-crepuscule`, contient `psp
 - La machette de Patrick coupe les nouveaux soldats comme les anciens (`coupe.c`).
 - En ligne, les joueurs sont les nouveaux FARDC et les attaquants les nouveaux M23.
 
-Aucune mission, position, collision, commande ni sauvegarde n'a changé.
+Missions, positions, collisions, commandes et sauvegardes sont inchangées, sauf le trajet du convoi de la mission 5 (ci-dessous).
+
+## Deux défauts corrigés en chemin
+
+- **Mission 5** : le camion roulait 6 à 7 m à côté de la route, traversait une maison (défaut ancien), puis les rochers du nouveau ruisseau. Son trajet (`ROUTE` dans `kivunda2012.c`) suit maintenant la route et passe sur le pont.
+- **Mission 7** : sur la nouvelle carte de Pinga, une touffe d'herbe cachait la caméra dans la scène de Bahati. Pendant une scène filmée, les herbes proches de la caméra ou de l'homme filmé au sol sont repliées, puis remises (`cine_degager`, `monde_plantes_ecarter`). Le reste de la carte ne bouge pas.
 
 ## Les fichiers
 
@@ -41,10 +46,12 @@ Aucune mission, position, collision, commande ni sauvegarde n'a changé.
 | Moment | Occupé |
 |---|---|
 | Bataille d'ouverture | 49,4 Mo |
-| Kivunda, missions 1 à 4, sur la nouvelle carte | 51,0 Mo |
-| Goma, mission 11 | 50,0 Mo |
-| Autres missions | 36 à 44 Mo |
-| En ligne, défense de Goma à 4 joueurs | 50,3 Mo |
+| Kivunda, missions 1 à 4 | 51,1 Mo |
+| Goma, mission 11 | 49,4 Mo |
+| Autres missions | 36 à 45 Mo |
+| En ligne : duel à Kivunda | 50,9 Mo |
+| En ligne : défense de Goma à 4 joueurs | 50,3 Mo |
+| En ligne : duel à la rive du lac | 43,5 Mo |
 
 La limite pratique est d'environ 52 Mo. Kivunda est donc la carte à surveiller.
 
@@ -65,12 +72,15 @@ Bataille d'ouverture jouée d'une traite par le pilote automatique, 48 personnag
 | Hélicoptère | 33 | 43 | 30 |
 | Scènes filmées | 40 à 59 | 47 à 58 | 30 |
 
-Missions 1 à 18, deux minutes chacune : 55 à 60 images par seconde en moyenne, avec de courts creux à 40 dans les missions 2 et 3. En ligne : 57 à 60.
+Missions 1 à 18, sur les nouvelles villes : 55 à 60 images par seconde en moyenne, avec de courts creux à 40 dans les missions 2 et 3. Le point le plus lourd est la défense de la plage (mission interne 13) : 53 en moyenne, 38 au plus bas. En ligne : 55 à 60.
+
+Quand l'image est très chargée, `monde_detail()` fait passer plus tôt les personnages à leur version légère. Les nouveaux soldats, déjà légers, gardent leur forme jusqu'à 21 m au moins.
 
 ## Essais faits
 
 - Pilote automatique dans l'émulateur : bataille entière puis passage à Kivunda, missions 1 à 18, fin de la mission 7, scènes de Kalume, Bahati et Tshibangu, machette de Patrick, duel et défense en ligne avec des joueurs fictifs.
-- Les missions 1 à 4 ont été rejouées après l'arrivée de la nouvelle carte de Kivunda.
+- Sur la version finale : mission 1 de la première image à sa dernière scène, missions 4 et 13 jusqu'à la fin. Juste avant la dernière fusion (détail automatique) : missions 3 et 5 et fin de la mission 7 jusqu'au bout, les autres pendant deux minutes. Joueur invulnérable dans tous ces essais.
+- En ligne : duel à Kivunda et à la rive du lac, défense de Goma (la défense se joue toujours à Goma).
 
 ## Refaire les fichiers
 

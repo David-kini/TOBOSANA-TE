@@ -1,6 +1,6 @@
 # MAKILA PSP — État actuel du jeu : version 1.6 (22/12/2026)
 
-> **28/12 : version la plus récente, branche `psp-nouveaux-soldats` (les personnages de la prairie remplacent les soldats du jeu ; Goma et Kivunda refaites).** Voir `RAPPORT_NOUVEAUX_SOLDATS.md`.
+> **28/12 : version la plus récente, branche `psp-nouveaux-soldats` (les personnages de la prairie remplacent les soldats du jeu ; toutes les villes refaites).** Voir `RAPPORT_NOUVEAUX_SOLDATS.md` et `RAPPORT_VILLES_AVANCEES.md`.
 
 > **27/12, soir : branche `psp-bataille-prairie` (la première mission se passe sur la prairie au crépuscule).** Voir `RAPPORT_BATAILLE_PRAIRIE.md`.
 
