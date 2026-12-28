@@ -11,6 +11,14 @@ Copie des fichiers du projet, tels qu'ils étaient dans l'espace de travail Clau
 | `sauvegarde-5-captures` | captures d'écran |
 | `sauvegarde-6-autres-versions` | PC, PS2, Android, navigateur, applis de test |
 
+Le jeu lui-même est dans d'autres branches :
+
+| Branche | Contenu |
+|---|---|
+| `psp-graphismes` | code du jeu PSP le plus récent (28/12) |
+| `morceaux-complet` | le jeu PSP complet du 28/12, `MAKILA_COMPLET.zip`, en 3 morceaux à recoller |
+| `telecharger-mise-a-jour` | petites mises à jour du jeu |
+
 ## Télécharger une branche
 
 Sur la page de la branche : bouton vert « Code », puis « Download ZIP ». Pour les grosses branches, mieux vaut un ordinateur :
