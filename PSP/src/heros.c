@@ -6,9 +6,21 @@
    À la première personne : seulement dans la lunette du Dragunov et du VSS, sur le camion et l'hélicoptère, ou si le joueur choisit cette vue dans les options. */
 #include "heros.h"
 #ifdef PORTABLE   /* versions navigateur et Android : l'ancien Patrick et ses commandes au doigt, pour l'instant */
-enum { he_ok = 0, he_planche = 0 };
-static int vue_choix;
 static int he_actif(void) { return 0; }
+static int he_vise_lunette(void) { return 0; }
+static int he_couche(void) { return 0; }
+static int he_montre(void) { return 0; }
+static int he_dessine(void) { return 0; }
+static float he_cap_tir(void) { return patrick->a; }
+static float he_cap_corps(void) { return patrick->a; }
+static float he_yeux(void) { return 1.62f; }
+static void he_neuf(void) {}
+static void he_habit(int soldat) { (void)soldat; }
+static void he_canon(float *x, float *y, float *z) { (void)x; (void)y; (void)z; }
+static void he_main(float *x, float *y, float *z) { (void)x; (void)y; (void)z; }
+static void he_arrivee(const float *vers, float *ex, float *ey, float *ez) { (void)vers; (void)ex; (void)ey; (void)ez; }
+static void he_feu(float x, float y, float z, int sol) { (void)x; (void)y; (void)z; (void)sol; }
+static void he_angles_tir(float *a, float *h) { (void)a; (void)h; }
 #else
 float pr_borner(float x, float a, float b), pr_adoucir(float x);
 #define borner pr_borner
@@ -16,9 +28,10 @@ float pr_borner(float x, float a, float b), pr_adoucir(float x);
 V3 he_soleil = {.46f, .81f, .41f}; float he_ombre_x = -.55f, he_ombre_z = -.50f; u32 he_voile = 0xffa69e96;
 
 static Acteur he;
-static int he_ok, he_soldat, vue_choix;               /* he_ok : data/heros*.bin sont là ; vue_choix : 0 à l'épaule, 1 en recul, 2 tout près, 3 première personne */
+static int he_soldat, he_pret;                         /* habit porté ; he_pret : le corps a sa pose, on peut le dessiner */
+static const struct { float dist, haut, cote, tang, fov; } HE_VUES[3] = {{3.3f, 1.72f, .62f, -.10f, 50}, {5.4f, 1.95f, .85f, -.20f, 45}, {2.15f, 1.60f, .50f, -.05f, 46}};      /* vue_choix : à l'épaule, en recul, tout près */
 static int he_posture, he_corps, he_passage;          /* 0 debout, 1 accroupi, 2 couché : demandé, pris ; passage : 1 il se couche, 2 il se relève */
-static V3 he_vit, he_pivot, he_cible, he_oeil, he_regard; static int he_pivot_ok, he_mur, he_touche_sol, coup_n, he_joue, he_scope;      /* he_cible : le point sous le viseur ; he_joue : image menée par le joueur (sinon : he_suivre) */
+static V3 he_vit, he_pivot, he_cible, he_oeil, he_regard; static int he_pivot_ok, coup_n, he_joue, he_scope;      /* he_cible : le point sous le viseur ; he_joue : image menée par le joueur (sinon : he_suivre) */
 static float manuel, d_vue = 3.3f, h_vue = 1.72f, s_vue = .62f, f_vue = 50, feu_t, feu_cd, tampon, haut_t, he_course_t, monte, cible_d = 40, he_libre = 9, he_dh, he_y, he_attente, he_pose_t, he_abri_t, he_vitesse, he_px, he_pz;      /* feu_t : l'arme reste levée après un tir ; he_libre : recul permis par les murs */
 static int he_planche, he_ici; static float he_entree;    /* la planche des armes */
 static const signed char HA_DE[NB_ARMES] = {HA_AK, HA_MACHETTE, HA_GRENADE, HA_SVD, HA_VSS, HA_POMPE, HA_SCORPION, HA_PISTOLET, HA_BOMBE, HA_AK, HA_AK}, A_DE[NB_HA] = {A_MACHETTE, A_AK, A_SVD, A_VSS, A_POMPE, A_PM, A_PISTOLET, A_GRENADE, A_BOMBE};
@@ -37,15 +50,22 @@ static int he_charger(void) {
 /* Patrick en première personne pour de bon : sur un véhicule, à la porte de l'hélicoptère, ou par choix dans les options */
 static int he_actif(void) { return he_ok && vue_choix != 3 && !k12_rail && !k12_helico && !k12_volant; }
 static int he_lunette(void) { return visee_on && visees[arme].type >= VISEE_OPTIQUE && visee_k > .6f; }
-static void he_vue(void) { if (he_ok) vue_fps = !he_actif() || he_lunette(); }      /* à chaque image, avant les commandes */
+static void he_vue(void) { if (he_ok) vue_fps = !he_actif() || he_lunette(); }      /* à chaque image, avant les commandes et avant la caméra */
+static int he_couche(void) { return he_actif() && he_corps == 2; }
+static float he_yeux(void) { return he_passage == 1 || (he_corps == 2 && !he_passage) ? .42f : (he_passage ? he_posture == 1 : he_corps == 1) ? 1.02f : 1.62f; }      /* hauteur des yeux */
 static int he_montre(void) { return he_ok && patrick->m == &mod_patrick; }           /* tombé en ligne, il prend la tenue que les autres lui voient (en_ligne.c) */
 static int he_leve(void) {                                                      /* l'arme est à l'épaule, prête à tirer */
 	const Acteur *a = &he; int g = a->geste; return !he_passage && a->change <= 0 && a->suivante == a->arme && a->recharge_t <= 0 && (g == G_VISE || g == G_VISE_MARCHE || g == G_GENOU || g == G_COUCHE) && a->melange < .30f && (a->famille != F_LONG || a->epaule > .55f);
 }
-static void he_debout(void) { he_posture = he_corps = he_passage = 0; he_vit = (V3){0, 0, 0}; feu_t = tampon = 0; he_pose_t = he_abri_t = he_attente = he_course_t = 0; }
+/* dans la lunette : l'arme est montée à l'oeil ; ensuite on y reste, même en changeant de geste */
+static int he_vise_lunette(void) { return visees[arme].type >= VISEE_OPTIQUE && he.arme == HA_DE[arme] && he.change <= 0 && (vue_fps || he_leve()); }
+static void he_debout(void) { he_posture = he_corps = he_passage = he_scope = 0; he_vit = (V3){0, 0, 0}; feu_t = tampon = haut_t = 0; he_pose_t = he_abri_t = he_attente = he_course_t = 0; }
 static void he_neuf(void) {   /* début de mission, reprise : debout, face à la direction donnée */
-	if (!he_ok) return; he_debout(); tirs_vider(); he_pivot_ok = 0; he_libre = 9; monte = 0; he_planche = 0; he.pos = (V3){patrick->x, patrick->y, patrick->z}; he.cap = patrick->a; he.visee = he.torsion = he.penche = 0; he.recul = he.recul_v = he.recul_an = he.recul_av = he.glisse = he.glisse_t = 0; he.recharge_t = 0;
-	acteur_prendre(&he, HA_DE[arme], 1); acteur_changer(&he, he.famille, G_CALME, 0); he.melange = 0; tangage = -.12f;
+	if (!he_ok) return; he_debout(); tirs_vider(); he_pret = he_pivot_ok = 0; he_libre = 9; monte = 0; he_planche = 0; he.pos = (V3){patrick->x, patrick->y, patrick->z}; he.cap = patrick->a; he.visee = he.torsion = he.penche = 0; he.recul = he.recul_v = he.recul_an = he.recul_av = he.glisse = he.glisse_t = 0; he.recharge_t = 0;
+	acteur_prendre(&he, HA_DE[arme], 1); acteur_changer(&he, he.famille, G_CALME, 0); he.melange = 0; tangage = HE_VUES[vue_choix % 3].tang;
+}
+static void he_habit(int soldat) {   /* mission 19 : le treillis FARDC de la prairie ; ailleurs : civil */
+	if (!he_ok || soldat == he_soldat) return; he_soldat = soldat; if (persos_charger(soldat ? "data/heros_soldat.bin" : "data/heros.bin") && soldat) { he_soldat = 0; persos_charger("data/heros.bin"); }
 }
 
 /* ---- ce que l'on vise ---- */
@@ -65,6 +85,18 @@ static void he_angles(V3 c, float *cap, float *ta) {
 	for (int i = 0; i < 5; i++) { V3 o = he_place(y, t, fminf(d_vue, he_libre)); float dx = c.x - o.x, dz = c.z - o.z; o.y += he_dh; y = atan2f(dx, dz); t = atan2f(c.y - o.y, sqrtf(dx * dx + dz * dz)); }
 	*cap = y; *ta = t;
 }
+/* ---- ce que le reste du jeu demande : d'où part la balle, vers où, et où elle finit ---- */
+static void he_canon(float *x, float *y, float *z) { V3 p = {patrick->x, patrick->y + 1.4f, patrick->z}; if (he_pret && he_armes[he.arme].famille <= F_COURT) p = tir_bouche(&he, 0); *x = p.x; *y = p.y; *z = p.z; }
+static void he_main(float *x, float *y, float *z) { if (!he_pret) return; V3 l = he_armes[he.arme].milieu, r; acteur_arme(&he, &l, &r, 1); *x = r.x; *y = r.y; *z = r.z; }
+static void he_angles_tir(float *a, float *h) { float dx = he_cible.x - patrick->x - pench_x, dy = he_cible.y - patrick->y - oeil_h, dz = he_cible.z - patrick->z - pench_z; *a = atan2f(dx, dz); *h = atan2f(dy, sqrtf(dx * dx + dz * dz)); }
+static float he_cap_tir(void) { float a, h; if (vue_fps || !he_actif()) return patrick->a; he_angles_tir(&a, &h); return a; }
+static float he_cap_corps(void) { return he_actif() ? he_ecart(he.cap + he.torsion) : patrick->a; }      /* en ligne : le sens où les autres le voient tourné */
+static void he_arrivee(const float *vers, float *ex, float *ey, float *ez) {   /* vers un point (un ennemi manqué), sinon vers ce qui est sous le viseur, à la dispersion de l'arme près */
+	V3 o, v = vers ? (V3){vers[0], vers[1], vers[2]} : he_cible; he_canon(&o.x, &o.y, &o.z); V3 d = {v.x - o.x, v.y - o.y, v.z - o.z}; float l = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z) + 1e-4f; d.x /= l; d.y /= l; d.z /= l;
+	const HArme *r = &he_armes[he.arme]; float h = sqrtf(d.x * d.x + d.z * d.z) + 1e-4f, e = vers || r->tir == 2 ? 0 : r->ecart * sqrtf(alea()), an = alea() * 2 * PI, u = cosf(an) * e, w = sinf(an) * e; d = (V3){d.x - d.z / h * u - d.x * d.y / h * w, d.y + h * w, d.z + d.x / h * u - d.z * d.y / h * w};
+	l = he_arret(o, d, camp.mission == 19 ? 160 : 120, 0); *ex = o.x + d.x * l; *ey = o.y + d.y * l; *ez = o.z + d.z * l;
+}
+static void he_feu(float x, float y, float z, int sol) { tir_feu(&he, (V3){x, y, z}, sol); }
 /* en visant : l'ennemi verrouillé, le même choix qu'avant (maj_patrick) ; la vue glisse vers lui */
 static void he_verrouiller(Perso *p, float dt) {
 	const int lun = visees[arme].type >= VISEE_OPTIQUE && !en_ligne; if (!visee_on || he_armes[he.arme].famille == F_MACHETTE) { cible = -1; return; }
@@ -104,7 +136,7 @@ static void he_se_battre(Perso *p, float dt, u32 t, u32 n, float ec) {
 	if (r->famille >= F_MACHETTE) {      /* une lame : trois coups qui s'enchaînent ; couché, il se relève d'abord */
 		if (he_corps == 2) { if (n & PSP_CTRL_RTRIGGER) he_posture = 1; maj_armes(p, 0, dt); return; }
 		if (a->arme != HA_MACHETTE) {      /* grenade : lancée par-dessus l'épaule ; bombe : posée un genou à terre */
-			float l0 = lance_t; int posee = charge.posee; if (n & PSP_CTRL_RTRIGGER) feu_t = 1.5f; maj_armes(p, tampon > 0 && pret && a->coup < 0 ? PSP_CTRL_RTRIGGER : 0, dt);
+			float l0 = lance_t; int posee = charge.posee; if (n & PSP_CTRL_RTRIGGER) feu_t = 1.5f; if (a->change <= 0 && a->suivante == a->arme) a->vide = a->arme == HA_GRENADE && lance_t > 0 && lance_fait; maj_armes(p, tampon > 0 && pret && a->coup < 0 ? PSP_CTRL_RTRIGGER : 0, dt);
 			if (lance_t > l0) { acteur_frapper(a, 2); tampon = 0; } if (charge.posee && !posee) { he_pose_t = .8f; tampon = 0; } else if (posee && !charge.posee) tampon = 0; return;
 		}
 		if (tampon > 0 && pret && (a->coup < 0 || a->coup_t > coup_duree(a->famille, a->coup) * .62f)) { acteur_frapper(a, coup_n); coup_n = (coup_n + 1) % NB_COUPS; feu_t = 1.5f; tampon = 0; }
@@ -125,7 +157,7 @@ static void he_se_battre(Perso *p, float dt, u32 t, u32 n, float ec) {
 
 /* ---- la planche des armes (croix du haut maintenue) : le jeu s'arrête, sauf en ligne où elle ne s'ouvre pas ---- */
 static const signed char PLANCHE[9] = {A_AK, A_SVD, A_VSS, A_POMPE, A_PM, A_PISTOLET, A_MACHETTE, A_GRENADE, A_BOMBE};
-static void he_planche_ouvrir(void) { if (en_ligne || !est_feu(A_AK)) return; he_planche = 1; he_entree = 0; he_ici = 0; for (int i = 0; i < 9; i++) if (PLANCHE[i] == arme) he_ici = i; son_jouer(SONP_CULASSE, .10f, 0); }
+static void he_planche_ouvrir(void) { if (en_ligne) return; he_planche = 1; he_entree = 0; he_ici = 0; for (int i = 0; i < 9; i++) if (PLANCHE[i] == arme) he_ici = i; son_jouer(SONP_CULASSE, .10f, 0); }
 static void he_planche_maj(float dt, u32 n) {
 	he_entree += dt; int c = he_ici % 3, l = he_ici / 3, av = he_ici; if (n & PSP_CTRL_RIGHT) c = (c + 1) % 3; if (n & PSP_CTRL_LEFT) c = (c + 2) % 3; if (n & PSP_CTRL_DOWN) l = (l + 1) % 3; if (n & PSP_CTRL_UP) l = (l + 2) % 3; he_ici = l * 3 + c; if (he_ici != av) son_jouer(SONP_CULASSE, .10f, 0);
 	if (n & PSP_CTRL_CROSS) { int a = PLANCHE[he_ici]; if (!arme_possedee(a)) { son_jouer(SON_VIDE, .5f, 0); return; } he_planche = 0; if (a != arme) prendre_arme(a); }
@@ -135,7 +167,8 @@ static void he_planche_maj(float dt, u32 n) {
 /* ---- la marche ---- */
 static void maj_couvert(Perso *p, int visee, int tire, float dt); static void patrick_suite(Perso *p, float dt);
 static void heros_maj(SceCtrlData *pad, u32 n, float dt) {
-	Perso *p = patrick; Acteur *a = &he; const u32 t = pad->Buttons; he_joue = 1; if (he_scope != vue_fps) { he_scope = vue_fps; if (he_mur >= 0) { V3 c = he_cible; if (vue_fps) he_oeil = (V3){p->x + pench_x, p->y + oeil_h, p->z + pench_z}; float y, z; he_angles(c, &y, &z); patrick->a = y; tangage = z; } }      /* l'oeil entre dans la lunette, ou en sort : le même point reste au milieu */
+	Perso *p = patrick; Acteur *a = &he; const u32 t = pad->Buttons; he_joue = 1;
+	if (he_scope != vue_fps) { he_scope = vue_fps; if (vue_fps) he_oeil = (V3){p->x + pench_x, p->y + oeil_h, p->z + pench_z}; float y, z; he_angles(he_cible, &y, &z); p->a = y; tangage = z; }      /* l'oeil entre dans la lunette, ou en sort : le même point reste au milieu */
 	if (a->suivante != HA_DE[arme] && !(lance_t > 0 && a->arme == HA_GRENADE)) acteur_prendre(a, HA_DE[arme], 0);
 	he_armes_jeu(0); const HArme *r = &he_armes[a->arme]; int lame = r->famille >= F_MACHETTE;
 	float ax = he_manche(pad->Lx), ay = he_manche(pad->Ly);
@@ -178,7 +211,7 @@ static void heros_maj(SceCtrlData *pad, u32 n, float dt) {
 	/* ce que l'on vise : l'ennemi verrouillé, sinon ce qu'il y a au milieu de l'image */
 	he_verrouiller(p, dt);
 	{ float s0 = vue_fps ? .5f : fminf(d_vue, he_libre) + 1; V3 o = {he_oeil.x + he_regard.x * s0, he_oeil.y + he_regard.y * s0, he_oeil.z + he_regard.z * s0}; static int im; im++;
-	  if (vise || (im & 3) == 0) { float d = he_arret(o, he_regard, camp.mission == 19 ? 160 : 120, &he_touche_sol), cd = s0 + fmaxf(d, 1.5f); cible_d += (cd - cible_d) * (fabsf(cd - cible_d) > 12 && feu_t > 0 ? 1 : borner(dt * 12, 0, 1)); }
+	  if (vise || (im & 3) == 0) { float d = he_arret(o, he_regard, camp.mission == 19 ? 160 : 120, 0), cd = s0 + fmaxf(d, 1.5f); cible_d += (cd - cible_d) * (fabsf(cd - cible_d) > 12 && feu_t > 0 ? 1 : borner(dt * 12, 0, 1)); }
 	  he_cible = (V3){he_oeil.x + he_regard.x * cible_d, he_oeil.y + he_regard.y * cible_d, he_oeil.z + he_regard.z * cible_d}; }
 	V3 point = he_cible; if (cible >= 0) point = (V3){persos[cible].x, persos[cible].y + 1.2f - .45f * persos[cible].acc, persos[cible].z};
 	float hx = point.x - mx, hz = point.z - mz, hh = p->y + (corps == 2 ? .30f : corps ? 1.02f : 1.46f), hd = fmaxf(sqrtf(hx * hx + hz * hz), 1.5f), vers = lame ? p->a : atan2f(hx, hz);
@@ -202,7 +235,7 @@ static void heros_maj(SceCtrlData *pad, u32 n, float dt) {
 	if (corps == 2 || passage) { float s = sinf(cap), c = cosf(cap), pa = atanf((monde_sol(mx + s * .8f, mz + c * .8f) - monde_sol(mx - s * .8f, mz - c * .8f)) / 1.6f), pc = atanf((monde_sol(mx + c * .35f, mz - s * .35f) - monde_sol(mx - c * .35f, mz + s * .35f)) / .7f), q = borner(dt * 7, 0, 1); a->pente_av += (borner(pa, -.6f, .6f) - a->pente_av) * q; a->pente_cote += (borner(pc, -.6f, .6f) - a->pente_cote) * q; }
 	/* gestes ; laissé seul un moment, il surveille les alentours */
 	he_attente = bouge || tour || leve || n || vise || corps || passage || a->change > 0 || he_attente > 9 + geste_duree(G_SURVEILLE) ? 0 : he_attente + dt;
-	if (fabsf(p->y - he_y) > 1.5f) he_y = p->y; else he_y += (p->y - he_y) * borner(dt * 18, 0, 1); a->pos = (V3){mx, he_y, mz}; a->cap = cap; a->vitesse = he_vitesse * sens;
+	if (fabsf(p->y - he_y) > 1.5f) he_y = p->y; else he_y += (p->y - he_y) * borner(dt * 18, 0, 1); a->pos = (V3){mx, he_y, mz}; a->cap = he_ecart(cap); a->vitesse = he_vitesse * sens;
 	if (!passage) acteur_geste(a, corps == 2 ? (bouge ? G_RAMPE : G_COUCHE) : corps ? (bouge ? G_ACC_MARCHE : vise ? G_GENOU : G_ACCROUPI) : bouge ? (he_vitesse > 3.1f ? G_COURSE : vise ? G_VISE_MARCHE : G_MARCHE) : vise ? G_VISE : he_attente > 9 ? G_SURVEILLE : G_CALME);
 	float tang = atan2f(point.y - hh, hd); a->visee += ((feu ? borner(tang, -.55f, .50f) : 0) - a->visee) * borner(dt * 12, 0, 1);
 	V3 loin = {mx + sinf(p->a) * 12, p->y + 1.62f + 12 * tanf(borner(tangage + .16f, -.4f, .4f)), mz + cosf(p->a) * 12}; acteur_regarder(a, dt, !vise && !passage && a->geste != G_SURVEILLE && he_vitesse < 3, loin);
@@ -231,10 +264,12 @@ static void he_suivre(float dt) {
 	acteur_armes_maj(a, dt); acteur_animer(a, dt); if (cine_actif || mort) { recharge_t = 0; chg_t = 0; }
 }
 /* une fois par image, après les déplacements et avant la caméra */
-static void he_image(float dt) { if (!he_ok) return; if (!he_joue) he_suivre(dt); he_joue = 0; tirs_maj(dt, temps_scene); }
+static void he_image(float dt) {
+	static int menait; if (!he_ok) return; if (!he_joue) he_suivre(dt); else if (!menait && !vue_fps) tangage = HE_VUES[vue_choix % 3].tang;      /* la main revient au joueur : regard de la prairie */
+	menait = he_joue; he_joue = 0; he_pret = 1; tirs_maj(dt, temps_scene); he_vue();
+}
 
 /* ---- la caméra de la prairie, tenue hors des murs ---- */
-static const struct { float dist, haut, cote, tang, fov; } HE_VUES[3] = {{3.3f, 1.72f, .62f, -.10f, 50}, {5.4f, 1.95f, .85f, -.20f, 45}, {2.15f, 1.60f, .50f, -.05f, 46}};
 static float he_passe(V3 a, V3 b) {   /* part libre du trajet de a vers b */
 	if (monde_vue_libre(a.x, a.y, a.z, b.x, b.y, b.z)) return 1; float u = 0, v = 1; for (int i = 0; i < 6; i++) { float m = (u + v) / 2; if (monde_vue_libre(a.x, a.y, a.z, a.x + (b.x - a.x) * m, a.y + (b.y - a.y) * m, a.z + (b.z - a.z) * m)) u = m; else v = m; } return u;
 }
@@ -247,7 +282,7 @@ static void he_camera(float dt, float *e, float *c) {
 	float ta = tangage + monte;
 	/* murs : l'épaule d'abord, puis le recul ; la caméra s'avance tout de suite et repart doucement */
 	V3 t = {he_pivot.x, he_pivot.y + h_vue, he_pivot.z}, s = he_place(patrick->a, ta, 0), o; float u = he_passe(t, s); if (u < 1) { u = fmaxf(0, u - .30f / s_vue); s = (V3){t.x + (s.x - t.x) * u, t.y, t.z + (s.z - t.z) * u}; }
-	V3 dir = {sinf(patrick->a) * cosf(ta), sinf(ta), cosf(patrick->a) * cosf(ta)}, f = {s.x - dir.x * (d_vue + .30f), s.y - dir.y * (d_vue + .30f), s.z - dir.z * (d_vue + .30f)}; u = he_passe(s, f); he_mur = u < 1; float libre = u < 1 ? fmaxf(.30f, u * (d_vue + .30f) - .30f) : 9;
+	V3 dir = {sinf(patrick->a) * cosf(ta), sinf(ta), cosf(patrick->a) * cosf(ta)}, f = {s.x - dir.x * (d_vue + .30f), s.y - dir.y * (d_vue + .30f), s.z - dir.z * (d_vue + .30f)}; u = he_passe(s, f); float libre = u < 1 ? fmaxf(.30f, u * (d_vue + .30f) - .30f) : 9;
 	if (libre < he_libre) he_libre = libre; else he_libre += (fminf(libre, d_vue + .5f) - he_libre) * borner(dt * 4, 0, 1); float d = fminf(d_vue, he_libre); o = (V3){s.x - dir.x * d, s.y - dir.y * d, s.z - dir.z * d};
 	/* jamais dans le sol ; sur la prairie, l'oeil passe au-dessus des grandes herbes et se penche vers le personnage */
 	float sol = monde_sol(o.x, o.z) + (pr_active ? 1.15f + .80f * adoucir((pr_bord(o.x, o.z) + 15) / 9) : .35f), leve = o.y < sol ? sol - o.y : 0; he_dh += (leve - he_dh) * borner(dt * 7, 0, 1); if (he_dh < leve - .35f) he_dh = leve - .35f;
@@ -255,13 +290,22 @@ static void he_camera(float dt, float *e, float *c) {
 	he_oeil = o; he_regard = (V3){sinf(patrick->a) * cosf(tang), sinf(tang), cosf(patrick->a) * cosf(tang)}; if (secousse > 0) o.y += ((rand() & 255) / 128.0f - 1) * secousse * .07f; fov = f_vue; roulis = 0;
 	e[0] = o.x; e[1] = o.y; e[2] = o.z; c[0] = o.x + sinf(cap) * cosf(tang); c[1] = o.y + sinf(tang); c[2] = o.z + cosf(cap) * cosf(tang);
 }
+static float he_viseur(float ex, float ey, float ez) {   /* l'oeil dans la lunette : rend la hauteur du regard, recul compris */
+	float t = tangage + monte * fov / 50; he_oeil = (V3){ex, ey, ez}; he_regard = (V3){sinf(patrick->a) * cosf(t), sinf(t), cosf(patrick->a) * cosf(t)}; he_pivot = he.pos; he_dh = 0; return t;
+}
 
 /* ---- dessin ---- */
 static float he_d2 = -1;      /* carré de la distance de Patrick, s'il est à dessiner dans cette image */
+static void lumieres(void);
 static void he_lumiere(void) {   /* soleil de la carte : ombre couchée au sol, reflets des douilles */
 	V3 s = {.45f, .8f, .4f}; if (climat && climat->dir[1] > 0) s = (V3){climat->dir[0], climat->dir[1], climat->dir[2]}; float l = sqrtf(s.x * s.x + s.y * s.y + s.z * s.z), h = sqrtf(s.x * s.x + s.z * s.z) + 1e-4f, L = fminf(h / fmaxf(s.y, .05f), 2.9f); he_soleil = (V3){s.x / l, s.y / l, s.z / l}; he_ombre_x = -s.x / h * L; he_ombre_z = -s.z / h * L; he_voile = BRUME;
 }
-static void he_preparer(void) { Acteur *l[1] = {&he}; he_lumiere(); acteurs_preparer(l, 1); }
+static int he_dessine(void) { return he_d2 >= 0; }
+static void he_preparer(float ex, float ez) {   /* il se voit dans les scènes filmées, à terre, et par-dessus l'épaule ; pas quand la caméra est son regard, ni au volant */
+	const Perso *p = patrick; float dx = p->x - ex, dz = p->z - ez, d2 = dx * dx + dz * dz; he_d2 = -1;
+	if (!he_pret || !he_montre() || k12_volant || p->x > 4000 || d2 > vue_m * vue_m || (cine_actif && camp.mission == 5 && !m5_dehors) || (vue_fps && !cine_actif && p->etat != E_MORT)) { acteurs_preparer(0, 0); return; }
+	Acteur *l[1] = {&he}; he_d2 = d2; he_lumiere(); acteurs_preparer(l, 1);
+}
 static void he_dessiner(void) {
 	lumieres(); sceGuAmbient(balade ? 0xff808088 : climat ? climat_ambiante(he_d2, 0) : 0xff9a9a9a); acteurs_dessiner(); perso_tex_oublier(); monde_tex_oublier(); lumieres(); if (pr_active) sceGuFog(14, 330, BRUME);
 }

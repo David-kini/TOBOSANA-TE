@@ -41,12 +41,15 @@ static void b_engin_rendre(Modele *m) { if (m->loin) { b_vider(m->loin, 0, 0, 1)
 /* 27/12, dev : « Patrick en soldat, c'est comme un futur qu'on nous montre avant la première mission ». Il s'engage en 2013 : treillis, casque, gilet et gants
    (outils/patrick_soldat.sh), pour cette mission seulement. patrick_v13 reste chargé et revient après. */
 static Modele b_ps, b_psm, b_psl;
-static void patrick_bras(int soldat) {
-	if (!bras_neufs || soldat == bras_soldat) return; b_vider(&mod_bras, 0, 0, 1); b_vider(&mod_bras_m, 0, 0, 1); bras_soldat = 0;
+static int bras_treillis;   /* tenue voulue */
+static void bras_rendre(void) { if (!bras_neufs || !bras_la) return; b_vider(&mod_bras, 0, 0, 1); b_vider(&mod_bras_m, 0, 0, 1); bras_la = bras_soldat = 0; clip_bras = -1; perso_tex_oublier(); }
+static void bras_prendre(void) {
+	const int soldat = bras_treillis; if (!bras_neufs || (bras_la && soldat == bras_soldat)) return; bras_rendre(); bras_la = 1;
 	if (soldat) { bras_soldat = modele_charger(&mod_bras, "data/bras_soldat_long.mkm") == 0; if (bras_soldat && modele_charger(&mod_bras_m, "data/bras_soldat_main.mkm")) { b_vider(&mod_bras, 0, 0, 1); bras_soldat = 0; } }
 	if (!bras_soldat) { modele_charger(&mod_bras, "data/bras_armes_long.mkm"); modele_charger(&mod_bras_m, "data/bras_armes_main.mkm"); }
 	clips_soldat(&mod_bras, &cs_bras); clip_bras_m = modele_clip(&mod_bras_m, "debout_machette"); clip_bras = -1;
 }
+static void patrick_bras(int soldat) { bras_treillis = soldat; if (bras_la) bras_prendre(); }
 static void patrick_soldat(int oui) {
 	if (oui && !b_ps.nb_parties && mod_patrick.proche == &mod_patrick_v10) {
 		const Modele *t[2] = {&b_ps, &b_psm};
@@ -54,7 +57,7 @@ static void patrick_soldat(int oui) {
 			if (modele_charger_tenue(&b_psm, "data/patrick_soldat_moyen.mkm", &mod_patrick_v10, t, 1) == 0) { b_ps.moyen = &b_psm; if (modele_charger_tenue(&b_psl, "data/patrick_soldat_loin.mkm", &mod_patrick_v10, t, 2) == 0) b_psm.loin = &b_psl; }
 			mod_patrick.proche = &b_ps; }
 	} else if (!oui && b_ps.nb_parties) { mod_patrick.proche = &mod_patrick_v10; if (b_psl.nb_parties) b_vider(&b_psl, &b_ps, &b_psm, 0); if (b_psm.nb_parties) b_vider(&b_psm, &b_ps, 0, 0); b_vider(&b_ps, 0, 0, 0); }
-	patrick_bras(oui);
+	he_habit(oui); patrick_bras(oui);
 }
 static Modele b_fardc_sil;
 static void b_charger(void) {

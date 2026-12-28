@@ -109,12 +109,12 @@ static void duel_placer(int manche) {   /* début de manche : départ, santé et
 	p->x = p->ox = x; p->z = p->oz = z; p->y = monde_sol(p->x, p->z); p->a = angle_vers(ARENE_X - p->x, ARENE_Z - p->z); p->vit = 0;
 	p->m = &mod_patrick; p->etat = E_CALME; p->pv = 100; p->clip = p->clip_ant = cs_patrick.arme; p->t = 0; p->melange = 0; p->tir_cd = 0; p->rafale = 0; p->sang_t = 0;
 	munitions = 30; reserve = 90; recharge_t = 0; grenades = 0; arme = arme_voulue = 0; chg_t = 0; accroupi = 0; course_t = 0; tangage = 0; dernier_coup = 0; flash_rouge = 0; message_t = 0; visee_couper(); visee_k = 0;
-	cam_x = p->x; cam_z = p->z; cam_y = p->y + 1.6f;
+	cam_x = p->x; cam_z = p->z; cam_y = p->y + 1.6f; he_neuf();
 }
 static void ligne_tomber(void) {   /* notre personnage tombe ; vu de dos, il a la tenue que les autres lui voient */
 	patrick->etat = E_MORT; patrick->k_tenue = lv.moi; patrick->m = fardc_modele(patrick); patrick->clip = patrick->clip_ant = cs_fardc.mort; patrick->t = 0; patrick->melange = 0; recharge_t = 0; if (en_raf) { son_arreter(SON_RAFALE); en_raf = 0; raf_t = 0; }
 }
-static void ligne_relever(void) { Perso *p = patrick; p->m = &mod_patrick; p->etat = E_CALME; p->clip = p->clip_ant = cs_patrick.arme; p->t = 0; p->melange = 0; p->tir_cd = 0; p->rafale = 0; p->sang_t = 0; recharge_t = 0; accroupi = 0; course_t = 0; tangage = 0; arme = arme_voulue = 0; chg_t = 0; grenades = 0; visee_couper(); visee_k = 0; }
+static void ligne_relever(void) { Perso *p = patrick; p->m = &mod_patrick; p->etat = E_CALME; p->clip = p->clip_ant = cs_patrick.arme; p->t = 0; p->melange = 0; p->tir_cd = 0; p->rafale = 0; p->sang_t = 0; recharge_t = 0; accroupi = 0; course_t = 0; tangage = 0; arme = arme_voulue = 0; chg_t = 0; grenades = 0; visee_couper(); visee_k = 0; he_neuf(); }
 static int defense_entrer(void); static void def_fermer(void);
 static void ligne_quitter(void);
 static void ligne_entrer(void) {   /* la carte se charge ; le fil réseau garde la place pendant ce temps */
@@ -285,9 +285,11 @@ static void ligne_tir(int visee) {   /* une balle de notre arme : elle part de l
 	float bx, by, bz, ex, ey, ez; int tete; bouche(patrick, &bx, &by, &bz); li_tirs++;
 	float disp = visee ? 0.006f : 0.024f; if (patrick->vit > 0.5f) disp += visee ? 0.006f : 0.018f; if (accroupi) disp *= 0.7f;
 	float a = patrick->a + (alea() - alea()) * disp, h = tangage + (alea() - alea()) * disp;
+	const int he_tire = he_actif(); if (he_tire && !vue_fps) { float da = a - patrick->a, dh = h - tangage; he_angles_tir(&a, &h); a += da; h += dh; }   /* 28/12 : vu par-dessus l'épaule : de l'œil de Patrick vers le point sous le viseur */
 	int k = ligne_balle(patrick->x + pench_x, patrick->y + oeil_h, patrick->z + pench_z, a, h, 1, &ex, &ey, &ez, &tete);
+	if (he_tire) he_feu(ex, ey, ez, k < 0); else {
 	if (visee_k > 0) { bx += cosf(patrick->a) * 0.16f * visee_k; bz -= sinf(patrick->a) * 0.16f * visee_k; by += 0.12f * visee_k; }
-	ajouter_trace(bx, by, bz, ex, ey, ez, TRACE_PATRICK); impact(ex, ey, ez, 0);
+	ajouter_trace(bx, by, bz, ex, ey, ez, TRACE_PATRICK); impact(ex, ey, ez, 0); }
 	if (k >= 0) { if (li_m23 && lv.d.mode == MODE_DEFENSE) { lan_touche(k, lv.m[k].gen, tete); impact(ex, ey, ez, 1); } else lan_touche(k, 0, tete); marque_touche = tete ? 0.3f : 0.15f; }
 }
 static void ligne_tir_autre(int k) {   /* balle d'un autre joueur : trait et son ; les dégâts viennent de la salle */
@@ -326,6 +328,9 @@ static void duel_maj(float dt) {
 	for (int i = 0; i < SALLE_MAX; i++) if (i != moi && EN_FACE(i) && lv.j[i].visible && li_autres[i].etat != E_MORT) { float da = fabsf(ecart_angle(patrick->a, angle_vers(li_autres[i].x - patrick->x, li_autres[i].z - patrick->z))); if (da < mieux) { mieux = da; q = &li_autres[i]; } }
 	if (visee_on && d->phase == D_COMBAT && q && patrick->etat != E_MORT) {
 		float qx = q->x - patrick->x, qz = q->z - patrick->z, e = sqrtf(qx * qx + qz * qz), da = ecart_angle(patrick->a, angle_vers(qx, qz)), dh = atan2f(q->y + 1.15f - 0.4f * q->acc - patrick->y - oeil_h, e) - tangage;
+#ifndef PORTABLE
+		if (he_actif()) { float c, t; he_angles((V3){q->x, q->y + 1.15f - 0.4f * q->acc, q->z}, &c, &t); da = ecart_angle(patrick->a, c); dh = t - tangage; }   /* sous le viseur de la caméra */
+#endif
 		if (fabsf(da) < 0.15f && fabsf(dh) < 0.25f && e < 50 && monde_vue_libre(patrick->x + pench_x, patrick->y + oeil_h, patrick->z + pench_z, q->x, q->y + 1.2f, q->z)) {
 			float m = 0.55f * dt; patrick->a += da > m ? m : da < -m ? -m : da; tangage += dh > m ? m : dh < -m ? -m : dh;
 		}
@@ -334,7 +339,7 @@ static void duel_maj(float dt) {
 
 /* une fois par image, avant les déplacements : donne notre position, place les autres. Renvoie 0 si la partie est finie. */
 static int ligne_maj(float dt) {
-	Etat e = {patrick->x, patrick->z, patrick->a, tangage, patrick->vit, patrick->vit > 4.5f ? ANIM_COURSE : patrick->vit > 0.3f ? ANIM_MARCHE : ANIM_ARRET, accroupi, recharge_t > 0, 1, li_tirs};
+	Etat e = {patrick->x, patrick->z, he_cap_corps(), tangage, patrick->vit, patrick->vit > 4.5f ? ANIM_COURSE : patrick->vit > 0.3f ? ANIM_MARCHE : ANIM_ARRET, accroupi, recharge_t > 0, 1, li_tirs};
 	lan_position(&e); lan_lire(&lv);
 	#ifdef TEST_LIGNE
 	if (lv.phase != CL_DEDANS) { FILE *f = fopen("ms0:/ligne.txt", "a"); if (f) { fprintf(f, "FIN phase=%d fin=%d hote=%d t=%.1f\n", lv.phase, lv.fin, lv.hote, temps_scene); fclose(f); } }

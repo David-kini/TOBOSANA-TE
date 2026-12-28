@@ -41,8 +41,9 @@ int persos_charger(const char *chemin) {
 	char tag[4]; u32 n[4]; fread(tag, 1, 4, f); fread(n, 4, 4, f); fread(&ech, 4, 1, f);
 	if (memcmp(tag, "PER2", 4) || n[0] != NB_OS) { fclose(f); return -2; }
 	fread(pere, 1, NB_OS, f); fread(loc, sizeof(V3), NB_OS, f); fread(inv, 48, NB_OS, f); fread(arme_main, 4, 12, f); fread(prise_d, 4, 12, f); fread(prise_g, 4, 12, f);
+	const int connus = gestes[0][0].q != 0;      /* relu pour l'habit : les gestes sont déjà là */
 	for (u32 i = 0; i < n[1]; i++) {
-		Geste g; fread(g.nom, 1, 12, f); fread(&g.nb, 2, 2, f); fread(&g.ips, 4, 1, f);
+		Geste g; fread(g.nom, 1, 12, f); fread(&g.nb, 2, 2, f); fread(&g.ips, 4, 1, f); if (connus) { fseek(f, g.nb * (sizeof(V3) + NB_OS * 8), SEEK_CUR); continue; }
 		g.t = malloc(g.nb * sizeof(V3)); g.q = malloc(g.nb * NB_OS * 8); if (!g.t || !g.q) { fclose(f); return -4; }
 		fread(g.t, sizeof(V3), g.nb, f); fread(g.q, NB_OS * 8, g.nb, f); memset(g.moyen, 0, sizeof g.moyen);
 		for (int k = 1; k < 7; k++) { float *m = g.moyen[k]; for (int j = 0; j < g.nb; j++) { const s16 *a = g.q[j][k], *b = g.q[0][k]; float s = a[0] * (float)b[0] + a[1] * (float)b[1] + a[2] * (float)b[2] + a[3] * (float)b[3] < 0 ? -1 : 1; for (int l = 0; l < 4; l++) m[l] += a[l] * s; } q_norme(m); }
@@ -254,7 +255,7 @@ static int finesse(float d) { d *= cam.tv / .4142f; return persos_finesse >= 0 ?
 /* ceux que la caméra voit, du plus proche au plus lointain, et la pose de chacun pour cette image */
 static Acteur *vus[MAX_ACTEURS]; static float loin[MAX_ACTEURS], peaux[MAX_ACTEURS][NB_OS][12], tenues[MAX_ACTEURS][2][12];      /* tenues : l'arme, et le chargeur dans la main gauche */
 void acteurs_preparer(Acteur *const *l, int n) {
-	int m = 0;
+	int m = 0; if (!persos) n = 0;
 	for (int i = 0; i < n; i++) {
 		Acteur *a = l[i]; float dx = a->pos.x - cam.pos.x, dz = a->pos.z - cam.pos.z, q = sqrtf(dx * dx + dz * dz); if (!cam_voit(a->pos.x, a->pos.y + .95f, a->pos.z, q < 20 ? 3.2f : 1.25f)) continue;
 		float s = terrain_soleil(a->pos.x, a->pos.z); a->sol = a->sol < 0 ? s : a->sol + (s - a->sol) * .06f;

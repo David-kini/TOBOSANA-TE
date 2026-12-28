@@ -72,7 +72,7 @@ void tir_feu(Acteur *a, V3 fin, int sol) {
 	static int compte; compte++; float ec = r->ecart;
 	int n = r->tir == 2 ? 8 : 1; V3 u = norme(croix(d, (V3){0, 1, 0})), w = croix(u, d);
 	for (int i = 0; i < n; i++) {
-		float an = alea() * 2 * PI, q = n > 1 ? ec * sqrtf(alea()) : 0; V3 e = norme(plus(plus(d, u, cosf(an) * q), w, sinf(an) * q)); float L = n > 1 && sol ? tirs_rayon(p, e) : L0;
+		float an = alea() * 2 * PI, q = n > 1 ? ec * sqrtf(alea()) : 0; V3 e = norme(plus(plus(d, u, cosf(an) * q), w, sinf(an) * q)); float L = n > 1 && sol ? fminf(tirs_rayon(p, e), L0 * 1.3f) : L0;
 		if (sol && L < 280) { im[i_im] = (Impact){plus(p, e, L), .015f + L / 480, r->impact * (n > 1 ? .55f : 1), L}; i_im = (i_im + 1) % NB_I; }
 		if (n == 1 && r->tir == 1 && r->flamme > 0 && compte % 4 == 0 && L > 18) { tr[i_tr] = (Trait){p, e, 1.5f, L}; i_tr = (i_tr + 1) % NB_T; }
 	}

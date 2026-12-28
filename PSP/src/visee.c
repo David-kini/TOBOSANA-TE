@@ -38,7 +38,7 @@ static float visee_k;        /* 0 = arme à la hanche, 1 = arme en position de v
 
 static void visee_couper(void) { visee_on = 0; }
 /* l'arme quitte l'œil pendant le rechargement et le changement d'arme, puis la visée revient d'elle-même */
-static int visee_levee(void) { return visee_on && vue_fps && recharge_t <= 0 && chg_t <= 0; }
+static int visee_levee(void) { return visee_on && (he_actif() ? he_vise_lunette() : vue_fps) && recharge_t <= 0 && chg_t <= 0; }   /* 28/12 : à l'épaule, la vue ne change que pour une lunette */
 static const Visee *visee_arme(void) { return &visees[arme]; }
 static int visee_lunette(void) { return visees[arme].type >= VISEE_OPTIQUE && visee_k > 0.6f; }   /* l'œil est dans la lunette : le modèle n'est plus dessiné */
 

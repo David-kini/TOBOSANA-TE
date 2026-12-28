@@ -208,7 +208,7 @@ static int vue_fps = 1;
 static int couvert, couvert_vu; static float oeil_h = 1.62f, pench_x, pench_z, roulis, cible_y = 1.4f;
 static Modele mod_bras; static int bras_ok; static ClipsSoldat cs_bras;
 /* armes en 1re personne : voir armes.c.
-   26/12, dev : croix haut ou droite = arme suivante, gauche = arme précédente (changement immédiat), bas = s'accroupir / se relever. SELECT = recharger ; L + SELECT = vue 1re / 3e personne. */
+   28/12, dev : « prends les commandes de la prairie » : heros.c. À bord d'un véhicule et dans la vue à la 1re personne (options) : croix haut ou droite = arme suivante, gauche = arme précédente, bas = s'accroupir / se relever, SELECT = recharger. */
 static Modele mod_bras_m, mod_bras_g; static int bras_m_ok, bras_g_ok, clip_bras_m, clip_bras_g;
 static int arme, arme_voulue, grenades = 4, coup_fait, lance_fait; static float chg_t, coup_t, coup_cd, lance_t, secousse;
 typedef struct { float x, y, z, vx, vy, vz, t; int actif; } Gren; static Gren grens[4];
@@ -234,6 +234,15 @@ static int as_actif; static float as_x, as_z; static float as_g[4][2];   /* as_g
 static int k12_sans_ak;
 static int k12_helico;   /* 26/12, soir : Patrick tire à la porte de l'hélicoptère (bataille.c) */
 static int b_tues;       /* M23 abattus par Patrick pendant la grande bataille */
+/* 28/12 : heros.c, inclus plus bas : le Patrick de la prairie d'essai, ses gestes, ses commandes et sa caméra */
+#ifdef PORTABLE
+enum { he_ok = 0 };
+#else
+static int he_ok;        /* data/heros*.bin sont là */
+#endif
+static int vue_choix;    /* options : 0 à l'épaule, 1 en recul, 2 tout près, 3 première personne (comme avant) */
+static int he_actif(void), he_vise_lunette(void), he_couche(void), he_montre(void), he_dessine(void);
+static float he_cap_tir(void), he_cap_corps(void), he_yeux(void); static void he_neuf(void), he_habit(int soldat), he_canon(float *x, float *y, float *z), he_main(float *x, float *y, float *z), he_arrivee(const float *vers, float *ex, float *ey, float *ez), he_feu(float x, float y, float z, int sol), he_angles_tir(float *a, float *h);
 static void b_rail(void); static int b_tir_helico(float bx, float by, float bz); static int b_fig_balle(float ax, float az, float *bx, float *by, float *bz); static int b_fig_visibles(Perso **l, float ex, float ez, float dx, float dz); static void b_fig_souffle(float x, float z, int de_patrick); static void b_charger(void); static void b_rendre(void); static void b_faisceau(float ex, float ez, float dx, float dz);
 #include "armes.c"   /* 26/12 : table des armes, armes données par les FARDC */
 #ifdef TEST_MEM
@@ -334,7 +343,8 @@ static void villes_verifier(void) {   /* missions dont la carte est lisible, liv
 static void ville_maisons(int carte);
 static void b_rendre(void);   /* bataille.c */ static void habitants_ranger(void); static void habitants_revenir(void);   /* memoire.c */
 #ifdef TEST_MEM   /* test : mémoire occupée à une étape du chargement */
-static void mem_noter(const char *ou) { int lib = 0; for (int p = 1 << 24; p >= 4096; p >>= 1) { void *q = malloc(lib + p); if (q) { free(q); lib += p; } } FILE *f = fopen("ms0:/mem.txt", "a"); if (f) { fprintf(f, "%s : occupé %d Ko, plus grand bloc libre %d Ko, vram libre %u Ko\n", ou, (int)mallinfo().uordblks / 1024, lib / 1024, gu_vram_libre() / 1024); fclose(f); } }
+static int bloc_libre(void) { int lib = 0; for (int p = 1 << 24; p >= 4096; p >>= 1) { void *volatile q = malloc(lib + p); if (q) { free(q); lib += p; } } return lib; }   /* 28/12 : volatile : sans lui, le compilateur supprimait la mesure et annonçait toujours 32 Mo */
+static void mem_noter(const char *ou) { int lib = bloc_libre(); FILE *f = fopen("ms0:/mem.txt", "a"); if (f) { fprintf(f, "%s : occupé %d Ko, plus grand bloc libre %d Ko, vram libre %u Ko\n", ou, (int)mallinfo().uordblks / 1024, lib / 1024, gu_vram_libre() / 1024); fclose(f); } }
 #else
 #define mem_noter(ou)
 #endif
@@ -368,7 +378,8 @@ static void coupe_reset(void); static void ville_reset(void); static void ville_
 static int ville_balle(float ax, float az, float *bx, float *by, float *bz, int de_patrick); static void ville_souffle(float x, float y, float z, int de_patrick); static int ville_visibles(Perso **l, float ex, float ez, float dx, float dz);
 static void nouvelle_partie(void) {
 	monde_ruine_reset();   /* la maison détruite en mission 03 est remise debout */
-	charger_carte(camp.mission);
+	if (!bras_utiles(camp.mission)) bras_rendre();
+	charger_carte(camp.mission); if (bras_utiles(camp.mission)) bras_prendre();
 	feu_charger(contenu_data(info[carte_chargee].feux));   /* v1.3 : flammes animées, remises à neuf à chaque partie (fichier absent = aucun feu) */
 	nb_persos = 0; m23_restants = 0; cine_seuls = 0; groupe_serre = 0; plan_proche = 0.3f; civils_touches = 0; cible = -1; couvert = 0; oeil_h = 1.62f; pench_x = pench_z = roulis = 0; cible_y = 1.4f;
 	memset(traces, 0, sizeof traces); memset(parts, 0, sizeof parts); coupe_reset();
@@ -392,7 +403,7 @@ static void nouvelle_partie(void) {
 	accroupi = 0; course_t = 0; memset(boums, 0, sizeof boums);
 	if (K12(camp.mission) || en_ligne) k12_peupler();   /* en ligne : remet seulement à zéro ce qu'une mission a pu laisser */
 	for (int i = 0; i < nb_persos; i++) if (persos[i].type == T_M23 && !K12(camp.mission)) persos[i].pv = DIF->pv;
-	ville_reset();
+	ville_reset(); he_neuf();
 	cam_x = patrick->x; cam_z = patrick->z - 4; cam_y = patrick->y + 2;
 #ifdef TEST_VICTOIRE   /* test : un seul M23 reste (le plus proche) */
 	{ int garde = -1; float dm = 1e9f;
@@ -509,7 +520,7 @@ static void restaurer_checkpoint(void) {
 	monde_pousser(&patrick->x, &patrick->z, 0.5f); patrick->y = monde_sol(patrick->x, patrick->z);
 	patrick->pv = camp.pv; munitions = camp.munitions; reserve = camp.reserve; grenades = camp.grenades; arme = arme_voulue = camp.arme; chg_t = 0;
 	if (K12(camp.mission)) { k12_sans_ak = camp.mission == 1 && k12_etape == 0; if (arme != A_AK && !arme_possedee(arme)) arme = arme_voulue = A_AK; if (k12_rail) maj_rail(); fil_reset(); fil_maj(); }
-	civils_touches = camp.civils; tangage = 0; voix_attente = 0; cp_notif = 0; message_t = 0; sous_titre_t = 0;
+	civils_touches = camp.civils; tangage = 0; voix_attente = 0; cp_notif = 0; message_t = 0; sous_titre_t = 0; he_neuf();
 	cam_x = patrick->x; cam_z = patrick->z; cam_y = patrick->y + 1.6f;
 	camp.etat_mission = MISSION_EN_COURS;
 }
@@ -551,6 +562,7 @@ static void valider_mission(void) {   /* vraie condition de victoire : plus aucu
 /* bouche du fusil (approximation : à droite et devant la poitrine) */
 static void bouche(const Perso *p, float *x, float *y, float *z) {
 	float fx = sinf(p->a), fz = cosf(p->a);
+	if (p == patrick && !vue_fps && he_actif()) { he_canon(x, y, z); return; }   /* 28/12 : le vrai bout du canon */
 	if (p == patrick && vue_fps) {
 		float cp = cosf(tangage), sp = sinf(tangage);
 		if (k12_helico) { *x = p->x + fx * cp * 1.5f - fz * 0.16f; *z = p->z + fz * cp * 1.5f + fx * 0.16f; *y = p->y + oeil_h - 0.19f + sp * 1.5f; return; }
@@ -604,9 +616,9 @@ static void tir_patrick(int visee) {
 			}
 	}
 	/* cible : celle verrouillée, sinon le M23 le plus proche dans un cône étroit devant */
-	int t = cible;
+	int t = cible; const int he_tire = he_actif(); const float cap = he_cap_tir();   /* 28/12 : vu par-dessus l'épaule, Patrick tire vers le point sous le viseur */
 	if (t < 0) {
-		float meilleur = 1e9f; float fx = sinf(patrick->a), fz = cosf(patrick->a);
+		float meilleur = 1e9f; float fx = sinf(cap), fz = cosf(cap);
 		for (int i = 0; i < nb_persos; i++) {
 			Perso *p = &persos[i];
 			if (p->type != T_M23 || p->etat == E_MORT) continue;
@@ -631,7 +643,7 @@ static void tir_patrick(int visee) {
 			if (d < meilleur && monde_vue_libre(bx, by, bz, p->x, p->y + 1.3f - 0.5f * p->acc, p->z)) { meilleur = d; t = i; }
 		}
 	}
-	float ex, ey, ez;
+	float ex, ey, ez; int arrive = 0;   /* arrive : 1 quelqu'un, 2 un véhicule */
 	if (t >= 0) {
 		Perso *p = &persos[t];
 		float dx = p->x - patrick->x, dz = p->z - patrick->z, d = sqrtf(dx * dx + dz * dz);
@@ -643,11 +655,14 @@ static void tir_patrick(int visee) {
 		int vue = monde_vue_libre(bx, by, bz, p->x, p->y + 1.3f - 0.5f * p->acc, p->z);
 		if (vue && alea() < chance) {
 			blesser(p, arme == A_POMPE ? (int)(w->degats * (1 - d / (w->portee + 6))) : w->degats, patrick->x, patrick->z); marque_touche = 0.15f;   /* chevrotine : la gerbe s'ouvre, les dégâts baissent avec la distance */
-			ex = p->x; ey = p->y + 1.1f - 0.45f * p->acc + alea() * 0.5f; ez = p->z;
+			ex = p->x; ey = p->y + 1.1f - 0.45f * p->acc + alea() * 0.5f; ez = p->z; arrive = 1;
 		} else {
 			ex = p->x + (alea() - 0.5f) * 2.0f; ey = p->y + 0.5f + alea() * 1.8f; ez = p->z + (alea() - 0.5f) * 2.0f;
+			if (he_tire) { const float v[3] = {ex, ey, ez}; he_arrivee(v, &ex, &ey, &ez); }   /* à côté : elle finit dans le sol ou le mur, derrière lui */
 		}
-	} else if (!k12_tir_engin(bx, by, bz, &ex, &ey, &ez)) {   /* v1.4 : motos et char (missions 2012) */
+	} else if (k12_tir_engin(bx, by, bz, &ex, &ey, &ez)) arrive = 2;   /* v1.4 : motos et char (missions 2012) */
+	else if (he_tire) he_arrivee(0, &ex, &ey, &ez);
+	else {
 		const float loin = camp.mission == 19 ? 115 : 60; ex = bx + sinf(patrick->a) * loin; ez = bz + cosf(patrick->a) * loin; ey = by + (alea() - 0.4f) * 1.5f;
 	}
 	/* un civil sur la trajectoire ? */
@@ -661,10 +676,11 @@ static void tir_patrick(int visee) {
 		if (lat < 0.35f && alea() < 0.5f) {
 			blesser(p, 40, patrick->x, patrick->z); civils_touches++;
 			annoncer("Attention ! Tu as touché un habitant.", 3);
-			ex = p->x; ez = p->z; ey = p->y + 1.2f; break;
+			ex = p->x; ez = p->z; ey = p->y + 1.2f; arrive = 1; break;
 		}
 	}
-	if (marque_touche < 0.14f) ville_balle(bx, bz, &ex, &ey, &ez, 1);
+	if (marque_touche < 0.14f && ville_balle(bx, bz, &ex, &ey, &ez, 1)) arrive = 1;
+	if (he_tire) { he_feu(ex, ey, ez, !arrive); if (arrive == 1) impact(ex, ey, ez, 1); return; }   /* flamme, douille, traçante, terre qui vole : he_tirs.c */
 	if (visee_k > 0) {   /* arme à l'œil : le trait part du canon, sous la ligne de mire (dessin seulement, le calcul du tir ne change pas) */
 		bx += cosf(patrick->a) * 0.16f * visee_k; bz -= sinf(patrick->a) * 0.16f * visee_k; by += 0.12f * visee_k;
 		if (t < 0 && visee_levee()) ey += sinf(tangage) * 60;   /* sans cible, l'impact suit le regard */
@@ -697,7 +713,7 @@ static void tir_m23(Perso *p) {
 	}
 	float dx = patrick->x - p->x, dz = patrick->z - p->z, d = sqrtf(dx * dx + dz * dz);
 	float chance = 0.36f * (1.0f - d / 60.0f) * DIF->precision;
-	if (accroupi && !couvert) chance *= 0.62f;   /* cible plus petite */
+	if (accroupi && !couvert) chance *= he_couche() ? 0.42f : 0.62f;   /* cible plus petite */
 	if (patrick->vit > 4.0f) chance *= 0.5f; else if (patrick->vit > 0.5f) chance *= 0.8f;
 	if (couvert) chance *= 0.45f;   /* seuls la tête et l'arme dépassent du couvert */
 	if (chance < 0.04f) chance = 0.04f;
@@ -735,6 +751,7 @@ static void maj_couvert(Perso *p, int visee, int tire, float dt) {
 	float but_oeil = 1.62f, but_px = 0, but_pz = 0, but_roulis = 0;
 	int sortir = visee || tire;
 	if ((c == 1 && !sortir) || (accroupi && !(c == 1 && sortir))) but_oeil = 1.02f;   /* accroupi derrière un muret : L ou R fait se relever pour tirer */
+	if (he_actif()) but_oeil = he_yeux();   /* 28/12 : heros.c décide de la posture, abri compris */
 	if (c == 2 && sortir) {
 		/* regard vers le mur (ou le long) et coin à moins de 1,4 m : on se penche de ce côté */
 		float fx = sinf(p->a), fz = cosf(p->a);
@@ -753,7 +770,7 @@ static void maj_couvert(Perso *p, int visee, int tire, float dt) {
 	float k = dt * 8; if (k > 1) k = 1;
 	oeil_h += (but_oeil - oeil_h) * k; pench_x += (but_px - pench_x) * k; pench_z += (but_pz - pench_z) * k; roulis += (but_roulis - roulis) * k;
 	couvert = c; p->acc = (1.62f - oeil_h) / 0.60f; if (p->acc < 0) p->acc = 0; if (p->acc > 1) p->acc = 1;
-	cible_y = oeil_h - 0.25f;   /* hauteur de Patrick vue par les M23 (accroupi : caché derrière une voiture) */
+	cible_y = oeil_h - 0.25f; if (cible_y < 0.35f) cible_y = 0.35f;   /* hauteur de Patrick vue par les M23 (accroupi : caché derrière une voiture) */
 	if (c && !couvert_vu && !k12_calme()) {
 		couvert_vu = 1;
 		annoncer(c == 1 ? "À couvert : L pour te relever et tirer." : "Contre le mur : L près d'un coin pour te pencher et tirer.", 4);
@@ -785,7 +802,8 @@ static float zone_morte(float a) { float s = a < 0 ? -1.0f : 1.0f, v = fabsf(a);
 
 /* ---- machette et grenades (v1.1) */
 static void prendre_arme(int a) {   /* immédiat : le tir est possible dès que l'arme est montée (CHG_DUREE) */
-	arme = arme_voulue = a; chg_t = CHG_DUREE; recharge_t = 0; coup_t = lance_t = 0; patrick->tir_cd = 0; visee_couper(); son_jouer(SON_VIDE, 0.5f, 0);
+	arme = arme_voulue = a; chg_t = CHG_DUREE; recharge_t = 0; coup_t = lance_t = 0; patrick->tir_cd = 0; if (he_actif()) return;   /* 28/12 : comme dans la prairie : il range l'arme et prend l'autre (he_armes.c), L reste L */
+	visee_couper(); son_jouer(SON_VIDE, 0.5f, 0);
 }
 static void changer_arme(int sens) {   /* marche aussi pendant un rechargement, qui est alors abandonné */
 	if (lance_t > 0 && !lance_fait) return;   /* la grenade part d'abord */
@@ -808,12 +826,12 @@ static void frapper(Perso *p) {   /* coup de machette : tout ce qui est à moins
 		if (!COUPE_ACTIVE || !q->k_coupe) impact(q->x, q->y + 1.2f, q->z, 1);   /* sinon le sang part de la coupe */
 		touche = 1;
 	}
-	son_jouer(touche ? SON_IMPACT : SON_SWISH, touche ? 0.9f : 0.4f, 0);
+	if (touche || !he_actif()) son_jouer(touche ? SON_IMPACT : SON_SWISH, touche ? 0.9f : 0.4f, 0);   /* le sifflement de la lame : he_tirs.c */
 }
 static void lancer_grenade(Perso *p) {
 	for (int i = 0; i < 4; i++) if (!grens[i].actif) {
 		Gren *g = &grens[i]; float ca = cosf(tangage), fx = sinf(p->a) * ca, fy = sinf(tangage), fz = cosf(p->a) * ca;
-		g->x = p->x + fx * 0.6f; g->y = p->y + oeil_h - 0.15f + fy * 0.6f; g->z = p->z + fz * 0.6f;
+		g->x = p->x + fx * 0.6f; g->y = p->y + oeil_h - 0.15f + fy * 0.6f; g->z = p->z + fz * 0.6f; if (he_actif()) he_main(&g->x, &g->y, &g->z);
 		g->vx = fx * 13; g->vy = fy * 13 + 3.5f; g->vz = fz * 13; g->t = 2.4f; g->actif = 1; return;
 	}
 }
@@ -851,7 +869,7 @@ static void maj_armes(Perso *p, u32 appuye, float dt) {
 	if (chg_t > 0) { chg_t -= dt; if (chg_t < 0) chg_t = 0; }
 	if (armes_annonce > 0 && !cine_actif && (armes_annonce -= dt) < 5) { armes_annonce = 0; annoncer("Les FARDC t'ont donné leurs armes ! Gauche / Droite : changer d'arme", 6); }
 	if (coup_cd > 0) coup_cd -= dt;
-	if (arme == 1 && chg_t <= 0 && coup_t <= 0 && coup_cd <= 0 && (appuye & PSP_CTRL_RTRIGGER)) { coup_t = 0.45f; coup_cd = 0.65f; coup_fait = 0; son_jouer(SON_SWISH, 0.7f, 0.1f); }
+	if (arme == 1 && !he_actif() && chg_t <= 0 && coup_t <= 0 && coup_cd <= 0 && (appuye & PSP_CTRL_RTRIGGER)) { coup_t = 0.45f; coup_cd = 0.65f; coup_fait = 0; son_jouer(SON_SWISH, 0.7f, 0.1f); }
 	if (coup_t > 0) { float u = 1 - coup_t / 0.45f; coup_t -= dt; if (!coup_fait && u > 0.4f) { coup_fait = 1; frapper(p); } }
 	if (arme == 2 && chg_t <= 0 && lance_t <= 0 && grenades > 0 && (appuye & PSP_CTRL_RTRIGGER)) { lance_t = 0.9f; lance_fait = 0; son_jouer(SON_VIDE, 0.6f, 0); }
 	if (lance_t > 0) {
@@ -894,9 +912,58 @@ static float regard_t;   /* > 0 : le joueur vient de bouger le regard lui-même 
 #else
 #define TIR_SERVI
 #endif
+/* à chaque image, quelle que soit la vue : munitions ramassées, répliques, santé */
+static void patrick_suite(Perso *p, float dt) {
+	/* ramasser les munitions sur les M23 tombés */
+	for (int i = 0; i < nb_persos; i++) {
+		Perso *q = &persos[i];
+		if (q->type == T_M23 && q->etat == E_MORT && q->rafale >= 0 && !q->k_mach) {
+			float dx = q->x - p->x, dz = q->z - p->z;
+			if (dx * dx + dz * dz < 2.5f) { reserve += 60; if (reserve > 999) reserve = 999; q->rafale = -1; if (armes_fardc) for (int a = 0; a < NB_ARMES; a++) if (a != A_AK && est_feu(a)) { stock[a] += (ARMES[a].chargeur + 1) / 2; if (stock[a] > ARMES[a].stock) stock[a] = ARMES[a].stock; } annoncer("+60 munitions", 1.5f); }
+		}
+	}
+	/* santé qui revient après 4 s sans blessure */
+	dernier_coup += dt;
+	{   /* aucun ennemi en vue : toutes les 20 à 35 s, Patrick lance une réplique au hasard (test de vue toutes les 0,5 s) */
+		static float test_t, sans, prochaine = 20; static int voit;
+		test_t -= dt;
+		if (test_t <= 0) {
+			test_t = 0.5f; voit = 0;
+			for (int i = 0; i < nb_persos && !voit; i++) {
+				Perso *q = &persos[i]; if (q->type != T_M23 || q->etat == E_MORT) continue;
+				float dx = q->x - p->x, dz = q->z - p->z; if (dx * dx + dz * dz > 60 * 60) continue;
+				if (monde_vue_libre(p->x, p->y + 1.6f, p->z, q->x, q->y + 1.3f - 0.5f * q->acc, q->z)) voit = 1;
+			}
+		}
+		if (voit || p->pv <= 50) sans = 0; else sans += dt;
+		if (sans > prochaine) {
+			int n = 0, ok[5]; for (int i = 0; i < 5 && !k12_calme() && k12_ligne < 0; i++) if (son_existe(VOIX_PCHE0 + i)) ok[n++] = i;
+			if (n) { voix_attente = 0; dire(VOIX_PCHE0 + ok[rand() % n], p->x, p->z, 2.0f); }
+			sans = 0; prochaine = 20 + alea() * 15;
+		}
+	}
+	{   /* santé basse (50 % ou moins) : Patrick lance une réplique au hasard parmi celles de dev, au plus toutes les 14 s */
+		static float cd_bas = 4; static int palier; if (cd_bas > 0) cd_bas -= dt;
+		{   /* en franchissant 50 % puis 80 % de dégâts (santé 20 %) : réplique tout de suite */
+			int np = p->pv <= 0 ? palier : p->pv <= 20 ? 2 : p->pv <= 50 ? 1 : 0;
+			if (np > palier) cd_bas = 0;
+			if (p->pv >= 60) palier = 0; else if (np > palier) palier = np;
+		}
+		if (p->pv > 0 && p->pv <= 50 && cd_bas <= 0) {
+			int n = 0, ok[5]; for (int i = 0; i < 5; i++) if (son_existe(VOIX_PBAS0 + i)) ok[n++] = i;
+			if (n) { voix_attente = 0; dire(VOIX_PBAS0 + ok[rand() % n], p->x, p->z, 2.0f); cd_bas = 14; }
+		}
+	}
+	if (dernier_coup > DIF->soin && p->pv < 100) { static float reste; reste += 14 * dt; p->pv += (int)reste; reste -= (int)reste; if (p->pv > 100) p->pv = 100; }
+	if (p->pv <= 0 && p->etat != E_MORT) { p->etat = E_MORT; jouer(p, cs_patrick.mort); }
+}
+#include "heros.c"   /* 28/12 : les commandes, la marche, les gestes et la caméra de la prairie */
 static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	Perso *p = patrick;
 	if (p->etat == E_MORT) { p->t += dt; return; }
+#ifndef PORTABLE
+	if (he_actif()) { heros_maj(pad, appuye, dt); return; }   /* la suite : à bord d'un véhicule, ou vue à la 1re personne choisie dans les options */
+#endif
 	float ax = (pad->Lx - 128) / 128.0f, ay = (pad->Ly - 128) / 128.0f;
 	/* v1.1 : zone morte rééchelonnée (avant : saut brutal de 0 à 25 % de la vitesse dès que le stick sort de la zone) */
 	ax = zone_morte(ax); ay = zone_morte(ay);
@@ -1000,7 +1067,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	if (recharge_t > 0) {
 		recharge_t -= dt;
 		if (recharge_t <= 0) { int *m = arme_balles(arme), *r = arme_stock(arme), n = w->chargeur - *m; if (n > *r) n = *r; *m += n; *r -= n; }
-	} else if (feu && chg_t <= 0 && (appuye & PSP_CTRL_SELECT) && !(pad->Buttons & PSP_CTRL_LTRIGGER) && *mun < w->chargeur && *res > 0) { recharge_t = w->recharge; jouer(p, cs_patrick.recharge); son_jouer(SON_RECHARGE, 0.8f, 0); voix_attente = 0; dire(VOIX_RECHARGE, p->x, p->z, 2.0f); }
+	} else if (feu && chg_t <= 0 && (appuye & PSP_CTRL_SELECT) && (he_ok || !(pad->Buttons & PSP_CTRL_LTRIGGER)) && *mun < w->chargeur && *res > 0) { recharge_t = w->recharge; jouer(p, cs_patrick.recharge); son_jouer(SON_RECHARGE, 0.8f, 0); voix_attente = 0; dire(VOIX_RECHARGE, p->x, p->z, 2.0f); }
 	else if (feu && chg_t <= 0 && ((w->auto_ ? pad->Buttons : appuye_tir) & PSP_CTRL_RTRIGGER) && p->tir_cd <= 0
 #ifdef PORTABLE
 		&& (!va || va_prete())
@@ -1027,14 +1094,6 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 			if (raf_t <= 0) { son_arreter(SON_RAFALE); son_jouer(SON_RAFALE_FIN, 0.8f, 0.1f); en_raf = 0; }
 		}
 	}
-	/* ramasser les munitions sur les M23 tombés */
-	for (int i = 0; i < nb_persos; i++) {
-		Perso *q = &persos[i];
-		if (q->type == T_M23 && q->etat == E_MORT && q->rafale >= 0 && !q->k_mach) {
-			float dx = q->x - p->x, dz = q->z - p->z;
-			if (dx * dx + dz * dz < 2.5f) { reserve += 60; if (reserve > 999) reserve = 999; q->rafale = -1; if (armes_fardc) for (int a = 0; a < NB_ARMES; a++) if (a != A_AK && est_feu(a)) { stock[a] += (ARMES[a].chargeur + 1) / 2; if (stock[a] > ARMES[a].stock) stock[a] = ARMES[a].stock; } annoncer("+60 munitions", 1.5f); }
-		}
-	}
 	/* animation */
 	int clip;
 	if (recharge_t > 0) clip = cs_patrick.recharge;
@@ -1048,40 +1107,7 @@ static void maj_patrick(SceCtrlData *pad, u32 appuye, float dt) {
 	p->t += dt * (k > 0.2f || k < -0.2f ? k : 1.0f);
 	if (p->t < 0) p->t += clip_duree(p->m, p->clip);
 	maj_couvert(p, visee, (pad->Buttons & PSP_CTRL_RTRIGGER) != 0, dt);
-	/* santé qui revient après 4 s sans blessure */
-	dernier_coup += dt;
-	{   /* aucun ennemi en vue : toutes les 20 à 35 s, Patrick lance une réplique au hasard (test de vue toutes les 0,5 s) */
-		static float test_t, sans, prochaine = 20; static int voit;
-		test_t -= dt;
-		if (test_t <= 0) {
-			test_t = 0.5f; voit = 0;
-			for (int i = 0; i < nb_persos && !voit; i++) {
-				Perso *q = &persos[i]; if (q->type != T_M23 || q->etat == E_MORT) continue;
-				float dx = q->x - p->x, dz = q->z - p->z; if (dx * dx + dz * dz > 60 * 60) continue;
-				if (monde_vue_libre(p->x, p->y + 1.6f, p->z, q->x, q->y + 1.3f - 0.5f * q->acc, q->z)) voit = 1;
-			}
-		}
-		if (voit || p->pv <= 50) sans = 0; else sans += dt;
-		if (sans > prochaine) {
-			int n = 0, ok[5]; for (int i = 0; i < 5 && !k12_calme() && k12_ligne < 0; i++) if (son_existe(VOIX_PCHE0 + i)) ok[n++] = i;
-			if (n) { voix_attente = 0; dire(VOIX_PCHE0 + ok[rand() % n], p->x, p->z, 2.0f); }
-			sans = 0; prochaine = 20 + alea() * 15;
-		}
-	}
-	{   /* santé basse (50 % ou moins) : Patrick lance une réplique au hasard parmi celles de dev, au plus toutes les 14 s */
-		static float cd_bas = 4; static int palier; if (cd_bas > 0) cd_bas -= dt;
-		{   /* en franchissant 50 % puis 80 % de dégâts (santé 20 %) : réplique tout de suite */
-			int np = p->pv <= 0 ? palier : p->pv <= 20 ? 2 : p->pv <= 50 ? 1 : 0;
-			if (np > palier) cd_bas = 0;
-			if (p->pv >= 60) palier = 0; else if (np > palier) palier = np;
-		}
-		if (p->pv > 0 && p->pv <= 50 && cd_bas <= 0) {
-			int n = 0, ok[5]; for (int i = 0; i < 5; i++) if (son_existe(VOIX_PBAS0 + i)) ok[n++] = i;
-			if (n) { voix_attente = 0; dire(VOIX_PBAS0 + ok[rand() % n], p->x, p->z, 2.0f); cd_bas = 14; }
-		}
-	}
-	if (dernier_coup > DIF->soin && p->pv < 100) { static float reste; reste += 14 * dt; p->pv += (int)reste; reste -= (int)reste; if (p->pv > 100) p->pv = 100; }
-	if (p->pv <= 0 && p->etat != E_MORT) { p->etat = E_MORT; jouer(p, cs_patrick.mort); }
+	patrick_suite(p, dt);
 }
 
 #include "machette.c"   /* 23/12 : combattants à la machette */
@@ -1363,6 +1389,9 @@ static void prairie_herbe(float ex, float ez, float dx, float dz) {
 		Perso *p = &persos[i]; if (p->x > 4000 || p->k_mont) continue; float qx = p->x - ex, qz = p->z - ez, d = qx * qx + qz * qz; if (d > 24 * 24 || (d > 9 && qx * dx + qz * dz < -1)) continue;
 		int k; if (n < 7) k = n++; else if (d < d2[6]) k = 6; else continue; while (k > 0 && d2[k - 1] > d) { d2[k] = d2[k - 1]; f[k] = f[k - 1]; k--; }
 		d2[k] = d; f[k] = (Foulee){{p->x, p->y, p->z}, {sinf(p->a), 0, cosf(p->a)}, p == patrick ? p->vit : p->clip == cs_m23.course || p->clip == cs_fardc.course ? 3 : 0, p->etat == E_MORT || d > 17 * 17 ? 0 : 1, 0, i};
+#ifndef PORTABLE
+		if (p == patrick && he_montre()) f[k] = (Foulee){{he.pos.x, he.pos.y, he.pos.z}, {sinf(he.cap), 0, cosf(he.cap)}, he_vitesse, f[k].ombre, he_d2 >= 0, i, he.couche};   /* couché, il aplatit l'herbe de tout son long */
+#endif
 	}
 	pr_herbe(scene == S_PAUSE ? 0 : prairie_dt, temps_prairie, f, n);
 	perso_tex_oublier(); monde_tex_oublier(); sceGuEnable(GU_FOG); sceGuFog(14, 330, BRUME); lumieres();
@@ -1402,6 +1431,9 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		pr_camera(ex, ey, ez, cx, cy, cz, fov); pr_fond(temps_prairie); monde_tex_oublier(); BRUME = pr_brume(dx, dz); sceGuFog(14, 330, BRUME);
 	}
 	monde_tan_h = tanf(fov * 0.5f * PI / 180.0f) * RAPPORT;
+#ifndef PORTABLE
+	if (he_ok) { if (!pr_active) pr_camera(ex, ey, ez, cx, cy, cz, fov); he_preparer(ex, ez); }
+#endif
 	if (!pr_active) {
 		if (climat) climat_ciel(ex, ey, ez);
 		if (lointain_present()) lointain_dessiner(ex, ey, ez, dx, dz); else monde_dessiner_horizon(ex, ez);   /* 27/12 : volcan, faubourgs et lac, si la ville en a */
@@ -1420,7 +1452,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		float qx = p->x - ex, qz = p->z - ez;
 		if (qx * qx + qz * qz > 45 * 45) continue;
 		if (qx * dx + qz * dz < -2 || fabsf(qx * dz - qz * dx) > (qx * dx + qz * dz) * (monde_tan_h * 1.08f + 0.05f) + 4) continue;   /* 24/12 : rien pour ceux qu'on ne voit pas */
-		if (p == patrick && (k12_volant || (vue_fps && !cine_actif && k12_rail))) continue;
+		if (p == patrick && (k12_volant || (vue_fps && !cine_actif && k12_rail) || he_dessine())) continue;
 		monde_ombre_loin(qx * qx + qz * qz > 12 * 12);
 		if (p->etat == E_MORT) monde_ombre_corps(p->x + sinf(p->a) * 0.6f, p->z + cosf(p->a) * 0.6f, sinf(p->a), cosf(p->a));
 		else monde_ombre_perso(p->x, p->z, p->type == T_CIVIL ? 1.6f : 1.8f, climat ? 0.75f : 0.62f, climat ? monde_fondu(qx * qx + qz * qz, 33, 45) : 1);
@@ -1428,11 +1460,14 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	monde_ombre_loin(0);
 	k12_ombres_engins(ex, ez); monde_abris_ombres(ex, ez);
 	monde_ombres_fin();
+#ifndef PORTABLE
+	if (he_dessine()) { acteurs_ombres(); monde_tex_oublier(); }   /* 28/12 : son ombre a sa silhouette */
+#endif
 	/* personnages */
 	lumieres(); perso_tex_oublier(); perso_stat_tris = perso_stat_appels = 0;
 	for (int i = 0; i < nb_vus; i++) {
 		Perso *p = vus[i];
-		if (p == patrick && k12_volant) continue;   /* dans la cabine */
+		if (p == patrick && (k12_volant || he_montre())) continue;   /* dans la cabine ; 28/12 : dessiné par heros.c */
 		if (cine_seuls && cine_actif && p->type == T_FARDC && !ami_dans_scene(p)) continue;   /* la caméra d'une scène de mort ne traverse pas un compagnon */
 		if (p == patrick && vue_fps && !(balade && balade_haut) && p->etat != E_MORT && !cine_actif) continue;
 		if (p == patrick && cine_actif && K12(camp.mission) && camp.mission == 5 && !m5_dehors) continue;   /* mission 05 : la caméra est son regard */
@@ -1477,10 +1512,16 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	}
 	coupe_dessiner(ex, ez);
 	sceGuEnable(GU_CULL_FACE);
+#ifndef PORTABLE
+	if (he_dessine()) he_dessiner();
+#endif
 	k12_dessiner_engins(ex, ez, dx, dz);   /* v1.4 : char, camion, motos, fusil au sol */
 	if (pr_active) { flaques_dessiner(vus, nb_vus); taches_dessiner(ex, ez); prairie_herbe(ex, ez, dx, dz); }   /* l'herbe cache les pieds et le sang au sol : après eux */
 	sceGuAmbient(0xff9a9a9a);
 	sceGuDisable(GU_LIGHTING);
+#ifndef PORTABLE
+	if (he_ok) { tirs_dessiner(); sceGuEnable(GU_FOG); sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_TEXTURE_2D); perso_tex_oublier(); monde_tex_oublier(); }   /* flammes, fumée, douilles, terre et brins qui volent */
+#endif
 	/* traçantes et éclairs de bouche */
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumUpdateMatrix();
 	sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffffff);
@@ -1567,7 +1608,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 
 /* mains + AK de Patrick devant la caméra (vue 1re personne) */
 static void dessiner_bras(float dt, int visee) {
-	if (!bras_ok) return;
+	if (!bras_ok) return; if (!bras_la) bras_prendre();
 	Perso *p = patrick;
 	int c;
 	Modele *mb = &mod_bras;
@@ -1895,11 +1936,14 @@ static void hud_arme(int visee) {
 #else
 	if (accroupi)
 #endif
-	{ hud_rect(76, 250, 56, 14, 0x78000000); hud_texte(104, 251, "Accroupi", 1, HUD_JAUNE, 1); }
+	{ hud_rect(76, 250, 56, 14, 0x78000000); hud_texte(104, 251, he_couche() ? "Couché" : "Accroupi", 1, HUD_JAUNE, 1); }
 #ifdef PORTABLE
 	va_cercle();
 #endif
 	/* réticule : toujours visible en vue 1re personne ; en visant, il se cale sur la cible */
+#ifndef PORTABLE
+	if (!vue_fps && he_actif()) he_reticule(visee); else
+#endif
 	if (vue_fps || visee) {
 		int x = 240, y = 136; u32 c = 0xf0e8e8e8; int ecart = (visee ? 3 : 6) + (int)(patrick->vit > 0.5f ? (patrick->vit > 4.5f ? 7 : 3) : 0) * (visee ? 0 : 1) + (en_raf ? 4 : 0);
 		if (cible >= 0 && visee && projeter(persos[cible].x, persos[cible].y + 1.2f, persos[cible].z, &x, &y)) c = 0xff4c54b0;
@@ -2047,7 +2091,7 @@ static void ecran_intro(float t) {
 		const char *const *c = port_commandes();
 #else
 		const char *c[] = {"Stick : avancer, à fond : courir   Carré / Rond : tourner", "Triangle / X : regarder haut / bas   SELECT : recharger",
-			"L : viser (bref : garder)   R : tirer / frapper   START : pause", "Croix : gauche / droite = arme, bas = s'accroupir"};
+			"L : viser (bref : garder)   R : tirer / frapper   START : pause", he_ok && vue_choix != 3 ? "Croix : bas = accroupi, couché   haut = arme (maintenir : choisir)" : "Croix : gauche / droite = arme, bas = s'accroupir"};
 #endif
 		for (int i = 0; i < 4; i++) hud_texte(240, 166 + i * 14, c[i], 1, 0xffe0e0e0, 1);
 		if (((int)(t * 2)) & 1) hud_texte(240, 240, "X ou START pour commencer", 1, 0xffffffff, 1);
@@ -2068,18 +2112,19 @@ static int lod_v10(Modele *q, const char *moyen, const char *loin) {
 /* ------------------------------------------------------------------ v1.2 : menus (principal, pause, options, crédits, confirmations) */
 #define ORANGE 0xff6894b0
 static int vol_gen = 100, vol_voix = 100, vol_mus = 60, vol_eff = 100;
-/* v1.3 : les options (volumes, vue) sont conservées dans ms0:/PSP/SAVEDATA/MAKILA00000/OPTIONS.BIN : 'MKOP', 5 octets */
+/* v1.3 : les options (volumes, vue) sont conservées dans ms0:/PSP/SAVEDATA/MAKILA00000/OPTIONS.BIN : 'MKOP', 5 octets ; langue, difficulté ; 28/12 : la vue de la prairie (un fichier plus ancien : à l'épaule) */
 #define F_OPT "ms0:/PSP/SAVEDATA/MAKILA00000/OPTIONS.BIN"
 static void options_sauver(void) {
-	unsigned char o[11] = {'M', 'K', 'O', 'P', (unsigned char)vol_gen, (unsigned char)vol_voix, (unsigned char)vol_mus, (unsigned char)vol_eff, (unsigned char)vue_fps, (unsigned char)langue, (unsigned char)difficulte};   /* v1.4 : + langue ; 24/12 : + difficulté */
+	unsigned char o[12] = {'M', 'K', 'O', 'P', (unsigned char)vol_gen, (unsigned char)vol_voix, (unsigned char)vol_mus, (unsigned char)vol_eff, (unsigned char)(he_ok ? 1 : vue_fps), (unsigned char)langue, (unsigned char)difficulte, (unsigned char)vue_choix};   /* v1.4 : + langue ; 24/12 : + difficulté */
 	sceIoMkdir("ms0:/PSP", 0777); sceIoMkdir("ms0:/PSP/SAVEDATA", 0777); sceIoMkdir("ms0:/PSP/SAVEDATA/MAKILA00000", 0777);
-	FILE *f = fopen(F_OPT, "wb"); if (f) { fwrite(o, 1, 11, f); fclose(f); }
+	FILE *f = fopen(F_OPT, "wb"); if (f) { fwrite(o, 1, 12, f); fclose(f); }
 }
 static void options_charger(void) {
- unsigned char o[11] = {0}; FILE *f = fopen(F_OPT, "rb"); if (!f) return;
-	int n = fread(o, 1, 11, f);   /* 9 octets (v1.3) ou 10 (v1.4, avec la langue) */
+ unsigned char o[12] = {0}; FILE *f = fopen(F_OPT, "rb"); if (!f) return;
+	int n = fread(o, 1, 12, f);   /* 9 octets (v1.3) ou 10 (v1.4, avec la langue) */
 	if (n >= 10 && o[9] <= 1) langue = o[9];
 	if (n >= 11 && o[10] <= 2) difficulte = o[10];
+	if (n >= 12 && o[11] <= 3) vue_choix = o[11];
 	if (n >= 9 && o[0] == 'M' && o[1] == 'K' && o[2] == 'O' && o[3] == 'P' && o[4] <= 100 && o[5] <= 100 && o[6] <= 100 && o[7] <= 100 && o[8] <= 1) {
 		vol_gen = o[4]; vol_voix = o[5]; vol_mus = o[6]; vol_eff = o[7]; vue_fps = o[8];
 		son_volume(0, vol_gen / 100.0f); son_volume(1, vol_voix / 100.0f); son_volume(2, vol_mus / 100.0f); son_volume(3, vol_eff / 100.0f);
@@ -2115,7 +2160,7 @@ static int ecran_options(u32 ap, int *sel) {
 	char b[7][48];
 #endif
 	sprintf(b[0], "Volume général : %d %%", vol_gen); sprintf(b[1], "Volume des voix : %d %%", vol_voix); sprintf(b[2], "Musique : %d %%", vol_mus);
-	sprintf(b[3], "Effets (tirs, pas, impacts) : %d %%", vol_eff); sprintf(b[4], "Vue : %s", vue_fps ? "1re personne" : "3e personne");
+	sprintf(b[3], "Effets (tirs, pas, impacts) : %d %%", vol_eff); static const char *VUES[4] = {"à l'épaule", "en recul", "tout près", "1re personne"}; sprintf(b[4], "Vue : %s", he_ok ? VUES[vue_choix] : vue_fps ? "1re personne" : "3e personne");
 	sprintf(b[5], "Langue (textes et voix) : %s", langue ? "Lingala" : "Français");   /* v1.4 */
 	sprintf(b[6], "Difficulté : %s", DIF->nom);
 	const char *t[NB_OPT] = {b[0], b[1], b[2], b[3], b[4], b[5], b[6], "Retour"}; int act[NB_OPT] = {1, 1, 1, 1, 1, 1, 1, 1};
@@ -2130,7 +2175,7 @@ static int ecran_options(u32 ap, int *sel) {
 		else if (*sel == 1) { vol_voix += d * 10; if (vol_voix < 0) vol_voix = 0; if (vol_voix > 100) vol_voix = 100; son_volume(1, vol_voix / 100.0f); }
 		else if (*sel == 2) { vol_mus += d * 10; if (vol_mus < 0) vol_mus = 0; if (vol_mus > 100) vol_mus = 100; son_volume(2, vol_mus / 100.0f); }
 		else if (*sel == 3) { vol_eff += d * 10; if (vol_eff < 0) vol_eff = 0; if (vol_eff > 100) vol_eff = 100; son_volume(3, vol_eff / 100.0f); son_jouer(SON_TIR, 0.6f, 0); }
-		else if (*sel == 4) vue_fps ^= 1;
+		else if (*sel == 4) { if (he_ok) vue_choix = (vue_choix + 4 + d) % 4; else vue_fps ^= 1; }
 		else if (*sel == 5) langue ^= 1;
 		else if (*sel == 6) difficulte = (difficulte + 3 + d) % 3;
 #ifdef PORTABLE
@@ -2309,7 +2354,7 @@ static void balade_hud(float t) {   /* image nette : léger assombrissement des 
 #endif
 		, 1, 0xffd8e8f4, 1); (void)t;
 #else
-	if (t < 6) hud_texte(240, 250, "Triangle : vue de haut   START : retour au menu", 1, 0xffd8e8f4, 1);
+	if (t < 6) hud_texte(240, 250, he_ok ? "SELECT : vue de haut   START : retour au menu" : "Triangle : vue de haut   START : retour au menu", 1, 0xffd8e8f4, 1);
 #endif
 }
 static void balade_entrer(void) {   /* quartier d'essai : ni objectif, ni ennemi, ni sauvegarde */
@@ -2430,9 +2475,12 @@ int main(void) {
 	}
 	/* v1.6 : patrick_v12 / fardc_v12 = col refait (outils/personnages_v12.sh) ; les versions précédentes restent la solution de repli */
 	/* v1.7 : patrick_v13 = nouveau personnage (outils/personnages_v13.sh) */
-	int p13 = ok && modele_charger(&mod_patrick_v10, "data/patrick_v13.mkm") == 0;
-	int p11 = p13 || (ok && modele_charger(&mod_patrick_v10, "data/patrick_v12.mkm") == 0);
-	if (ok && (p11 || modele_charger(&mod_patrick_v10, "data/patrick_v10.mkm") == 0 || modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0)) {
+#ifndef PORTABLE
+	if (ok && he_charger() == 0) modele_gestes_seuls(&mod_patrick);   /* 28/12 : le Patrick de la prairie (heros.c) ; patrick.mkm ne sert plus qu'à ses scènes (clips) et patrick_v13 n'est pas chargé : mémoire */
+#endif
+	int p13 = !he_ok && ok && modele_charger(&mod_patrick_v10, "data/patrick_v13.mkm") == 0;
+	int p11 = !he_ok && (p13 || (ok && modele_charger(&mod_patrick_v10, "data/patrick_v12.mkm") == 0));
+	if (ok && !he_ok && (p11 || modele_charger(&mod_patrick_v10, "data/patrick_v10.mkm") == 0 || modele_charger(&mod_patrick_hd, "data/patrick_hd.mkm") == 0)) {
 		Modele *q = mod_patrick_v10.nb_parties ? &mod_patrick_v10 : &mod_patrick_hd; if (q->nb_clips == mod_patrick.nb_clips) mod_patrick.proche = q; }
 	if (ok && mod_patrick.proche == &mod_patrick_v10) lod_v10(&mod_patrick_v10, p13 ? "data/patrick_v13_moyen.mkm" : p11 ? "data/patrick_v12_moyen.mkm" : "data/patrick_v10_moyen.mkm",
 		p13 ? "data/patrick_v13_loin.mkm" : p11 ? "data/patrick_v12_loin.mkm" : "data/patrick_v10_loin.mkm");
@@ -2460,13 +2508,14 @@ int main(void) {
 	/* v0.8 : AK en textures 256 px si présent, sinon l'ancien bras.mkm (128 px) */
 	/* v1.7 : bras_v13 / bras_machette_v13 / bras_grenade_v13 = manches et mains du nouveau Patrick */
 	/* 26/12 : une paire de mains pour toutes les armes tenues à deux mains, une autre pour celles tenues à une main (outils/armes_mkm.py) */
-	if (modele_charger(&mod_bras, "data/bras_armes_long.mkm") == 0 && modele_charger(&mod_bras_m, "data/bras_armes_main.mkm") == 0) { bras_neufs = bras_ok = bras_m_ok = bras_g_ok = 1; clips_soldat(&mod_bras, &cs_bras); }
+	if (he_ok && sceIoGetstat("data/bras_armes_long.mkm", &(SceIoStat){0}) >= 0 && sceIoGetstat("data/bras_armes_main.mkm", &(SceIoStat){0}) >= 0) { bras_neufs = bras_ok = bras_m_ok = bras_g_ok = 1; bras_la = 0; }   /* 28/12 : lues au moment de servir (bras_prendre) */
+	else if (modele_charger(&mod_bras, "data/bras_armes_long.mkm") == 0 && modele_charger(&mod_bras_m, "data/bras_armes_main.mkm") == 0) { bras_neufs = bras_ok = bras_m_ok = bras_g_ok = 1; clips_soldat(&mod_bras, &cs_bras); }
 	else {
 	if (modele_charger(&mod_bras, "data/bras_v13.mkm") == 0 || modele_charger(&mod_bras, "data/bras_hd.mkm") == 0 || (visees[0].type = VISEE_SIMPLE, modele_charger(&mod_bras, "data/bras.mkm")) == 0) {   /* le vieux fusil de bras.mkm a une autre ligne de mire : réticule d'avant */ bras_ok = 1; clips_soldat(&mod_bras, &cs_bras); }
 	}
 	if (!bras_neufs) bras_m_ok = modele_charger(&mod_bras_m, "data/bras_machette_v13.mkm") == 0 || modele_charger(&mod_bras_m, "data/bras_machette.mkm") == 0;
 	if (!bras_neufs) bras_g_ok = modele_charger(&mod_bras_g, "data/bras_grenade_v13.mkm") == 0 || modele_charger(&mod_bras_g, "data/bras_grenade.mkm") == 0;
-	if (bras_m_ok) clip_bras_m = modele_clip(&mod_bras_m, "debout_machette"); if (bras_g_ok && !bras_neufs) clip_bras_g = modele_clip(&mod_bras_g, "debout_machette");
+	if (bras_m_ok && bras_la) clip_bras_m = modele_clip(&mod_bras_m, "debout_machette"); if (bras_g_ok && !bras_neufs) clip_bras_g = modele_clip(&mod_bras_g, "debout_machette");
 	sceKernelDcacheWritebackAll();
 	son_init("data/sons.bin"); son_volume(2, 0.6f); options_charger();   /* v1.1 : plus d'ambiance (vent), dev la trouvait insupportable */
 	srand(1992);
@@ -2531,7 +2580,10 @@ int main(void) {
 		sceCtrlPeekBufferPositive(&pad, 1);
 		u32 appuye = pad.Buttons & ~avant; avant = pad.Buttons;
 		temps_scene += dt;
-		if (appuye & PSP_CTRL_SELECT) { if (scene == S_JEU) { if ((pad.Buttons & PSP_CTRL_LTRIGGER) && !en_ligne) vue_fps ^= 1; } else voir_ips ^= 1; }   /* seul : recharger (maj_patrick) */
+		if (appuye & PSP_CTRL_SELECT) { if (scene == S_JEU) { if ((pad.Buttons & PSP_CTRL_LTRIGGER) && !en_ligne && !he_ok) vue_fps ^= 1; } else voir_ips ^= 1; }   /* seul : recharger (maj_patrick) ; 28/12 : la vue se choisit dans les options, SELECT recharge toujours */
+#ifndef PORTABLE
+		he_vue();
+#endif
 		if (dl_echec) { dl_echec = 0; scene = S_TITRE; temps_scene = 0; annonce_menu = "La carte de cette mission est illisible : choisissez Vérifier."; }
 		if (dl_en_cours && scene == S_TITRE) { dl_sortir(); menu_sel = sauv_etat == SAUV_OK ? 1 : 0; }   /* unique sortie d'une mission téléchargée : la campagne est rendue telle quelle */
 		#ifdef TEST_LIGNE   /* essai : le menu en ligne s'ouvre tout seul */
@@ -2706,13 +2758,17 @@ int main(void) {
 			else if (scene == S_JEU) visee_bouton(pad.Buttons, appuye, dt);
 			int visee = scene == S_JEU && visee_on;
 			if (scene == S_JEU) {
-				if (balade && (appuye & PSP_CTRL_TRIANGLE)) balade_haut ^= 1;
+				if (balade && (appuye & (he_ok ? PSP_CTRL_SELECT : PSP_CTRL_TRIANGLE))) balade_haut ^= 1;   /* 28/12 : Triangle sert à regarder vers le haut */
+#ifndef PORTABLE
+				if (he_planche) he_planche_maj(dt, appuye); else   /* la planche des armes est ouverte : le jeu attend */
+#endif
 #ifndef ESSAI_MAISON
 				if ((appuye & PSP_CTRL_START) && balade) balade_sortir();
+				else
 #endif
-				else if ((appuye & PSP_CTRL_START) && !cine_actif) { scene = S_PAUSE; pause_sel = 0; pause_sous = 0; pause_garde = 1; camp.etat_mission = MISSION_EN_PAUSE; }
+				if ((appuye & PSP_CTRL_START) && !cine_actif) { scene = S_PAUSE; pause_sel = 0; pause_sous = 0; pause_garde = 1; camp.etat_mission = MISSION_EN_PAUSE; }
 				else {
-					if ((appuye & (PSP_CTRL_UP | PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) && !cine_actif && !k12_volant) changer_arme(appuye & PSP_CTRL_LEFT ? -1 : 1);
+					if ((appuye & ((he_actif() ? 0 : PSP_CTRL_UP) | PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) && !cine_actif && !k12_volant) changer_arme(appuye & PSP_CTRL_LEFT ? -1 : 1);
 					if (!cine_actif) { if (k12_volant) k12_conduire(&pad, dt); else maj_patrick(&pad, appuye, dt); }
 					if (K12(camp.mission)) {
 #ifdef TEST_AUTO
@@ -2832,6 +2888,9 @@ int main(void) {
 					}
 				}
 			}
+#ifndef PORTABLE
+			if (scene != S_PAUSE && !he_planche) he_image(dt);
+#endif
 			prairie_dt = dt; if (scene != S_PAUSE) temps_prairie += dt; if (temps_prairie > 3600) temps_prairie = 0; if (pr_active) { float q = ips_lisse < 50 ? -0.10f * dt : ips_lisse > 57 ? 0.02f * dt : 0; pr_qualite += q; if (pr_qualite < 0.45f) pr_qualite = 0.45f; if (pr_qualite > 1) pr_qualite = 1; }   /* l'herbe lointaine s'allège si la console peine */
 			float cible_fov = scene == S_JEU && visee_levee() ? visee_arme()->fov : FOV_NORMAL;
 			if (scene == S_JEU) { visee_k += ((visee_levee() ? 1.0f : 0.0f) - visee_k) * (dt * 12 > 1 ? 1 : dt * 12); if (visee_k > 0.995f) visee_k = 1; if (visee_k < 0.005f) visee_k = 0; }
@@ -2870,8 +2929,16 @@ int main(void) {
 				if (visee_k > 0 && couvert != 2) {   /* la caméra se rapproche un peu (pas en se penchant à un coin de mur : l'œil est déjà près du mur) */
 					float av = visee_arme()->avance * visee_k; ex += sinf(patrick->a) * cp * av; ey += sinf(tangage) * av; ez += cosf(patrick->a) * cp * av;
 				}
+#ifndef PORTABLE
+				if (he_actif()) { const float t = he_viseur(ex, ey, ez); dessiner_3d(ex, ey, ez, ex + sinf(patrick->a) * cosf(t), ey + sinf(t), ez + cosf(patrick->a) * cosf(t)); } else {   /* l'oeil dans la lunette */
+#endif
 				dessiner_3d(ex, ey, ez, ex + sinf(patrick->a) * cp, ey + sinf(tangage), ez + cosf(patrick->a) * cp);
 				dessiner_bras(scene == S_JEU ? dt : 0, visee);
+#ifndef PORTABLE
+				}
+			} else if (he_ok && he_pret) {
+				float e[3], c[3]; he_camera(scene == S_PAUSE || he_planche ? 0 : dt, e, c); cam_x = e[0]; cam_y = e[1]; cam_z = e[2]; dessiner_3d(e[0], e[1], e[2], c[0], c[1], c[2]);
+#endif
 			} else {
 			/* caméra à l'épaule, derrière Patrick ; plus proche en visant */
 			float fx = sinf(patrick->a), fz = cosf(patrick->a);
@@ -2889,6 +2956,9 @@ int main(void) {
 			if (en_ligne) ligne_hud(appuye_menu, visee);
 			else if (!balade && scene != S_LIGNE) dessiner_hud(visee);
 			else if (scene == S_JEU) balade_hud(temps_scene);
+#ifndef PORTABLE
+			if (he_planche && scene == S_JEU) he_planche_ecran();
+#endif
 #ifdef TEST_BALADE
 			{ static int im; if (++im % 30 == 0) { FILE *fs = fopen("ms0:/stats.txt", "a"); if (fs) { fprintf(fs, "decor %d tris %d appels, persos %d tris, ips %.1f\n", monde_stat_tris, monde_stat_appels, perso_stat_tris, ips_lisse); fclose(fs); } } }
 #endif
@@ -2899,8 +2969,8 @@ int main(void) {
 				hud_texte(244, 81, "POINT DE CONTRÔLE ENREGISTRÉ", 1, a << 24 | 0xffffff, 1);
 			}
 #ifdef TEST_MEM   /* test : mémoire libre et images par seconde, une fois par seconde, dans ms0:/mem.txt */
-			{ static int im; if (++im % 60 == 0) { int lib = 0; for (int p = 1 << 24; p >= 4096; p >>= 1) { void *q = malloc(lib + p); if (q) { free(q); lib += p; } }   /* plus grand bloc que malloc accepte encore */
-			  FILE *fm = fopen("ms0:/mem.txt", "a"); if (fm) { fprintf(fm, "mission %d arme %d occupé %d Ko, réservé %d Ko, plus grand bloc libre %d Ko, ips %.1f\n", camp.mission, arme, (int)mallinfo().uordblks / 1024, (int)mallinfo().arena / 1024, lib / 1024, ips_lisse); fclose(fm); } } }
+			{ static int im; if (++im % 60 == 0) { int lib = bloc_libre();   /* plus grand bloc que malloc accepte encore */
+			  FILE *fm = fopen("ms0:/mem.txt", "a"); if (fm) { fprintf(fm, "mission %d arme %d occupé %d Ko, réservé %d Ko, plus grand bloc libre %d Ko, hors du tas %d Ko, ips %.1f\n", camp.mission, arme, (int)mallinfo().uordblks / 1024, (int)mallinfo().arena / 1024, lib / 1024, (int)sceKernelMaxFreeMemSize() / 1024, ips_lisse); fclose(fm); } } }
 #endif
 #ifdef TEST_VISEE   /* test : état de la visée, 10 fois par seconde, dans ms0:/visee.txt */
 			{ static int im; static FILE *fv; if (!fv) fv = fopen("ms0:/visee.txt", "w");

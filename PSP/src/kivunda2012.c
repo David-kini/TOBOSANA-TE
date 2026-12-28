@@ -302,7 +302,7 @@ static void tir_fardc(Perso *p, Perso *c) {
 }
 /* tir de Patrick : touche un engin dans l'axe ? (appelé quand aucun personnage n'est visé) ; 1 = touché, point d'impact rendu */
 static int k12_tir_engin(float bx, float by, float bz, float *ex, float *ey, float *ez) {
-	float fx = sinf(patrick->a), fz = cosf(patrick->a); int best = -1; float bd = 1e9f;
+	float cap = he_cap_tir(), fx = sinf(cap), fz = cosf(cap); int best = -1; float bd = 1e9f;
 	for (int i = 0; i < MAX_ENGINS; i++) {
 		Engin *e = &engins[i]; if (!e->actif || e->detruit || e->role == 1 || e->type == EN_HELICO || (e->type == EN_CAMION && e->role != 2) || e->type == EN_JEEP || e->type == EN_BARQUE || e->seul) continue;
 		float dx = e->x - bx, dz = e->z - bz, d = sqrtf(dx * dx + dz * dz); if (d > (camp.mission == 19 ? 130 : 90) || d < 0.5f) continue;
@@ -2195,7 +2195,7 @@ static void ecran_mission_k12(int m, float t) {
 			const char *const *c = port_commandes();
 #else
 			const char *c[] = {"Stick : avancer, à fond : courir   Carré / Rond : tourner", "Triangle / X : regarder haut / bas   SELECT : recharger",
-				"L : viser (bref : garder)   R : tirer / frapper   START : pause", "Croix : gauche / droite = arme, bas = s'accroupir"};
+				"L : viser (bref : garder)   R : tirer / frapper   START : pause", he_ok && vue_choix != 3 ? "Croix : bas = accroupi, couché   haut = arme (maintenir : choisir)" : "Croix : gauche / droite = arme, bas = s'accroupir"};
 #endif
 			for (int i = 0; i < 4; i++) hud_texte(240, 176 + i * 14, c[i], 1, 0xffe0e0e0, 1);
 		}

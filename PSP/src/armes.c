@@ -41,7 +41,12 @@ static int balles[NB_ARMES], stock[NB_ARMES], bombes;
 static struct { int posee; float x, y, z, a, t; } charge;   /* la bombe au sol */
 static int armes_fardc;                                     /* 1 : les FARDC ont armé Patrick */
 static float armes_annonce;                                 /* message d'arrivée, attend la fin des cinématiques */
-static int bras_neufs;                                      /* data/bras_armes_long.mkm et bras_armes_main.mkm chargés ; sinon : les trois armes d'avant */
+static int bras_neufs;                                      /* data/bras_armes_long.mkm et bras_armes_main.mkm sont là ; sinon : les trois armes d'avant */
+/* 28/12 : Patrick se voit par-dessus l'épaule (heros.c) : les mains de la 1re personne ne servent plus qu'à bord d'un véhicule, à la porte de l'hélicoptère, ou si le joueur choisit cette vue.
+   Le reste du temps elles quittent la mémoire (2,6 Mo : Kivunda en a besoin). bataille.c */
+static int bras_la = 1;                                     /* en mémoire */
+static int bras_utiles(int mission) { return !he_ok || vue_choix == 3 || mission == 5 || mission == 6 || mission == 11 || mission == 14 || mission == 19; }
+static void bras_rendre(void), bras_prendre(void);
 
 static int bras_soldat;                                     /* 27/12 : bras en treillis (data/bras_soldat_*.mkm) chargés à la place, avec la PKP : mission 19 */
 static int armes_laser;                                     /* 1 : Patrick a le fusil laser. 27/12, dev : « enlève l'arme laser » : plus jamais mis à 1, le code reste */

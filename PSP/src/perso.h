@@ -44,7 +44,7 @@ void modele_couper(const Coupe *c, int n);
 void modele_os(const Modele *m, int ca, float ta, int cb, float tb, float k, int os, float *M);   /* matrice 3x4 d'un os ; k : part de cb ; soldats de la prairie : selon modele_accroupir, modele_hanches et modele_recul */
 /* 24/12 : s'accroupir (dev : croix bas). Le squelette descend de k x 0,42 m, les genoux plient, les pieds restent au sol ; marche avec toutes les animations.
    Pour les modèles à 54 os (Patrick, M23, FARDC). À appeler avant modele_dessiner*, puis modele_accroupir(0). */
-void modele_alleger(Modele *m); void modele_accroupir(float k); void modele_simple(int oui);
+void modele_alleger(Modele *m); void modele_gestes_seuls(Modele *m); void modele_accroupir(float k); void modele_simple(int oui);
 /* 27/12, soldats de la prairie seulement : recul du dernier tir (1 à 0) ; bassin et jambes tournés vers le sens de la marche (radians), le buste continue de viser */
 void modele_recul(float k); void modele_hanches(float a);
 extern int perso_stat_tris, perso_stat_appels;
