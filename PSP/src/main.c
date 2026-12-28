@@ -1845,7 +1845,7 @@ static void hud_arme(int visee) {
 	}
 }
 static void hud_messages(void) {
-	if (sous_titre_t > 0 && hud_montre(PIECE_DIALOGUES)) hf_dialogue(0, sous_titre, HC_CREME, 259, sous_titre_t < 0.3f ? sous_titre_t / 0.3f : 1, hud_forme);   /* réplique en cours, en bas de l'écran */
+	if (sous_titre_t > 0 && !(K12(camp.mission) && k12_ligne >= 0) && hud_montre(PIECE_DIALOGUES)) hf_dialogue(0, sous_titre, HC_CREME, 259, sous_titre_t < 0.3f ? sous_titre_t / 0.3f : 1, hud_forme);   /* cri en cours, en bas de l'écran ; il laisse la place à une réplique de l'histoire */
 	if (message_t > 0) hf_message(message, 80, message_t < 0.4f ? message_t / 0.4f : 1);
 }
 static void dessiner_hud(int visee) {

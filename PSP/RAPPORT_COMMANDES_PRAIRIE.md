@@ -54,3 +54,11 @@ Demande de dev : prendre ce qui est dans la prairie d'essai (commandes, marche, 
 ## Fichiers
 
 `/mnt/project-files/psp/commandes_prairie/` : `MAKILA_MISE_A_JOUR.zip` (à installer par-dessus MAKILA complet du 28 décembre), `MAKILA_PSP_complet.zip` (tout le jeu avec ces commandes), captures. Refaire : `make` dans `src/`, puis remplacer dans le zip `EBOOT.PBP`, `CREDITS.txt`, `CREDITS_SONS.txt`, `data/heros*.bin` et `data/sons.bin`.
+
+## Ajout du 28/12 : l'affichage au choix (fusion de `psp-hud`)
+
+- Pause (ou menu), OPTIONS, « HUD » : trois formes (le drapeau, les deux cadrans, les plaques) et huit pièces à afficher ou cacher. Le choix est gardé dans OPTIONS.BIN (14 octets ; un fichier plus court d'avant reste accepté).
+- `data/hud.bin` est obligatoire dans les zips : sans lui, les dessins de l'affichage manquent (vu à l'émulateur).
+- Corrigé après la fusion : un cri (« Au secours ! ») s'écrivait par-dessus une réplique de l'histoire ; il lui laisse maintenant la place.
+- Essayé à l'émulateur après la fusion : bataille d'ouverture, mission 2 avec les trois formes et la planche des armes, page HUD, duel (quatre manches) et défense de Goma à deux joueurs. Plus grand bloc libre : 3 320 Ko en mission 2. Au premier essai du duel, le joueur 2 n'a pas trouvé la salle ; au deuxième essai, avec le même programme, si. Cause non cherchée.
+- Pas essayé : téléphone, vraie PSP, écoute des sons, toutes les missions avec chaque forme.
