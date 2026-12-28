@@ -1,0 +1,86 @@
+02f9e7da-4576-44b7-8ba8-28ee47b8e1be	glTF binary model, version 2, length 1842184 bytes
+0778832e-ee0f-4902-b8aa-0562f813a0a4	PNG image data, 1920 x 1032, 8-bit/color RGB, non-interlaced
+12a90dd3-0152-4baa-8fbb-6c83615fdbce	PNG image data, 1024 x 1024, 8-bit/color RGB, non-interlaced
+1461e86c-33f5-4277-a39c-539e0df7225e	Kaydara FBX model, version 7700
+19b8fcf6-0f32-486d-9c1e-6cff7c923002	Kaydara FBX model, version 7700
+1a9fb4b5-8bc6-4bc5-bf04-f2ddf5962781	JPEG image data, JFIF standard 1.01, aspect ratio, density 1x1, segment length 16, progressive, precision 8, 1600x900, components 3
+1b422846-59e8-4833-ac23-91e50655fa1b	PNG image data, 474 x 316, 8-bit/color RGB, non-interlaced
+1e21c993-fc70-4159-bc06-b62add2cba71	PNG image data, 1672 x 941, 8-bit/color RGB, non-interlaced
+27c4a2e1-c0d5-4ba0-968a-4b004694a6ee	PNG image data, 1000 x 667, 8-bit/color RGB, non-interlaced
+287727a7-6cba-4634-aa5a-a29f0ea3a296	PNG image data, 1200 x 857, 8-bit/color RGB, non-interlaced
+29444844-b2b5-4eae-bc01-94a3d44244c6	PNG image data, 1672 x 941, 8-bit/color RGB, non-interlaced
+2c786074-435d-4077-8d21-c1a7844884b2	PNG image data, 1312 x 1199, 8-bit/color RGB, non-interlaced
+2fa39c14-408f-44c6-b7fe-900b65f24a51	Audio file with ID3 version 2.4.0, contains:\012- MPEG ADTS, layer III, v2, 160 kbps, 24 kHz, Monaural
+33098ac7-b8bd-4ccf-a951-f0fa15ca4447	PNG image data, 720 x 504, 8-bit/color RGB, non-interlaced
+351932d5-26ae-4a36-a7e2-989e737bcb18	PNG image data, 1280 x 1024, 8-bit/color RGB, non-interlaced
+3a14c4b0-8c5c-4f85-8e3f-8aeba2090992	PNG image data, 1920 x 1080, 8-bit/color RGB, non-interlaced
+3a6366e3-a5fe-487e-8059-7adde77e92a1	glTF binary model, version 2, length 119868 bytes
+3b3de04e-686e-4fff-9508-209257241e03	Kaydara FBX model, version 7700
+3b4e867a-01b5-4bb6-8162-cdb79a9824ce	PNG image data, 1280 x 1024, 8-bit/color RGBA, non-interlaced
+3b6ee4c1-5ff3-4a23-b4ae-924dd27ef5fc	PNG image data, 1672 x 941, 8-bit/color RGB, non-interlaced
+3c99b7a3-544a-4768-a70c-36b5a4c404e0	PNG image data, 1920 x 1080, 8-bit/color RGB, non-interlaced
+3d1366fa-2e4c-4c7c-ad39-c522b89279b7	PNG image data, 1024 x 1024, 8-bit/color RGB, non-interlaced
+42b330d4-2853-4b66-9416-45a0e0ac2131	Kaydara FBX model, version 7700
+51347613-1a9e-40d9-ac35-853bcd76d33f	PNG image data, 640 x 360, 8-bit/color RGB, non-interlaced
+54ba6ffc-2906-42ac-a4f2-7b30e5cbf36c	PNG image data, 1672 x 941, 8-bit/color RGB, non-interlaced
+54ebada6-aff9-4a34-b33d-ced8bb1eca31	PNG image data, 1280 x 1024, 8-bit/color RGBA, non-interlaced
+5593fef5-63f0-4123-ac19-c68aff364e6a	PNG image data, 1920 x 1080, 8-bit/color RGB, non-interlaced
+57c13a23-871e-4262-87ac-9e20468d4905	PNG image data, 415 x 366, 8-bit/color RGBA, non-interlaced
+63cb1d4d-331f-477e-8dcc-6ef967d4570d	Kaydara FBX model, version 7700
+63e0abd5-47a3-457e-bd70-90e1c237070f	Kaydara FBX model, version 7700
+69d31d92-a0cd-4f60-8457-bd99e1c6102c	Audio file with ID3 version 2.4.0, contains:\012- MPEG ADTS, layer III, v2, 160 kbps, 24 kHz, Monaural
+69f4e883-953d-431f-a668-e2fe141cab40	PNG image data, 1920 x 1280, 8-bit/color RGB, non-interlaced
+6b8f6553-7ec1-467a-8013-32875dbb7634	PNG image data, 1672 x 941, 8-bit/color RGB, non-interlaced
+6dc9abdf-a026-4686-8f64-e58d5ff2a17b	PNG image data, 560 x 560, 8-bit/color RGB, non-interlaced
+71c650a4-2cf5-45af-a4b6-ce31451f39b9	JPEG image data, Exif standard: [TIFF image data, big-endian, direntries=5, height=1612, software=Android BF6-SE668SABCDE-SGo-OP-230523V556, orientation=[*0*], width=720], baseline, precision 8, 720x1612, components 3
+739170c0-3431-4040-abcb-7dd3c58698c4	RAR archive data, v4, os: Win32
+74663267-b438-4db8-ba4d-deba952ef7f1	PNG image data, 1920 x 1032, 8-bit/color RGB, non-interlaced
+761f523c-1781-49a5-b95c-45b00818b3ec	PNG image data, 798 x 719, 8-bit/color RGBA, non-interlaced
+769e8a6e-bab1-46b4-95ea-9641fcbf3113	JPEG image data, Exif standard: [TIFF image data, big-endian, direntries=5, height=720, software=Android BF6-SE668SABCDE-SGo-OP-230523V556, orientation=[*0*], width=1612], baseline, precision 8, 1612x720, components 3
+76caaa94-2ca3-461a-9a18-c8c2d4a17b77	PNG image data, 2257 x 1269, 8-bit/color RGB, non-interlaced
+7b85346f-47dc-40af-bb10-19e7622064d4	PNG image data, 1280 x 1024, 8-bit/color RGBA, non-interlaced
+8242bfbf-635d-411e-b50b-1f0110b2bfdc	PNG image data, 1672 x 941, 8-bit/color RGB, non-interlaced
+84550da0-1d9d-4aeb-98ba-03e2cca1aeac	PNG image data, 1280 x 1024, 8-bit/color RGBA, non-interlaced
+865d1b96-76f4-4550-9198-e746c9331cca	PNG image data, 887 x 612, 8-bit/color RGBA, non-interlaced
+87d48072-3d1e-472c-abe8-426444e32db1	JPEG image data, Exif standard: [TIFF image data, big-endian, direntries=5, height=720, software=Android BF6-SE668SABCDE-SGo-OP-230523V556, orientation=[*0*], width=1612], baseline, precision 8, 1612x720, components 3
+8852447f-9fa0-4135-966e-711f2e711adf	Kaydara FBX model, version 7700
+8a6208b0-cd83-4695-aa9f-aceb321ddd25	PNG image data, 1920 x 1080, 8-bit/color RGB, non-interlaced
+8f958048-233e-4ca5-bb96-e38afd04317b	PNG image data, 1672 x 941, 8-bit/color RGB, non-interlaced
+927c078d-12c7-4a17-a405-9b96794a4050	JPEG image data, JFIF standard 1.01, aspect ratio, density 1x1, segment length 16, progressive, precision 8, 1536x1024, components 3
+9482cc22-c458-4d13-b276-6d06c67766ca	RAR archive data, v4, os: Win32
+97f3120d-17b8-4850-8d4f-9f3de7fb3637	PNG image data, 1200 x 800, 8-bit/color RGB, non-interlaced
+9c316663-3807-41f8-bc15-b66f8c024e3d	PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+a118c5a0-13c7-4223-b593-ed6282ad3763	Audio file with ID3 version 2.4.0, contains:\012- MPEG ADTS, layer III, v2, 160 kbps, 24 kHz, Monaural
+a48908b7-2daf-43e3-859b-e86299e5872f	PNG image data, 1280 x 1024, 8-bit/color RGBA, non-interlaced
+a5352ffd-7d7f-4a3f-8b26-47002ecf8399	Kaydara FBX model, version 7700
+a8d515d6-a513-4782-8f63-7cfb1e72d0cf	Audio file with ID3 version 2.4.0, contains: MPEG ADTS, layer III, v1, 128 kbps, 48 kHz, Stereo
+b42e3ddb-7e45-4919-a696-5fda7bf6d92f	glTF binary model, version 2, length 146884 bytes
+b6b6eada-84ed-4223-b424-9657949b67b2	PNG image data, 1024 x 683, 8-bit/color RGB, non-interlaced
+bb254ee5-3ee2-4189-b661-193b331b6481	Audio file with ID3 version 2.4.0, contains:\012- MPEG ADTS, layer III, v2, 160 kbps, 24 kHz, Monaural
+bb476ef3-8bbd-4fb6-ad02-34a368943053	PNG image data, 1672 x 941, 8-bit/color RGB, non-interlaced
+bb727397-8293-47ac-a165-03b7dcf63aba	PNG image data, 1279 x 1023, 8-bit/color RGBA, non-interlaced
+be3d2ade-7f65-4bbc-8357-24875ba2013b	Audio file with ID3 version 2.4.0, contains: MPEG ADTS, layer III, v1, 128 kbps, 48 kHz, Stereo
+c26f5114-23a0-4398-80b7-fc5c7bf3cdad	PNG image data, 1024 x 1536, 8-bit/color RGB, non-interlaced
+c59785ff-6dc3-44e7-a432-3595a0f349dd	PNG image data, 1280 x 1024, 8-bit/color RGBA, non-interlaced
+c7562fb7-16a6-44d1-9172-16563834b0a0	MPEG ADTS, layer III, v1, 256 kbps, 48 kHz, JntStereo
+cb4b03d5-d5fd-4a5b-867a-ff0fbc32c3c2	PNG image data, 1672 x 941, 8-bit/color RGB, non-interlaced
+d166f6f0-73db-4bb5-a7f8-596129957c0a	PNG image data, 1672 x 941, 8-bit/color RGB, non-interlaced
+d2394104-0ba9-4519-a736-3ff95e585bc1	MPEG ADTS, layer III, v1, 256 kbps, 44.1 kHz, JntStereo
+d2d2a45b-9c7b-4ce8-a5ea-eecf5e7f4cff	glTF binary model, version 2, length 6505644 bytes
+d4e586aa-bb0f-4e91-bb70-b5567d60e995	glTF binary model, version 2, length 80036 bytes
+d8cfff67-7a27-43c6-b5e5-87ec971512f7	PNG image data, 1920 x 1080, 8-bit/color RGB, non-interlaced
+da9b4466-f136-4d40-a9fc-f6464fde71f1	PNG image data, 1200 x 675, 8-bit/color RGB, non-interlaced
+e04c507e-7c1d-45f4-ad65-e9afb8ed9809	glTF binary model, version 2, length 2163956 bytes
+e17e252f-71f5-4a73-b4a8-ca9905449fcb	JPEG image data, JFIF standard 1.01, aspect ratio, density 1x1, segment length 16, progressive, precision 8, 1122x1402, components 3
+e1b1f6d1-1651-40bb-9411-b87e11312fdd	PNG image data, 1280 x 1024, 8-bit/color RGBA, non-interlaced
+e449a47e-5e28-42eb-83cc-dc4e1376f507	Kaydara FBX model, version 7700
+e4750289-49a6-44d0-a94e-a1949c8d991b	RAR archive data, v4, os: Win32
+e4dc5a59-2ac1-4eca-8a77-dcd210332e0a	PNG image data, 1280 x 1024, 8-bit/color RGBA, non-interlaced
+e86c803b-06cf-4f2b-83c5-4a6918843850	PNG image data, 1536 x 1024, 8-bit/color RGB, non-interlaced
+ea0807df-cd79-44cf-8578-7824f6a474b2	PNG image data, 640 x 360, 8-bit/color RGB, non-interlaced
+ea25083f-9591-4e64-8615-b3acfc39285e	glTF binary model, version 2, length 2271344 bytes
+ea8702ca-4e51-4718-bde3-2495751027dd	PNG image data, 1279 x 1023, 8-bit/color RGBA, non-interlaced
+ec47c1e9-073f-48c7-86c6-e1f32de6989b	PNG image data, 1280 x 1024, 8-bit/color RGBA, non-interlaced
+f879a6df-7487-4e35-aed3-7cb971f61785	glTF binary model, version 2, length 5924000 bytes
+fb7b97e6-97e9-4514-b48a-1c7d43010963	PNG image data, 1280 x 1024, 8-bit/color RGBA, non-interlaced
+fc2114a6-dedd-4dac-b830-29f2ff44200d	Kaydara FBX model, version 7700

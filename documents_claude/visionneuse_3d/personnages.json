@@ -1,0 +1,893 @@
+[
+{
+"id": "heros",
+"nom": "Patrick (héros, 55 000 triangles)",
+"groupe": "heros",
+"fichier": "a/heros_55k.glb",
+"rig": "heros",
+"role": "Héros jouable, modèle complet avec animations armées faites main"
+},
+{
+"id": "heros_mains",
+"nom": "Patrick (héros, mains ZBuilder, copie)",
+"groupe": "heros",
+"fichier": "a/heros_mains_zb.glb",
+"rig": "heros",
+"role": "Copie de travail : vraies mains greffées, original intact"
+},
+{
+"id": "m23_1",
+"nom": "Combattant M23 n° 1",
+"groupe": "m23",
+"fichier": "m/m23_1.glb",
+"rig": "soldat",
+"role": "beret noir"
+},
+{
+"id": "m23_2",
+"nom": "Combattant M23 n° 2",
+"groupe": "m23",
+"fichier": "m/m23_2.glb",
+"rig": "soldat",
+"role": "bonnet, gilet"
+},
+{
+"id": "m23_3",
+"nom": "Combattant M23 n° 3",
+"groupe": "m23",
+"fichier": "m/m23_3.glb",
+"rig": "soldat",
+"role": "bonnet, gilet"
+},
+{
+"id": "m23_4",
+"nom": "Combattant M23 n° 4",
+"groupe": "m23",
+"fichier": "m/m23_4.glb",
+"rig": "soldat",
+"role": "beret noir, gilet"
+},
+{
+"id": "m23_5",
+"nom": "Combattant M23 n° 5",
+"groupe": "m23",
+"fichier": "m/m23_5.glb",
+"rig": "soldat",
+"role": "casque olive, gilet, sac"
+},
+{
+"id": "m23_6",
+"nom": "Combattant M23 n° 6",
+"groupe": "m23",
+"fichier": "m/m23_6.glb",
+"rig": "soldat",
+"role": "beret rouge, gilet, sac"
+},
+{
+"id": "m23_7",
+"nom": "Combattant M23 n° 7",
+"groupe": "m23",
+"fichier": "m/m23_7.glb",
+"rig": "soldat",
+"role": "casque sable, gilet"
+},
+{
+"id": "m23_8",
+"nom": "Combattant M23 n° 8",
+"groupe": "m23",
+"fichier": "m/m23_8.glb",
+"rig": "soldat",
+"role": "casque sable, gilet, sac"
+},
+{
+"id": "m23_9",
+"nom": "Combattant M23 n° 9",
+"groupe": "m23",
+"fichier": "m/m23_9.glb",
+"rig": "soldat",
+"role": "beret vert"
+},
+{
+"id": "m23_10",
+"nom": "Combattant M23 n° 10",
+"groupe": "m23",
+"fichier": "m/m23_10.glb",
+"rig": "soldat",
+"role": "casque sable, gilet, sac"
+},
+{
+"id": "m23_11",
+"nom": "Combattant M23 n° 11",
+"groupe": "m23",
+"fichier": "m/m23_11.glb",
+"rig": "soldat",
+"role": "beret vert, gilet"
+},
+{
+"id": "m23_12",
+"nom": "Combattant M23 n° 12",
+"groupe": "m23",
+"fichier": "m/m23_12.glb",
+"rig": "soldat",
+"role": "casque olive, gilet, sac"
+},
+{
+"id": "m23_13",
+"nom": "Combattant M23 n° 13",
+"groupe": "m23",
+"fichier": "m/m23_13.glb",
+"rig": "soldat",
+"role": "bonnet"
+},
+{
+"id": "m23_14",
+"nom": "Combattant M23 n° 14",
+"groupe": "m23",
+"fichier": "m/m23_14.glb",
+"rig": "soldat",
+"role": "bonnet"
+},
+{
+"id": "m23_15",
+"nom": "Combattant M23 n° 15",
+"groupe": "m23",
+"fichier": "m/m23_15.glb",
+"rig": "soldat",
+"role": "casque olive"
+},
+{
+"id": "m23_16",
+"nom": "Combattant M23 n° 16",
+"groupe": "m23",
+"fichier": "m/m23_16.glb",
+"rig": "soldat",
+"role": "casque sable, gilet"
+},
+{
+"id": "m23_17",
+"nom": "Combattant M23 n° 17",
+"groupe": "m23",
+"fichier": "m/m23_17.glb",
+"rig": "soldat",
+"role": "beret vert"
+},
+{
+"id": "m23_18",
+"nom": "Combattant M23 n° 18",
+"groupe": "m23",
+"fichier": "m/m23_18.glb",
+"rig": "soldat",
+"role": "beret noir"
+},
+{
+"id": "m23_19",
+"nom": "Combattant M23 n° 19",
+"groupe": "m23",
+"fichier": "m/m23_19.glb",
+"rig": "soldat",
+"role": "beret rouge, gilet"
+},
+{
+"id": "m23_20",
+"nom": "Combattant M23 n° 20",
+"groupe": "m23",
+"fichier": "m/m23_20.glb",
+"rig": "soldat",
+"role": "tete nue, gilet"
+},
+{
+"id": "m23_21",
+"nom": "Combattant M23 n° 21",
+"groupe": "m23",
+"fichier": "m/m23_21.glb",
+"rig": "soldat",
+"role": "casque olive"
+},
+{
+"id": "m23_22",
+"nom": "Combattant M23 n° 22",
+"groupe": "m23",
+"fichier": "m/m23_22.glb",
+"rig": "soldat",
+"role": "beret rouge, gilet"
+},
+{
+"id": "m23_23",
+"nom": "Combattant M23 n° 23",
+"groupe": "m23",
+"fichier": "m/m23_23.glb",
+"rig": "soldat",
+"role": "beret noir, sac"
+},
+{
+"id": "m23_24",
+"nom": "Combattant M23 n° 24",
+"groupe": "m23",
+"fichier": "m/m23_24.glb",
+"rig": "soldat",
+"role": "casque olive, gilet, sac"
+},
+{
+"id": "m23_25",
+"nom": "Combattant M23 n° 25",
+"groupe": "m23",
+"fichier": "m/m23_25.glb",
+"rig": "soldat",
+"role": "beret rouge"
+},
+{
+"id": "m23_26",
+"nom": "Combattant M23 n° 26",
+"groupe": "m23",
+"fichier": "m/m23_26.glb",
+"rig": "soldat",
+"role": "beret noir"
+},
+{
+"id": "m23_27",
+"nom": "Combattant M23 n° 27",
+"groupe": "m23",
+"fichier": "m/m23_27.glb",
+"rig": "soldat",
+"role": "tete nue, sac"
+},
+{
+"id": "m23_28",
+"nom": "Combattant M23 n° 28",
+"groupe": "m23",
+"fichier": "m/m23_28.glb",
+"rig": "soldat",
+"role": "beret rouge"
+},
+{
+"id": "m23_29",
+"nom": "Combattant M23 n° 29",
+"groupe": "m23",
+"fichier": "m/m23_29.glb",
+"rig": "soldat",
+"role": "tete nue, sac"
+},
+{
+"id": "m23_30",
+"nom": "Combattant M23 n° 30",
+"groupe": "m23",
+"fichier": "m/m23_30.glb",
+"rig": "soldat",
+"role": "casque sable"
+},
+{
+"id": "m23_31",
+"nom": "Combattant M23 n° 31",
+"groupe": "m23",
+"fichier": "m/m23_31.glb",
+"rig": "soldat",
+"role": "tete nue, sac"
+},
+{
+"id": "m23_32",
+"nom": "Combattant M23 n° 32",
+"groupe": "m23",
+"fichier": "m/m23_32.glb",
+"rig": "soldat",
+"role": "tete nue, gilet"
+},
+{
+"id": "m23_33",
+"nom": "Combattant M23 n° 33",
+"groupe": "m23",
+"fichier": "m/m23_33.glb",
+"rig": "soldat",
+"role": "tete nue"
+},
+{
+"id": "m23_34",
+"nom": "Combattant M23 n° 34",
+"groupe": "m23",
+"fichier": "m/m23_34.glb",
+"rig": "soldat",
+"role": "casque olive, gilet, sac"
+},
+{
+"id": "m23_35",
+"nom": "Combattant M23 n° 35",
+"groupe": "m23",
+"fichier": "m/m23_35.glb",
+"rig": "soldat",
+"role": "beret vert"
+},
+{
+"id": "m23_36",
+"nom": "Combattant M23 n° 36",
+"groupe": "m23",
+"fichier": "m/m23_36.glb",
+"rig": "soldat",
+"role": "casque olive"
+},
+{
+"id": "m23_37",
+"nom": "Combattant M23 n° 37",
+"groupe": "m23",
+"fichier": "m/m23_37.glb",
+"rig": "soldat",
+"role": "casque olive, gilet"
+},
+{
+"id": "m23_38",
+"nom": "Combattant M23 n° 38",
+"groupe": "m23",
+"fichier": "m/m23_38.glb",
+"rig": "soldat",
+"role": "beret rouge, gilet, sac"
+},
+{
+"id": "m23_39",
+"nom": "Combattant M23 n° 39",
+"groupe": "m23",
+"fichier": "m/m23_39.glb",
+"rig": "soldat",
+"role": "beret vert"
+},
+{
+"id": "m23_40",
+"nom": "Combattant M23 n° 40",
+"groupe": "m23",
+"fichier": "m/m23_40.glb",
+"rig": "soldat",
+"role": "beret vert, gilet"
+},
+{
+"id": "joel",
+"nom": "Joel",
+"groupe": "fardc",
+"fichier": "m/joel.glb",
+"rig": "soldat",
+"role": "Joel, frère d'armes de Patrick"
+},
+{
+"id": "sergent",
+"nom": "Makwala",
+"groupe": "fardc",
+"fichier": "m/sergent.glb",
+"rig": "soldat",
+"role": "Sergent, chef de groupe"
+},
+{
+"id": "mitrailleur",
+"nom": "Chafu",
+"groupe": "fardc",
+"fichier": "m/mitrailleur.glb",
+"rig": "soldat",
+"role": "Mitrailleur"
+},
+{
+"id": "radio",
+"nom": "Lemba",
+"groupe": "fardc",
+"fichier": "m/radio.glb",
+"rig": "soldat",
+"role": "Opérateur radio"
+},
+{
+"id": "eclaireur",
+"nom": "Lubuaku",
+"groupe": "fardc",
+"fichier": "m/eclaireur.glb",
+"rig": "soldat",
+"role": "Éclaireur"
+},
+{
+"id": "infirmier",
+"nom": "Ebembe",
+"groupe": "fardc",
+"fichier": "m/infirmier.glb",
+"rig": "soldat",
+"role": "Infirmier de combat"
+},
+{
+"id": "recrue",
+"nom": "Zobalazo",
+"groupe": "fardc",
+"fichier": "m/recrue.glb",
+"rig": "soldat",
+"role": "Jeune recrue"
+},
+{
+"id": "patrick_civil",
+"nom": "Patrick en 2012",
+"groupe": "civils",
+"fichier": "m/patrick_civil.glb",
+"rig": "soldat",
+"role": "Patrick en 2012 (civil armé)"
+},
+{
+"id": "civil_casquette",
+"nom": "Casquette rouge",
+"groupe": "civils",
+"fichier": "m/civil_casquette.glb",
+"rig": "soldat",
+"role": "Civil armé (casquette rouge)"
+},
+{
+"id": "civil_veste_armee",
+"nom": "Vieille veste militaire",
+"groupe": "civils",
+"fichier": "m/civil_veste_armee.glb",
+"rig": "soldat",
+"role": "Civil armé (vieille veste militaire)"
+},
+{
+"id": "civil_wax",
+"nom": "Chemise en wax",
+"groupe": "civils",
+"fichier": "m/civil_wax.glb",
+"rig": "soldat",
+"role": "Civil armé (chemise en wax)"
+},
+{
+"id": "civil_chemise_noire",
+"nom": "Porte-chargeurs",
+"groupe": "civils",
+"fichier": "m/civil_chemise_noire.glb",
+"rig": "soldat",
+"role": "Civil armé (porte-chargeurs)"
+},
+{
+"id": "civil_ancien",
+"nom": "Ancien, chemise kaki",
+"groupe": "civils",
+"fichier": "m/civil_ancien.glb",
+"rig": "soldat",
+"role": "Civil armé (ancien, chemise kaki)"
+},
+{
+"id": "pnj_eve",
+"nom": "Eve",
+"groupe": "pnj",
+"fichier": "p/eve.glb",
+"rig": "pnj",
+"role": "Eve, infirmière, responsable médicale",
+"taille": 1.64,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_creole",
+"nom": "Creole",
+"groupe": "pnj",
+"fichier": "p/creole.glb",
+"rig": "pnj",
+"role": "Creole, conseiller politique",
+"taille": 1.76,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_djessi",
+"nom": "Djessi",
+"groupe": "pnj",
+"fichier": "p/djessi.glb",
+"rig": "pnj",
+"role": "Djessi, coordination humanitaire",
+"taille": 1.66,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_merdi",
+"nom": "Merdi",
+"groupe": "pnj",
+"fichier": "p/merdi.glb",
+"rig": "pnj",
+"role": "Merdi, informaticien, conseiller et entraîneur",
+"taille": 1.74,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_yvon",
+"nom": "Yvon",
+"groupe": "pnj",
+"fichier": "p/yvon.glb",
+"rig": "pnj",
+"role": "Yvon, défenseur des droits des civils",
+"taille": 1.8,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_dola",
+"nom": "Dola",
+"groupe": "pnj",
+"fichier": "p/dola.glb",
+"rig": "pnj",
+"role": "Dola, représentante des familles déplacées",
+"taille": 1.62,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_brunella",
+"nom": "Brunella",
+"groupe": "pnj",
+"fichier": "p/brunella.glb",
+"rig": "pnj",
+"role": "Brunella, officière, donne les ordres",
+"taille": 1.72,
+"mineur": false,
+"soldatAnims": true
+},
+{
+"id": "pnj_joel",
+"nom": "Joel",
+"groupe": "pnj",
+"fichier": "p/joel.glb",
+"rig": "pnj",
+"role": "Joel, soldat, frère d’armes de Patrick",
+"taille": 1.78,
+"mineur": false,
+"soldatAnims": true
+},
+{
+"id": "pnj_cynthia",
+"nom": "Cynthia",
+"groupe": "pnj",
+"fichier": "p/cynthia.glb",
+"rig": "pnj",
+"role": "Cynthia, journaliste d’investigation",
+"taille": 1.68,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_francine",
+"nom": "Francine",
+"groupe": "pnj",
+"fichier": "p/francine.glb",
+"rig": "pnj",
+"role": "Francine, conseillère aux affaires sociales",
+"taille": 1.7,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_emmanuel",
+"nom": "Emmanuel",
+"groupe": "pnj",
+"fichier": "p/emmanuel.glb",
+"rig": "pnj",
+"role": "Emmanuel, père de Patrick, enseignant",
+"taille": 1.73,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_marie",
+"nom": "Marie",
+"groupe": "pnj",
+"fichier": "p/marie.glb",
+"rig": "pnj",
+"role": "Marie, mère de Patrick, agricultrice et commerçante",
+"taille": 1.63,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_jeannette",
+"nom": "Jeannette",
+"groupe": "pnj",
+"fichier": "p/jeannette.glb",
+"rig": "pnj",
+"role": "Jeannette, sœur de Patrick",
+"taille": 1.55,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_soeur2",
+"nom": "Deuxième sœur de Patrick",
+"groupe": "pnj",
+"fichier": "p/soeur2.glb",
+"rig": "pnj",
+"role": "Deuxième sœur de Patrick (prénom à choisir)",
+"taille": 1.38,
+"mineur": true,
+"soldatAnims": false
+},
+{
+"id": "pnj_petit_frere",
+"nom": "Petit frère de Patrick",
+"groupe": "pnj",
+"fichier": "p/petit_frere.glb",
+"rig": "pnj",
+"role": "Petit frère de Patrick (prénom à choisir)",
+"taille": 1.22,
+"mineur": true,
+"soldatAnims": false
+},
+{
+"id": "pnj_medecin",
+"nom": "Médecin",
+"groupe": "pnj",
+"fichier": "p/medecin.glb",
+"rig": "pnj",
+"role": "Médecin (civil)",
+"taille": 1.77,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_avocat",
+"nom": "Avocat",
+"groupe": "pnj",
+"fichier": "p/avocat.glb",
+"rig": "pnj",
+"role": "Avocat (civil)",
+"taille": 1.75,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_garcon",
+"nom": "Garçon",
+"groupe": "pnj",
+"fichier": "p/garcon.glb",
+"rig": "pnj",
+"role": "Garçon (uniforme scolaire)",
+"taille": 1.3,
+"mineur": true,
+"soldatAnims": false
+},
+{
+"id": "pnj_fille",
+"nom": "Fille",
+"groupe": "pnj",
+"fichier": "p/fille.glb",
+"rig": "pnj",
+"role": "Fille (uniforme scolaire)",
+"taille": 1.28,
+"mineur": true,
+"soldatAnims": false
+},
+{
+"id": "pnj_homme",
+"nom": "Homme adulte",
+"groupe": "pnj",
+"fichier": "p/homme.glb",
+"rig": "pnj",
+"role": "Homme adulte (civil)",
+"taille": 1.75,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_femme",
+"nom": "Femme adulte",
+"groupe": "pnj",
+"fichier": "p/femme.glb",
+"rig": "pnj",
+"role": "Femme adulte (civile)",
+"taille": 1.64,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_grand_pere",
+"nom": "Grand-père",
+"groupe": "pnj",
+"fichier": "p/grand_pere.glb",
+"rig": "pnj",
+"role": "Grand-père (civil)",
+"taille": 1.68,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_grand_mere",
+"nom": "Grand-mère",
+"groupe": "pnj",
+"fichier": "p/grand_mere.glb",
+"rig": "pnj",
+"role": "Grand-mère (civile)",
+"taille": 1.57,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_vendeuse",
+"nom": "Vendeuse du marché",
+"groupe": "pnj",
+"fichier": "p/vendeuse.glb",
+"rig": "pnj",
+"role": "Vendeuse du marché (forte corpulence)",
+"taille": 1.6,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_etudiante",
+"nom": "Étudiante",
+"groupe": "pnj",
+"fichier": "p/etudiante.glb",
+"rig": "pnj",
+"role": "Étudiante (grande et mince)",
+"taille": 1.7,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_etudiant",
+"nom": "Étudiant",
+"groupe": "pnj",
+"fichier": "p/etudiant.glb",
+"rig": "pnj",
+"role": "Étudiant",
+"taille": 1.78,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_moto_taxi",
+"nom": "Conducteur de moto-taxi",
+"groupe": "pnj",
+"fichier": "p/moto_taxi.glb",
+"rig": "pnj",
+"role": "Conducteur de moto-taxi (musclé)",
+"taille": 1.76,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_pasteur",
+"nom": "Pasteur",
+"groupe": "pnj",
+"fichier": "p/pasteur.glb",
+"rig": "pnj",
+"role": "Pasteur (âgé, corpulent)",
+"taille": 1.72,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_cultivateur",
+"nom": "Cultivateur",
+"groupe": "pnj",
+"fichier": "p/cultivateur.glb",
+"rig": "pnj",
+"role": "Cultivateur (maigre)",
+"taille": 1.7,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_ouvrier",
+"nom": "Ouvrier",
+"groupe": "pnj",
+"fichier": "p/ouvrier.glb",
+"rig": "pnj",
+"role": "Ouvrier (très musclé, grand)",
+"taille": 1.83,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_vieille_maigre",
+"nom": "Vieille femme",
+"groupe": "pnj",
+"fichier": "p/vieille_maigre.glb",
+"rig": "pnj",
+"role": "Vieille femme (maigre, petite)",
+"taille": 1.52,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_adolescente",
+"nom": "Adolescente",
+"groupe": "pnj",
+"fichier": "p/adolescente.glb",
+"rig": "pnj",
+"role": "Adolescente",
+"taille": 1.52,
+"mineur": true,
+"soldatAnims": false
+},
+{
+"id": "pnj_adolescent",
+"nom": "Adolescent",
+"groupe": "pnj",
+"fichier": "p/adolescent.glb",
+"rig": "pnj",
+"role": "Adolescent (maillot de foot)",
+"taille": 1.58,
+"mineur": true,
+"soldatAnims": false
+},
+{
+"id": "pnj_petit_garcon",
+"nom": "Petit garçon",
+"groupe": "pnj",
+"fichier": "p/petit_garcon.glb",
+"rig": "pnj",
+"role": "Petit garçon (5-6 ans)",
+"taille": 1.05,
+"mineur": true,
+"soldatAnims": false
+},
+{
+"id": "pnj_petite_fille",
+"nom": "Petite fille",
+"groupe": "pnj",
+"fichier": "p/petite_fille.glb",
+"rig": "pnj",
+"role": "Petite fille (5-6 ans)",
+"taille": 1.02,
+"mineur": true,
+"soldatAnims": false
+},
+{
+"id": "pnj_homme_fort",
+"nom": "Homme corpulent",
+"groupe": "pnj",
+"fichier": "p/homme_fort.glb",
+"rig": "pnj",
+"role": "Homme corpulent (commerçant)",
+"taille": 1.74,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_femme_grande",
+"nom": "Femme grande et élancée",
+"groupe": "pnj",
+"fichier": "p/femme_grande.glb",
+"rig": "pnj",
+"role": "Femme grande et élancée",
+"taille": 1.8,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_infirmier",
+"nom": "Infirmier",
+"groupe": "pnj",
+"fichier": "p/infirmier.glb",
+"rig": "pnj",
+"role": "Infirmier",
+"taille": 1.73,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_enseignante",
+"nom": "Enseignante",
+"groupe": "pnj",
+"fichier": "p/enseignante.glb",
+"rig": "pnj",
+"role": "Enseignante",
+"taille": 1.66,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_jeune_pere",
+"nom": "Jeune père de famille",
+"groupe": "pnj",
+"fichier": "p/jeune_pere.glb",
+"rig": "pnj",
+"role": "Jeune père de famille",
+"taille": 1.7,
+"mineur": false,
+"soldatAnims": false
+},
+{
+"id": "pnj_vieux_canne",
+"nom": "Vieil homme",
+"groupe": "pnj",
+"fichier": "p/vieux_canne.glb",
+"rig": "pnj",
+"role": "Vieil homme (corpulent)",
+"taille": 1.64,
+"mineur": false,
+"soldatAnims": false
+}
+]

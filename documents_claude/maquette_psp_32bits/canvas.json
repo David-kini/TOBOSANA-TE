@@ -1,0 +1,10 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-16T14:05:00Z"},"title":"Maquette MAKILA PSP 32 bits","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":960,"h":544,"title":"En jeu : rue de Kivunda"},
+"Combat.dc.html":{"x":1040,"y":0,"w":960,"h":544,"title":"Combat : visée et touche"},
+"Titre.dc.html":{"x":0,"y":664,"w":960,"h":544,"title":"Écran titre et menu"},
+"Pause.dc.html":{"x":1040,"y":664,"w":960,"h":544,"title":"Pause : objectifs et carte"},
+"Plan.dc.html":{"x":0,"y":1328,"w":2000,"h":900,"title":"Améliorations graphiques prévues"}},
+"order":["Main.dc.html","Combat.dc.html","Titre.dc.html","Pause.dc.html","Plan.dc.html"],
+"notes":{"titre":{"x":0,"y":-300,"text":"MAKILA PSP — maquette 32 bits (480×272 affiché ×2)","kind":"title1","maxW":2000}},
+"designSystems":[]}

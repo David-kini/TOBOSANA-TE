@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visionneuse des personnages MAKILA</title>
+<meta name="claude:search" content="Visionneuse 3D des personnages d'un jeu de tir : on choisit un personnage (héros, soldats, compagnons, civils), on le fait tourner à la souris ou au doigt, on zoome, on change d'arme et d'animation. Grand cadre 3D sombre sur fond de terre et de forêt, avec une liste de personnages à côté. Ressemble à un écran de sélection de personnage ou à un visualiseur de modèles glTF.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#131a15;--panel:#1b241d;--line:#2d3a2f;--ink:#ece6d6;--mute:#a7ab98;--kaki:#b9a77a;--acc:#e8692f;--ok:#7fbf6a;--warn:#e6b84a;--bad:#e8692f}
+:root[data-theme=light]{color-scheme:light;--bg:#e9e4d6;--panel:#f6f2e7;--line:#cfc7b2;--ink:#1d2219;--mute:#5d6152;--kaki:#6d5e33;--acc:#c24d17;--ok:#2f7a26;--warn:#8a6200;--bad:#c24d17}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4vw,46px);text-shadow:0 2px 10px rgba(0,0,0,.55)}
+h2{font-size:21px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 440px;height:100vh;height:100dvh}
+.stage{position:relative;background:radial-gradient(ellipse at 50% 35%,#5a6b5c 0%,#33413a 45%,#1a221d 100%)}
+:root[data-theme=light] .stage{background:radial-gradient(ellipse at 50% 30%,#f3efe3 0%,#cfc6ad 80%)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}
+.hud>*{pointer-events:auto}
+.title small{display:block;color:#d9d6c8;font-size:16px;margin-top:4px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.views{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-content:flex-start}
+.chip{border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 85%,transparent);border-radius:999px;padding:9px 16px;min-height:44px;font-size:16px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip:disabled{opacity:.38;cursor:not-allowed}
+.load{position:absolute;left:50%;top:50%;translate:-50% -50%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;min-width:240px;text-align:center}
+.load[hidden]{display:none}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.ctrl{padding:14px 16px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.ctrl .chip{min-height:42px;padding:7px 14px;font-size:15px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.lbl{font-size:14px;color:var(--mute);margin-bottom:5px;font-weight:600}
+.verdict{background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:8px;padding:10px 12px;max-width:640px;font-size:15px}
+.edit{position:absolute;left:16px;bottom:16px;max-width:min(560px,calc(100% - 32px));display:grid;gap:8px;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px}
+.edit[hidden]{display:none}
+.edit .chip{min-height:40px;padding:6px 13px;font-size:15px}.edit .chip.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.edit input[type=range]{width:100%}.edit textarea{width:100%;height:84px;font:12px monospace;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px}
+.edit .mod{color:var(--warn);font-weight:600}
+.verdict.warn{border-left-color:var(--warn)}.verdict.bad{border-left-color:var(--bad)}
+.verdict b{font-weight:600}
+aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.list{min-height:180px}
+.credits{border-top:1px solid var(--line);padding:8px 16px;font-size:13px;color:var(--mute)}.credits summary{cursor:pointer;min-height:32px;display:flex;align-items:center}.credits p{margin:4px 0 8px}
+.side-head{padding:16px 16px 10px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs .chip{min-height:40px;padding:6px 14px;font-size:15px}
+input[type=search]{width:100%;font:inherit;font-size:16px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.list{overflow:auto;padding:6px 8px 16px;flex:1}
+.item{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:9px 10px;min-height:44px;align-items:center}
+.item:hover{background:color-mix(in srgb,var(--line) 55%,transparent)}
+.item[aria-current=true]{background:color-mix(in srgb,var(--acc) 22%,transparent);outline:1px solid var(--acc)}
+.item span{font-weight:600;font-size:17px}
+.item small{grid-column:1;color:var(--mute);font-size:14px;line-height:1.3}
+.dot{grid-row:1/3;grid-column:2;width:11px;height:11px;border-radius:50%;background:var(--ok)}
+.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}.dot.none{background:transparent;border:2px solid var(--mute)}
+.legend{font-size:13px;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+@media(max-width:900px){
+ .app{grid-template-columns:1fr;grid-template-rows:66vh auto;height:auto}
+ .stage{height:66vh;height:66dvh}
+ aside{border-left:0;border-top:1px solid var(--line);max-height:none}
+ .list{max-height:60vh}
+ .views .chip{min-height:40px;padding:6px 12px;font-size:15px}
+ h1{font-size:28px}
+ .verdict{font-size:14px;padding:8px 10px}
+ .hud{left:10px;right:10px;top:8px}
+ .title small{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <main class="stage" id="stage">
+  <canvas id="c" aria-label="Personnage en 3D : glisser pour tourner, pincer ou molette pour zoomer"></canvas>
+  <div class="hud">
+   <div class="title"><h1 id="nom">Personnages MAKILA</h1><small id="role">Glisser pour tourner, molette ou pincer pour zoomer.</small></div>
+   <div class="views" id="views"></div>
+  </div>
+  <div class="edit" id="edit" hidden>
+   <div class="row"><button class="chip" data-e="arme">Arme</button><button class="chip" data-e="gauche">Main gauche</button><button class="chip" data-e="translate">Déplacer</button><button class="chip" data-e="rotate">Tourner</button></div>
+   <label>Image de l'animation <input type="range" id="eImg" min="0" max="1000" value="0" aria-label="Image de l'animation"></label>
+   <div id="eInfo"></div>
+   <div class="row"><button class="chip" data-e="annuler">Annuler</button><button class="chip" data-e="reset">Réinitialiser</button><button class="chip ok" data-e="valider">Valider</button><button class="chip" data-e="copier">Copier</button></div>
+   <textarea id="eTxt" readonly hidden aria-label="Réglage à copier"></textarea>
+  </div>
+  <div class="load" id="load"><div id="loadTxt">Chargement…</div><div class="bar"><i id="loadBar"></i></div></div>
+ </main>
+ <aside>
+  <div class="ctrl">
+   <div><div class="lbl">Arme</div><div class="row" id="armes"></div></div>
+   <div><div class="lbl">Animation</div><div class="row" id="anims"></div></div>
+   <div class="verdict" id="verdict"></div>
+  </div>
+  <div class="side-head">
+   <h2>95 personnages</h2>
+   <div class="tabs" id="tabs"></div>
+   <input type="search" id="q" placeholder="Chercher (Makwala, pasteur, M23 12…)" aria-label="Chercher un personnage">
+   <div class="legend"><span><i style="background:var(--ok)"></i>arme bien tenue</span><span><i style="background:var(--warn)"></i>approximative</span><span><i style="border:2px solid var(--mute)"></i>sans arme</span></div>
+  </div>
+  <div class="list" id="list"></div>
+  <details class="credits"><summary>Crédits des modèles</summary>
+   <p>AK détaillé : Quantek Studio (CC BY 4.0). AK simple : 3DHArt (CC BY 4.0). AK voxel : RETENEIZER (CC BY). Hache stylisée : martlab (CC BY). Machette : d’après « PBR Machete » de Lucian Pavel (CC0). Corps : Human ZBuilder (Tsvetomir Georgiev, licence TurboSquid). Héros : modèle Hyper3D. Mouvements civils : CMU Graphics Lab Motion Capture Database. Versions légères (Android léger) chargées ici pour aller vite.</p>
+  </details>
+ </aside>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- armes : origine = poignée, canon ou lame vers -Z (comme dans le jeu)
+const ARMES = [
+ {id:'ak_detaille', nom:'AK détaillé', f:'w/ak_detaille.glb', deuxMains:true},
+ {id:'ak_simple', nom:'AK simple', f:'w/ak_simple.glb', deuxMains:true},
+ {id:'machette', nom:'Machette', f:'w/machette.glb', deuxMains:false},
+ {id:'hache', nom:'Hache (stylisée)', f:'w/hache.glb', deuxMains:false, norm:{s:1, dir:[0,0.39,0.45], grip:[0,-0.19,-0.14]}},
+ {id:'ak_voxel', nom:'AK voxel (stylisé)', f:'w/ak_voxel.glb', deuxMains:true, norm:{s:0.184, p:[0,-0.13,0]}},
+ {id:'aucune', nom:'Mains nues', deuxMains:false},
+];
+// ---------- animations proposées (clé -> clip selon le type de personnage)
+const ANIMS = [
+ {id:'repos', nom:'Repos arme'},
+ {id:'tir', nom:'Tir debout'},
+ {id:'marche', nom:'Marche'},
+ {id:'course', nom:'Course'},
+ {id:'accroupi', nom:'Accroupi'},
+ {id:'tir_acc', nom:'Tir accroupi'},
+ {id:'marche_acc', nom:'Marche accroupie'},
+ {id:'couche', nom:'Couché'},
+ {id:'rampe', nom:'Ramper'},
+ {id:'change', nom:'Changer d’arme'},
+ {id:'civil', nom:'Sans arme'},
+];
+const SOLDAT_CLIPS = {repos:'debout_arme', tir:'debout_tir', marche:'debout_marche', course:'debout_course_naturelle', accroupi:'accroupi_arme', tir_acc:'accroupi_tir',
+ marche_acc:'accroupi_marche', couche:'couche_arme', rampe:'couche_rampe', change:'debout_changer_arme', civil:'Peur'};
+const SOLDAT_LAME = {repos:'civ:Attente', marche:'civ:Marche', accroupi:'accroupi_machette'};
+const HEROS_CLIPS = {repos:'debout_arme', tir:'debout_tir', accroupi:'accroupi_arme', tir_acc:'accroupi_tir', marche_acc:'accroupi_marche', change:'debout_changer_arme', civil:'human_000107', marche:'human_000111'};
+const HEROS_LAME = {repos:'debout_machette', accroupi:'accroupi_machette'};
+const PNJ_CLIPS = {repos:'debout_arme', tir:'debout_tir', marche:'debout_marche', accroupi:'accroupi_arme', tir_acc:'accroupi_tir', civil:'Attente'};
+const PNJ_LAME = {repos:'own:Attente', marche:'own:Marche', accroupi:'accroupi_machette'};
+// sans arme, les soldats et civils 2012 empruntent les animations civiles d'un PNJ (même squelette) : sinon ils gardent la pose du fusil
+const CIV_SRC = 'p/homme.glb';
+const SOLDAT_SANS = [['civ:Attente','Attente'],['civ:Marche','Marche'],['civ:Course','Course'],['own:Peur','Peur'],['own:Se_cacher','Se cacher'],['own:Panique','Panique'],['civ:Parler','Parler'],['civ:Pleurer_debout','Pleurer']];
+const sansArmeAnim = (a) => a.startsWith('own:') || a.startsWith('civ:');
+const PNJ_OWN = [['Attente','Attente'],['Marche','Marche'],['Course','Course'],['Peur','Peur'],['Se_cacher','Se cacher'],['Parler','Parler'],['Pleurer_debout','Pleurer']];
+const GRIP_POINT = new THREE.Vector3(0, -0.058, 0.178);
+const RIFLE_REF = new THREE.Matrix4().set(-1,0,0,-0.196502, 0,0.984808,0.173648,-0.121873, 0,0.173648,-0.984808,0.255871, 0,0,0,1);
+const TIR = new Set(['debout_tir','accroupi_tir']);
+
+// ---------- scène
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.3;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(35, 1, 0.05, 100);
+cam.position.set(0.6, 1.45, 3.6);
+const ctl = new OrbitControls(cam, canvas);
+ctl.target.set(0, 0.95, 0); ctl.enableDamping = true; ctl.minDistance = 0.35; ctl.maxDistance = 7; ctl.maxPolarAngle = Math.PI * 0.53;
+ctl.update();
+// éclairage de studio : reflets d'une pièce claire (les peaux sombres et les tissus PBR ne virent plus au noir),
+// lumière de face qui suit la caméra, lumière principale de côté avec ombre douce, contre-jour pour détacher du fond
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+scene.add(new THREE.HemisphereLight(0xf4f1ea, 0x6e5c44, 1.35));
+const sun = new THREE.DirectionalLight(0xfff0dc, 2.2);
+sun.position.set(2.6, 4.2, 2.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4;
+Object.assign(sun.shadow.camera, {left:-2, right:2, top:2.5, bottom:-1, near:0.5, far:12}); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+scene.add(sun);
+const face = new THREE.DirectionalLight(0xfff8ee, 1.25); cam.add(face); face.position.set(0.3, 0.4, 0); face.target.position.set(0, 0, -1); cam.add(face.target); scene.add(cam);
+const cote = new THREE.DirectionalLight(0xe6eeff, 0.8); cote.position.set(-3.2, 2.2, 1.2); scene.add(cote);
+const rim = new THREE.DirectionalLight(0xd4e2ff, 1.1); rim.position.set(-1.5, 3, -3.5); scene.add(rim);
+const sol = new THREE.Mesh(new THREE.CircleGeometry(2.4, 64), new THREE.MeshStandardMaterial({color:0x5e5040, roughness:1}));
+sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+const flash = new THREE.PointLight(0xffb060, 0, 3);
+const flashMesh = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.09, 8), new THREE.MeshBasicMaterial({color:0xffd27a, transparent:true, opacity:0.85}));
+flashMesh.rotation.x = -Math.PI / 2; flashMesh.visible = false;
+
+function resize(){ const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(canvas.parentElement); resize();
+
+// ---------- chargement avec progression
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+const cache = new Map();
+let ASSETS = {};
+function charge(f, label){
+ if (cache.has(f)) return cache.get(f);
+ const p = new Promise((ok, ko) => {
+  $('load').hidden = false; $('loadTxt').textContent = 'Chargement : ' + label; $('loadBar').style.width = '0';
+  loader.load(ASSETS[f] || f, (g) => { $('load').hidden = true; ok(g); }, (e) => { if (e.total) $('loadBar').style.width = (100 * e.loaded / e.total).toFixed(0) + '%'; $('loadTxt').textContent = 'Chargement : ' + label + ' (' + (e.loaded / 1e6).toFixed(1) + ' Mo)'; }, ko);
+ });
+ cache.set(f, p); return p;
+}
+const sansFin = () => { $('load').hidden = true; };
+
+// ---------- état
+let persos = [], cur = null, arme = 'ak_detaille', anim = 'repos', groupe = 'tous';
+let ret = null; const edit = { on: false, cible: 'arme', mode: 'translate' };
+let modele = null, mixer = null, action = null, clipNom = '', pivot = null, armeObj = null;
+let ref = null, refMixer = null, refAction = null, refPivot = null; // squelette de référence (soldat) pour les PNJ
+let animLib = null, heroGrip = null, rhBone = null;
+const tmp = new THREE.Matrix4();
+
+function statut(p){
+ if (p.rig === 'pnj') return p.mineur ? 'none' : 'warn';
+ return 'ok';
+}
+const GROUPES = [['tous','Tous'],['heros','Patrick'],['civils','Civils 2012'],['fardc','FARDC'],['m23','M23'],['pnj','PNJ']];
+
+function renderTabs(){
+ $('tabs').innerHTML = GROUPES.map(([k, n]) => `<button class="chip" data-g="${k}" aria-pressed="${groupe === k}">${n}</button>`).join('');
+}
+function renderList(){
+ const q = $('q').value.trim().toLowerCase();
+ const l = persos.filter((p) => (groupe === 'tous' || p.groupe === groupe) && (!q || (p.nom + ' ' + p.role + ' ' + p.id).toLowerCase().includes(q)));
+ $('list').innerHTML = l.map((p) => `<button class="item" data-id="${esc(p.id)}" aria-current="${cur && cur.id === p.id}"><span>${esc(p.nom)}</span><i class="dot ${statut(p)}" title="${statut(p)}"></i><small>${esc(p.role)}</small></button>`).join('') || '<p style="padding:10px;color:var(--mute)">Aucun personnage.</p>';
+}
+const VUES = [['face','Face'],['dos','Dos'],['mains','Mains'],['visage','Visage'],['tourner','Tourner'],['modifier','Modifier']];
+let tourne = false;
+function renderVues(){ $('views').innerHTML = VUES.map(([k, n]) => `<button class="chip" data-v="${k}" aria-pressed="${k === 'tourner' ? tourne : k === 'modifier' ? edit.on : false}">${n}</button>`).join(''); }
+function os(n){ const b = modele && modele.getObjectByName(n); return b ? new THREE.Vector3().setFromMatrixPosition(b.matrixWorld) : null; }
+let vueAuto = 'face'; // vue à recadrer quand l'animation change ; annulée dès qu'on tourne la caméra à la main
+function boite(){
+ modele.updateMatrixWorld(true);
+ const b = new THREE.Box3();
+ modele.traverse((m) => { if (m.isSkinnedMesh && m.visible) { const bb = new THREE.Box3(); m.computeBoundingBox(); bb.copy(m.boundingBox).applyMatrix4(m.matrixWorld); b.union(bb); } });
+ if (b.isEmpty()) b.setFromObject(modele);
+ b.min.y = Math.max(b.min.y, 0); // le sol
+ return b;
+}
+function vue(k){
+ if (k === 'modifier') { toggleEdit(); return; }
+ if (k === 'tourner') { tourne = !tourne; ctl.autoRotate = tourne; ctl.autoRotateSpeed = 2.2; renderVues(); return; }
+ if (!modele) return;
+ modele.updateMatrixWorld(true);
+ const head = os('Head');
+ if (k === 'face' || k === 'dos') {
+  const b = boite(), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
+  const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), m = 1.1; // marge : le personnage remplit ~90 % de la hauteur
+  const prof = Math.max(sz.x, sz.z) / 2;
+  const d = Math.max((sz.y / 2 * m) / t, (Math.max(sz.x, sz.z) / 2 * m) / (t * cam.aspect)) + prof;
+  const s = k === 'face' ? 1 : -1, az = THREE.MathUtils.degToRad(14);
+  ctl.target.copy(c);
+  cam.position.set(c.x + Math.sin(az) * d * s, c.y + sz.y * 0.08, c.z + Math.cos(az) * d * s);
+ }
+ if (k === 'mains') { const r = os('RightHand') || new THREE.Vector3(0, 1.2, 0), l = os('LeftHand') || r; const m = r.clone().add(l).multiplyScalar(0.5); ctl.target.copy(m); cam.position.set(m.x - 0.8, m.y + 0.35, m.z + 1.5); }
+ if (k === 'visage') { const h = head || new THREE.Vector3(0, 1.6, 0); ctl.target.set(h.x, h.y + 0.07, h.z); cam.position.set(h.x + 0.25, h.y + 0.15, h.z + 0.95); }
+ vueAuto = k;
+ ctl.update();
+}
+ctl.addEventListener('start', () => { vueAuto = null; });
+function clipsPour(p){
+ const lame = !ARMES.find((a) => a.id === arme).deuxMains && arme !== 'aucune';
+ if (p.rig === 'heros') return lame ? HEROS_LAME : HEROS_CLIPS;
+ if (p.rig === 'pnj') return p.mineur ? {} : (lame ? PNJ_LAME : PNJ_CLIPS);
+ return lame ? SOLDAT_LAME : SOLDAT_CLIPS;
+}
+function renderArmes(){
+ const p = cur; const off = !p || (p.rig === 'pnj' && p.mineur);
+ $('armes').innerHTML = ARMES.map((a) => `<button class="chip" data-a="${a.id}" aria-pressed="${arme === a.id}" ${off && a.id !== 'aucune' ? 'disabled' : ''}>${a.nom}</button>`).join('');
+}
+function renderAnims(){
+ const p = cur; if (!p) return;
+ let html = '';
+ if (arme !== 'aucune') {
+  const m = clipsPour(p);
+  html = ANIMS.filter((a) => a.id !== 'civil').map((a) => `<button class="chip" data-n="${a.id}" aria-pressed="${anim === a.id}" ${m[a.id] ? '' : 'disabled'}>${a.nom}</button>`).join('');
+ } else if (p.rig === 'pnj') {
+  html = PNJ_OWN.map(([c, n]) => `<button class="chip" data-n="own:${c}" aria-pressed="${anim === 'own:' + c}">${n}</button>`).join('');
+ } else if (p.rig === 'heros') {
+  html = [['human_000107','Attente'],['human_000111','Marche'],['human_000036','Ramper']].map(([c, n]) => `<button class="chip" data-n="own:${c}" aria-pressed="${anim === 'own:' + c}">${n}</button>`).join('');
+ } else {
+  html = SOLDAT_SANS.map(([c, n]) => `<button class="chip" data-n="${c}" aria-pressed="${anim === c}">${n}</button>`).join('');
+ }
+ $('anims').innerHTML = html;
+}
+function renderVerdict(){
+ const p = cur, v = $('verdict'); if (!p) return;
+ const a = ARMES.find((x) => x.id === arme);
+ let cls = '', t = '';
+ if (p.mineur) { cls = 'bad'; t = '<b>Pas d’arme pour ce personnage</b> (enfant ou adolescent) : aucune animation armée n’est prévue, c’est voulu.'; }
+ else if (arme === 'aucune') { t = '<b>Sans arme.</b> Animations civiles ou de réaction de ce personnage.'; }
+ else if (p.rig === 'pnj' && p.mineur) { cls = 'bad'; t = '<b>Pas d’arme pour ce personnage</b> (enfant ou adolescent) : aucune animation armée n’est prévue.'; }
+ else if (p.rig === 'pnj') { cls = 'warn'; t = `<b>Prise approximative.</b> Les PNJ n’ont pas encore d’animations armées : on leur prête celles des soldats. L’arme suit la main droite, mais la main gauche peut ne pas toucher l’arme (bras et épaules d’une autre longueur).`; }
+ else if (!a.deuxMains) { cls = 'warn'; t = `<b>${esc(a.nom)} tenue d’une main.</b> Repos bras le long du corps, marche et accroupi ; les doigts se referment sur le manche. Pas encore de coup de lame (Patrick héros : repos et accroupi seulement).`; }
+ else if (anim === 'rampe') { t = '<b>Ramper :</b> le fusil passe dans le dos à la bretelle pour libérer les bras (voulu).'; }
+ else if (p.rig === 'heros') { t = '<b>Prise bonne.</b> Le fusil est fixé à la main droite et la main gauche est posée sur le garde-main (animations faites main pour ce modèle).'; }
+ else { t = '<b>Prise bonne.</b> Animations faites pour ce corps : les deux mains sont sur l’arme. Les gros gilets peuvent un peu toucher les avant-bras.'; }
+ if (a.id === 'hache' || a.id === 'ak_voxel') t += ' Modèle d’arme stylisé (pas réaliste).';
+ v.className = 'verdict ' + cls; v.innerHTML = t;
+}
+
+// ---------- arme
+function normalise(n, a){ // ramène une arme téléchargée au repère du jeu : origine = poignée, lame / canon vers -Z
+ const k = a.norm; if (!k) return;
+ n.scale.setScalar(k.s || 1);
+ if (k.dir) n.quaternion.setFromUnitVectors(new THREE.Vector3(...k.dir).normalize(), new THREE.Vector3(0, 0, -1));
+ const g = new THREE.Vector3(...(k.grip || [0, 0, 0])).applyQuaternion(n.quaternion).multiplyScalar(k.s || 1);
+ n.position.set(...(k.p || [0, 0, 0])).sub(g);
+}
+async function construitArme(){
+ if (armeObj) { if (armeObj.userData.proxy) armeObj.userData.proxy.removeFromParent(); armeObj.removeFromParent(); armeObj = null; }
+ const a = ARMES.find((x) => x.id === arme);
+ if (!a.f || !cur || (cur.rig === 'pnj' && cur.mineur)) return;
+ const g = await charge(a.f, a.nom);
+ const o = g.scene.clone(true);
+ o.traverse((m) => { if (m.isMesh) { m.castShadow = true; } });
+ const n = new THREE.Group();
+ normalise(n, a);
+ n.add(o);
+ armeObj = new THREE.Group(); armeObj.add(n);
+ armeObj.userData.base = { p: n.position.clone(), q: n.quaternion.clone() };
+ armeObj.userData.lame = !a.deuxMains;
+ const mz = new THREE.Object3D(); mz.position.set(0, 0.03, -0.62); armeObj.add(mz); armeObj.userData.mz = mz;
+ placeArme();
+ chargeRet(); if (edit.on) placePoignee();
+}
+function orienteLame(obj, d, up){ // -Z vers d (comme Basis.looking_at de Godot)
+ tmp.lookAt(new THREE.Vector3(), d.clone().normalize(), up); obj.quaternion.setFromRotationMatrix(tmp);
+}
+function placeArme(){
+ if (!armeObj || !cur) return;
+ const lame = armeObj.userData.lame;
+ if (armeObj.userData.proxy) { armeObj.userData.proxy.removeFromParent(); armeObj.userData.proxy = null; armeObj.traverse((m) => { if (m.isMesh) m.visible = true; }); }
+ armeObj.matrixAutoUpdate = true; armeObj.scale.setScalar(1);
+ if (lame) { // machette, hache : dans la main droite du personnage lui-même ; tientLame() la cale dans le poing à chaque image
+  const h = modele.getObjectByName('RightHand'); if (!h) return;
+  h.add(armeObj);
+  const ws = new THREE.Vector3(); h.getWorldScale(ws); armeObj.scale.setScalar(1 / ws.x);
+  return;
+ }
+ if (cur.rig === 'soldat' || cur.rig === 'pnj') {
+  const host = cur.rig === 'soldat' ? pivot : refPivot;
+  if (!host) return;
+  host.add(armeObj);
+  armeObj.position.copy(GRIP_POINT);
+  armeObj.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+ } else if (cur.rig === 'heros') {
+  if (!rhBone) return;
+  rhBone.add(armeObj);
+  heroGrip.decompose(armeObj.position, armeObj.quaternion, armeObj.scale);
+ }
+}
+
+// écusson FARDC sur la poitrine (côté gauche) : drapeau de la RDC + « RDC », posé sur le vêtement le plus extérieur
+let texRDC = null;
+function textureRDC(){
+ if (texRDC) return texRDC;
+ const c = document.createElement('canvas'); c.width = 256; c.height = 192; const g = c.getContext('2d');
+ g.fillStyle = '#3b4527'; g.beginPath(); g.roundRect(0, 0, 256, 192, 18); g.fill();
+ g.strokeStyle = '#c9b77a'; g.lineWidth = 6; g.beginPath(); g.roundRect(5, 5, 246, 182, 14); g.stroke();
+ // drapeau (bleu ciel, étoile jaune, diagonale rouge bordée de jaune), 4:3
+ const fx = 28, fy = 18, fw = 200, fh = 112;
+ g.save(); g.beginPath(); g.rect(fx, fy, fw, fh); g.clip();
+ g.fillStyle = '#007fff'; g.fillRect(fx, fy, fw, fh);
+ const diag = (w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(fx - 10, fy + fh + 10); g.lineTo(fx + fw + 10, fy - 10); g.stroke(); };
+ diag(40, '#f7d618'); diag(28, '#ce1021');
+ const star = (cx, cy, r) => { g.fillStyle = '#f7d618'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.4 : r; g.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); } g.closePath(); g.fill(); };
+ star(fx + 38, fy + 32, 24);
+ g.restore();
+ g.fillStyle = '#f2e7c0'; g.font = 'bold 50px Barlow, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+ g.fillText('RDC', 128, 162);
+ texRDC = new THREE.CanvasTexture(c); texRDC.colorSpace = THREE.SRGBColorSpace; texRDC.anisotropy = 4;
+ return texRDC;
+}
+// posé une fois, sur la pose affichée (après la première image rendue : les os de la peau sont alors à jour)
+function ecussonRDC(m){ m.userData.ecuAFaire = true; }
+function poseEcusson(m){
+ m.userData.ecuAFaire = false;
+ m.updateMatrixWorld(true);
+ const chest = m.getObjectByName('UpperChest') || m.getObjectByName('Chest'); if (!chest) return;
+ const neck = m.getObjectByName('Neck'), cp = chest.getWorldPosition(V3()), np = neck ? neck.getWorldPosition(V3()) : cp.clone().add(new THREE.Vector3(0, 0.15, 0));
+ const ls = m.getObjectByName('LeftUpperArm'), rs = m.getObjectByName('RightUpperArm');
+ const gauche = ls && rs ? ls.getWorldPosition(V3()).sub(rs.getWorldPosition(V3())).normalize() : new THREE.Vector3(1, 0, 0);
+ const haut = np.clone().sub(cp).normalize();
+ const avant = gauche.clone().cross(haut).normalize();
+ const meshes = []; m.traverse((o) => { if (o.isSkinnedMesh && o.visible) meshes.push(o); });
+ // rayon tiré de l'intérieur du buste vers l'avant : la dernière surface touchée à moins de 22 cm est la couche extérieure du torse (pas un bras devant)
+ const lat = cur && ['sergent', 'radio', 'eclaireur'].includes(cur.id) ? 0.0 : 0.085; // Makwala, Lemba (radio sur la poitrine gauche), Lubuaku (bretelles) : écusson au milieu
+ const o = cp.clone().addScaledVector(haut, np.distanceTo(cp) * 0.25).addScaledVector(gauche, lat);
+ const hits = new THREE.Raycaster(o, avant, 0, 0.22).intersectObjects(meshes, false);
+ window.__ecuDbg = {hits: hits.map((h) => [h.object.name, +h.distance.toFixed(3)])};
+ const hit = hits[hits.length - 1]; if (!hit) return;
+ const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.085, 0.064), new THREE.MeshStandardMaterial({map: textureRDC(), roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2}));
+ patch.name = 'EcussonRDC';
+ patch.position.copy(hit.point).addScaledVector(avant, 0.007);
+ patch.up.copy(haut); patch.lookAt(patch.position.clone().add(avant));
+ scene.add(patch); chest.attach(patch); // suit la poitrine pendant les animations
+}
+// ---------- personnage
+let jeton = 0;
+async function choisir(id){
+ const p = persos.find((x) => x.id === id); if (!p) return;
+ const j = ++jeton;
+ cur = p; renderList();
+ $('nom').textContent = p.nom; $('role').textContent = p.role;
+ if (p.rig === 'pnj' && p.mineur && arme !== 'aucune') arme = 'aucune';
+ try {
+  const [g] = await Promise.all([charge(p.fichier, p.nom), p.rig !== 'heros' ? (animLib ||= charge('a/soldat_anims.glb', 'animations des soldats')) : null]);
+  const lib = p.rig !== 'heros' ? await animLib : null;
+  if (j !== jeton) return;
+  if (modele) { modele.removeFromParent(); }
+  if (ref) { ref.removeFromParent(); ref = null; }
+  if (armeObj) { if (armeObj.userData.proxy) armeObj.userData.proxy.removeFromParent(); armeObj.removeFromParent(); armeObj = null; }
+  modele = SkeletonUtils.clone(g.scene); modele.userData.anims = g.animations;
+  modele.traverse((m) => { if (m.name.startsWith('Icosphere')) m.visible = false; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; } });
+  scene.add(modele);
+  if (p.groupe === 'fardc') ecussonRDC(modele);
+  modele.updateMatrixWorld(true);
+  if (p.rig === 'heros') { const t = ['LeftToes','RightToes','LeftToeBase','RightToeBase'].map(os).filter(Boolean).map((v) => v.y); if (t.length) modele.position.y = -Math.min(...t) + 0.03; }
+  if (mixer) mixer.uncacheRoot(mixer.getRoot());
+  { // hauteurs de repos des pieds (pose de liaison, debout) : servent à poser les semelles sur le sol à chaque image
+   modele.updateMatrixWorld(true); const h = p.rig === 'heros';
+   const nm = (c, k) => c + ({toe: h ? 'ToeBase' : 'Toes', foot: 'Foot', knee: h ? 'Leg' : 'LowerLeg'}[k]);
+   const y = (n) => { const v = os(n); return v ? v.y : null; };
+   const rT = Math.min(...['Left', 'Right'].map((c) => y(nm(c, 'toe'))).filter((v) => v != null));
+   const rF = Math.min(...['Left', 'Right'].map((c) => y(nm(c, 'foot'))).filter((v) => v != null));
+   p.sol = {nm, rT: Math.max(rT, 0.01), rF: Math.max(rF, 0.03), base: modele.position.y};
+   solPret = false;
+  }
+  p.rest ||= {}; modele.traverse((o) => { if (o.isBone && !p.rest[o.name]) p.rest[o.name] = o.quaternion.clone(); });
+  mixer = new THREE.AnimationMixer(modele); action = null; refMixer = null; refAction = null;
+  pivot = null; rhBone = null; refPivot = null;
+  if (p.rig === 'soldat') {
+   pivot = pivotFusil(modele);
+   p.hipsLocal ||= modele.getObjectByName('Hips').position.length();
+  } else if (p.rig === 'heros') {
+   rhBone = modele.getObjectByName('RightHand');
+   // prise = (pose main droite à accroupi_arme, image 0)^-1 * RIFLE_REF, comme dans le jeu
+   const clip = g.animations.find((c) => c.name === 'accroupi_arme');
+   const m2 = new THREE.AnimationMixer(modele); m2.clipAction(clip).play(); m2.setTime(0);
+   const yy = modele.position.y; modele.position.y = 0; modele.updateMatrixWorld(true);
+   heroGrip = rhBone.matrixWorld.clone().invert().multiply(RIFLE_REF);
+   modele.position.y = yy; m2.stopAllAction(); m2.uncacheRoot(modele);
+  } else if (p.rig === 'pnj') {
+   ref = SkeletonUtils.clone(lib.scene); ref.visible = true; scene.add(ref);
+   refPivot = pivotFusil(ref);
+   refMixer = new THREE.AnimationMixer(ref);
+   rhBone = modele.getObjectByName('RightHand');
+   p.hipsRef = p.hipsRef || hauteurHanches(ref); p.hips = hauteurHanches(modele);
+  }
+  { const hd = os('Head'); p.H = hd ? hd.y + 0.14 : 1.8; }
+  sansFin();
+  if (!valideAnim()) anim = arme === 'aucune' ? defautSansArme() : 'repos';
+  renderArmes(); renderAnims(); renderVerdict();
+  await jouer();
+  if (!(p.H > 1.2)) { modele.updateMatrixWorld(true); p.H = Math.min(2.1, new THREE.Box3().setFromObject(modele, true).max.y); }
+  await construitArme();
+  if (j === jeton) vue('face');
+ } catch (e) { $('loadTxt').textContent = 'Échec du chargement : ' + e.message; console.error(e); }
+}
+// le nœud « Fusil » porte le fusil générique d'origine : on le cache et on accroche l'arme choisie à côté, au même endroit
+// repère du fusil d'origine (nœud « Fusil » sous l'os « Arme ») ; on ne lit pas le nœud lui-même car la compression
+// des maillages lui a ajouté une échelle : on recrée son repère (rotation d'origine) directement sous l'os
+const FUSIL_Q = new THREE.Quaternion(0, 0.7071067811865476, 0.7071067811865476, 0);
+function pivotFusil(root){
+ const f = root.getObjectByName('Fusil'); if (f) f.visible = !!window.__showFusil;
+ const g = new THREE.Group(); g.quaternion.copy(FUSIL_Q); root.getObjectByName('Arme').add(g); return g;
+}
+function hauteurHanches(o){ o.updateMatrixWorld(true); const h = o.getObjectByName('Hips'); return h ? new THREE.Vector3().setFromMatrixPosition(h.matrixWorld).y - o.position.y : 1; }
+function defautSansArme(){ return cur.rig === 'pnj' ? 'own:Attente' : cur.rig === 'heros' ? 'own:human_000107' : 'civ:Attente'; }
+function valideAnim(){
+ if (arme === 'aucune') return sansArmeAnim(anim);
+ return !sansArmeAnim(anim) && !!clipsPour(cur)[anim];
+}
+function clipCiv(src, nom, k){ // animation civile d'un PNJ prêtée au soldat : rotations seulement, hanches à l'échelle
+ const tr = [];
+ for (const t of src.tracks) {
+  const [n, prop] = t.name.split('.');
+  if (!modele.getObjectByName(n)) continue;
+  if (prop === 'quaternion' && n === 'Hips') tr.push(sansLacet(t, modele.getObjectByName('Hips')));
+  else if (prop === 'quaternion') tr.push(t);
+  else if (prop === 'position' && n === 'Hips') { const c = t.clone(); for (let i = 0; i < c.values.length; i++) c.values[i] *= k; tr.push(c); }
+ }
+ return new THREE.AnimationClip(nom, src.duration, tr);
+}
+// certaines captures civiles tournent tout le corps de côté : on retire la rotation moyenne autour de la verticale (le personnage reste de face)
+function sansLacet(t, hips){
+ const c = t.clone(), v = c.values, n = v.length / 4;
+ const pq = new THREE.Quaternion(); hips.parent.getWorldQuaternion(pq);
+ const up = new THREE.Vector3(0, 1, 0).applyQuaternion(pq.clone().invert());
+ const rest = cur.rest.Hips, ri = rest.clone().invert();
+ const q = new THREE.Quaternion(), avg = new THREE.Vector3();
+ for (let i = 0; i < n; i++) { q.fromArray(v, i * 4).multiply(ri); const f = new THREE.Vector3(0, 0, 1).applyQuaternion(q); f.addScaledVector(up, -f.dot(up)); avg.add(f.normalize()); }
+ avg.addScaledVector(up, -avg.dot(up)).normalize();
+ const ang = Math.atan2(new THREE.Vector3(0, 0, 1).cross(avg).dot(up), avg.z !== undefined ? new THREE.Vector3(0, 0, 1).dot(avg) : 1);
+ const fix = new THREE.Quaternion().setFromAxisAngle(up, -ang);
+ for (let i = 0; i < n; i++) { q.fromArray(v, i * 4).premultiply(fix).toArray(v, i * 4); }
+ return c;
+}
+function clipPnj(src, nom){ // animations du soldat prêtées au PNJ : rotations seulement (hanches à la bonne hauteur)
+ const k = cur.hips / cur.hipsRef;
+ const tr = [];
+ for (const t of src.tracks) {
+  const [n, prop] = t.name.split('.');
+  if (n === 'Arme' || n === 'Fusil' || n === 'Root') continue;
+  if (!modele.getObjectByName(n)) continue;
+  if (prop === 'quaternion') tr.push(t);
+  else if (prop === 'position' && n === 'Hips') { const c = t.clone(); for (let i = 0; i < c.values.length; i++) c.values[i] *= k; tr.push(c); }
+ }
+ return new THREE.AnimationClip(nom, src.duration, tr);
+}
+async function jouer(){
+ setTimeout(() => { if (vueAuto && vueAuto !== 'visage') vue(vueAuto); }, 450);
+ const p = cur; if (!p || !mixer) return;
+ let nom, clip;
+ const lib = p.rig !== 'heros' ? await animLib : null;
+ const own = modele.userData.anims;
+ // une arme peut emprunter une animation civile (machette au repos : bras le long du corps, comme une vraie prise)
+ let cle = anim;
+ if (!sansArmeAnim(anim)) { const m = clipsPour(p)[anim]; if (m && sansArmeAnim(m)) cle = m; }
+ animCle = cle;
+ if (cle.startsWith('civ:')) {
+  nom = cle.slice(4);
+  const civ = await charge(CIV_SRC, 'animations civiles');
+  if (p !== cur) return;
+  civ.hipsLocal ||= civ.scene.getObjectByName('Hips').position.length();
+  p.civCache ||= {};
+  if (!p.civCache[nom]) { const s = civ.animations.find((c) => c.name === nom); if (s) p.civCache[nom] = clipCiv(s, nom, p.hipsLocal / civ.hipsLocal); }
+  clip = p.civCache[nom];
+ } else if (cle.startsWith('own:')) {
+  nom = cle.slice(4);
+  clip = (p.rig === 'soldat' ? lib.animations : own).find((c) => c.name === nom);
+  if (clip && p.rig === 'pnj') { // captures civiles des PNJ : même correction de la rotation du bassin (le PNJ reste de face)
+   p.ownCache ||= {};
+   clip = p.ownCache[nom] ||= new THREE.AnimationClip(nom, clip.duration, clip.tracks.map((t) => t.name === 'Hips.quaternion' ? sansLacet(t, modele.getObjectByName('Hips')) : t));
+  }
+ } else {
+  nom = clipsPour(p)[anim];
+  if (p.rig === 'heros') clip = own.find((c) => c.name === nom);
+  else if (p.rig === 'soldat') clip = lib.animations.find((c) => c.name === nom);
+  else { const s = lib.animations.find((c) => c.name === nom); if (!s) return; p.cache ||= {}; clip = p.cache[nom] ||= clipPnj(s, nom); }
+ }
+ if (!clip) return;
+ clipNom = nom;
+ const a = mixer.clipAction(clip);
+ a.reset(); a.setLoop(THREE.LoopRepeat); a.play();
+ if (action && action !== a) action.crossFadeTo(a, 0.25, false); else a.fadeIn(0.15);
+ action = a;
+ if (refMixer) { const s = lib.animations.find((c) => c.name === nom); refMixer.stopAllAction(); if (s) { refAction = refMixer.clipAction(s); refAction.play(); } }
+ placeArme();
+ const visible = !sansArmeAnim(anim);
+ if (armeObj) armeObj.visible = visible;
+}
+
+// noms d'os : le héros (Hyper3D) a des noms Mixamo, les autres des noms Godot
+const DOIGTS_H = {Index:'Index', Middle:'Middle', Ring:'Ring', Little:'Pinky'};
+function osNom(cote, partie, k){
+ const h = cur && cur.rig === 'heros';
+ if (partie === 'haut') return cote + (h ? 'Arm' : 'UpperArm');
+ if (partie === 'bas') return cote + (h ? 'ForeArm' : 'LowerArm');
+ if (partie === 'main') return cote + 'Hand';
+ return h ? `${cote}Hand${DOIGTS_H[partie]}${k}` : `${cote}${partie}${['', 'Proximal', 'Intermediate', 'Distal'][k]}`;
+}
+const V3 = () => new THREE.Vector3();
+function posOs(n){ const b = modele && modele.getObjectByName(n); return b ? b.getWorldPosition(V3()) : null; }
+// centre de la paume (monde) : entre l'os main et la base du majeur
+function paumeW(cote){ const h = posOs(osNom(cote, 'main')), m = posOs(osNom(cote, 'Middle', 1)); return h && m ? h.lerp(m, 0.6) : h; }
+// lame (machette, hache) : le manche passe dans le poing de l'animation (entre les phalanges), recalculé à chaque image
+function tientLame(){
+ if (!cur || !armeObj || !armeObj.userData.lame || !armeObj.parent || armeObj.parent.name !== 'RightHand') return;
+ const h = armeObj.parent;
+ modele.updateMatrixWorld(true);
+ const loc = (n, k) => { const b = modele.getObjectByName(osNom('Right', n, k)); return b ? h.worldToLocal(b.getWorldPosition(V3())) : null; };
+ const f2 = ['Index', 'Middle', 'Ring', 'Little'].map((n) => loc(n, 2)), f1 = [loc('Index', 1), loc('Little', 1)];
+ if (f2.some((x) => !x) || f1.some((x) => !x)) return;
+ const c2 = f2.reduce((a, b) => a.add(b), V3()).multiplyScalar(0.25);
+ const c1 = f1[0].clone().add(f1[1]).multiplyScalar(0.5);
+ armeObj.position.copy(c1).lerp(c2, 0.55);
+ // axe du manche : de l'auriculaire vers l'index (la lame sort côté pouce), incliné vers le bas
+ const ax = f2[0].clone().sub(f2[3]).normalize();
+ const bas = new THREE.Vector3(0, -1, 0).applyQuaternion(h.getWorldQuaternion(new THREE.Quaternion()).invert());
+ let dir = ax.clone().multiplyScalar(0.75).addScaledVector(bas, 0.6).normalize();
+ if (arme === 'machette') { // comme une vraie prise de machette : la lame sort sous le poing (côté auriculaire), vers l'avant et le bas, le pommeau dépasse côté pouce
+  const avant = new THREE.Vector3(0, 0, 1).applyQuaternion(modele.quaternion).applyQuaternion(h.getWorldQuaternion(new THREE.Quaternion()).invert());
+  const dehors = new THREE.Vector3(-1, 0, 0).applyQuaternion(modele.quaternion).applyQuaternion(h.getWorldQuaternion(new THREE.Quaternion()).invert()); // côté droit, loin de la jambe
+  // direction fixe dans le repère du personnage : vers le bas, en dehors (côté droit) et un peu vers l'avant, loin de la jambe
+  const D = new THREE.Vector3(-0.5, -0.78, 0.38).normalize().applyQuaternion(modele.quaternion).applyQuaternion(h.getWorldQuaternion(new THREE.Quaternion()).invert());
+  dir = D;
+ }
+ const up = c2.clone().sub(c1).normalize().negate();
+ orienteLame(armeObj, dir, up);
+}
+// doigts refermés sur le manche : chaque phalange (index → auriculaire) tourne autour de l'axe en travers de la paume
+// jusqu'à ce que son bout soit à ~2 cm de l'axe du manche (meilleur angle parmi -100°..100°)
+function fermeMain(){
+ if (!cur || !armeObj || !armeObj.userData.lame || !armeObj.visible || !armeObj.parent || armeObj.parent.name !== 'RightHand') return;
+ modele.updateMatrixWorld(true);
+ const g = armeObj.localToWorld(V3()), ax = armeObj.localToWorld(new THREE.Vector3(0, 0, -1)).sub(g).normalize();
+ const dLigne = (v) => { const w = v.clone().sub(g); return w.addScaledVector(ax, -w.dot(ax)).length(); };
+ const i1 = posOs(osNom('Right', 'Index', 1)), l1 = posOs(osNom('Right', 'Little', 1)); if (!i1 || !l1) return;
+ const travers = i1.sub(l1).normalize();
+ const q = new THREE.Quaternion(), qp = new THREE.Quaternion();
+ for (const f of ['Index', 'Middle', 'Ring', 'Little']) for (let k = 1; k <= 3; k++) {
+  const b = modele.getObjectByName(osNom('Right', f, k)); if (!b) continue;
+  const enfant = b.children.find((c) => c.isBone);
+  const bout = () => { const p0 = b.getWorldPosition(V3()); if (enfant) return enfant.getWorldPosition(V3()); const d = p0.clone().sub(b.parent.getWorldPosition(V3())).setLength(0.022); return p0.add(d); };
+  const q0 = b.quaternion.clone(); b.parent.getWorldQuaternion(qp); const qpi = qp.clone().invert();
+  let best = 0, err = Infinity;
+  for (let a = -100; a <= 100; a += 10) {
+   q.setFromAxisAngle(travers, THREE.MathUtils.degToRad(a)); b.quaternion.copy(q0).premultiply(qpi.clone().multiply(q).multiply(qp)); b.updateWorldMatrix(false, true);
+   const e = Math.abs(dLigne(bout()) - 0.02) + Math.abs(a) * 0.00005; if (e < err) { err = e; best = a; }
+  }
+  q.setFromAxisAngle(travers, THREE.MathUtils.degToRad(best)); b.quaternion.copy(q0).premultiply(qpi.clone().multiply(q).multiply(qp)); b.updateWorldMatrix(false, true);
+ }
+}
+// Patrick (héros) n'a pas d'attente sans fusil : au repos avec une lame, son bras droit pend le long du corps (IK vers une main basse)
+function brasPendant(){
+ if (!cur || cur.rig !== 'heros' || !armeObj || !armeObj.userData.lame || clipNom !== 'debout_machette') return;
+ modele.updateMatrixWorld(true);
+ const A = modele.getObjectByName('RightArm'), B = modele.getObjectByName('RightForeArm'), C = modele.getObjectByName('RightHand');
+ if (!A || !B || !C) return;
+ const a = A.getWorldPosition(V3()), l = a.distanceTo(B.getWorldPosition(V3())) + B.getWorldPosition(V3()).distanceTo(C.getWorldPosition(V3()));
+ const ext = new THREE.Vector3(-1, 0, 0).applyQuaternion(modele.quaternion), av = new THREE.Vector3(0, 0, 1).applyQuaternion(modele.quaternion);
+ const T = a.clone().addScaledVector(new THREE.Vector3(0, -1, 0), l * 0.95).addScaledVector(ext, 0.09).addScaledVector(av, 0.06);
+ ik2(A, B, C, T);
+}
+// tourne un os pour que la direction monde « de » devienne « vers »
+function tourneOsW(b, de, vers){
+ const R = new THREE.Quaternion().setFromUnitVectors(de.normalize(), vers.normalize());
+ const qp = b.parent.getWorldQuaternion(new THREE.Quaternion());
+ b.quaternion.premultiply(qp.clone().invert().multiply(R).multiply(qp));
+ b.updateWorldMatrix(false, true);
+}
+// IK deux os (bras + avant-bras) : amène l'os main sur la cible, en gardant le coude du côté où l'animation le met
+function ik2(A, B, C, T){
+ const a = A.getWorldPosition(V3()), b = B.getWorldPosition(V3()), c = C.getWorldPosition(V3());
+ const l1 = a.distanceTo(b), l2 = b.distanceTo(c);
+ const d = THREE.MathUtils.clamp(a.distanceTo(T), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3);
+ const dir = T.clone().sub(a).normalize();
+ const pole = b.clone().sub(a); pole.addScaledVector(dir, -pole.dot(dir));
+ if (pole.lengthSq() < 1e-8) pole.set(0, -1, 0); pole.normalize();
+ const ca = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
+ const b2 = a.clone().addScaledVector(dir, l1 * ca).addScaledVector(pole, l1 * sa);
+ tourneOsW(A, b.clone().sub(a), b2.clone().sub(a));
+ const bN = B.getWorldPosition(V3()), cN = C.getWorldPosition(V3());
+ tourneOsW(B, cN.clone().sub(bN), a.clone().addScaledVector(dir, d).sub(bN));
+}
+// point du garde-main (repère de l'arme, origine = poignée, canon vers -Z), mesuré sur la main gauche du héros (animations faites main)
+const GARDE_MAIN = {ak_detaille: [0, 0.03, -0.285], ak_simple: [0, 0.03, -0.29], ak_voxel: [0, 0.03, -0.28]};
+const POSES_DEUX_MAINS = /^((debout|accroupi)_(arme|tir|marche|course|course_naturelle)|human_000111)$/;
+function armeVisible(){ return armeObj && (armeObj.userData.proxy || armeObj); }
+function gardeMainW(){ const w = armeVisible(); const g = GARDE_MAIN[arme]; if (!w || !g) return null; w.updateMatrixWorld(true); const l = new THREE.Vector3(...g); if (ret) { l.applyMatrix4(matO()); l.add(new THREE.Vector3(...ret.g)); } return w.localToWorld(l); }
+function mainGauche(){
+ if (window.__sansIK || !cur || !armeObj || armeObj.userData.lame || !armeObj.visible || !POSES_DEUX_MAINS.test(clipNom)) return;
+ modele.updateMatrixWorld(true);
+ const T = gardeMainW(); if (!T) return;
+ const A = modele.getObjectByName(osNom('Left', 'haut')), B = modele.getObjectByName(osNom('Left', 'bas')), C = modele.getObjectByName(osNom('Left', 'main'));
+ if (!A || !B || !C) return;
+ const S = A.parent; // épaule (clavicule) : si le garde-main est hors de portée du bras, l'épaule avance un peu (40° au plus)
+ { const off = C.getWorldPosition(V3()).sub(paumeW('Left')), tgt = T.clone().add(off);
+   const a = A.getWorldPosition(V3()), l = A.getWorldPosition(V3()).distanceTo(B.getWorldPosition(V3())) + B.getWorldPosition(V3()).distanceTo(C.getWorldPosition(V3()));
+   if (S && a.distanceTo(tgt) > l * 0.97) {
+    const s0 = S.getWorldPosition(V3()), de = C.getWorldPosition(V3()).sub(s0).normalize(), vers = tgt.clone().sub(s0).normalize();
+    const ang = Math.min(de.angleTo(vers), THREE.MathUtils.degToRad(40));
+    const axe = de.clone().cross(vers); if (axe.lengthSq() > 1e-10) { axe.normalize(); const qp = S.parent.getWorldQuaternion(new THREE.Quaternion()); S.quaternion.premultiply(qp.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(axe, ang)).multiply(qp)); S.updateWorldMatrix(false, true); }
+   } }
+ for (let k = 0; k < 3; k++) { // la paume (et non le poignet) vient sur le garde-main ; la main tourne avec l'avant-bras, d'où 3 passes
+  const off = C.getWorldPosition(V3()).sub(paumeW('Left'));
+  ik2(A, B, C, T.clone().add(off));
+ }
+}
+// mesure : écart (cm) paume droite ↔ poignée et paume gauche ↔ garde-main
+function mesure(){
+ if (!cur || !armeObj) return null;
+ modele.updateMatrixWorld(true);
+ const w = armeVisible(); w.updateMatrixWorld(true);
+ const g = w.localToWorld(V3()), r = paumeW('Right');
+ const out = {droite: +(100 * r.distanceTo(g)).toFixed(1)};
+ const T = gardeMainW(); if (T) out.gauche = +(100 * paumeW('Left').distanceTo(T)).toFixed(1);
+ return out;
+}
+// pieds au sol : le point d'appui le plus bas (pointe, talon ou genou) est ramené sur le sol, en douceur pour éviter les à-coups
+let solPret = false, animCle = '';
+function posePieds(){
+ if (!cur || !modele || !cur.sol) return;
+ modele.updateMatrixWorld(true);
+ const S = cur.sol, ys = [];
+ for (const c of ['Left', 'Right']) {
+  const t = os(S.nm(c, 'toe')), f = os(S.nm(c, 'foot')), k = os(S.nm(c, 'knee'));
+  if (t) ys.push(t.y - S.rT); if (f) ys.push(f.y - S.rF); if (k) ys.push(k.y - 0.06);
+ }
+ if (!ys.length) return;
+ const g = Math.min(...ys);
+ modele.position.y -= solPret ? g * 0.35 : g; solPret = true;
+}
+// sans arme, les soldats ont un gilet et une veste épaisse : on écarte un peu les bras du corps (après l'animation, à chaque image)
+const ECART = THREE.MathUtils.degToRad(window.__ecart ?? 8);
+const _qp = new THREE.Quaternion(), _qr = new THREE.Quaternion(), _ax = new THREE.Vector3();
+function ecarteBras(){
+ if (!cur || cur.rig !== 'soldat' || !modele || !animCle.startsWith('civ:')) return;
+ modele.updateMatrixWorld(true);
+ for (const [n, sg] of [['LeftUpperArm', 1], ['RightUpperArm', -1]]) {
+  const b = modele.getObjectByName(n); if (!b) continue;
+  _ax.set(0, 0, 1).applyQuaternion(modele.quaternion);
+  _qr.setFromAxisAngle(_ax, sg * (window.__ecart != null ? THREE.MathUtils.degToRad(window.__ecart) : ECART));
+  b.parent.getWorldQuaternion(_qp);
+  // rotation monde R appliquée à l'os : q' = qp^-1 * R * qp * q
+  b.quaternion.premultiply(_qp.clone().invert().multiply(_qr).multiply(_qp));
+ }
+}
+
+// ---------- mode « Modifier » : on déplace l'arme ou la main gauche à la souris ; rien n'est gardé tant qu'on ne valide pas
+const RET = (() => { try { return JSON.parse(localStorage.getItem('makila_retouches') || '{}'); } catch { return {}; } })();
+const retVide = () => ({ a: { p: [0, 0, 0], r: [0, 0, 0] }, g: [0, 0, 0] });
+const cleRet = () => (cur ? cur.id : '') + '|' + arme;
+const copie = (o) => JSON.parse(JSON.stringify(o));
+function chargeRet(){ const v = cur && RET[cleRet()]; ret = v ? copie(v) : retVide(); appliqueRet(); }
+function matO(){ return new THREE.Matrix4().compose(new THREE.Vector3(...ret.a.p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...ret.a.r)), new THREE.Vector3(1, 1, 1)); }
+function appliqueRet(){
+ if (!armeObj || !ret || !armeObj.userData.base) return;
+ const op = new THREE.Vector3(), oq = new THREE.Quaternion(), os_ = new THREE.Vector3(); matO().decompose(op, oq, os_);
+ const b = armeObj.userData.base;
+ for (const root of [armeObj, armeObj.userData.proxy]) { const n = root && root.children[0]; if (!n) continue; n.quaternion.copy(oq).multiply(b.q); n.position.copy(b.p).applyQuaternion(oq).add(op); }
+}
+const tc = new TransformControls(cam, canvas); tc.setSize(0.85);
+const poignee = new THREE.Object3D(); scene.add(poignee);
+const tcAide = tc.getHelper(); tcAide.visible = false; scene.add(tcAide);
+tc.addEventListener('dragging-changed', (e) => { ctl.enabled = !e.value; });
+function placePoignee(){
+ const w = armeVisible(); if (!w || !ret) return;
+ w.updateMatrixWorld(true);
+ const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+ if (edit.cible === 'arme') w.matrixWorld.clone().multiply(matO()).decompose(p, q, s);
+ else { const T = gardeMainW(); if (!T) return; w.matrixWorld.decompose(p, q, s); p.copy(T); }
+ poignee.position.copy(p); poignee.quaternion.copy(q); poignee.updateMatrixWorld(true);
+}
+tc.addEventListener('objectChange', () => {
+ const w = armeVisible(); if (!w || !ret) return;
+ w.updateMatrixWorld(true); poignee.updateMatrixWorld(true);
+ const Wi = w.matrixWorld.clone().invert();
+ if (edit.cible === 'arme') {
+  const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); Wi.multiply(poignee.matrixWorld).decompose(p, q, s);
+  ret.a.p = p.toArray(); ret.a.r = new THREE.Euler().setFromQuaternion(q).toArray().slice(0, 3); appliqueRet();
+ } else {
+  const g0 = new THREE.Vector3(...GARDE_MAIN[arme]).applyMatrix4(matO());
+  ret.g = poignee.position.clone().applyMatrix4(Wi).sub(g0).toArray();
+ }
+ majEdit();
+});
+function majEdit(){
+ const cm = (v) => v.map((x) => (x * 100).toFixed(1)).join(' / '), dg = (v) => v.map((x) => (x * 57.3).toFixed(0)).join(' / ');
+ const saved = JSON.stringify(RET[cleRet()] || retVide()) === JSON.stringify(ret);
+ const gm = !!GARDE_MAIN[arme];
+ for (const b of $('edit').querySelectorAll('[data-e]')) { const k = b.dataset.e; b.setAttribute('aria-pressed', String(k === edit.cible || k === edit.mode)); if (k === 'gauche') b.disabled = !gm; if (k === 'rotate') b.disabled = edit.cible === 'gauche'; }
+ $('eInfo').innerHTML = `Arme : ${cm(ret.a.p)} cm, rotation ${dg(ret.a.r)}° · Main gauche : ${cm(ret.g)} cm<br>` + (saved ? (RET[cleRet()] ? 'Réglage validé pour ce personnage avec cette arme.' : 'Personnage d’origine, rien n’est modifié.') : '<span class="mod">Modifié, pas encore validé : le personnage reste inchangé tant que tu ne valides pas.</span>');
+}
+function toggleEdit(){
+ edit.on = !edit.on; $('edit').hidden = !edit.on; tcAide.visible = edit.on;
+ if (mixer) mixer.timeScale = edit.on ? 0 : 1;
+ if (edit.on) { if (cur && cur.rig === 'pnj' && !armeObj) {} tc.attach(poignee); tc.setMode(edit.mode); placePoignee(); majEdit(); $('eImg').value = action ? Math.round(1000 * action.time / action.getClip().duration) : 0; }
+ else { tc.detach(); chargeRet(); }
+ renderVues();
+}
+$('edit').addEventListener('click', (e) => {
+ const b = e.target.closest('[data-e]'); if (!b || !ret) return; const k = b.dataset.e;
+ if (k === 'arme' || k === 'gauche') { edit.cible = k; if (k === 'gauche') { edit.mode = 'translate'; tc.setMode('translate'); } placePoignee(); }
+ else if (k === 'translate' || k === 'rotate') { edit.mode = k; tc.setMode(k); }
+ else if (k === 'annuler') { chargeRet(); placePoignee(); }
+ else if (k === 'reset') { delete RET[cleRet()]; try { localStorage.setItem('makila_retouches', JSON.stringify(RET)); } catch {} chargeRet(); placePoignee(); }
+ else if (k === 'valider') { RET[cleRet()] = copie(ret); let ok = true; try { localStorage.setItem('makila_retouches', JSON.stringify(RET)); } catch { ok = false; } if (!ok) { $('eTxt').hidden = false; $('eTxt').value = JSON.stringify({ personnage: cur.id, arme, retouche: ret }); } }
+ else if (k === 'copier') { const t = JSON.stringify({ personnage: cur.id, arme, retouche: ret }); $('eTxt').hidden = false; $('eTxt').value = t; $('eTxt').select(); try { navigator.clipboard.writeText(t); } catch {} }
+ majEdit();
+});
+$('eImg').addEventListener('input', () => { if (action && mixer) { action.time = $('eImg').value / 1000 * action.getClip().duration; mixer.update(0); placePoignee(); } });
+// ---------- boucle
+const clock = new THREE.Clock();
+let tPrev = 0;
+function frame(){
+ const dt = Math.min(clock.getDelta(), 0.05);
+ if (mixer) mixer.update(dt);
+ posePieds();
+ ecarteBras();
+ brasPendant();
+ tientLame();
+ fermeMain();
+ if (refMixer && action) { refMixer.setTime(action.time); }
+ if (cur && cur.rig === 'pnj' && armeObj && !armeObj.userData.lame && rhBone && ref) {
+  ref.updateMatrixWorld(true); modele.updateMatrixWorld(true);
+  const refRh = ref.getObjectByName('RightHand');
+  const rel = refRh.matrixWorld.clone().invert().multiply(armeObj.matrixWorld);
+  if (!armeObj.userData.proxy) { const px = armeObj.clone(); armeObj.userData.proxy = px; scene.add(px); px.matrixAutoUpdate = false; armeObj.traverse((m) => { if (m.isMesh) m.visible = false; }); }
+  const px = armeObj.userData.proxy; px.visible = armeObj.visible; px.matrix.copy(rhBone.matrixWorld).multiply(rel);
+ }
+ mainGauche();
+ if (armeObj && action) {
+  const r = action.time / action.getClip().duration;
+  if (/changer_arme/.test(clipNom)) armeObj.visible = !(r > 0.44 && r < 0.56);
+  const tir = TIR.has(clipNom) && !armeObj.userData.lame && r < 0.12;
+  const mz = (armeObj.userData.proxy || armeObj).children[1];
+  if (tir && mz) { if (flashMesh.parent !== mz) { mz.add(flashMesh); mz.add(flash); } flashMesh.visible = true; flash.intensity = 4; }
+  else { flashMesh.visible = false; flash.intensity = 0; }
+ }
+ ctl.update();
+ renderer.render(scene, cam);
+ if (modele && modele.userData.ecuAFaire && action && action.time > 0.1) poseEcusson(modele);
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- évènements
+$('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; groupe = b.dataset.g; renderTabs(); renderList(); });
+$('q').addEventListener('input', renderList);
+$('list').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) { choisir(b.dataset.id); try { localStorage.setItem('makila_perso', b.dataset.id); } catch {} } });
+$('views').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) vue(b.dataset.v); });
+$('armes').addEventListener('click', async (e) => {
+ const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+ const avant = arme; arme = b.dataset.a;
+ if (armeObj && armeObj.userData.proxy) armeObj.userData.proxy.removeFromParent();
+ if (!valideAnim()) anim = arme === 'aucune' ? defautSansArme() : (sansArmeAnim(anim) ? 'repos' : (clipsPour(cur)[anim] ? anim : 'repos'));
+ renderArmes(); renderAnims(); renderVerdict();
+ await jouer(); await construitArme(); await jouer();
+});
+$('anims').addEventListener('click', async (e) => { const b = e.target.closest('[data-n]'); if (!b || b.disabled) return; anim = b.dataset.n; renderAnims(); renderVerdict(); await jouer(); });
+addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; const l = [...document.querySelectorAll('#list .item')]; const i = l.findIndex((x) => x.getAttribute('aria-current') === 'true'); if (e.key === 'ArrowDown' && l[i + 1]) { e.preventDefault(); l[i + 1].click(); l[i + 1].focus(); } if (e.key === 'ArrowUp' && l[i - 1]) { e.preventDefault(); l[i - 1].click(); l[i - 1].focus(); } });
+
+// ---------- départ
+renderTabs(); renderVues();
+Promise.all([fetch('personnages.json').then((r) => r.json()), fetch('assets.json').then((r) => r.json()).catch(() => ({}))]).then(([d, a]) => {
+ ASSETS = a;
+ persos = d; renderList();
+ let start = 'sergent'; try { start = localStorage.getItem('makila_perso') || start; } catch {}
+ const h = location.hash.slice(1); if (h && persos.find((p) => p.id === h)) start = h;
+ if (!persos.find((p) => p.id === start)) start = 'sergent';
+ choisir(start);
+});
+window.__viewer = {edit, tc, poignee, retGet: () => ret, toggleEdit, RET, majEdit, placePoignee, marqueurs: (pref) => { const g = new THREE.SphereGeometry(0.006, 8, 6), mt = new THREE.MeshBasicMaterial({color: 0xff00ff, depthTest: false}); modele.traverse((o) => { if (o.isBone && o.name.startsWith(pref)) { const m = new THREE.Mesh(g, mt); m.renderOrder = 9; o.add(m); const ws = new THREE.Vector3(); o.getWorldScale(ws); m.scale.setScalar(1 / ws.x); } }); return 'ok'; }, osW: (l) => Object.fromEntries(l.map((n) => { const v = os(n); return [n, v && v.toArray().map((x) => +x.toFixed(3))]; })), prop: () => { const P = (n) => os(n); const d = (a, b) => +P(a).distanceTo(P(b)).toFixed(3); return {bras: d('RightArm','RightForeArm'), avantBras: d('RightForeArm','RightHand'), main: d('RightHand','RightHandMiddle3'), cuisse: d('RightUpLeg','RightLeg'), tibia: d('RightLeg','RightFoot'), epaules: d('LeftArm','RightArm'), hanches: d('LeftUpLeg','RightUpLeg'), tete: +P('Head').y.toFixed(3), envergure: d('LeftHandMiddle3','RightHandMiddle3')}; }, pose0: () => { if (mixer) mixer.stopAllAction(); action = null; clipNom = ''; modele.traverse((o) => { if (o.isBone && cur.rest[o.name]) o.quaternion.copy(cur.rest[o.name]); }); if (armeObj) armeObj.visible = false; return 'ok'; }, ecu: () => { const e = modele.getObjectByName('EcussonRDC'); if (!e) return 'absent'; return {p: e.getWorldPosition(new THREE.Vector3()).toArray(), par: e.parent.name}; }, lame: () => { const t = armeObj.localToWorld(new THREE.Vector3(0,0,-0.4)), g = armeObj.localToWorld(new THREE.Vector3()); return t.sub(g).normalize().toArray().map(x=>+x.toFixed(2)); }, gl: () => { modele.updateMatrixWorld(true); const w = armeVisible(); w.updateMatrixWorld(true); return w.worldToLocal(paumeW('Left')).toArray().map(x=>+x.toFixed(3)); }, chaine: (n) => { const r = []; let o = modele.getObjectByName(n); while (o) { r.push(o.name || o.type); o = o.parent; } return r; }, ikdbg: () => { modele.updateMatrixWorld(true); const T = gardeMainW(); const A = modele.getObjectByName(osNom('Left','haut')), B = modele.getObjectByName(osNom('Left','bas')), C = modele.getObjectByName(osNom('Left','main')); const a=A.getWorldPosition(V3()), b=B.getWorldPosition(V3()), c=C.getWorldPosition(V3()); const off = c.clone().sub(paumeW('Left')); return {l1:a.distanceTo(b), l2:b.distanceTo(c), dT:a.distanceTo(T.clone().add(off)), cT: c.distanceTo(T.clone().add(off)), T:T.toArray(), a:a.toArray()}; }, mesure, cam: (c) => { cam.position.set(c[0], c[1], c[2]); ctl.target.set(c[3], c[4], c[5]); ctl.update(); }, lameW: () => { const c = armeObj.children[0]; const t = c.localToWorld(new THREE.Vector3(0,0,-0.4)); const g = c.localToWorld(new THREE.Vector3()); return {g: g.toArray().map(x=>+x.toFixed(3)), t: t.toArray().map(x=>+x.toFixed(3)), par: armeObj.parent && armeObj.parent.name, pos: armeObj.position.toArray().map(x=>+x.toFixed(3))}; }, mainW: () => { const o = {}; for (const n of ['RightHand','RightHandIndex1','RightHandIndex2','RightHandIndex3','RightHandMiddle1','RightHandMiddle3','RightHandPinky1','RightHandPinky2','RightHandThumb1','RightHandThumb3','RightForeArm']) { const v = os(n); o[n] = v && v.toArray().map((x) => +x.toFixed(3)); } return o; }, restDiff: async () => { const civ = await charge(CIV_SRC, 'x'); const out = {}; civ.scene.traverse((o) => { if (o.isBone && cur.rest[o.name]) { const d = THREE.MathUtils.radToDeg(o.quaternion.angleTo(cur.rest[o.name])); if (d > 3) out[o.name] = +d.toFixed(1); } }); return out; }, dbg3: () => { const b = new THREE.Box3().setFromObject(modele, true); return {cam: cam.position.toArray(), tgt: ctl.target.toArray(), bb: [b.min.toArray(), b.max.toArray()], H: cur.H, y: modele.position.y, s: modele.scale.toArray()}; }, seul: async (id) => { const a = ARMES.find((x) => x.id === id); const g = await charge(a.f, a.nom); if (modele) modele.visible = false; const o = g.scene.clone(true); const n = new THREE.Group(); normalise(n, a); n.add(o); n.position.y += 1; scene.add(n); scene.add(new THREE.AxesHelper(0.5).translateY(1)); cam.position.set(window.__cx||1.6, window.__cy||1.0, window.__cz||0); ctl.target.set(0, 1, 0); ctl.update(); const b = new THREE.Box3().setFromObject(n); return [b.min.toArray(), b.max.toArray()].map(v=>v.map(x=>+x.toFixed(2))); },dbg2:() => { modele.updateMatrixWorld(true); const f = modele.getObjectByName('Fusil'); const fm = f.isMesh ? f : f.getObjectByProperty('isMesh', true); fm.geometry.computeBoundingBox(); const bb = fm.geometry.boundingBox; const A = modele.getObjectByName('Arme'); const r = (m) => m.elements.map((x) => +x.toFixed(3)); return {isMesh: f.isMesh, fType: f.type, fkids: f.children.map(c=>c.name+':'+c.type), bb:[bb.min.toArray(), bb.max.toArray()].map(v=>v.map(x=>+x.toFixed(3))), fw: r(fm.matrixWorld), aw: r(A.matrixWorld), flocal: r(f.matrix)}; }, dbg:() => { modele.updateMatrixWorld(true); const hd = os('Head'); const r = os('RightHand'), l = os('LeftHand'), a = armeObj ? new THREE.Vector3().setFromMatrixPosition((armeObj.userData.proxy||armeObj).matrixWorld) : null; const arm = os('Arme'); return {r:r&&r.toArray().map(x=>+x.toFixed(3)), l:l&&l.toArray().map(x=>+x.toFixed(3)), a:a&&a.toArray().map(x=>+x.toFixed(3)), arme:arm&&arm.toArray().map(x=>+x.toFixed(3)), t: action && action.time, head: hd && hd.y, y0: modele.position.y}; },choisir, set:(a, n) => { arme = a; anim = n; renderArmes(); renderAnims(); renderVerdict(); return jouer().then(construitArme).then(jouer); }, vue, state:() => ({cur:cur && cur.id, arme, anim, clipNom})};
+}
+</script>
+</body>
+</html>
