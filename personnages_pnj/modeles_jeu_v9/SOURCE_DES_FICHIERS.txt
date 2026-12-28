@@ -1,0 +1,166 @@
+Tous les fichiers ont la correction cou/tete (pli de la tete sur le cou plafonne a 50 degres, reparti cou/tete).
+'v9' = PNJ reconstruit (visage rigide + correction). 'vX+cou' = fichier de la version X dont seule l'animation du cou a ete corrigee (il comptait moins de points).
+adolescent_android_leger.glb  v9  {'v9': 76}
+adolescent_android_normal.glb  v5+cou  {'v9': 211, 'v5+cou': 40}
+adolescent_pc_leger.glb  v5+cou  {'v9': 247, 'v5+cou': 40}
+adolescent_pc_normal.glb  v9  {'v9': 13, 'v8+cou': 14}
+adolescente_android_leger.glb  v5+cou  {'v9': 22, 'v5+cou': 0}
+adolescente_android_normal.glb  v9  {'v9': 0}
+adolescente_pc_leger.glb  v9  {'v9': 0}
+adolescente_pc_normal.glb  v5+cou  {'v9': 6, 'v5+cou': 2}
+avocat_android_leger.glb  v9  {'v9': 56}
+avocat_android_normal.glb  v9  {'v9': 44}
+avocat_pc_leger.glb  v9  {'v9': 56}
+avocat_pc_normal.glb  v9  {'v9': 137}
+brunella_android_leger.glb  v9  {'v9': 209}
+brunella_android_normal.glb  v5+cou  {'v9': 121, 'v5+cou': 82}
+brunella_pc_leger.glb  v9  {'v9': 52}
+brunella_pc_normal.glb  v9  {'v9': 137}
+creole_android_leger.glb  v9  {'v9': 715}
+creole_android_normal.glb  v9  {'v9': 274}
+creole_pc_leger.glb  v8+cou  {'v9': 303, 'v8+cou': 301}
+creole_pc_normal.glb  v9  {'v9': 642, 'v8+cou': 645}
+cultivateur_android_leger.glb  v9  {'v9': 2}
+cultivateur_android_normal.glb  v9  {'v9': 0}
+cultivateur_pc_leger.glb  v9  {'v9': 1}
+cultivateur_pc_normal.glb  v9  {'v9': 5}
+cynthia_android_leger.glb  v9  {'v9': 300}
+cynthia_android_normal.glb  v9  {'v9': 198}
+cynthia_pc_leger.glb  v9  {'v9': 212}
+cynthia_pc_normal.glb  v9  {'v9': 377}
+djessi_android_leger.glb  v9  {'v9': 543}
+djessi_android_normal.glb  v9  {'v9': 24, 'v8+cou': 24}
+djessi_pc_leger.glb  v8+cou  {'v9': 35, 'v8+cou': 31}
+djessi_pc_normal.glb  v8+cou  {'v9': 187, 'v8+cou': 179}
+dola_android_leger.glb  v5+cou  {'v9': 44, 'v5+cou': 36}
+dola_android_normal.glb  v9  {'v9': 80}
+dola_pc_leger.glb  v9  {'v9': 106}
+dola_pc_normal.glb  v5+cou  {'v9': 198, 'v5+cou': 194}
+emmanuel_android_leger.glb  v9  {'v9': 19}
+emmanuel_android_normal.glb  v9  {'v9': 26}
+emmanuel_pc_leger.glb  v9  {'v9': 40}
+emmanuel_pc_normal.glb  v9  {'v9': 78}
+enseignante_android_leger.glb  v9  {'v9': 14}
+enseignante_android_normal.glb  v9  {'v9': 15}
+enseignante_pc_leger.glb  v9  {'v9': 13}
+enseignante_pc_normal.glb  v9  {'v9': 22}
+etudiant_android_leger.glb  v9  {'v9': 10}
+etudiant_android_normal.glb  v9  {'v9': 13}
+etudiant_pc_leger.glb  v9  {'v9': 15}
+etudiant_pc_normal.glb  v9  {'v9': 8}
+etudiante_android_leger.glb  v9  {'v9': 1}
+etudiante_android_normal.glb  v9  {'v9': 0}
+etudiante_pc_leger.glb  v9  {'v9': 0}
+etudiante_pc_normal.glb  v9  {'v9': 1}
+eve_android_leger.glb  v9  {'v9': 24}
+eve_android_normal.glb  v9  {'v9': 1}
+eve_pc_leger.glb  v9  {'v9': 8, 'v8+cou': 11}
+eve_pc_normal.glb  v9  {'v9': 19}
+femme_android_leger.glb  v5+cou  {'v9': 27, 'v5+cou': 5}
+femme_android_normal.glb  v9  {'v9': 2}
+femme_grande_android_leger.glb  v9  {'v9': 4}
+femme_grande_android_normal.glb  v5+cou  {'v9': 4, 'v5+cou': 2}
+femme_grande_pc_leger.glb  v5+cou  {'v9': 4, 'v5+cou': 2}
+femme_grande_pc_normal.glb  v9  {'v9': 6}
+femme_pc_leger.glb  v9  {'v9': 2}
+femme_pc_normal.glb  v5+cou  {'v9': 27, 'v5+cou': 18}
+fille_android_leger.glb  v5+cou  {'v9': 1, 'v5+cou': 0}
+fille_android_normal.glb  v7+cou  {'v9': 1, 'v7+cou': 0}
+fille_pc_leger.glb  v5+cou  {'v9': 3, 'v5+cou': 0}
+fille_pc_normal.glb  v9  {'v9': 30, 'v8+cou': 30}
+francine_android_leger.glb  v9  {'v9': 38}
+francine_android_normal.glb  v9  {'v9': 32}
+francine_pc_leger.glb  v9  {'v9': 34}
+francine_pc_normal.glb  v9  {'v9': 37}
+garcon_android_leger.glb  v9  {'v9': 124, 'v8+cou': 125}
+garcon_android_normal.glb  v5+cou  {'v9': 32, 'v5+cou': 20}
+garcon_pc_leger.glb  v5+cou  {'v9': 30, 'v5+cou': 21}
+garcon_pc_normal.glb  v9  {'v9': 13}
+grand_mere_android_leger.glb  v7+cou  {'v9': 21, 'v7+cou': 13}
+grand_mere_android_normal.glb  v9  {'v9': 30}
+grand_mere_pc_leger.glb  v9  {'v9': 32}
+grand_mere_pc_normal.glb  v5+cou  {'v9': 97, 'v5+cou': 92}
+grand_pere_android_leger.glb  v9  {'v9': 346}
+grand_pere_android_normal.glb  v9  {'v9': 16}
+grand_pere_pc_leger.glb  v9  {'v9': 4}
+grand_pere_pc_normal.glb  v9  {'v9': 1}
+homme_android_leger.glb  v5+cou  {'v9': 147, 'v5+cou': 110}
+homme_android_normal.glb  v5+cou  {'v9': 68, 'v5+cou': 63}
+homme_fort_android_leger.glb  v9  {'v9': 210, 'v8+cou': 212}
+homme_fort_android_normal.glb  v9  {'v9': 46}
+homme_fort_pc_leger.glb  v9  {'v9': 88}
+homme_fort_pc_normal.glb  v8+cou  {'v9': 210, 'v8+cou': 191}
+homme_pc_leger.glb  v5+cou  {'v9': 109, 'v5+cou': 103}
+homme_pc_normal.glb  v9  {'v9': 52}
+infirmier_android_leger.glb  v7+cou  {'v9': 118, 'v7+cou': 100}
+infirmier_android_normal.glb  v8+cou  {'v9': 10, 'v8+cou': 6}
+infirmier_pc_leger.glb  v8+cou  {'v9': 5, 'v8+cou': 2}
+infirmier_pc_normal.glb  v8+cou  {'v9': 26, 'v8+cou': 20}
+jeannette_android_leger.glb  v5+cou  {'v9': 73, 'v5+cou': 13}
+jeannette_android_normal.glb  v9  {'v9': 36}
+jeannette_pc_leger.glb  v5+cou  {'v9': 44, 'v5+cou': 14}
+jeannette_pc_normal.glb  v9  {'v9': 109}
+jeune_pere_android_leger.glb  v9  {'v9': 54}
+jeune_pere_android_normal.glb  v9  {'v9': 23}
+jeune_pere_pc_leger.glb  v9  {'v9': 14}
+jeune_pere_pc_normal.glb  v9  {'v9': 4}
+joel_android_leger.glb  v9  {'v9': 259}
+joel_android_normal.glb  v9  {'v9': 96}
+joel_pc_leger.glb  v9  {'v9': 121}
+joel_pc_normal.glb  v9  {'v9': 280}
+marie_android_leger.glb  v5+cou  {'v9': 57, 'v5+cou': 26}
+marie_android_normal.glb  v9  {'v9': 34}
+marie_pc_leger.glb  v9  {'v9': 37}
+marie_pc_normal.glb  v5+cou  {'v9': 139, 'v5+cou': 118}
+medecin_android_leger.glb  v9  {'v9': 558}
+medecin_android_normal.glb  v9  {'v9': 101}
+medecin_pc_leger.glb  v9  {'v9': 131}
+medecin_pc_normal.glb  v9  {'v9': 173}
+merdi_android_leger.glb  v9  {'v9': 272, 'v8+cou': 272}
+merdi_android_normal.glb  v9  {'v9': 10, 'v8+cou': 12}
+merdi_pc_leger.glb  v9  {'v9': 25, 'v8+cou': 26}
+merdi_pc_normal.glb  v9  {'v9': 42}
+moto_taxi_android_leger.glb  v5+cou  {'v9': 1530, 'v5+cou': 535}
+moto_taxi_android_normal.glb  v5+cou  {'v9': 90, 'v5+cou': 46}
+moto_taxi_pc_leger.glb  v9  {'v9': 41}
+moto_taxi_pc_normal.glb  v9  {'v9': 117}
+ouvrier_android_leger.glb  v9  {'v9': 20}
+ouvrier_android_normal.glb  v8+cou  {'v9': 30, 'v8+cou': 27}
+ouvrier_pc_leger.glb  v8+cou  {'v9': 42, 'v8+cou': 36}
+ouvrier_pc_normal.glb  v9  {'v9': 80}
+pasteur_android_leger.glb  v9  {'v9': 331}
+pasteur_android_normal.glb  v9  {'v9': 117}
+pasteur_pc_leger.glb  v9  {'v9': 113}
+pasteur_pc_normal.glb  v9  {'v9': 394, 'v8+cou': 412}
+petit_frere_android_leger.glb  v9  {'v9': 18}
+petit_frere_android_normal.glb  v9  {'v9': 15, 'v8+cou': 20}
+petit_frere_pc_leger.glb  v9  {'v9': 14, 'v8+cou': 17}
+petit_frere_pc_normal.glb  v9  {'v9': 51, 'v8+cou': 55}
+petit_garcon_android_leger.glb  v9  {'v9': 101}
+petit_garcon_android_normal.glb  v5+cou  {'v9': 120, 'v5+cou': 23}
+petit_garcon_pc_leger.glb  v5+cou  {'v9': 112, 'v5+cou': 29}
+petit_garcon_pc_normal.glb  v5+cou  {'v9': 433, 'v5+cou': 90}
+petite_fille_android_leger.glb  v8+cou  {'v9': 100, 'v8+cou': 0}
+petite_fille_android_normal.glb  v9  {'v9': 0}
+petite_fille_pc_leger.glb  v9  {'v9': 0}
+petite_fille_pc_normal.glb  v9  {'v9': 2}
+soeur2_android_leger.glb  v9  {'v9': 60}
+soeur2_android_normal.glb  v9  {'v9': 75}
+soeur2_pc_leger.glb  v9  {'v9': 105}
+soeur2_pc_normal.glb  v9  {'v9': 270}
+vendeuse_android_leger.glb  v7+cou  {'v9': 16, 'v7+cou': 13}
+vendeuse_android_normal.glb  v5+cou  {'v9': 25, 'v5+cou': 23}
+vendeuse_pc_leger.glb  v9  {'v9': 16, 'v5+cou': 16}
+vendeuse_pc_normal.glb  v5+cou  {'v9': 39, 'v5+cou': 32}
+vieille_maigre_android_leger.glb  v9  {'v9': 27}
+vieille_maigre_android_normal.glb  v9  {'v9': 25}
+vieille_maigre_pc_leger.glb  v9  {'v9': 21}
+vieille_maigre_pc_normal.glb  v9  {'v9': 35, 'v5+cou': 116}
+vieux_canne_android_leger.glb  v5+cou  {'v9': 706, 'v5+cou': 683}
+vieux_canne_android_normal.glb  v9  {'v9': 114}
+vieux_canne_pc_leger.glb  v9  {'v9': 134}
+vieux_canne_pc_normal.glb  v8+cou  {'v9': 196, 'v8+cou': 195}
+yvon_android_leger.glb  v7+cou  {'v9': 91, 'v7+cou': 55}
+yvon_android_normal.glb  v8+cou  {'v9': 25, 'v8+cou': 22}
+yvon_pc_leger.glb  v9  {'v9': 22, 'v8+cou': 22}
+yvon_pc_normal.glb  v8+cou  {'v9': 56, 'v8+cou': 55}

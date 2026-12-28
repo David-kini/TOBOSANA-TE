@@ -1,0 +1,3 @@
+v3 (11/12, nuit) : seulement les 7 PNJ à pagne/robe longue, refaits avec 16 os de pagne (Jupe_*) qui drapent le tissu
+par-dessus les jambes (à genoux, assis, en course, en rampant). Mêmes 32 animations, mêmes 4 versions.
+Les 34 autres PNJ n'ont pas changé : prendre leur version dans modeles_jeu_v2/. La v2 de ces 7 PNJ est gardée.
