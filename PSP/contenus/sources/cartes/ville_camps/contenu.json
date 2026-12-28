@@ -1,5 +1,5 @@
 {
- "id": "ville_camps", "type": "carte", "version": "1.0", "jeu_min": "1.9", "ordre": 24,
+ "id": "ville_camps", "type": "carte", "version": "2.0", "jeu_min": "1.9", "ordre": 24,
  "nom": {"fr": "Camps de déplacés", "ln": "Bacamps ya bato bakimi"},
  "description": {"fr": "Des milliers de tentes à l'ouest de Goma. Missions 8 et 10, duel et promenade.", "ln": "Bahema ebele na weste ya Goma. Mission 8 mpe 10."},
  "acces": "gratuit", "image": "../../../../decors/villes/vues/camps.png",

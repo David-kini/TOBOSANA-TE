@@ -1,5 +1,5 @@
 {
- "id": "ville_pinga", "type": "carte", "version": "1.0", "jeu_min": "1.9", "ordre": 23,
+ "id": "ville_pinga", "type": "carte", "version": "2.0", "jeu_min": "1.9", "ordre": 23,
  "nom": {"fr": "Pinga", "ln": "Pinga"},
  "description": {"fr": "Cases de chaume sur la colline, au bord de la forêt. Missions 7 et 12, duel et promenade.", "ln": "Bandako ya matiti na ngomba, pene ya zamba. Mission 7 mpe 12."},
  "acces": "gratuit", "image": "../../../../decors/villes/vues/pinga.png",

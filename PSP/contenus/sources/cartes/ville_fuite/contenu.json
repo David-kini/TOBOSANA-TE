@@ -1,5 +1,5 @@
 {
- "id": "ville_fuite", "type": "carte", "version": "1.0", "jeu_min": "1.9", "ordre": 22,
+ "id": "ville_fuite", "type": "carte", "version": "2.0", "jeu_min": "1.9", "ordre": 22,
  "nom": {"fr": "La route de la fuite", "ln": "Nzela ya kokima"},
  "description": {"fr": "La longue route du convoi vers la forêt. Mission 6.", "ln": "Nzela molai ya convoi kino na zamba. Mission 6."},
  "acces": "gratuit", "image": "vignette.png",

@@ -82,6 +82,12 @@ Quand l'image est très chargée, `monde_detail()` fait passer plus tôt les per
 - Sur la version finale : mission 1 de la première image à sa dernière scène, missions 4 et 13 jusqu'à la fin. Juste avant la dernière fusion (détail automatique) : missions 3 et 5 et fin de la mission 7 jusqu'au bout, les autres pendant deux minutes. Joueur invulnérable dans tous ces essais.
 - En ligne : duel à Kivunda et à la rive du lac, défense de Goma (la défense se joue toujours à Goma).
 
+## Corrigé le 28/12 au matin : villes déjà téléchargées
+
+Une ville téléchargée avec un ancien jeu (dossier `telech` de la carte mémoire) passait devant la même ville refaite dans `data/` : on voyait l'ancienne Goma dans le nouveau jeu. Les deux portaient « 1.0 ». Les sept villes refaites sont maintenant en « 2.0 » (`contenus/sources/cartes/ville_*/contenu.json`) et `contenu.c` ne prend une ville téléchargée que si elle est au moins aussi récente que celle du jeu. Rien n'est effacé du téléphone. Essayé avec la vraie ville en ligne : avant, ancienne Goma ; après, nouvelle Goma ; une ville marquée 3.0 passe toujours devant.
+
+Le jeu complet (146 Mo) dépasse la limite d'un fichier sur GitHub : `outils/partager_deux_zips.py` le coupe en deux zips indépendants. Installés l'un après l'autre par le vrai installateur de PPSSPP 1.19.3, dans un ordre ou dans l'autre, par-dessus un ancien jeu, ils redonnent tous les fichiers ; la sauvegarde reste. Accord de dev pour un lien public de cette version : dépôt `Boma-c-boma-apk-`, branche `jeu-makila-complet`. Pas sur la page du site.
+
 ## Refaire les fichiers
 
 ```

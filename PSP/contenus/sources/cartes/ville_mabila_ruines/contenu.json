@@ -1,5 +1,5 @@
 {
- "id": "ville_mabila_ruines", "type": "carte", "version": "1.0", "jeu_min": "1.9", "ordre": 25,
+ "id": "ville_mabila_ruines", "type": "carte", "version": "2.0", "jeu_min": "1.9", "ordre": 25,
  "nom": {"fr": "Mabila en ruines", "ln": "Mabila ebebi"},
  "description": {"fr": "Mabila après les combats : murs brûlés, peu d'abris. Mission 9, duel et promenade.", "ln": "Mabila nsima ya bitumba. Mission 9."},
  "acces": "gratuit", "image": "../../../../decors/villes/vues/mabila_ruines.png",

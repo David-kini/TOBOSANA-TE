@@ -243,8 +243,13 @@ static u32 deja_recu(const char *id) {   /* octets de ce contenu déjà sur la c
 	if (m && manifeste_attente(id, m)) for (int i = 0; i < m->nf; i++) { const FichierWeb *w = &m->f[i].f; u32 p = poids(&m->f[i]); if (taille_de(lire_ou_livre(c, "objets", w->sha, "")) >= 0 || taille_de(chem(c, "objets", w->sha, ".ok")) >= 0) t += p; else { long d = taille_de(chem(c, "objets", w->sha, ".part")); if (d > 0 && d <= (long)p) t += d; } }
 	free(m); return t;
 }
-static int livree(const Contenu *k) {   /* « ville_goma » : data/goma.mkw et ses fichiers sont-ils livrés avec le jeu ? 0 non, 1 les mêmes, 2 une autre version */
+/* Villes livrées avec ce jeu, version écrite dans data/catalogue_depart.json. Après une mise à jour du jeu, la carte mémoire peut garder une ville téléchargée
+   avant : si elle est plus ancienne que celle du jeu, c'est celle du jeu qui sert (rien n'est effacé). */
+static struct { char id[32]; int version; } fournies[CT_MAX]; static int nb_fournies;
+static int fournie(const char *id) { for (int i = 0; i < nb_fournies; i++) if (!strcmp(fournies[i].id, id)) return fournies[i].version; return 0; }
+static int livree(const Contenu *k) {   /* « ville_goma » : data/goma.mkw et ses fichiers sont-ils livrés avec le jeu ? 0 non, 1 les mêmes ou plus récents, 2 une autre version */
 	if (strncmp(k->id, "ville_", 6)) return 0;
+	int v = fournie(k->id); if (v && v >= k->version) return 1;
 	static const char *const f[] = {".mkw", "_feux.bin", "_voies.bin"}; u32 t = 0;
 	for (int i = 0; i < 3; i++) { char c[224]; snprintf(c, sizeof c, "%s/data/%s%s", jeu, k->id + 6, f[i]);   /* chemin complet : le fil de téléchargement n'a pas le même dossier courant */
 	 long n = taille_de(c); if (n < 0 && !i) return 0; if (n > 8) t += n; }   /* 8 octets : fichier de feux vide, laissé hors des contenus */
@@ -293,7 +298,7 @@ const char *contenu_fichier(int k, const char *nom) {
 static struct { char nom[48], sha[65]; } villes[CT_MAX]; static int nb_villes;
 void contenu_villes(void) {
 	static Manifeste m; nb_villes = 0;
-	for (int i = 0; i < nb_inst; i++) if (manifeste_disque(inst[i].id, inst[i].version, &m) && m.type == CT_CARTE && fichiers_presents(&m))   /* une ville incomplète ne compte pas : celle de data/ reste */
+	for (int i = 0; i < nb_inst; i++) if (inst[i].version >= fournie(inst[i].id) && manifeste_disque(inst[i].id, inst[i].version, &m) && m.type == CT_CARTE && fichiers_presents(&m))   /* une ville incomplète, ou plus ancienne que celle du jeu, ne compte pas : celle de data/ reste */
 		for (int f = 0; f < m.nf && nb_villes < CT_MAX; f++) { strcpy(villes[nb_villes].nom, m.f[f].nom); strcpy(villes[nb_villes++].sha, m.f[f].f.sha); }
 }
 const char *contenu_data(const char *base) {
@@ -367,7 +372,8 @@ void contenu_init(void) {
 	choisir_place();
 	configurer();
 	contenus = calloc(CT_MAX, sizeof(Contenu)); if (!contenus) return;
-	{ char *t = lire_texte("data/catalogue_depart.json", TAILLE_JSON); if (t) { int n = lire_catalogue(t, contenus, contenu_date); nb_contenus = n < 0 ? 0 : n; contenu_date[0] = 0; free(t); ajouter_livres(); etat_local(contenus, nb_contenus); } }   /* livré avec le jeu : nom et taille des villes connus avant la première connexion */
+	{ char *t = lire_texte("data/catalogue_depart.json", TAILLE_JSON); if (t) { int n = lire_catalogue(t, contenus, contenu_date); nb_contenus = n < 0 ? 0 : n; contenu_date[0] = 0; free(t); ajouter_livres(); etat_local(contenus, nb_contenus);
+		for (int i = 0; i < nb_contenus; i++) if (contenus[i].dans_jeu == 1) { strcpy(fournies[nb_fournies].id, contenus[i].id); fournies[nb_fournies++].version = contenus[i].version; } } }   /* livré avec le jeu : nom et taille des villes connus avant la première connexion */
 	if (taille_de(chem(c, "", "installes", ".json")) < 0 && taille_de(chem(c, "", "catalogue", ".json")) < 0) { snprintf(c, sizeof c, "%s/temp", racine); SceUID t = sceIoDopen(c); if (t < 0) return; sceIoDclose(t); }   /* jamais utilisé : on ne crée rien */
 	int r = inst_lire(chem(c, "", "installes", ".json"));
 	if (r != 1) { char v[232]; snprintf(v, sizeof v, "%s.old", c); int r2 = inst_lire(v); if (r2 == 1) r = 1; else if (r2 < 0) r = -1; }   /* coupure entre les deux renommages */
@@ -624,7 +630,7 @@ int contenu_statut(int k, int terminees, int (*finie)(const char *id)) {
 	if (c->jeu_min > JEU_VERSION) return c->installe ? ST_INSTALLE : ST_INCOMPATIBLE;
 	if (c->en_attente) return c->en_attente == 2 ? ST_TELECHARGE : ST_INTERROMPU;
 
-	if (c->installe || c->dans_jeu == 2) return ST_MISE_A_JOUR;
+	if (c->dans_jeu == 2 || (c->installe && !(c->dans_jeu && fournie(c->id) >= c->version))) return ST_MISE_A_JOUR;
 	if (c->dans_jeu) return ST_INSTALLE;
 	if (ferme) return ST_VERROUILLE;
 	return ST_DISPONIBLE;

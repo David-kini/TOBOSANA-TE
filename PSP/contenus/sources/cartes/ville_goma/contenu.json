@@ -1,5 +1,5 @@
 {
- "id": "ville_goma", "type": "carte", "version": "1.0", "jeu_min": "1.9", "ordre": 20,
+ "id": "ville_goma", "type": "carte", "version": "2.0", "jeu_min": "1.9", "ordre": 20,
  "nom": {"fr": "Goma", "ln": "Goma"},
  "description": {"fr": "Le centre de Goma sous tension. Mission 11, et la ville de la défense à plusieurs. Aussi en duel et en promenade.", "ln": "Katikati ya Goma. Mission 11, mpe engumba ya kobatela elongo na baninga."},
  "acces": "gratuit", "image": "../../../../decors/villes/vues/goma.png",
