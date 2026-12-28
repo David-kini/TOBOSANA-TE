@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette des menus Android – L'Est n'oublie pas</title>
+<meta name="claude:search" content="Maquette cliquable des écrans de menu d'un jeu de tir à la première personne pour téléphone Android en paysage. On passe d'un écran à l'autre : écran titre, menu principal avec grand portrait du héros et navigation à gauche, campagne, choix de carte, sauvegardes, personnages, armurerie, paramètres, crédits, chargement, interface tactile en jeu et pause. Ambiance sombre, terre rouge, typographie condensée de jeu militaire.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#0b0e0c;--ink:#efe9df;--mute:#b3ab9e;--line:rgba(239,233,223,.16);--acc:#e0602f;--acc2:#f28a5c;--panel:rgba(12,15,13,.78);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#050706;color:var(--ink);font:14px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-family:Oswald,Barlow,sans-serif;font-weight:600;letter-spacing:.01em;margin:0;line-height:1.05}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+img{display:block}
+/* page autour de la maquette */
+.wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px 12px 24px}
+.head{width:min(100%,1240px);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between}
+.head h1{font-size:22px}.head p{margin:0;color:var(--mute);font-size:13px}
+.phone{position:relative;padding:12px;border-radius:34px;background:#1a1d1b;box-shadow:0 0 0 2px #2a2e2b,0 30px 80px rgba(0,0,0,.6)}
+.phone::after{content:"";position:absolute;left:5px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#000}
+.fit{overflow:hidden;border-radius:22px}
+#stage{width:800px;height:360px;position:relative;overflow:hidden;background:var(--bg);transform-origin:0 0}
+.chips{width:min(100%,1240px);display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.chips button{flex:none;padding:10px 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--mute);min-height:40px}
+.chips button[aria-current=true]{border-color:var(--acc);color:var(--ink);background:rgba(224,96,47,.14)}
+.note{width:min(100%,1240px);color:var(--mute);font-size:12.5px;margin:0}
+body.shot .head,body.shot .chips,body.shot .note{display:none}
+body.shot .wrap{padding:0;min-height:0}body.shot .phone{padding:0;border-radius:0;box-shadow:none}body.shot .phone::after{display:none}body.shot .fit{border-radius:0}
+/* écrans */
+.scr{position:absolute;inset:0;display:none}
+.scr.on{display:block}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,10,9,.97) 0%,rgba(8,10,9,.88) 34%,rgba(8,10,9,.35) 62%,rgba(8,10,9,.55) 100%)}
+.shade2{position:absolute;inset:0;background:rgba(8,10,9,.82)}
+.grain{position:absolute;inset:0;background:radial-gradient(ellipse at 70% 40%,transparent 40%,rgba(0,0,0,.55) 100%)}
+.top{position:absolute;left:28px;right:28px;top:14px;display:flex;align-items:center;gap:12px;z-index:3}
+.back{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;border:1px solid var(--line);border-radius:4px;font-family:Oswald;font-size:13px;color:var(--ink);background:rgba(0,0,0,.35)}
+.back svg{width:16px;height:16px}
+.top h2{font-size:22px;text-transform:uppercase}
+.top .sp{flex:1}
+.pill{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:3px;padding:3px 7px}
+.hint{position:absolute;left:28px;right:28px;bottom:10px;display:flex;gap:16px;font-size:11px;color:var(--mute);z-index:3}
+.hint b{color:var(--ink);font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border-radius:4px;font-family:Oswald;font-weight:500;font-size:14px;text-transform:uppercase;letter-spacing:.03em;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#140c08}
+.lbl{font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+/* titre */
+#s-titre .logo{position:absolute;left:0;right:0;top:92px;text-align:center}
+.logo .t1{font-family:Oswald;font-weight:700;font-size:54px;line-height:.95;letter-spacing:.02em;text-transform:uppercase}
+.logo .t1 span{color:var(--acc)}
+.logo .t2{margin-top:8px;font-size:12px;letter-spacing:.32em;color:var(--mute);text-transform:uppercase}
+.press{position:absolute;left:0;right:0;bottom:56px;text-align:center;font-family:Oswald;font-size:15px;letter-spacing:.16em;text-transform:uppercase;animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.press{animation:none}}
+.legal{position:absolute;left:28px;right:28px;bottom:14px;display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute)}
+/* menu principal */
+.hero{position:absolute;right:190px;top:6px;height:600px;filter:drop-shadow(0 10px 30px rgba(0,0,0,.6))}
+.herofade{position:absolute;left:0;right:0;bottom:0;height:110px;background:linear-gradient(0deg,rgba(8,10,9,.95),transparent)}
+.brand{position:absolute;left:28px;top:20px}
+.brand .t1{font-family:Oswald;font-weight:700;font-size:26px;text-transform:uppercase;line-height:.95}
+.brand .t1 span{color:var(--acc)}
+.brand .t2{font-size:10px;letter-spacing:.26em;color:var(--mute);text-transform:uppercase;margin-top:4px}
+.nav{position:absolute;left:28px;top:84px;width:250px;display:flex;flex-direction:column}
+.nav button{display:flex;align-items:center;gap:10px;height:26px;text-align:left;font-family:Oswald;font-weight:500;font-size:15.5px;text-transform:uppercase;letter-spacing:.03em;color:#d9d2c6;padding-left:12px;border-left:2px solid transparent}
+.nav button small{font-family:Barlow;font-size:11px;text-transform:none;color:var(--mute);letter-spacing:0;font-weight:500}
+.nav button.sel{color:#fff;border-left-color:var(--acc);background:linear-gradient(90deg,rgba(224,96,47,.28),transparent)}
+.nav hr{border:0;border-top:1px solid var(--line);margin:5px 0 5px 12px;width:160px}
+.cont{position:absolute;right:24px;top:118px;width:186px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:4px;z-index:2}
+.cont .cond{font-size:15px;margin:3px 0 2px}
+.cont p{margin:0;font-size:11.5px;color:var(--mute)}
+.bar{height:4px;background:rgba(255,255,255,.12);border-radius:2px;margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.idtag{position:absolute;right:28px;bottom:14px;text-align:right;z-index:2}
+.idtag .cond{font-size:20px;text-transform:uppercase}
+.idtag p{margin:0;font-size:11px;color:var(--mute)}
+/* listes et cartes */
+.body{position:absolute;left:28px;right:28px;top:58px;bottom:34px;z-index:2}
+.chap{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;height:100%}
+.ch{position:relative;border-radius:4px;overflow:hidden;border:1px solid var(--line);text-align:left;display:flex;flex-direction:column;justify-content:flex-end;padding:8px}
+.ch img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75}
+.ch::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(6,8,7,.96) 25%,rgba(6,8,7,.1) 75%);z-index:1}
+.ch>*:not(img){position:relative;z-index:2}
+.ch .n{font-family:Oswald;font-size:11px;color:var(--acc2);letter-spacing:.08em;text-transform:uppercase}
+.ch .cond{font-size:15px;margin:2px 0}
+.ch p{margin:0;font-size:10.5px;color:var(--mute);line-height:1.25}
+.ch>.lockic,.ch>.done{position:absolute}
+.ch.lock{filter:grayscale(1)}.ch.lock img{opacity:.3}
+.ch.sel{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.lockic{position:absolute;top:8px;right:8px;width:16px;height:16px;z-index:2;color:var(--mute)}
+.done{position:absolute;top:8px;right:8px;z-index:2;font-size:10px;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:3px;color:#cfe6c9}
+.row{display:flex;gap:10px;align-items:center}
+/* sous-panneau difficulté */
+.modal{position:absolute;inset:0;background:rgba(4,5,5,.72);z-index:5;display:none;align-items:center;justify-content:center}
+.modal.on{display:flex}
+.box{width:470px;background:#111512;border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+.box h3{font-size:19px;text-transform:uppercase;margin-bottom:10px}
+.diff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.diff button{border:1px solid var(--line);border-radius:4px;padding:9px;text-align:left;min-height:74px}
+.diff button.sel{border-color:var(--acc);background:rgba(224,96,47,.12)}
+.diff .cond{font-size:15px;text-transform:uppercase}.diff p{margin:3px 0 0;font-size:10.5px;color:var(--mute);line-height:1.25}
+.box .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+/* missions */
+.maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.map{position:relative;height:118px;border-radius:4px;overflow:hidden;border:1px solid var(--line);text-align:left}
+.map img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.map::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(6,8,7,.95) 18%,transparent 70%);z-index:1}
+.map>div{position:absolute;left:9px;right:9px;bottom:7px;z-index:2}
+.map .n{font-family:Oswald;font-size:10.5px;color:var(--acc2);text-transform:uppercase;letter-spacing:.08em}
+.map .cond{font-size:15px}.map p{margin:0;font-size:10.5px;color:var(--mute)}
+.map.sel{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.seg{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{height:30px;padding:0 12px;font-family:Oswald;font-size:12.5px;text-transform:uppercase;color:var(--mute)}
+.seg button.sel{background:var(--acc);color:#140c08}
+/* sauvegardes */
+.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;height:100%}
+.slots{display:flex;flex-direction:column;gap:6px}
+.slot{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px;border:1px solid var(--line);border-radius:4px;text-align:left;background:rgba(0,0,0,.25)}
+.slot img{width:86px;height:46px;object-fit:cover;border-radius:2px}
+.slot .cond{font-size:14px}.slot p{margin:0;font-size:10.5px;color:var(--mute)}
+.slot.sel{border-color:var(--acc);background:rgba(224,96,47,.1)}
+.slot .k{font-size:10px;color:var(--mute);text-align:right}
+.empty{display:flex;align-items:center;justify-content:center;width:86px;height:46px;border:1px dashed var(--line);border-radius:2px;font-size:18px;color:var(--mute)}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.tl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;align-items:end}
+.tl button{height:30px;border-radius:2px;background:rgba(255,255,255,.1);position:relative}
+.tl button.sel{background:var(--acc)}
+.tl button:nth-child(-n+11){}
+.tlx{display:flex;justify-content:space-between;font-size:10px;color:var(--mute)}
+.prev{border-radius:3px;overflow:hidden;position:relative;height:84px}
+.prev img{width:100%;height:100%;object-fit:cover}
+.prev span{position:absolute;left:7px;bottom:5px;font-size:11px;text-shadow:0 1px 3px #000}
+/* personnages */
+.squad{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.pc{position:relative;height:132px;border-radius:4px;overflow:hidden;border:1px solid var(--line);text-align:left}
+.pc img{width:100%;height:100%;object-fit:cover;object-position:50% 10%;filter:saturate(.85) contrast(1.05)}
+.pc::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(6,8,7,.97) 30%,rgba(6,8,7,.4) 50%,transparent 68%);z-index:1}
+.pc>div{z-index:2}
+.pc>div{position:absolute;left:6px;right:6px;bottom:5px}
+.pc .cond{font-size:13.5px}.pc p{margin:0;font-size:9.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.pc.sel{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.fiche{margin-top:10px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px}
+.fiche h3{font-size:20px;text-transform:uppercase}.fiche p{margin:4px 0 0;font-size:12px;color:#d5cec2;line-height:1.35}
+.stat{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;align-items:center;font-size:11px;color:var(--mute);margin-top:5px}
+.stat .bar{margin:0}
+/* armurerie */
+.arm{display:grid;grid-template-columns:180px minmax(0,1fr);gap:14px;height:100%}
+.wl{display:flex;flex-direction:column;gap:5px}
+.wl .lbl{margin:4px 0 0}
+.wb{display:flex;justify-content:space-between;align-items:center;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:4px;font-family:Oswald;font-size:14px;text-transform:uppercase;text-align:left}
+.wb small{font-family:Barlow;font-size:10px;color:var(--mute);text-transform:none}
+.wb.sel{border-color:var(--acc);background:rgba(224,96,47,.12)}
+.wv{position:relative;background:radial-gradient(ellipse at 50% 45%,rgba(224,96,47,.12),transparent 65%);border:1px solid var(--line);border-radius:4px;padding:10px 14px;display:flex;flex-direction:column}
+.wv .imgbox{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+.wv .imgbox img{max-width:88%;max-height:120px;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.7))}
+.wv h3{font-size:22px;text-transform:uppercase}
+.wstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}
+/* paramètres */
+.set{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;height:100%}
+.tabs{display:flex;flex-direction:column;gap:4px}
+.tabs button{height:34px;text-align:left;padding:0 12px;font-family:Oswald;font-size:14px;text-transform:uppercase;border-left:2px solid transparent;color:#cfc8bc}
+.tabs button.sel{border-left-color:var(--acc);background:linear-gradient(90deg,rgba(224,96,47,.22),transparent);color:#fff}
+.opts{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:4px 14px;overflow:auto}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;min-height:33px;border-bottom:1px solid rgba(255,255,255,.07)}
+.opt:last-child{border-bottom:0}
+.opt b{font-weight:600;font-size:13px}.opt small{display:block;font-size:10.5px;color:var(--mute)}
+.sw{display:flex;align-items:center;gap:6px;font-size:12px}
+.arr{width:26px;height:26px;border:1px solid var(--line);border-radius:3px;display:flex;align-items:center;justify-content:center;color:var(--mute)}
+.sw span:not(.arr){min-width:110px;text-align:center;font-family:Oswald;font-size:13px;text-transform:uppercase}
+.tg{width:40px;height:22px;border-radius:11px;background:rgba(255,255,255,.18);position:relative}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#cfc8bc}
+.tg.on{background:var(--acc)}.tg.on::after{left:21px;background:#fff}
+.sl{display:flex;align-items:center;gap:8px;width:190px;font-size:12px}
+.sl .bar{flex:1;margin:0;height:5px}
+.prof{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:7px 0 4px}
+.prof button{border:1px solid var(--line);border-radius:4px;padding:7px 8px;text-align:left}
+.prof button.sel{border-color:var(--acc);background:rgba(224,96,47,.12)}
+.prof .cond{font-size:13px;text-transform:uppercase}.prof p{margin:2px 0 0;font-size:10px;color:var(--mute);line-height:1.2}
+.prof button:disabled{opacity:.4;cursor:default}
+.pane{display:none}.pane.on{display:block}
+/* crédits */
+.cred{position:absolute;left:290px;right:0;top:0;bottom:0;overflow:hidden;z-index:2;mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
+.roll{position:absolute;left:0;right:0;text-align:center;animation:roll 38s linear -9s infinite;top:100%}
+@keyframes roll{to{transform:translateY(-100%);top:0}}
+@media (prefers-reduced-motion:reduce){.roll{animation:none;top:40px}}
+.roll h3{font-size:13px;color:var(--acc2);text-transform:uppercase;letter-spacing:.12em;margin:22px 0 6px}
+.roll p{margin:2px 0;font-size:13px}
+.roll .s{font-size:11px;color:var(--mute)}
+/* quitter */
+.confirm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:4}
+/* chargement */
+#s-chargement .info{position:absolute;left:28px;bottom:40px;width:430px;z-index:2}
+#s-chargement .n{font-family:Oswald;font-size:12px;letter-spacing:.14em;color:var(--acc2);text-transform:uppercase}
+#s-chargement h2{font-size:34px;text-transform:uppercase;margin:4px 0 4px}
+#s-chargement .when{font-size:12px;color:var(--mute)}
+#s-chargement blockquote{margin:12px 0 0;padding:0;font-size:12.5px;color:#ddd6ca;line-height:1.4}
+.load{position:absolute;left:28px;right:28px;bottom:14px;z-index:2;display:flex;align-items:center;gap:10px;font-size:11px;color:var(--mute)}
+.load .bar{flex:1;margin:0;height:3px}
+.tip{position:absolute;right:28px;top:20px;width:230px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:4px;z-index:2;font-size:11.5px;color:#d5cec2}
+/* HUD */
+#s-jeu .bg{filter:saturate(1.05)}
+.hud{position:absolute;inset:0;z-index:2;font-family:Barlow;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.mm{position:absolute;left:16px;top:12px;width:92px;height:92px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:radial-gradient(circle,rgba(30,40,30,.55),rgba(10,12,10,.75));overflow:hidden}
+.mm i{position:absolute;border-radius:50%}
+.comp{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;gap:16px;font-family:Oswald;font-size:12px;color:#e9e2d6;padding:2px 12px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.35),transparent)}
+.comp b{color:var(--acc2)}
+.obj{position:absolute;left:120px;top:14px;width:230px;font-size:11.5px;background:rgba(10,12,11,.4);padding:4px 8px;border-radius:4px}
+.obj .cond{font-size:12px;color:var(--acc2);text-transform:uppercase;letter-spacing:.06em}
+.obj p{margin:2px 0 0;color:#f1ebe0}
+.ic{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(10,12,11,.42);border:1.5px solid rgba(255,255,255,.5);color:#fff}
+.ic svg{width:46%;height:46%}
+.ic.sq{border-radius:8px}
+.joy{position:absolute;left:40px;bottom:30px;width:118px;height:118px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:rgba(10,12,11,.2)}
+.joy::after{content:"";position:absolute;left:36px;top:26px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.32);border:1.5px solid rgba(255,255,255,.6)}
+.health{position:absolute;left:168px;bottom:16px;width:150px}
+.health .lbl{color:#e9e2d6}
+.health .bar{height:6px;background:rgba(255,255,255,.2)}.health .bar i{width:78%;background:#e9e2d6}
+.ammo{position:absolute;right:236px;bottom:16px;text-align:right}
+.ammo .cond{font-size:24px}.ammo .cond small{font-size:14px;color:#d0c8bb}
+.ammo p{margin:0;font-size:10.5px;color:#e2dbcf;text-transform:uppercase;letter-spacing:.06em}
+.cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px}
+.ctx{position:absolute;left:50%;top:60%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(10,12,11,.55);border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:4px 12px 4px 4px;font-size:12px}
+.ctx span{width:26px;height:26px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;color:#140c08;font-family:Oswald;font-weight:700}
+.save{position:absolute;right:66px;top:16px;font-size:10.5px;display:flex;align-items:center;gap:6px;color:#e9e2d6}
+.save i{width:8px;height:8px;border-radius:50%;background:#9fd18b}
+.sq-lab{position:absolute;font-size:9px;color:#fff;text-transform:uppercase;letter-spacing:.05em;transform:translateX(-50%)}
+.squadhud{position:absolute;left:16px;top:112px;background:rgba(10,12,11,.45);padding:4px 7px;border-radius:4px;display:flex;flex-direction:column;gap:3px;font-size:10px}
+.squadhud div{display:flex;align-items:center;gap:5px}
+.squadhud i{width:5px;height:5px;border-radius:50%;background:#9fd18b}
+/* pause */
+#s-pause .bg{filter:blur(3px) brightness(.55)}
+.pnav{position:absolute;left:28px;top:70px;width:230px;display:flex;flex-direction:column;gap:2px;z-index:2}
+.pnav button{height:30px;text-align:left;padding-left:12px;font-family:Oswald;font-size:16px;text-transform:uppercase;border-left:2px solid transparent;color:#ddd6ca}
+.pnav button.sel{border-left-color:var(--acc);background:linear-gradient(90deg,rgba(224,96,47,.28),transparent);color:#fff}
+.pinfo{position:absolute;right:28px;top:70px;width:300px;z-index:2;display:flex;flex-direction:column;gap:8px}
+.pinfo .side h3{font-size:16px;text-transform:uppercase}
+.pinfo .side p{margin:0;font-size:11.5px;color:#d5cec2}
+.chk{display:flex;gap:7px;align-items:flex-start;font-size:11.5px}
+.chk i{flex:none;width:12px;height:12px;border:1.5px solid var(--mute);border-radius:2px;margin-top:2px}
+.chk.ok i{background:#9fd18b;border-color:#9fd18b}.chk.ok{color:var(--mute);text-decoration:line-through}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>L'Est n'oublie pas · maquette des menus Android</h1>
+    <p>Téléphone en paysage, format 20:9 (2400 × 1080). Touchez les boutons dans l'écran ou choisissez un écran ci-dessous.</p>
+  </div>
+  <div class="phone"><div class="fit" id="fit"><div id="stage">
+
+  <!-- 1. ÉCRAN TITRE -->
+  <section class="scr" id="s-titre" aria-label="Écran titre">
+    <img class="bg" src="img/nuit.jpg" alt="">
+    <div class="shade2" style="background:rgba(6,8,7,.55)"></div><div class="grain"></div>
+    <div class="logo"><div class="t1">L'Est<br><span>n'oublie pas</span></div><div class="t2">Kivu · 2012 – 2026</div></div>
+    <button class="press" data-go="menu" style="width:100%">Touchez l'écran pour commencer</button>
+    <div class="legal"><span>Version de travail 0.1 · Android</span><span>Les lieux sont réels, les personnages sont fictifs.</span></div>
+  </section>
+
+  <!-- 2. MENU PRINCIPAL -->
+  <section class="scr" id="s-menu" aria-label="Menu principal">
+    <img class="bg" src="img/menu_fond.jpg" alt="" style="filter:brightness(.7) saturate(.8)">
+    <div class="shade"></div>
+    <img class="hero" src="img/patrick.png" alt="Patrick Mbuyi, le héros, fusil en main">
+    <div class="herofade"></div>
+    <div class="brand"><div class="t1">L'Est <span>n'oublie pas</span></div><div class="t2">Kivu · 2012 – 2026</div></div>
+    <nav class="nav" aria-label="Menu principal">
+      <button class="sel" data-go="chargement">Continuer <small>ch. 1 · Rutshuru</small></button>
+      <button data-go="campagne">Campagne</button>
+      <button data-go="campagne" data-modal="nouvelle">Nouvelle partie</button>
+      <button data-go="missions">Missions et cartes</button>
+      <button data-go="sauvegardes">Charger / Sauvegarder</button>
+      <hr>
+      <button data-go="personnages">Personnages</button>
+      <button data-go="armurerie">Armurerie</button>
+      <button data-go="parametres">Paramètres</button>
+      <button data-go="credits">Crédits</button>
+      <button data-go="quitter">Quitter</button>
+    </nav>
+    <div class="cont">
+      <div class="lbl">Reprendre</div>
+      <div class="cond">Chapitre 1 · La terre oubliée</div>
+      <p>Rutshuru, octobre 2022 · point de sauvegarde « Entrée de la carte »</p>
+      <div class="bar"><i style="width:34%"></i></div>
+    </div>
+    <div class="idtag"><div class="cond">Patrick Mbuyi</div><p>Civil de Kivunda, né en 1992</p></div>
+  </section>
+
+  <!-- 3. CAMPAGNE -->
+  <section class="scr" id="s-campagne" aria-label="Campagne">
+    <img class="bg" src="img/rutshuru.jpg" alt="" style="filter:blur(2px) brightness(.4)">
+    <div class="shade2" style="background:rgba(8,10,9,.7)"></div>
+    <div class="top"><button class="back" data-go="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Retour</button><h2>Campagne</h2><span class="sp"></span><span class="pill">Progression 18 %</span><button class="btn" data-modal="nouvelle">Nouvelle partie</button><button class="btn p" data-go="chargement">Continuer</button></div>
+    <div class="body"><div class="chap">
+      <button class="ch"><img src="img/nuit.jpg" alt=""><span class="done">Terminé</span><div class="n">Prologue · 2012</div><div class="cond">Kivunda brûle</div><p>Patrick, civil, défend son village.</p></button>
+      <button class="ch sel"><img src="img/rutshuru.jpg" alt=""><div class="n">Chapitre 1</div><div class="cond">La terre oubliée</div><p>Rutshuru · 2022</p></button>
+      <button class="ch lock"><img src="img/camps.jpg" alt=""><svg class="lockic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Verrouillé"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><div class="n">Chapitre 2</div><div class="cond">Le dernier départ</div><p>Camps à l'ouest de Goma</p></button>
+      <button class="ch lock"><img src="img/walikale.jpg" alt=""><svg class="lockic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Verrouillé"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><div class="n">Chapitre 3</div><div class="cond">Les voix du silence</div><p>Walikale · Buleusa</p></button>
+      <button class="ch lock"><img src="img/goma.jpg" alt=""><svg class="lockic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Verrouillé"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><div class="n">Chapitre 4</div><div class="cond">La ville sous tension</div><p>Minova · Sake · Goma</p></button>
+      <button class="ch lock"><img src="img/minova.jpg" alt=""><svg class="lockic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Verrouillé"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><div class="n">Chapitre 5</div><div class="cond">Les témoins</div><p>Sud-Kivu</p></button>
+      <button class="ch lock"><img src="img/pinga.jpg" alt=""><svg class="lockic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Verrouillé"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><div class="n">Chapitre 6</div><div class="cond">L'espoir</div><p>Hauteurs de Pinga</p></button>
+    </div></div>
+    <div class="hint"><span><b>Toucher</b> une carte pour voir le résumé</span><span><b>Glisser</b> pour faire défiler</span></div>
+    <div class="modal" id="m-nouvelle" role="dialog" aria-label="Nouvelle partie"><div class="box">
+      <h3>Nouvelle partie</h3>
+      <div class="lbl" style="margin-bottom:6px">Difficulté</div>
+      <div class="diff">
+        <button><div class="cond">Civil</div><p>Ennemis moins précis, santé qui revient vite. Pour découvrir l'histoire.</p></button>
+        <button class="sel"><div class="cond">Soldat</div><p>L'expérience prévue. Conseillé pour une première partie.</p></button>
+        <button><div class="cond">Vétéran</div><p>Peu de munitions, ennemis qui contournent. Pour les habitués.</p></button>
+      </div>
+      <div class="opt"><div><b>Retour en arrière</b><small>12 sauvegardes automatiques pour revenir avant une erreur</small></div><button class="tg on" aria-label="Retour en arrière activé" aria-pressed="true"></button></div>
+      <div class="opt"><div><b>Sous-titres</b><small>Dialogues en lingala et swahili sous-titrés en français</small></div><button class="tg on" aria-label="Sous-titres activés" aria-pressed="true"></button></div>
+      <div class="actions"><button class="btn" data-close>Annuler</button><button class="btn p" data-go="chargement">Commencer le prologue</button></div>
+    </div></div>
+  </section>
+
+  <!-- 4. MISSIONS ET CARTES -->
+  <section class="scr" id="s-missions" aria-label="Missions et cartes">
+    <img class="bg" src="img/goma.jpg" alt="" style="filter:blur(2px) brightness(.35)">
+    <div class="shade2" style="background:rgba(8,10,9,.72)"></div>
+    <div class="top"><button class="back" data-go="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Retour</button><h2>Missions et cartes</h2><span class="sp"></span>
+      <div class="seg" role="group" aria-label="Mode"><button class="sel">Mission</button><button>Exploration libre</button></div>
+      <button class="btn p" data-go="chargement">Jouer</button></div>
+    <div class="body"><div class="maps">
+      <button class="map sel"><img src="img/rutshuru.jpg" alt=""><div><div class="n">Zone 1</div><div class="cond">Rutshuru · Kivunda</div><p>Village, cité, rivière · 4 missions</p></div></button>
+      <button class="map"><img src="img/walikale.jpg" alt=""><div><div class="n">Zone 2</div><div class="cond">Forêts de Walikale · Buleusa</div><p>Forêt de combat, route, poste · 3 missions</p></div></button>
+      <button class="map"><img src="img/camps.jpg" alt=""><div><div class="n">Zone 3</div><div class="cond">Camps à l'ouest de Goma</div><p>Déplacés, abris, collines · 3 missions</p></div></button>
+      <button class="map"><img src="img/goma.jpg" alt=""><div><div class="n">Zone 4</div><div class="cond">Goma</div><p>Ville, mairie, hôpital · 5 missions</p></div></button>
+      <button class="map"><img src="img/pinga.jpg" alt=""><div><div class="n">Zone 5</div><div class="cond">Hauteurs de Pinga</div><p>Forêt dense, villages · 4 missions</p></div></button>
+      <button class="map"><img src="img/minova.jpg" alt=""><div><div class="n">Zone 6</div><div class="cond">Minova · rive du lac Kivu</div><p>Lac, bateaux, route de Sake · 4 missions</p></div></button>
+    </div></div>
+    <div class="hint"><span><b>Mission</b> : rejouer une mission déjà débloquée</span><span><b>Exploration libre</b> : choisir la carte et le quartier, sans scénario</span></div>
+  </section>
+
+  <!-- 5. SAUVEGARDES -->
+  <section class="scr" id="s-sauvegardes" aria-label="Charger ou sauvegarder">
+    <img class="bg" src="img/rutshuru.jpg" alt="" style="filter:blur(2px) brightness(.35)">
+    <div class="shade2" style="background:rgba(8,10,9,.74)"></div>
+    <div class="top"><button class="back" data-go="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Retour</button><h2>Charger / Sauvegarder</h2><span class="sp"></span>
+      <div class="seg" role="group" aria-label="Action"><button class="sel">Charger</button><button>Sauvegarder</button></div></div>
+    <div class="body"><div class="split">
+      <div class="slots">
+        <div class="lbl">Emplacements</div>
+        <button class="slot sel"><img src="img/rutshuru.jpg" alt=""><div><div class="cond">Manuelle 1 · La terre oubliée</div><p>Rutshuru · Rond-point central · santé 100</p></div><div class="k">Hier<br>21:14</div></button>
+        <button class="slot"><img src="img/nuit.jpg" alt=""><div><div class="cond">Manuelle 2 · Prologue</div><p>Kivunda · nuit · machette</p></div><div class="k">12/12<br>18:02</div></button>
+        <button class="slot"><span class="empty">+</span><div><div class="cond">Manuelle 3</div><p>Emplacement libre</p></div><div class="k"></div></button>
+        <button class="slot"><img src="img/walikale.jpg" alt=""><div><div class="cond">Sauvegarde rapide</div><p>Forêt de Walikale · exploration libre</p></div><div class="k">Il y a<br>5 min</div></button>
+      </div>
+      <div class="side">
+        <div class="row" style="justify-content:space-between"><h3 class="cond" style="font-size:16px;text-transform:uppercase">Revenir en arrière</h3><span class="pill">12 points auto</span></div>
+        <div class="prev"><img src="img/rutshuru.jpg" alt=""><span>Point auto 9 · il y a 6 min · avant le pont</span></div>
+        <div class="tl" aria-label="Points de sauvegarde automatiques">
+          <button style="height:12px" aria-label="Point 1"></button><button style="height:14px" aria-label="Point 2"></button><button style="height:16px" aria-label="Point 3"></button><button style="height:18px" aria-label="Point 4"></button><button style="height:20px" aria-label="Point 5"></button><button style="height:22px" aria-label="Point 6"></button><button style="height:24px" aria-label="Point 7"></button><button style="height:26px" aria-label="Point 8"></button><button class="sel" style="height:28px" aria-label="Point 9"></button><button style="height:28px" aria-label="Point 10"></button><button style="height:30px" aria-label="Point 11"></button><button style="height:30px" aria-label="Point 12"></button>
+        </div>
+        <div class="tlx"><span>il y a 22 min</span><span>maintenant</span></div>
+        <div class="row" style="justify-content:flex-end;gap:8px;margin-top:auto"><button class="btn">Supprimer</button><button class="btn p" data-go="chargement">Charger</button></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 6. PERSONNAGES -->
+  <section class="scr" id="s-personnages" aria-label="Personnages">
+    <img class="bg" src="img/camps.jpg" alt="" style="filter:blur(2px) brightness(.35)">
+    <div class="shade2" style="background:rgba(8,10,9,.74)"></div>
+    <div class="top"><button class="back" data-go="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Retour</button><h2>Personnages</h2><span class="sp"></span>
+      <div class="seg" role="group" aria-label="Groupe"><button class="sel">Patrick et ses compagnons</button><button>Famille</button><button>Civils</button></div></div>
+    <div class="body">
+      <div class="squad" id="squad"></div>
+      <div class="fiche" id="fiche"></div>
+    </div>
+  </section>
+
+  <!-- 7. ARMURERIE -->
+  <section class="scr" id="s-armurerie" aria-label="Armurerie">
+    <img class="bg" src="img/walikale.jpg" alt="" style="filter:blur(3px) brightness(.3)">
+    <div class="shade2" style="background:rgba(8,10,9,.74)"></div>
+    <div class="top"><button class="back" data-go="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Retour</button><h2>Armurerie</h2><span class="sp"></span><span class="pill">4 armes sur 18 trouvées</span></div>
+    <div class="body"><div class="arm">
+      <div class="wl" id="wl"></div>
+      <div class="wv" id="wv"></div>
+    </div></div>
+  </section>
+
+  <!-- 8. PARAMÈTRES -->
+  <section class="scr" id="s-parametres" aria-label="Paramètres">
+    <img class="bg" src="img/foret.jpg" alt="" style="filter:blur(3px) brightness(.3)">
+    <div class="shade2" style="background:rgba(8,10,9,.76)"></div>
+    <div class="top"><button class="back" data-go="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Retour</button><h2>Paramètres</h2><span class="sp"></span><button class="btn">Valeurs par défaut</button><button class="btn p" data-go="menu">Appliquer</button></div>
+    <div class="body"><div class="set">
+      <div class="tabs" role="tablist">
+        <button class="sel" data-tab="graph" role="tab">Graphismes</button>
+        <button data-tab="ctrl" role="tab">Contrôles</button>
+        <button data-tab="audio" role="tab">Audio</button>
+        <button data-tab="acc" role="tab">Accessibilité</button>
+        <button data-tab="langue" role="tab">Langue</button>
+      </div>
+      <div class="opts">
+        <div class="pane on" id="t-graph">
+          <div class="prof">
+            <button disabled><div class="cond">PC normal</div><p>Ordinateur seulement</p></button>
+            <button disabled><div class="cond">PC léger</div><p>Ordinateur seulement</p></button>
+            <button class="sel"><div class="cond">Android</div><p>Téléphones récents, 60 i/s</p></button>
+            <button><div class="cond">Android léger</div><p>Petits téléphones, 30 i/s</p></button>
+          </div>
+          <div class="opt"><div><b>Résolution 3D</b><small>Moins = plus fluide, image plus floue</small></div><div class="sl"><div class="bar"><i style="width:75%"></i></div>75 %</div></div>
+          <div class="opt"><div><b>Images par seconde</b></div><div class="sw"><span class="arr">‹</span><span>60</span><span class="arr">›</span></div></div>
+          <div class="opt"><div><b>Densité de la forêt</b></div><div class="sw"><span class="arr">‹</span><span>Moyenne</span><span class="arr">›</span></div></div>
+          <div class="opt"><div><b>Ombres</b></div><div class="sw"><span class="arr">‹</span><span>Basses</span><span class="arr">›</span></div></div>
+          <div class="opt"><div><b>Habitants affichés</b><small>Civils visibles autour de Patrick</small></div><div class="sw"><span class="arr">‹</span><span>25</span><span class="arr">›</span></div></div>
+          <div class="opt"><div><b>Afficher les images/s</b></div><button class="tg" aria-label="Afficher les images par seconde" aria-pressed="false"></button></div>
+        </div>
+        <div class="pane" id="t-ctrl">
+          <div class="opt"><div><b>Joystick</b><small>Fixe ou apparaît là où le pouce se pose</small></div><div class="sw"><span class="arr">‹</span><span>Flottant</span><span class="arr">›</span></div></div>
+          <div class="opt"><div><b>Sensibilité de la visée</b></div><div class="sl"><div class="bar"><i style="width:55%"></i></div>55</div></div>
+          <div class="opt"><div><b>Sensibilité en visant</b></div><div class="sl"><div class="bar"><i style="width:40%"></i></div>40</div></div>
+          <div class="opt"><div><b>Aide à la visée</b></div><button class="tg on" aria-label="Aide à la visée" aria-pressed="true"></button></div>
+          <div class="opt"><div><b>Tir automatique quand la cible est au centre</b></div><button class="tg" aria-label="Tir automatique" aria-pressed="false"></button></div>
+          <div class="opt"><div><b>Vibrations</b></div><button class="tg on" aria-label="Vibrations" aria-pressed="true"></button></div>
+          <div class="opt"><div><b>Caméra</b><small>1re personne ou 3e personne (épaule)</small></div><div class="sw"><span class="arr">‹</span><span>1re personne</span><span class="arr">›</span></div></div>
+          <div class="opt"><div><b>Disposition des boutons</b><small>Déplacer et agrandir chaque bouton</small></div><button class="btn" data-go="jeu">Modifier</button></div>
+        </div>
+        <div class="pane" id="t-audio">
+          <div class="opt"><div><b>Volume général</b></div><div class="sl"><div class="bar"><i style="width:80%"></i></div>80</div></div>
+          <div class="opt"><div><b>Musique</b></div><div class="sl"><div class="bar"><i style="width:60%"></i></div>60</div></div>
+          <div class="opt"><div><b>Effets et armes</b></div><div class="sl"><div class="bar"><i style="width:85%"></i></div>85</div></div>
+          <div class="opt"><div><b>Voix</b></div><div class="sl"><div class="bar"><i style="width:100%"></i></div>100</div></div>
+          <div class="opt"><div><b>Son dans les écouteurs (3D)</b></div><button class="tg on" aria-label="Son 3D" aria-pressed="true"></button></div>
+        </div>
+        <div class="pane" id="t-acc">
+          <div class="opt"><div><b>Sous-titres</b></div><button class="tg on" aria-label="Sous-titres" aria-pressed="true"></button></div>
+          <div class="opt"><div><b>Taille des sous-titres</b></div><div class="sw"><span class="arr">‹</span><span>Grande</span><span class="arr">›</span></div></div>
+          <div class="opt"><div><b>Nom de la personne qui parle</b></div><button class="tg on" aria-label="Nom de la personne qui parle" aria-pressed="true"></button></div>
+          <div class="opt"><div><b>Couleurs adaptées au daltonisme</b></div><div class="sw"><span class="arr">‹</span><span>Aucune</span><span class="arr">›</span></div></div>
+          <div class="opt"><div><b>Indicateur visuel des tirs</b><small>Montre d'où viennent les coups de feu</small></div><button class="tg on" aria-label="Indicateur visuel des tirs" aria-pressed="true"></button></div>
+          <div class="opt"><div><b>Atténuer les scènes violentes</b></div><button class="tg" aria-label="Atténuer les scènes violentes" aria-pressed="false"></button></div>
+        </div>
+        <div class="pane" id="t-langue">
+          <div class="opt"><div><b>Langue des menus</b></div><div class="sw"><span class="arr">‹</span><span>Français</span><span class="arr">›</span></div></div>
+          <div class="opt"><div><b>Langue des sous-titres</b></div><div class="sw"><span class="arr">‹</span><span>Français</span><span class="arr">›</span></div></div>
+          <div class="opt"><div><b>Voix des personnages</b><small>Chacun parle sa langue : français, lingala, swahili</small></div><div class="sw"><span class="arr">‹</span><span>Langues d'origine</span><span class="arr">›</span></div></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 9. CRÉDITS -->
+  <section class="scr" id="s-credits" aria-label="Crédits">
+    <img class="bg" src="img/minova.jpg" alt="" style="filter:brightness(.45)">
+    <div class="shade"></div>
+    <div class="top"><button class="back" data-go="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Retour</button><h2>Crédits</h2></div>
+    <div class="brand" style="top:auto;bottom:30px"><div class="t1">L'Est <span>n'oublie pas</span></div><div class="t2">Pour celles et ceux de l'Est</div></div>
+    <div class="cred"><div class="roll">
+      <h3>Direction du projet</h3><p>David-kini</p>
+      <h3>Moteur</h3><p>Godot Engine</p><p class="s">Licence MIT</p>
+      <h3>Végétation, rochers, textures</h3><p>Poly Haven</p><p class="s">Rob Tuytel · Rico Cilliers · Jenelle van Heerden · James Ray Cock · Dario Barresi</p><p class="s">CC0</p>
+      <h3>AK détaillé</h3><p>Quantek Studio</p><p class="s">CC BY 4.0</p>
+      <h3>Modèles de personnages</h3><p>Human ZBuilder (TurboSquid)</p>
+      <h3>Musique et voix</h3><p class="s">À venir</p>
+      <h3>Remerciements</h3><p>Aux familles déplacées du Nord et du Sud-Kivu</p>
+    </div></div>
+  </section>
+
+  <!-- 10. QUITTER -->
+  <section class="scr" id="s-quitter" aria-label="Quitter">
+    <img class="bg" src="img/menu_fond.jpg" alt="" style="filter:brightness(.5) saturate(.8)">
+    <div class="shade"></div>
+    <img class="hero" src="img/patrick.png" alt="" style="opacity:.6">
+    <div class="shade2" style="background:rgba(4,5,5,.6)"></div>
+    <div class="confirm"><div class="box" style="width:380px">
+      <h3>Quitter le jeu ?</h3>
+      <p style="margin:0;font-size:13px;color:#d5cec2">Votre progression a été enregistrée au dernier point de sauvegarde automatique (il y a 2 min).</p>
+      <div class="actions"><button class="btn" data-go="menu">Annuler</button><button class="btn p" data-go="titre">Quitter</button></div>
+    </div></div>
+  </section>
+
+  <!-- 11. CHARGEMENT -->
+  <section class="scr" id="s-chargement" aria-label="Écran de chargement">
+    <img class="bg" src="img/rutshuru.jpg" alt="">
+    <div class="shade" style="background:linear-gradient(0deg,rgba(8,10,9,.97) 10%,rgba(8,10,9,.55) 48%,rgba(8,10,9,.15) 100%)"></div>
+    <div class="tip"><div class="lbl" style="color:var(--acc2)">Conseil</div>Quand les tirs commencent, les habitants courent se cacher derrière les maisons. Ne tirez jamais vers un abri sans voir qui s'y trouve.</div>
+    <div class="info">
+      <div class="n">Chapitre 1 · Mission 2</div>
+      <h2>La terre oubliée</h2>
+      <div class="when">Territoire de Rutshuru · octobre 2022 · 06 h 40</div>
+      <blockquote>« Quand mon père est tombé, j'ai compris que personne ne viendrait pour nous. Alors je suis resté. »</blockquote>
+    </div>
+    <div class="load"><span>Chargement du terrain</span><div class="bar"><i style="width:62%"></i></div><span>62 %</span></div>
+  </section>
+
+  <!-- 12. JEU (HUD TACTILE) -->
+  <section class="scr" id="s-jeu" aria-label="Interface tactile en jeu">
+    <img class="bg" src="img/rutshuru.jpg" alt="Vue du jeu : route de terre rouge à Rutshuru">
+    <div class="hud">
+      <div class="mm" aria-label="Mini-carte">
+        <i style="left:43px;top:43px;width:8px;height:8px;background:#fff"></i>
+        <i style="left:62px;top:28px;width:6px;height:6px;background:var(--acc)"></i>
+        <i style="left:22px;top:58px;width:5px;height:5px;background:#9fd18b"></i>
+        <i style="left:30px;top:64px;width:5px;height:5px;background:#9fd18b"></i>
+        <i style="left:58px;top:66px;width:5px;height:5px;background:#e9e2d6;opacity:.7"></i>
+      </div>
+      <div class="obj"><div class="cond">Objectif</div><p>Escorter les familles jusqu'à l'église · 6/9</p></div>
+      <div class="squadhud"><div><i></i>Makwala</div><div><i></i>Ebembe</div><div><i style="background:#f2c14e"></i>Zobalazo · blessé</div></div>
+      <div class="comp"><span>O</span><span>NO</span><b>N</b><span>NE</span><span>E</span></div>
+      <div class="save"><i></i>Sauvegarde auto</div>
+      <button class="ic sq" data-go="pause" aria-label="Pause" style="right:16px;top:12px;width:38px;height:38px"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg></button>
+      <svg class="cross" viewBox="0 0 22 22" aria-hidden="true" stroke="#fff" stroke-width="2"><path d="M11 1v6M11 15v6M1 11h6M15 11h6"/></svg>
+      <div class="ctx"><span>!</span>Parler à Mama Furaha</div>
+      <div class="joy" aria-label="Joystick de déplacement"></div>
+      <button class="ic" aria-label="Courir" style="left:84px;bottom:160px;width:34px;height:34px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 14l5-5 5 5"/><path d="M7 19l5-5 5 5"/></svg></button>
+      <div class="health"><div class="lbl">Santé</div><div class="bar"><i></i></div></div>
+      <div class="ammo"><div class="cond">21 <small>/ 120</small></div><p>AK · rafale</p></div>
+      <button class="ic" aria-label="Tirer" style="right:44px;bottom:44px;width:84px;height:84px;background:rgba(224,96,47,.35);border-color:rgba(255,180,150,.8)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      <button class="ic" aria-label="Tirer (bouton gauche)" style="left:16px;top:170px;width:46px;height:46px;background:rgba(224,96,47,.25)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></button>
+      <button class="ic" aria-label="Viser" style="right:146px;bottom:96px;width:50px;height:50px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg></button>
+      <button class="ic" aria-label="S'accroupir" style="right:142px;bottom:40px;width:44px;height:44px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 8v5l4 3v4M12 13l-4 2v5"/></svg></button>
+      <button class="ic" aria-label="Sauter" style="right:30px;bottom:142px;width:46px;height:46px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button class="ic" aria-label="Recharger" style="right:96px;bottom:150px;width:40px;height:40px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 11-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
+      <button class="ic sq" aria-label="Changer d'arme" style="right:20px;bottom:206px;width:74px;height:32px;border-radius:6px;font-family:Oswald;font-size:11px;text-transform:uppercase">AK ⇄</button>
+      <button class="ic" aria-label="Machette" style="right:100px;bottom:206px;width:32px;height:32px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l4-4M8 16L19 5c1 2 0 5-3 8l-5 5z"/></svg></button>
+      <button class="ic" aria-label="Interagir" style="right:200px;bottom:140px;width:42px;height:42px;background:rgba(224,96,47,.3)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 12V6a2 2 0 014 0v5M12 11V5a2 2 0 014 0v7M16 12V8a2 2 0 014 0v6a7 7 0 01-7 7h-1a7 7 0 01-6-3l-3-5a2 2 0 013-2l2 2"/></svg></button>
+    </div>
+  </section>
+
+  <!-- 13. PAUSE -->
+  <section class="scr" id="s-pause" aria-label="Menu pause">
+    <img class="bg" src="img/pause_fond.jpg" alt="">
+    <div class="shade" style="background:linear-gradient(90deg,rgba(8,10,9,.95) 0%,rgba(8,10,9,.7) 45%,rgba(8,10,9,.55) 100%)"></div>
+    <div class="top"><h2>Pause</h2><span class="sp"></span><span class="pill">Chapitre 1 · Mission 2 · 14 min</span></div>
+    <nav class="pnav" aria-label="Menu pause">
+      <button class="sel" data-go="jeu">Reprendre</button>
+      <button>Reprendre au dernier point</button>
+      <button data-go="sauvegardes">Revenir en arrière</button>
+      <button>Sauvegarder</button>
+      <button data-go="parametres">Paramètres</button>
+      <button>Carte de la zone</button>
+      <button data-go="menu">Menu principal</button>
+    </nav>
+    <div class="pinfo">
+      <div class="side">
+        <h3>Mission 2 · Le chemin de l'église</h3>
+        <div class="chk ok"><i></i>Retrouver Makwala au rond-point</div>
+        <div class="chk ok"><i></i>Rassembler les familles du quartier</div>
+        <div class="chk"><i></i>Escorter les familles jusqu'à l'église (6/9)</div>
+        <div class="chk"><i></i>Facultatif : retrouver la radio de Lemba</div>
+      </div>
+      <div class="side" style="flex-direction:row;gap:14px">
+        <div><div class="lbl">Civils sauvés</div><div class="cond" style="font-size:20px">14</div></div>
+        <div><div class="lbl">Précision</div><div class="cond" style="font-size:20px">41 %</div></div>
+        <div><div class="lbl">Difficulté</div><div class="cond" style="font-size:20px">Soldat</div></div>
+      </div>
+    </div>
+  </section>
+
+  </div></div></div>
+  <div class="chips" id="chips" role="tablist" aria-label="Écrans"></div>
+  <p class="note">Captures réelles du jeu (Godot) utilisées comme images. Les objectifs, dates de sauvegarde, citations et statistiques sont des exemples pour la maquette.</p>
+</div>
+<script>
+{
+const S=[["titre","Écran titre"],["menu","Menu principal"],["campagne","Campagne"],["missions","Missions et cartes"],["sauvegardes","Sauvegardes"],["personnages","Personnages"],["armurerie","Armurerie"],["parametres","Paramètres"],["credits","Crédits"],["quitter","Quitter"],["chargement","Chargement"],["jeu","En jeu (tactile)"],["pause","Pause"]];
+const chips=document.getElementById('chips');
+chips.innerHTML=S.map(([id,n])=>`<button role="tab" data-go="${id}">${n}</button>`).join('');
+const P=[
+ ["patrick_carte","Patrick Mbuyi","Héros","Né en 1992 à Kivunda, territoire de Rutshuru. Civil quand le M23 attaque son village en 2012, il se bat pour défendre les siens, puis rejoint les FARDC.",[80,70,60]],
+ ["makwala","Makwala","Sergent","Chef du groupe. Calme sous le feu, il donne les ordres de mouvement et de couverture.",[70,85,65]],
+ ["chafu","Chafu","Mitrailleur","Porte la mitrailleuse. Il fixe l'ennemi pendant que les autres contournent.",[90,40,55]],
+ ["lemba","Lemba","Radio","Garde le contact avec l'état-major et appelle les renforts.",[50,60,70]],
+ ["lubuaku","Lubuaku","Éclaireur","Connaît les sentiers de la forêt. Part devant et repère les positions ennemies.",[60,75,95]],
+ ["ebembe","Ebembe","Infirmier","Soigne les blessés, soldats comme civils. Le relever en priorité.",[45,55,70]],
+ ["zobalazo","Zobalazo","Recrue","Le plus jeune du groupe. Courageux, mais il manque encore d'expérience.",[55,45,80]],
+ ["joel","Joel","Soldat FARDC","Ami de Patrick depuis l'engagement de 2013. Il l'a formé à son arrivée dans l'armée.",[70,70,70]]];
+let ps=0;
+function drawSquad(){
+ document.getElementById('squad').innerHTML=P.map((p,i)=>`<button class="pc${i===ps?' sel':''}" data-p="${i}"><img src="img/${p[0]}.jpg" alt=""><div><div class="cond">${p[1]}</div><p>${p[2]}</p></div></button>`).join('');
+ const p=P[ps];
+ document.getElementById('fiche').innerHTML=`<div><div class="lbl">${p[2]}</div><h3>${p[1]}</h3><p>${p[3]}</p></div><div>${["Combat","Sang-froid","Endurance"].map((k,j)=>`<div class="stat"><span>${k}</span><div class="bar"><i style="width:${p[4][j]}%"></i></div></div>`).join('')}</div>`;
+}
+const W=[
+ ["ak","AK détaillé","Fusil d'assaut","png","30 coups · rafale ou coup par coup",[72,55,80,70],"Principale"],
+ ["fusil","AK simple","Fusil d'assaut","png","30 coups · ramassé sur le terrain",[68,48,78,65],""],
+ ["machette","Machette","Corps à corps","jpg","Silencieuse · la première arme de Patrick",[85,90,40,8],"Secondaire"],
+ ["hache","Hache","Corps à corps","png","Lente mais puissante",[95,80,25,8],""]];
+let ws=0;
+function drawW(){
+ document.getElementById('wl').innerHTML='<div class="lbl">Armes à feu</div>'+W.map((w,i)=>(i===2?'<div class="lbl">Corps à corps</div>':'')+`<button class="wb${i===ws?' sel':''}" data-w="${i}">${w[1]}<small>${w[6]}</small></button>`).join('')+'<div class="lbl">À découvrir</div><button class="wb" disabled style="opacity:.45">14 armes<small>verrouillées</small></button>';
+ const w=W[ws];
+ document.getElementById('wv').innerHTML=`<div class="row" style="justify-content:space-between"><div><div class="lbl">${w[2]}</div><h3>${w[1]}</h3></div><button class="btn p">Équiper</button></div><div class="imgbox"><img src="img/${w[0]}.${w[3]}" alt="${w[1]}"${w[3]==='jpg'?' style="border-radius:3px;max-height:70px"':''}></div><p style="margin:0 0 6px;font-size:11.5px;color:var(--mute)">${w[4]}</p><div class="wstats">${["Dégâts","Maniabilité","Cadence","Portée"].map((k,j)=>`<div class="stat"><span>${k}</span><div class="bar"><i style="width:${w[5][j]}%"></i></div></div>`).join('')}</div>`;
+}
+drawSquad();drawW();
+const ids=S.map(s=>s[0]);
+function show(id){
+ if(!ids.includes(id))id='menu';
+ document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));
+ chips.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===id));
+ document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on'));
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.p){ps=+b.dataset.p;drawSquad();return}
+ if(b.dataset.w){ws=+b.dataset.w;drawW();return}
+ if(b.dataset.tab){const t=b.closest('.set');t.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('sel',x===b));t.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='t-'+b.dataset.tab));return}
+ if(b.classList.contains('tg')){b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'));return}
+ if(b.hasAttribute('data-close')){b.closest('.modal').classList.remove('on');return}
+ if(b.dataset.go){location.hash=b.dataset.go;show(b.dataset.go);if(b.dataset.modal)document.getElementById('m-'+b.dataset.modal).classList.add('on');return}
+ if(b.dataset.modal){document.getElementById('m-'+b.dataset.modal).classList.add('on');return}
+ const g=b.parentElement;
+ if(g&&(g.classList.contains('seg')||g.classList.contains('maps')||g.classList.contains('slots')||g.classList.contains('diff')||g.classList.contains('prof')||g.classList.contains('nav')||g.classList.contains('pnav')||g.classList.contains('chap')||g.classList.contains('tl'))){g.querySelectorAll(':scope>button').forEach(x=>x.classList.toggle('sel',x===b))}
+});
+const fit=document.getElementById('fit'),st=document.getElementById('stage');
+const shot=location.search.includes('shot');
+if(shot)document.body.classList.add('shot');
+function size(){const k=shot?1:Math.min((innerWidth-48)/800,(innerHeight-150)/360,2.2);const s=Math.max(k,.38);st.style.transform=`scale(${s})`;fit.style.width=800*s+'px';fit.style.height=360*s+'px'}
+const ro=new ResizeObserver(size);ro.observe(document.body);size();
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1)||'menu');
+if(shot&&location.search.includes('modal'))document.getElementById('m-nouvelle').classList.add('on');
+}
+</script>
+</body>
+</html>
