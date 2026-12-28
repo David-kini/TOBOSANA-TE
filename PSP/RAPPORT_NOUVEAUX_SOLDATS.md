@@ -86,7 +86,8 @@ Quand l'image est très chargée, `monde_detail()` fait passer plus tôt les per
 
 ```
 # stockage du projet : psp/prairie_crepuscule/sources/personnages.tar.xz et armes_et_tenue_m23.tar.xz (corps, tissus, textures, armes, gestes),
-#                      psp/nouveaux_soldats/sources/ (gestes.npz)
+#                      psp/nouveaux_soldats/sources/gestes.npz (gestes du jeu, déjà calculés)
+#                      modeles_3d/soldats_variantes/modeles_v9/soldat_complet_v9.glb (soldat.glb), modeles_3d/human_zbuilder_v1/TEXTURES/h-afro.jpg (peau)
 cd outils/soldats_prairie
 python gestes_jeu.py soldat.glb anim.npz gestes.npz          # Python de Blender (module bpy)
 python exporter_jeu.py gestes.npz ../../data/soldats.bin
@@ -102,3 +103,4 @@ python3 verifier_soldats.py ../../data/soldats.bin           # relit tout et mes
 - Versions navigateur, Android et PS2 pas refaites : elles gardent les anciens soldats.
 - L'essai de tenue téléchargeable « FARDC, saison sèche » (`contenus/`, jamais publié) recolore l'ancien soldat : il n'a plus d'effet et serait à refaire à partir de `soldats.bin`.
 - Patrick n'a pas changé dans le jeu.
+- Un des trois « terroristes » (keffieh gris) porte du vert, comme sur la planche de dev : de loin il ressemble un peu à un FARDC. À voir avec dev avant de changer sa tenue.
