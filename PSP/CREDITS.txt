@@ -9,6 +9,7 @@ Les créations de MAKILA appartiennent à David Kini (voir [LICENCE.txt](LICENCE
 - « Submachine gun (scorpion inspired) » par Kutejnikov (OpenGameArt), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), modèle allégé : https://opengameart.org/content/submachine-gun-scorpion-inspired
 - « Various small arms » par Tabasco (OpenGameArt), licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/deed.fr) ou CC0, Dragunov allégé : https://opengameart.org/content/various-small-arms-assault-rifles-sniper-pistol
 
+- « Gunshot Sounds » par Vincent Sevedge (OpenGameArt), enregistrements retravaillés pour les tirs de l'AK de Patrick, du Dragunov, du VSS et du Scorpion : https://opengameart.org/content/gunshot-sounds (page : CC0 ; archive : [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/deed.fr), la plus stricte est appliquée)
 - « Toyota Hilux Low Poly » par sebodeweb (Sketchfab), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), modèle allégé et repeint (FARDC et M23) : https://sketchfab.com/3d-models/toyota-hilux-low-poly-87dc5e8d45724fe6b4b68b1f432976fc
 - « Kamaz 5330 » par Brout (Sketchfab), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), modèle allégé et repeint : https://sketchfab.com/3d-models/kamaz-5330-e86a62f4b8c84e03b2c6e32c51474bc7
 - « Mi-24 Hind » par Duane's Mind (Sketchfab), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), modèle allégé et repeint : https://sketchfab.com/3d-models/mi-24-hind-004d68143e1a4df88e136dbc0a05f181
@@ -32,6 +33,7 @@ Les créations de MAKILA appartiennent à David Kini (voir [LICENCE.txt](LICENCE
 
 - Bataille d'ouverture (sacs de sable, herbes dorées, sons d'hélicoptère et de mitrailleuse), sons de l'interface : faits pour MAKILA
 - Prairie au crépuscule (herbe, sol, ciel, vallée, brume) : faite pour MAKILA ; arbres de la vallée calculés à partir de modèles Poly Haven (CC0)
+- Commandes, gestes de Patrick, bruits de recharge et de culasse, flamme, fumée et douilles de la prairie d'essai : faits pour MAKILA
 
 ## Autres sources
 

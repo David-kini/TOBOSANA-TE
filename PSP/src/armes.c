@@ -46,7 +46,7 @@ static int bras_neufs;                                      /* data/bras_armes_l
    Le reste du temps elles quittent la mémoire (2,6 Mo : Kivunda en a besoin). bataille.c */
 static int bras_la = 1;                                     /* en mémoire */
 static int bras_utiles(int mission) { return !he_ok || vue_choix == 3 || mission == 5 || mission == 6 || mission == 11 || mission == 14 || mission == 19; }
-static void bras_rendre(void), bras_prendre(void);
+static void bras_rendre(void), bras_prendre(void), patrick_bras(int soldat);
 
 static int bras_soldat;                                     /* 27/12 : bras en treillis (data/bras_soldat_*.mkm) chargés à la place, avec la PKP : mission 19 */
 static int armes_laser;                                     /* 1 : Patrick a le fusil laser. 27/12, dev : « enlève l'arme laser » : plus jamais mis à 1, le code reste */

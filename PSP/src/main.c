@@ -383,8 +383,11 @@ static void coupe_reset(void); static void ville_reset(void); static void ville_
 static int ville_balle(float ax, float az, float *bx, float *by, float *bz, int de_patrick); static void ville_souffle(float x, float y, float z, int de_patrick); static int ville_visibles(Perso **l, float ex, float ez, float dx, float dz);
 static void nouvelle_partie(void) {
 	monde_ruine_reset();   /* la maison détruite en mission 03 est remise debout */
+	/* 28/12 : il se voit maintenant tout le temps ; en ligne, il porte le treillis que les autres joueurs lui voient (mission 19 : b_charger s'en occupe) */
+	if (he_ok && camp.mission != 19) { if (!en_ligne) he_habit(0); patrick_bras(en_ligne); }
 	if (!bras_utiles(camp.mission)) bras_rendre();
 	charger_carte(camp.mission); if (bras_utiles(camp.mission)) bras_prendre();
+	if (he_ok && en_ligne) he_habit(1);
 	feu_charger(contenu_data(info[carte_chargee].feux));   /* v1.3 : flammes animées, remises à neuf à chaque partie (fichier absent = aucun feu) */
 	nb_persos = 0; m23_restants = 0; cine_seuls = 0; groupe_serre = 0; plan_proche = 0.3f; civils_touches = 0; cible = -1; couvert = 0; oeil_h = 1.62f; pench_x = pench_z = roulis = 0; cible_y = 1.4f;
 	memset(traces, 0, sizeof traces); memset(parts, 0, sizeof parts); coupe_reset();
@@ -2212,7 +2215,7 @@ static int ecran_credits(u32 ap) {
 #endif
 		, "Modèles : Blender ; textures : Poly Haven (CC0)",
 		"Véhicules et pas : Kenney (CC0) ; 4x4 : artie31 (CC0) ; barque : AnyRPG (CC0)", "Pick-up : ANDREO12 / farcodev (CC BY 4.0) ; moteurs : domasx2 (CC0)", "AK-47 : Quantek Studio ; Scorpion : Kutejnikov (CC BY 4.0) ; Dragunov : Tabasco", "VSS : GGBotNet ; pompe : MikeMoon ; pistolet : loafbrr ; bombe : Yughues (CC0)", "Polices : Barlow et Oswald (SIL OFL) ; font8x8 (domaine public)",
-		"Voix de Patrick et sons de tir : enregistrements fournis par l'auteur", "Autres voix : synthèse espeak-ng", "Détail des licences : fichiers CREDITS du projet", "Rond : retour"};
+		"Voix de Patrick : enregistrements de l'auteur ; tirs : Vincent Sevedge, Universfield", "Autres voix : synthèse espeak-ng", "Détail des licences : fichiers CREDITS du projet", "Rond : retour"};
 	for (int i = 0; i < 12; i++) hud_texte(240, 52 + i * 16, l[i], 1, i == 11 ? 0xffb0b0b0 : 0xffffffff, 1);
 	return (ap & (PSP_CTRL_CIRCLE | PSP_CTRL_CROSS | PSP_CTRL_START)) != 0;
 }

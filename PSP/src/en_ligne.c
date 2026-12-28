@@ -112,7 +112,8 @@ static void duel_placer(int manche) {   /* début de manche : départ, santé et
 	cam_x = p->x; cam_z = p->z; cam_y = p->y + 1.6f; he_neuf();
 }
 static void ligne_tomber(void) {   /* notre personnage tombe ; vu de dos, il a la tenue que les autres lui voient */
-	patrick->etat = E_MORT; patrick->k_tenue = lv.moi; patrick->m = fardc_modele(patrick); patrick->clip = patrick->clip_ant = cs_fardc.mort; patrick->t = 0; patrick->melange = 0; recharge_t = 0; if (en_raf) { son_arreter(SON_RAFALE); en_raf = 0; raf_t = 0; }
+	patrick->etat = E_MORT; if (he_ok) patrick->clip = patrick->clip_ant = cs_patrick.mort; else { patrick->k_tenue = lv.moi; patrick->m = fardc_modele(patrick); patrick->clip = patrick->clip_ant = cs_fardc.mort; } patrick->t = 0; patrick->melange = 0; recharge_t = 0;
+	if (en_raf) { son_arreter(SON_RAFALE); en_raf = 0; raf_t = 0; }
 }
 static void ligne_relever(void) { Perso *p = patrick; p->m = &mod_patrick; p->etat = E_CALME; p->clip = p->clip_ant = cs_patrick.arme; p->t = 0; p->melange = 0; p->tir_cd = 0; p->rafale = 0; p->sang_t = 0; recharge_t = 0; accroupi = 0; course_t = 0; tangage = 0; arme = arme_voulue = 0; chg_t = 0; grenades = 0; visee_couper(); visee_k = 0; he_neuf(); }
 static int defense_entrer(void); static void def_fermer(void);

@@ -56,7 +56,7 @@ static void he_vue(void) { if (he_ok) vue_fps = !he_actif() || he_lunette(); }  
 static int he_couche(void) { return he_actif() && he_corps == 2; }
 static const char *he_posture_nom(void) { int k = patrick->etat == E_MORT ? 0 : !he_actif() ? accroupi : he_passage ? he_posture : he_corps; return k == 2 ? "Couché" : k ? "Accroupi" : 0; }      /* celle qu'il prend : l'affichage répond tout de suite au bouton */
 static float he_yeux(void) { return he_passage == 1 || (he_corps == 2 && !he_passage) ? .42f : (he_passage ? he_posture == 1 : he_corps == 1) ? 1.02f : 1.62f; }      /* hauteur des yeux */
-static int he_montre(void) { return he_ok && patrick->m == &mod_patrick; }           /* tombé en ligne, il prend la tenue que les autres lui voient (en_ligne.c) */
+static int he_montre(void) { return he_ok && patrick->m == &mod_patrick; }
 static int he_leve(void) {                                                      /* l'arme est à l'épaule, prête à tirer */
 	const Acteur *a = &he; int g = a->geste; return !he_passage && a->change <= 0 && a->suivante == a->arme && a->recharge_t <= 0 && (g == G_VISE || g == G_VISE_MARCHE || g == G_GENOU || g == G_COUCHE) && a->melange < .30f && (a->famille != F_LONG || a->epaule > .55f);
 }
@@ -67,7 +67,7 @@ static void he_neuf(void) {   /* début de mission, reprise : debout, face à la
 	if (!he_ok) return; he_debout(); tirs_vider(); he_ecarte = 0; he_pret = he_pivot_ok = 0; he_libre = 9; monte = 0; he_planche = 0; he.pos = (V3){patrick->x, patrick->y, patrick->z}; he.cap = patrick->a; he.visee = he.torsion = he.penche = 0; he.recul = he.recul_v = he.recul_an = he.recul_av = he.glisse = he.glisse_t = 0; he.recharge_t = 0;
 	acteur_prendre(&he, HA_DE[arme], 1); acteur_changer(&he, he.famille, G_CALME, 0); he.melange = 0; tangage = HE_VUES[vue_choix % 3].tang;
 }
-static void he_habit(int soldat) {   /* mission 19 : le treillis FARDC de la prairie ; ailleurs : civil */
+static void he_habit(int soldat) {   /* mission 19 et parties en ligne : le treillis FARDC de la prairie ; ailleurs : civil */
 	if (!he_ok || soldat == he_soldat) return; he_soldat = soldat; if (persos_charger(soldat ? "data/heros_soldat.bin" : "data/heros.bin") && soldat) { he_soldat = 0; persos_charger("data/heros.bin"); }
 }
 
