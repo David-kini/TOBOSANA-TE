@@ -2093,17 +2093,17 @@ static void k12_hud_noms(void) {   /* noms au-dessus des enfants et des soldats 
 	for (int i = 0; i < nb_persos; i++) {
 		Perso *p = &persos[i]; if (p->etat == E_MORT || p->x > 4000 || (!p->k_nom && p->type != T_FARDC)) continue;
 		float d = dist_p(p);
-		if (p->k_terre > 0 && p->k_soin > 0) { hud_rect(170, 176, 140, 24, 0x90000000); hud_texte(240, 178, "Tu le relèves", 1, 0xf0ffffff, 1); hud_rect(180, 193, 120, 4, 0x60ffffff); hud_rect(180, 193, (int)(60 * p->k_soin), 4, 0xff80c8a0); continue; }   /* même place à l'écran quel que soit le regard */
+		if (p->k_terre > 0 && p->k_soin > 0) { hf_progres("Tu le relèves", p->k_soin * 0.5f); continue; }   /* même place à l'écran quel que soit le regard */
 		if (d > (p->type == T_FARDC ? 40 : 18) || d < 1.2f) continue;
 		int sx, sy; if (!projeter(p->x, p->y + (p->type == T_CIVIL && (p->k_nom == N_MERVEILLE || p->k_nom == N_GRACE || p->k_nom == N_JUNIOR) ? 1.45f : 2.05f), p->z, &sx, &sy)) continue;
 		if (sx < 0 || sx > 480 || sy < 0 || sy > 272) continue;
 		if (k12_volant && p->k_mont) continue;   /* sur le camion, les noms se superposent */
 		u32 a = d > 25 ? 0x90 : 0xe0;
 		if (p->k_terre > 0) {   /* à terre : croix rouge, puis la barre des soins */
-			if (!projeter(p->x, p->y + 0.9f, p->z, &sx, &sy)) continue; hud_rect(sx - 7, sy - 2, 14, 4, 0xf04048e0); hud_rect(sx - 2, sy - 7, 4, 14, 0xf04048e0); hud_texte(sx, sy + 9, "À terre", 1, 0xf0ffffff, 1);
+			if (!projeter(p->x, p->y + 0.9f, p->z, &sx, &sy)) continue; hud_rect(sx - 7, sy - 2, 14, 4, 0xf04048e0); hud_rect(sx - 2, sy - 7, 4, 14, 0xf04048e0); hf_ecrire(sx, sy + 20, "À terre", 10.5f, HC_CREME, 1, HF_TEXTE);
 			continue; }
 		if (p->type == T_FARDC) { hud_rect(sx - 3, sy + 2, 6, 2, (a << 24) | 0xffb45b); hud_rect(sx - 1, sy + 4, 2, 2, (a << 24) | 0xffb45b); }
-		if (p->k_nom && p->k_nom != N_FARDC && d < 18) hud_texte(sx, sy - 10, k12_noms[p->k_nom], 1, (a << 24) | (p->type == T_FARDC ? 0xffc88a : 0xb0e0f0), 1);
+		if (p->k_nom && p->k_nom != N_FARDC && d < 18) hf_ecrire(sx, sy + 1, k12_noms[p->k_nom], 11, (a << 24) | (p->type == T_FARDC ? 0xffc88a : 0xb0e0f0), 1, HF_TEXTE);
 	}
 	if (but_actif() && hud_montre(PIECE_ETOILE)) {   /* but dans le décor, au bord de l'écran s'il est hors champ ; 28/12, dev : caché au départ, il reste en jaune sur le radar */
 		float dx = k12_but_x - patrick->x, dz = k12_but_z - patrick->z, d = sqrtf(dx * dx + dz * dz), ec = ecart_angle(patrick->a, angle_vers(dx, dz)); int sx, sy;
@@ -2114,7 +2114,7 @@ static void k12_hud_noms(void) {   /* noms au-dessus des enfants et des soldats 
 	if (camp.mission == 19) b_hud();
 	if (k12_ak_pose) {
 		int sx, sy; if (projeter(k12_ak_x, monde_sol(k12_ak_x, k12_ak_z) + 0.4f, k12_ak_z, &sx, &sy) && dist_p(patrick) >= 0) {
-			float dx = k12_ak_x - patrick->x, dz = k12_ak_z - patrick->z; if (dx * dx + dz * dz < 20 * 20) { hud_disque(sx, sy, 3, 0xe04cc8e8, 0x004cc8e8); hud_texte(sx, sy - 16, "Fusil : marche dessus", 1, 0xe0ffffff, 1); }
+			float dx = k12_ak_x - patrick->x, dz = k12_ak_z - patrick->z; if (dx * dx + dz * dz < 20 * 20) { hud_disque(sx, sy, 3, 0xe04cc8e8, 0x004cc8e8); hf_ecrire(sx, sy - 5, "Fusil : marche dessus", 11, HC_CREME, 1, HF_TEXTE); }
 		}
 	}
 }

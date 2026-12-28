@@ -331,6 +331,6 @@ static void ville_hud(void) {   /* croix au-dessus des blessés proches, et prog
 	for (int i = 0; i < FOULE_MAX; i++) {
 		Hab *h = &foule[i]; if (h->etat != H_BLESSE) continue; float d = jusqu_a(h->p.x, h->p.z, patrick->x, patrick->z); int x, y;
 		if (d < 40 && projeter(h->p.x, h->p.y + 0.75f, h->p.z, &x, &y) && x > 10 && x < 470 && y > 10 && y < 260) { hud_rect(x - 6, y - 6, 12, 12, 0x90000000); hud_rect(x - 1, y - 4, 3, 9, 0xff4c54ff); hud_rect(x - 4, y - 1, 9, 3, 0xff4c54ff); }
-		if (h->soin > 0) { hud_rect(170, 176, 140, 24, 0x90000000); hud_texte(240, 178, "Tu l'aides à se relever", 1, 0xffffffff, 1); hud_rect(180, 194, 120, 3, 0x60ffffff); hud_rect(180, 194, (int)(60 * h->soin), 3, 0xff6ea08a); }
+		if (h->soin > 0) { hf_progres("Tu l'aides à se relever", h->soin * 0.5f); }
 	}
 }

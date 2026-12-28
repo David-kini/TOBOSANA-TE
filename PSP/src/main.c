@@ -1966,6 +1966,9 @@ static void options_sauver(void) {
 	FILE *f = fopen(F_OPT, "wb"); if (f) { fwrite(o, 1, 14, f); fclose(f); }
 }
 static void options_charger(void) {
+#ifdef TEST_FICHIER   /* essais : forme et pièces du HUD, vue ; « forme=2 », « pieces=255 », « vue=3 » */
+	hud_forme = essai("forme", hud_forme); hud_pieces = essai("pieces", hud_pieces); vue_choix = essai("vue", vue_choix);
+#endif
 	unsigned char o[14] = {0}; FILE *f = fopen(F_OPT, "rb"); if (!f) return;
 	int n = fread(o, 1, 14, f);   /* 9 octets (v1.3) ou 10 (v1.4, avec la langue) */
 	if (n >= 10 && o[9] <= 1) langue = o[9];
@@ -2004,20 +2007,20 @@ static void hud_exemple(void) {
 	if (hud_montre(PIECE_VISEUR)) reticule(80, 136, 6, 0xf0e8e8e8, 0); if (hud_montre(PIECE_ETOILE)) hf_etoile(400, 120, 120, 0); if (hud_montre(PIECE_DIALOGUES)) hf_dialogue("Habitante", "Ils reviennent par le marché !", 0xff9ad6f2, 259, 1, hud_forme);
 }
 static int ecran_hud(u32 ap) {   /* renvoie 1 quand on la quitte */
-	enum { LIGNES = 10, Y0 = 68, PAS = 15 }; static int sel; static const char *const NOM[8] = {"Vie", "Objectif", "Combat (M23, vague, habitants)", "Radar", "Arme et balles", "Viseur", "Étoile dans le décor", "Dialogues"};
+	enum { LIGNES = 10, Y0 = 68, PAS = 15 }; static int sel; static const char *const NOM[8] = {"Vie", "Objectif", "M23, vague, habitants", "Radar", "Arme et balles", "Viseur", "Étoile dans le décor", "Dialogues"};
 	if (ap & PSP_CTRL_UP) { sel = (sel + LIGNES - 1) % LIGNES; son_jouer(SON_VIDE, 0.3f, 0); } if (ap & PSP_CTRL_DOWN) { sel = (sel + 1) % LIGNES; son_jouer(SON_VIDE, 0.3f, 0); }
 #ifdef PORTABLE
-	for (int i = 0; i < LIGNES; i++) if (zone_touche(124, Y0 - 1 + i * PAS, 232, PAS, PSP_CTRL_CROSS)) sel = i;
+	for (int i = 0; i < LIGNES; i++) if (zone_touche(148, Y0 - 1 + i * PAS, 184, PAS, PSP_CTRL_CROSS)) sel = i;
 #endif
 	const int d = ap & PSP_CTRL_LEFT ? -1 : ap & (PSP_CTRL_RIGHT | PSP_CTRL_CROSS) ? 1 : 0;
 	if (d && sel < LIGNES - 1) { if (!sel) hud_forme = (hud_forme + HUD_NB_FORMES + d) % HUD_NB_FORMES; else hud_pieces ^= 1 << (sel - 1); options_sauver(); son_jouer(SON_RECHARGE, 0.25f, 0); }
-	hud_image(1, 0, 0, 480, 272, 255); monde_tex_oublier(); perso_tex_oublier(); hud_rect(0, 0, 480, 272, 0x48000000); hud_exemple();
-	hud_rect(120, 66 - 34, 240, 206, 0xc80c0806); hud_rect(120, 32, 240, 1, ORANGE); hud_texte(240, 36, "HUD", 2, ORANGE, 1);
+	hud_rect(0, 0, 480, 272, 0xff28221e); hud_image(2, 0, 0, 480, 272, 255); monde_tex_oublier(); perso_tex_oublier(); hud_rect(0, 0, 480, 272, 0x40000000); hud_exemple();
+	hud_rect(144, 32, 192, 208, 0xd00c0806); hud_rect(144, 32, 192, 1, ORANGE); hud_texte(240, 36, "HUD", 2, ORANGE, 1);
 	for (int i = 0; i < LIGNES; i++) {
-		const int y = Y0 + i * PAS, ici = i == sel, oui = i && i < 9 && (hud_pieces >> (i - 1) & 1); if (ici) { hud_rect(124, y - 1, 232, PAS, 0x30ffffff); hud_rect(124, y - 1, 3, PAS, ORANGE); }
-		hud_texte(134, y, !i ? "Forme" : i == 9 ? "Retour" : NOM[i - 1], 1, ici ? 0xffffffff : 0xffc8c8c8, 0); if (i < 9) hud_texte(346, y, !i ? HUD_NOM[hud_forme] : oui ? "affiché" : "caché", 1, !i ? 0xff4cc8e8 : oui ? 0xff90d0a0 : 0xff808080, 2);
+		const int y = Y0 + i * PAS, ici = i == sel, oui = i && i < 9 && (hud_pieces >> (i - 1) & 1); if (ici) { hud_rect(148, y - 1, 184, PAS, 0x30ffffff); hud_rect(148, y - 1, 3, PAS, ORANGE); }
+		hud_texte(156, y, !i ? "Forme" : i == 9 ? "Retour" : NOM[i - 1], 1, ici ? 0xffffffff : 0xffc8c8c8, 0); if (i < 9) hud_texte(326, y, !i ? HUD_NOM[hud_forme] : oui ? "affiché" : "caché", 1, !i ? 0xff4cc8e8 : oui ? 0xff90d0a0 : 0xff808080, 2);
 	}
-	hud_texte(240, 222, "Gauche / droite : changer   Rond : retour", 1, 0xffb0b0b0, 1);
+	hud_texte(240, 222, "Croix : changer   Rond : retour", 1, 0xffb0b0b0, 1);
 	return (ap & PSP_CTRL_CIRCLE) || ((ap & PSP_CTRL_CROSS) && sel == LIGNES - 1);
 }
 /* options : volumes et vue ; renvoie 1 quand on la quitte */

@@ -587,7 +587,7 @@ static void b_faisceau(float ex, float ez, float dx, float dz) {   /* le trait r
 }
 static void b_marque(float x, float y, float z, const char *t) {   /* cible de la tâche : chevron rouge et distance */
 	int sx, sy; if (!projeter(x, y, z, &sx, &sy) || sx < 10 || sx > 470 || sy < 62 || sy > 200) return; float dx = x - patrick->x, dz = z - patrick->z; char b[24];
-	for (int k = 0; k < 6; k++) hud_rect(sx - 5 + k, sy - 8 + k, 11 - 2 * k, 1, 0xf03838f0); if (!t || visee_lunette()) return; sprintf(b, "%s%d m", t, (int)sqrtf(dx * dx + dz * dz)); hud_texte(sx, sy - 22, b, 1, 0xf0ffffff, 1);
+	hf_centre(HI_POINTE, sx, sy - 5, 0.95f, PI, HC_ROUGE); if (!t || visee_lunette()) return; sprintf(b, "%s%d m", t, (int)sqrtf(dx * dx + dz * dz)); hf_ecrire(sx, sy - 13, b, 10.5f, HC_CREME, 1, HF_TEXTE);
 }
 static void b_hud(void) {
 	if (cine_actif) return;

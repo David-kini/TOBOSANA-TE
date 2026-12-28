@@ -135,7 +135,7 @@ static void hf_goutte(float x, float y, float h, float pv, u32 c) {   /* makila,
 	v[0] = (HfT){g->u, g->v + niv * 2, c, x - 6.5f * k, y + (niv - 1.3f) * k, 0}; v[1] = (HfT){g->u + g->l, g->v + g->h, c, x + (g->l * 0.5f - 6.5f) * k, y + (g->h * 0.5f - 1.3f) * k, 0}; sceGuDrawArray(GU_SPRITES, HF_FT, 2, 0, v);
 }
 static float hf_case_de(float pv) { return pv * 0.1f; }
-static void hf_posture(float x, float y, int p, u32 c) { if (p == 1) hf_image(HI_ACCROUPI, x, y - 13.5f, 1, c); else if (p == 2) hf_image(HI_COUCHE, x, y - 6.6f, 1, c); }
+static void hf_posture(float x, float y, int p, u32 c) { if (p == 1) hf_image(HI_ACCROUPI, x, y - 13.5f, 1, c); else if (p == 2) hf_image(HI_COUCHE, x, y - 8.6f, 1.25f, c); }
 static void hf_plaque(float x, float y, float l, float h, int gauche, u32 accent) {   /* coins coupés ; gauche : le grand côté droit est à gauche */
 	const float q = 6, p[2][6][2] = {{{x, y}, {x + l - q, y}, {x + l, y + q}, {x + l, y + h}, {x + q, y + h}, {x, y + h - q}}, {{x + q, y}, {x + l, y}, {x + l, y + h - q}, {x + l - q, y + h}, {x, y + h}, {x, y + q}}}; const float (*o)[2] = p[gauche != 0];
 	hf_poly(o, 6, HUD_ALPHA(HC_NOIR, 0x82)); for (int i = 0; i < 6; i++) hf_ligne(o[i][0], o[i][1], o[(i + 1) % 6][0], o[(i + 1) % 6][1], 0.7f, HUD_ALPHA(HC_CREME, 0x6c));
@@ -156,7 +156,7 @@ static void hf_vie(const HudVue *v, int forme) {
 		hf_goutte(16.8f, 9, 14, pv, c); hf_cases(&HF_VIE, 27, 13.6f, 1, 0, 10, hf_vide()); hf_cases(&HF_VIE, 27, 13.6f, 1, hf_case_de(pv), hf_case_de(av), HC_BLANC); hf_cases(&HF_VIE, 27, 13.6f, 1, 0, hf_case_de(pv), c);
 		x = 129.5f + hf_nombre(129.5f, 22.1f, (int)pv, 15, cn, 0) + 3; y = 22.1f;
 	}
-	if (v->posture) { hf_posture(x, y, v->posture, HC_CREME); x += v->posture == 2 ? 23 : 17; }
+	if (v->posture) { hf_posture(x, y, v->posture, HC_CREME); x += v->posture == 2 ? 28 : 17; }
 	if (v->abri) hf_ecrire(x + 2, y - 0.6f, v->abri, 10, HC_CREME, 0, HF_TEXTE);
 }
 
@@ -186,12 +186,12 @@ static void hf_etape(const char *t, float a) {   /* petite ligne : point de cont
 
 /* ------------------------------------------------------------------ 3. le combat : M23 restants, vague, habitants */
 static void hf_combat(const HudVue *v, int forme) {
-	const int plaque = forme == HUD_PLAQUES, vg = v->vagues > 0 && v->vagues <= 6, hb = v->perdus_max > 0; const u32 cm = v->reste > 0 ? HC_CREME : HC_VERT; const float x = plaque ? 463 : 468; float yy;
+	const int plaque = forme == HUD_PLAQUES, vg = v->vagues > 0 && v->vagues <= 6, hb = v->perdus_max > 0; const int zero = v->reste <= 0 && v->forces < 0;   /* plus personne ; dans la grande bataille, le nombre est celui des abattus */ const u32 cm = zero ? HC_VERT : HC_CREME, cl = zero ? HC_VERT : HC_ROUGE; const float x = plaque ? 463 : 468; float yy;
 	if (plaque) {
 		hf_plaque(366, 8, 104, 23 + 12 * vg + 16 * hb + (v->forces >= 0 ? 14 : 0), 1, HC_ROUGE); hf_ecart = 0.4f; hf_ecrire(376, 24.4f, v->camp, 12.5f, HC_CREME, 0, HF_TEXTE); hf_ecart = 0;
-		const float w = hf_nombre(x, 27.4f, v->reste, 20, cm, 2); hf_centre(HI_LOSANGE, x - w - 9, 20, 0.92f, 0, v->reste > 0 ? HC_ROUGE : HC_VERT); yy = 34.6f;
+		const float w = hf_nombre(x, 27.4f, v->reste, 20, cm, 2); hf_centre(HI_LOSANGE, x - w - 9, 20, 0.92f, 0, cl); yy = 34.6f;
 	} else {
-		const float w = hf_nombre(x, 27.2f, v->reste, 22, cm, 2); hf_centre(HI_LOSANGE, x - w - 10, 19, 1, 0, v->reste > 0 ? HC_ROUGE : HC_VERT); hf_ecart = 0.4f; hf_ecrire(x - w - 19.5f, 23.2f, v->camp, 12.5f, HC_CREME, 2, HF_TEXTE); hf_ecart = 0; yy = 35.5f;
+		const float w = hf_nombre(x, 27.2f, v->reste, 22, cm, 2); hf_centre(HI_LOSANGE, x - w - 10, 19, 1, 0, cl); hf_ecart = 0.4f; hf_ecrire(x - w - 19.5f, 23.2f, v->camp, 12.5f, HC_CREME, 2, HF_TEXTE); hf_ecart = 0; yy = 35.5f;
 	}
 	if (vg) {
 		const float X = x + 0.4f - 13 * v->vagues; hf_cases(&HF_ETAPE, X, yy, 1, 0, v->vagues, plaque ? HUD_ALPHA(HC_CREME, 0x38) : hf_vide()); hf_cases(&HF_ETAPE, X, yy, 1, 0, v->vague, HC_CREME);
@@ -202,7 +202,7 @@ static void hf_combat(const HudVue *v, int forme) {
 		const float X = x - n * 12.2f - 4; hf_ecart = 0.5f; if (!plaque) hf_ecrire(X, yy + 9.4f, "HABITANTS", 10, HC_CREME, 2, HF_TEXTE); else hf_ecrire(376, yy + 9.4f, n > 3 ? "HAB." : "HABITANTS", 9.6f, HC_CREME, 0, HF_TEXTE); hf_ecart = 0; yy += 15;
 	}
 	if (v->forces >= 0) {   /* grande bataille : la part de chaque camp */
-		const float X = x - 104, k = 78 * v->forces; yy += 1; hf_ecrire(X - 5, yy + 6.8f, "RDC", 10, HC_BLEU, 2, HF_TEXTE); hf_ecrire(x, yy + 6.8f, "M23", 10, HC_ROUGE, 2, HF_TEXTE); if (plaque) hf_op *= 1;
+		const float X = x - 104, k = 78 * v->forces; yy += 1; hf_ecrire(X - 5, yy + 6.8f, "RDC", 10, HC_BLEU, 2, HF_TEXTE); hf_ecrire(x, yy + 6.8f, "M23", 10, HC_ROUGE, 2, HF_TEXTE);
 		hf_para(X - 1, yy - 0.9f, 80, 8.4f, HUD_ALPHA(HC_NOIR, 0x90)); hf_para(X, yy, k - 1.2f, 6.6f, HC_BLEU); hf_para(X + k + 1.2f, yy, 78 - k - 1.2f, 6.6f, HC_ROUGE); hf_para(X + k - 2, yy - 2.2f, 2.4f, 11, HC_CREME);
 	}
 }
@@ -331,6 +331,7 @@ static void hf_dialogue(const char *qui, const char *t, u32 c, float y, float a,
 	hf_op = o;
 }
 static void hf_message(const char *t, float y, float a) { const float o = hf_op, l = hf_largeur(t, 12.5f, HF_TEXTE); hf_op *= a; hf_ombre(240, y - 4, l * 0.62f + 26, 17, 0.62f); hf_ecrire(240, y, t, 12.5f, HC_CREME, 1, HF_TEXTE); hf_op = o; }   /* une ligne au centre */
+static void hf_progres(const char *t, float k) { hf_message(t, 186, 1); hf_cases(&HF_VIE, 240 - 48, 191, 1, 0, 10, hf_vide()); hf_cases(&HF_VIE, 240 - 48, 191, 1, 0, k > 1 ? 10 : k * 10, HC_VERT); }   /* une action qui dure : relever un blessé */
 
 /* ------------------------------------------------------------------ camp assiégé : le plan des quatre portes, nord en haut, et le temps à tenir */
 static void hf_portes(const float *etat, const int *actif, const float *reste, float mx, float mz, int forme) {
