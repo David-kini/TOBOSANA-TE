@@ -108,3 +108,17 @@ Demande de dev : on rejoint une salle, puis dans la salle on crée son équipe (
 - Mesures (émulateur, `outils/essais_salle/joueurs_fictifs.c`) : le jeu sert de serveur à 15 autres joueurs, tous à l'écran : 51 à 56 images par seconde, aucune perte, environ 5,5 ko/s par joueur au rythme normal (85 ko/s envoyés par le créateur, calculé).
 - Essayé aussi : quatre vrais jeux, 3 équipes (2, 1, 1) ; 1 contre 1 et défense à deux ; règles de 4 équipes de 2, 3 et 4 avec un bon et un mauvais réseau.
 - Pas vérifié : téléphones, vraie PSP, 16 vrais jeux ensemble.
+
+# Étape 7 : le créateur choisit le nombre d'équipes, 10 joueurs par équipe (28/12/2026)
+
+Demandes de dev : même Wi-Fi seulement ; le créateur choisit 1 contre 1 ou combat en équipe, puis le nombre d'équipes, puis le terrain, et attend ; celui qui rejoint choisit son équipe ; le premier d'une équipe en est le chef, les suivants sont ses partenaires ; jusqu'à 10 par équipe ; ne pas dessiner ceux qu'on ne voit pas et simplifier ceux qui sont loin, sans gêner les lunettes de sniper. Remplace l'étape 6 : on ne crée plus d'équipe dans la salle.
+
+- Menu (`ecran_creer`, `ecran_nombre`, `ecran_villes`) : COMBAT EN ÉQUIPE, 2, 3 ou 4 équipes, terrain. Le créateur entre comme chef de l'équipe A. Il lance avec SELECT dès que deux équipes ont du monde ; salle pleine : départ après 10 s.
+- Écran de la salle (`salon`) : les équipes A à D existent dès le départ. Un chef qui part laisse sa place au suivant ; une équipe vide reste ouverte, sans chef.
+- Réseau : protocole 7 (tous les téléphones doivent avoir cette version), 40 joueurs, messages de 1200 octets au plus. À plus de 16 joueurs : 10 envois par seconde au lieu de 20 (`SALLE_FOULE`).
+- Salle pas vue du premier coup : si le Wi-Fi jette les diffusions, la recherche adresse par adresse prenait jusqu'à 32 s. Le réseau du téléphone passe maintenant en premier (9 s au plus) et les téléphones déjà entendus sont interrogés chaque seconde ; une salle silencieuse pendant un chargement est gardée 12 s. Cause trouvée en lisant le code ; l'échec d'origine n'a pas été reproduit.
+- Affichage à plus de 10 joueurs (`ligne_caches`, `li_allege`) : un joueur dont aucun point du corps n'est en vue n'est pas dessiné (même calcul que pour les balles : il ne peut être ni touché ni toucher) ; les soldats passent plus tôt à leurs versions simples (les quatre distances de `soldats.bin`), de plus en plus tôt jusqu'à 40. La distance ne cache personne avant la brume de la carte ; à travers une lunette, c'est la distance vue qui compte.
+- `monde_vue_libre` écarte d'abord les boîtes loin du segment : 800 000 segments au hasard, aucune différence de résultat.
+- Mesures (émulateur, 1 vrai jeu serveur + 39 joueurs fictifs regroupés devant lui, 4 équipes, Goma) : images par seconde en combat, moyenne 32 à 35 avant, 49 après (minimum 30), aucun message perdu.
+- Essayé aussi : trois vrais jeux et 3 équipes ; 1 contre 1 et défense à deux ; règles de 2, 3 et 4 équipes de 10 avec un bon et un mauvais réseau ; 12 arrivées sur 12 réussies, dont 6 avec les diffusions jetées.
+- Pas vérifié : téléphones, vrai Wi-Fi, vraie PSP, 40 vrais jeux, lunette en ligne (l'arme est l'AK pour tous).

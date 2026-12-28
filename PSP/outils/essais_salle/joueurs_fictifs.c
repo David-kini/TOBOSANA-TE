@@ -1,6 +1,6 @@
 /* Joueurs fictifs pour charger une vraie salle : chacun a sa prise UDP et le client de salle.c, comme un vrai téléphone.
    gcc -O1 -Wall -I../../src joueurs_fictifs.c ../../src/salle.c -lm -o jf ; ip netns exec mk2 ./jf 192.168.77.1 15 60 [0]
-   (adresse du créateur, nombre de joueurs, secondes, 1 = ils se battent loin du créateur). Le joueur k va dans l'équipe k % 4 : créée si elle manque, rejointe sinon.
+   (adresse du créateur, nombre de joueurs, secondes, 1 = ils se battent loin du créateur). Le joueur k va dans l'équipe (k + 1) % nombre d'équipes de la salle.
    Ils restent devant le créateur de la salle et tirent : tous les personnages sont à l'écran, le pire cas pour lui. */
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -27,9 +27,9 @@ int main(int na, char **v) {
 		for (int k = 0; k < n; k++) {
 			Client *p = &c[k]; while ((r = recvfrom(prise[k], b, sizeof b, 0, (struct sockaddr *)&s, &l)) > 0) { client_paquet(p, hote, b, r, t); octets += r; paquets++; }
 			if (p->phase == CL_DEDANS) {
-				int e = (k + 1) % NB_EQUIPES, moi = p->d.equipe[p->moi]; char nom[SALLE_NOM]; sprintf(nom, "Lions %d", e + 1);
-				if (moi == SANS_EQUIPE && t - dem[k] > 700 && t - t0 > 2000u + 150 * k) { dem[k] = t; int la = 0; for (int i = 0; i < NB_EQUIPES; i++) la += p->d.eq[i].la; if (p->d.eq[e].la) client_equipe(p, EQ_REJOINDRE, e, 0); else if (k < 3 && la == e) client_equipe(p, EQ_CREER, 0, nom); }
-				Etat h; int ok = client_lire(p, 0, t, &h); float u = (k - n / 2.0f) * 0.09f, d = 7 + (k % 4) * 3.5f, w = t / 1000.0f + k; if (!ok) h = p->e; else vus++;
+				int nq = 0, moi = p->d.equipe[p->moi]; while (nq < NB_EQUIPES && p->d.eq[nq].la) nq++;
+				if (nq && moi == SANS_EQUIPE && t - dem[k] > 700 && t - t0 > 2000u + 150 * k) { dem[k] = t; client_equipe(p, EQ_REJOINDRE, (k + 1) % nq, 0); }
+				Etat h; int ok = client_lire(p, 0, t, &h); float u = (k - n / 2.0f) * (n > 16 ? 1.4f / n : 0.09f), d = 7 + (k % 4) * 3.5f, w = t / 1000.0f + k; if (!ok) h = p->e; else vus++;
 				if (loin) h.a += 3.14159f;
 				p->e = (Etat){h.x + sinf(h.a + u) * d + sinf(w) * 0.8f, h.z + cosf(h.a + u) * d + cosf(w) * 0.8f, h.a + 3.14159f, 0, 1.5f, ANIM_MARCHE, 0, 0, 1, p->e.tirs};
 				if (p->d.phase == D_COMBAT && p->d.pv[p->moi] > 0 && t - tir[k] > 250) {

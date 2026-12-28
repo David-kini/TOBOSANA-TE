@@ -18,8 +18,8 @@ typedef struct {
 int  lan_ouvrir(void);
 void lan_fermer(void);
 void lan_nommer(const char *nom);               /* nom choisi par le joueur ; vide = celui de la PSP */
-void lan_creer(int mode, int ville, uint32_t carte, int par, int but);   /* carte : empreinte de la carte, montrée aux autres dans l'annonce ; par : 1 = 1 contre 1, sinon joueurs par équipe au plus, but : manches à gagner (duel) */
-void lan_equipe(int type, int e, const char *nom);   /* duel en équipes : EQ_REJOINDRE, EQ_CREER, EQ_NOMMER */
+void lan_creer(int mode, int ville, uint32_t carte, int equipes, int but);   /* carte : empreinte de la carte, montrée aux autres dans l'annonce ; equipes : 0 = 1 contre 1, sinon 2 à 4 équipes, but : manches à gagner (duel) */
+void lan_equipe(int type, int e, const char *nom);   /* duel en équipes : EQ_REJOINDRE, EQ_NOMMER */
 void lan_lancer(void);                          /* duel en équipes, sur le téléphone du créateur : commencer */
 void lan_touche(int cible, int gen, int tete);
 /* défense, sur le téléphone qui a créé la salle : son jeu fait vivre les M23 */

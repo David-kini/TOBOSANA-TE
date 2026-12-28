@@ -17,13 +17,15 @@
 
 #define SO_NONBLOQUANT 0x1009
 #define SO_DIFFUSION 0x0020
-#define OUBLI 5000             /* ms : une salle qui ne se montre plus sort de la liste */
+#define OUBLI 12000            /* ms : une salle qui ne se montre plus sort de la liste */
 
 static SceUID fil = -1, verrou = -1;
 static volatile int etat = LAN_ARRET, erreur, fin_fil;
 static int sock = -1, hote; static u32 mon_ip; static char ip_txt[16], mon_nom[SALLE_NOM];
 static Salle salle; static Client client; static Annonce liste[LAN_LISTE]; static int nl;
-static u32 cherche_ms, balaye_ms; static int balaye;
+static u32 cherche_ms, balaye_ms; static int balaye, balaye_ici;
+#define CONNUS 8
+static Adr connus[CONNUS]; static int nb_connus, prochain_connu;   /* téléphones déjà vus depuis que le jeu tourne : redemandés directement */
 
 static u32 ms(void) { return (u32)(sceKernelGetSystemTimeWide() / 1000); }
 #ifdef PORTABLE
@@ -60,14 +62,20 @@ static int ouvrir_prise(void) {
    Le réseau du téléphone d'abord, puis les plus courants, au cas où PPSSPP donne l'adresse de la connexion mobile. */
 static void se_montrer(u32 t) {
 	u8 b[SALLE_PAQUET]; int n = hote ? salle_annonce(&salle, b) : salle_question(b);
-	if (t - cherche_ms >= 1000) { cherche_ms = t; envoyer_ip(0xffffffffu, SALLE_PORT, b, n); if (!hote) for (int i = 0; i < nl; i++) envoyer_ip(liste[i].adr.ip, liste[i].adr.port, b, n); }   /* une salle déjà vue est redemandée directement */
+	if (t - cherche_ms >= 1000) { cherche_ms = t; envoyer_ip(0xffffffffu, SALLE_PORT, b, n); for (int i = 0; i < nb_connus; i++) envoyer_ip(connus[i].ip, connus[i].port, b, n); }
 	static const u8 autres[][3] = {{192, 168, 43}, {192, 168, 1}, {192, 168, 0}, {192, 168, 100}};
-	/* une seule adresse à la fois, pas trop vite : un paquet vers une adresse vide reste en attente dans le système et finit par bloquer les vrais messages */
+	/* une seule adresse à la fois, pas trop vite : un paquet vers une adresse vide reste en attente dans le système et finit par bloquer les vrais messages.
+	   Trois envois sur quatre vont au réseau du téléphone : si les diffusions sont jetées, une salle ouverte à l'instant est vue en 9 s au plus (avant le 28/12 : jusqu'à 32 s) */
 	if (t - balaye_ms >= (hote ? 100u : 25u)) {
-		balaye_ms = t; int r = balaye >> 8, h = balaye & 255; balaye = (balaye + 1) % (5 * 256); if (h == 0 || h == 255) return;
-		u32 ip = r == 0 ? (mon_ip & 0x00ffffffu) | (u32)h << 24 : autres[r - 1][0] | autres[r - 1][1] << 8 | autres[r - 1][2] << 16 | (u32)h << 24;
-		if (ip != mon_ip && (mon_ip || r)) envoyer_ip(ip, SALLE_PORT, b, n);
+		static int tour; balaye_ms = t; int h; u32 ip;
+		if (mon_ip && ++tour % 4) { balaye_ici = balaye_ici % 254 + 1; h = balaye_ici; ip = (mon_ip & 0x00ffffffu) | (u32)h << 24; }
+		else { balaye = (balaye + 1) % (4 * 256); const u8 *r = autres[balaye >> 8]; h = balaye & 255; ip = r[0] | r[1] << 8 | r[2] << 16 | (u32)h << 24; }
+		if (h && h < 255 && ip != mon_ip) envoyer_ip(ip, SALLE_PORT, b, n);
 	}
+}
+static void connaitre(Adr a) {
+	for (int i = 0; i < nb_connus; i++) if (connus[i].ip == a.ip && connus[i].port == a.port) return;
+	if (nb_connus < CONNUS) connus[nb_connus++] = a; else { connus[prochain_connu] = a; prochain_connu = (prochain_connu + 1) % CONNUS; }
 }
 static void noter_annonce(const Annonce *a, u32 t) {
 	int k = -1; for (int i = 0; i < nl; i++) if (liste[i].id == a->id) k = i;
@@ -75,7 +83,7 @@ static void noter_annonce(const Annonce *a, u32 t) {
 	liste[k] = *a; liste[k].vu = t;
 }
 static void recevoir(void) {
-	for (int i = 0; i < 24; i++) {
+	for (int i = 0; i < 64; i++) {
 #ifdef PORTABLE
 		static u8 b[1500]; Adr de; int n = port_udp_recevoir(b, sizeof b, &de.ip, &de.port); if (n < 0) return; Annonce an;
 #else
@@ -85,7 +93,7 @@ static void recevoir(void) {
 #endif
 		 u32 t = ms();
 		if (n > SALLE_PAQUET || !de.ip) continue;
-		prendre();
+		prendre(); if (n > 3 && b[0] == 'M' && b[1] == 'K' && de.ip != mon_ip) connaitre(de);
 		if (annonce_lire(b, n, &an)) { if (!hote || an.id != salle.id) { an.adr = de; noter_annonce(&an, t); } }
 		else if (hote) salle_paquet(&salle, de, b, n, t, vers_client, 0);
 		else client_paquet(&client, de, b, n, t);
@@ -162,8 +170,8 @@ void lan_fermer(void) {
 	fin_fil = 1; reseau_annuler = 1; sceKernelWaitThreadEnd(fil, 0); sceKernelDeleteThread(fil); fil = -1; reseau_annuler = 0; etat = LAN_ARRET;
 #endif
 }
-void lan_creer(int mode, int ville, uint32_t carte, int par, int but) {
-	prendre(); hote = 1; balaye = 0; cherche_ms = ms() - 1000; salle_creer(&salle, hasard(), mode == MODE_DUEL ? (par > 1 ? NB_EQUIPES * par : 2) : SALLE_GROUPE, mode, ville, carte); if (but > 0) salle.d.but = but;
+void lan_creer(int mode, int ville, uint32_t carte, int equipes, int but) {
+	prendre(); hote = 1; balaye = 0; cherche_ms = ms() - 1000; salle_creer(&salle, hasard(), mode == MODE_DUEL ? (equipes > 1 ? equipes * EQUIPE_MAX : 2) : SALLE_GROUPE, mode, ville, carte); if (but > 0) salle.d.but = but;
 	client_entrer(&client, (Adr){0, 0}, salle.id, hasard(), mon_nom, ms()); client_tic(&client, ms(), vers_salle, 0); rendre();
 }
 void lan_entrer(const Annonce *a) { prendre(); hote = 0; client_entrer(&client, a->adr, a->id, hasard(), mon_nom, ms()); rendre(); }

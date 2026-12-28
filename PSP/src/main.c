@@ -93,6 +93,7 @@ typedef struct Perso_ {
 	float k_ct; int k_ci;   /* M23 / FARDC : minuterie et indice de la cible choisie (-1 = Patrick) */
 	int k_tenue;   /* 24/12 : tenue du combattant M23 (tenues.c) */
 	int k_mach; float k_coup, k_pause;   /* 23/12 : M23 à la machette (machette.c) ; temps dans le coup en cours (0 = aucun), pause avant le suivant */
+	int cache; float t_vu;   /* 28/12, en ligne à plus de 10 : aucun point du corps n'est en vue, il n'est pas dessiné ; temps écoulé depuis la dernière fois qu'il l'était */
 	float acc, taille;   /* 24/12 : accroupi (0 à 1) ; taille (0 = normale) */
 	float k_h, k_l; int k_pote;   /* 24/12, enfants : hauteur et largeur du corps (0 = normales) ; numéro de l'écolier du groupe */
 	float k_loin, k_ferme, k_at; int k_assaut, k_ap;   /* 24/12, M23 : distance à laquelle il reste (diminue avec le temps), pause entre deux réactions aux balles ; assaillant : temps avant la prochaine pause, phase */
@@ -107,7 +108,7 @@ static Modele mod_patrick, mod_m23, mod_civ[6], mod_civ_hd[6]; static int nb_mod
 static Modele mod_fardc; static int fardc_ok;   /* v1.4 : soldat FARDC (fardc.mkm ; à défaut le modèle M23) */
 static Modele mod_patrick_hd, mod_m23_hd, mod_m23_v10, mod_patrick_v10;   /* versions détaillées de près (v0.8) */
 static ClipsSoldat cs_patrick, cs_m23, cs_m23m, cs_fardc; static ClipsCivil cc[6];
-#define MAX_PERSOS 48
+#define MAX_PERSOS 80   /* 28/12 : 40 joueurs en ligne */
 static Perso persos[MAX_PERSOS]; static int nb_persos;
 static Perso *patrick;
 
@@ -196,7 +197,7 @@ static char message[96]; static float message_t;
 static float ville_us, cpu_us, image_us;   /* mesures des essais (TEST_VILLE) */
 #endif
 static int voir_ips; static float ips_lisse = 60;
-static float cam_x, cam_y, cam_z;
+static float cam_x, cam_y, cam_z; static float vu_x, vu_y, vu_z, vu_dx, vu_dz;   /* l'œil de la dernière image dessinée et sa direction */
 static float oe[3], ov[3];   /* caméra de la dernière image */
 static float raf_t, raf_rejoue; static int en_raf;   /* son de tir continu */
 #ifdef TEST_PORTRAIT
@@ -339,6 +340,7 @@ static int dl_en_cours, dl_echec, dl_sauv_avant; static void dl_sortir(void);   
 static int mission_ok[NB_MISSIONS + 3] = {0, [1 ... NB_MISSIONS] = 1, [M_LIGNE] = 1};
 _Static_assert(M_DL == CLIMAT_DL, "climat.h : CLIMAT_DL doit valoir M_DL");
 static char mkw_charge[224] = "data/kivunda.mkw";   /* fichier de la carte en mémoire : deux missions qui le partagent ne le rechargent pas */
+static float li_allege;   /* 28/12, en ligne : 0 jusqu'à 10 joueurs, 1 à 40 : soldats simplifiés de plus en plus tôt, ceux qu'on ne voit pas ne sont pas dessinés */
 static float vue_m = VUE;   /* distance d'affichage du climat */
 static int climat_ligne = 11;   /* mission dont la partie en ligne prend le ciel */
 static void regler_climat(int m) {   /* pack 04 : ciel, lumière, visibilité et teintes de la mission */
@@ -1437,7 +1439,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_BLEND);
 	sceGuEnable(GU_CULL_FACE);
 	sceGuFog(balade ? 55.0f : climat ? climat->debut : 30.0f, balade ? 175.0f : vue_m, BRUME);
-	float dx = cx - ex, dz = cz - ez, l = sqrtf(dx * dx + dz * dz) + 1e-4f; dx /= l; dz /= l;
+	float dx = cx - ex, dz = cz - ez, l = sqrtf(dx * dx + dz * dz) + 1e-4f; dx /= l; dz /= l; vu_x = ex; vu_y = ey; vu_z = ez; vu_dx = dx; vu_dz = dz;
 	if (pr_active) {   /* 27/12 : la prairie au crépuscule : son ciel, sa vallée et son sol ; les objets de la carte par-dessus, dans la même brume */
 		pr_camera(ex, ey, ez, cx, cy, cz, fov); pr_fond(temps_prairie); monde_tex_oublier(); BRUME = pr_brume(dx, dz); sceGuFog(14, 330, BRUME);
 	}
@@ -1460,6 +1462,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	if (he_dessine()) { int n = 0; for (int i = 0; i < nb_vus; i++) if (!he_masque(vus[i])) vus[n++] = vus[i]; nb_vus = n; }   /* 28/12 : personne devant l'objectif */
 #endif
 	if (so_ok) for (int i = 0; i < nb_vus; i++) if (vus[i]->type == T_M23 || vus[i]->type == T_FARDC) soldat_rythme(vus[i], dt_image);
+	if (li_allege > 0) { int n = 0; for (int i = 0; i < nb_vus; i++) if (!vus[i]->cache) vus[n++] = vus[i]; nb_vus = n; }
 	monde_ombres_debut();
 	for (int i = 0; i < nb_vus; i++) {
 		Perso *p = vus[i];
@@ -1499,12 +1502,13 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		sceGumUpdateMatrix();
 		/* LOD : au-delà de 14 m, version allégée (même squelette, mêmes animations) ; pas de mélange au-delà de 30 m */
 		float d2 = qx * qx + qz * qz;
+		const float zl = fov / FOV_NORMAL, dv = d2 * (zl < 1 ? zl * zl : 1);   /* distance vue à travers la lunette : le sniper garde des soldats détaillés */
 		const Modele *mo = (d2 > LOD_PERSO * LOD_PERSO && p->m->loin) ? p->m->loin : (d2 < LOD_PROCHE * LOD_PROCHE && p->m->proche) ? p->m->proche : p->m;
-		float md = monde_detail(); if (p->m->rang && md < 0.7f) md = 0.7f; md *= md;   /* image très chargée : versions légères plus tôt ; les nouveaux soldats, déjà légers, gardent leur forme jusqu'à 21 m */
+		float md = monde_detail(); if (p->m->rang && md < 0.7f) md = 0.7f; md *= md; if (li_allege > 0) md *= 1 - 0.75f * li_allege;   /* image très chargée : versions légères plus tôt ; les nouveaux soldats, déjà légers, gardent leur forme jusqu'à 21 m */
 		if (p->m->proche && p->m->proche->moyen) {   /* v1.0 : même modèle à toutes les distances (pas de saut d'apparence à 9 m ni à 16 m) */
 			const Modele *q = p->m->proche;
 			float lk = p->taille > 0 ? 0.45f : 1;   /* 24/12 : la foule s'allège plus tôt */
-			mo = d2 < LOD_PROCHE * LOD_PROCHE * lk && !(groupe_serre && cine_actif) ? q : (d2 < LOD_PERSO * LOD_PERSO * lk * md || !q->moyen->loin) ? q->moyen : q->moyen->loin;
+			mo = dv < LOD_PROCHE * LOD_PROCHE * lk * (1 - 0.6f * li_allege) && !(groupe_serre && cine_actif) ? q : (dv < LOD_PERSO * LOD_PERSO * lk * md || !q->moyen->loin) ? q->moyen : q->moyen->loin;
 		}
 		{ float z = fov / FOV_NORMAL; if (d2 * z * z > LOD_SILHOUETTE * LOD_SILHOUETTE * (k12_helico ? 0.36f : 1) * md && mo->loin) mo = mo->loin; }   /* 27/12 : silhouette (environ 700 triangles) ; la lunette rapproche, elle garde la version précédente */
 		/* v1.1 : au-delà de 18 m, les personnages sont plus lumineux (ils se détachaient mal du décor, surtout sous le ciel couvert) */

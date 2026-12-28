@@ -631,8 +631,12 @@ static void pousser_une_passe(float *x, float *z, float r, int *bouge) {
 }
 
 int monde_vue_libre(float ax, float ay, float az, float bx, float by, float bz) {
+	const float vx = bx - ax, vz = bz - az, lon = sqrtf(vx * vx + vz * vz), x0 = ax < bx ? ax : bx, x1 = ax < bx ? bx : ax, z0 = az < bz ? az : bz, z1 = az < bz ? bz : az;
 	for (int k = 0; k < nb_boites; k++) {
 		Boite *b = &boites[k];
+		/* 28/12 : boîte loin du segment, écartée sans calcul de rotation (même résultat, plusieurs fois plus vite) */
+		const float r = b->hx + b->hz, px = b->cx - ax, pz = b->cz - az;
+		if (b->cx + r < x0 || b->cx - r > x1 || b->cz + r < z0 || b->cz - r > z1 || fabsf(px * vz - pz * vx) > r * lon + 1e-3f) continue;
 		/* segment dans le repère local de la boîte, test de franchissement (méthode des dalles) */
 		float ex = ax - b->cx, ez = az - b->cz, fx = bx - b->cx, fz = bz - b->cz;
 		float l0x = ex * b->c - ez * b->s, l0z = ex * b->s + ez * b->c;
