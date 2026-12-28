@@ -38,6 +38,7 @@ typedef struct {
 	const char *nom, *calibre; int chargeur, tir;                                /* tir : 0 coup par coup, 1 rafale, 2 à pompe */
 	float cadence, recul, monte, ecart, flamme, fumee, impact, recharge; int son; float volume; int douille;      /* coups par seconde ; dispersion en radians ; douille : 0 aucune, 1 courte, 2 longue, 3 cartouche */
 	int icone; } HArme;                                  /* icone : case dans la planche des silhouettes */
+extern int he_detonateur;      /* 1 : la bombe est posée, il n'a plus que le détonateur en main */
 extern HArme he_armes[NB_HA]; extern int he_balles[NB_HA], he_reserve[NB_HA];      /* chargeur et munitions : recopiés du jeu avant chaque image, rendus après */
 int he_armes_charger(const char *chemin, const char *icones);
 void he_arme_dessiner(int arme, int finesse, const float *W, float glisse, const float *chargeur, int peinte);

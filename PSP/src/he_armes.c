@@ -20,8 +20,8 @@ Arme armes[NB_ARMES] = {
 	[HA_POMPE] = {0, {0}, {0}, {0}, {0}, {0}, {0}, "Fusil à pompe", "calibre 12", 6, 2, 1.15f, 2.30f, 2.10f, .055f, 1.70f, 2.0f, 1.0f, .52f, SON_TIR_POMPE, 1.0f, 3, 12},
 	[HA_SCORPION] = {0, {0}, {0}, {0}, {0}, {0}, {0}, "Scorpion", "7,65 x 17 mm", 20, 1, 14.0f, .42f, .55f, .024f, .60f, .5f, .45f, 1.9f, SON_TIR_PM, .66f, 1, 13},
 	[HA_PISTOLET] = {0, {0}, {0}, {0}, {0}, {0}, {0}, "Pistolet", ".45 ACP", 7, 0, 5.0f, .95f, 1.60f, .012f, .75f, .7f, .7f, 1.7f, SON_TIR_PISTOLET, .78f, 1, 14},
-	[HA_GRENADE] = {.famille = F_MACHETTE, .bout = {.012f, .30f, .04f}, .fil = {.012f, .27f, 0}, .milieu = {.012f, .29f, .02f}, .nom = "Grenade", .calibre = "", .icone = -1},
-	[HA_BOMBE] = {.famille = F_MACHETTE, .bout = {.012f, .30f, .04f}, .fil = {.012f, .27f, 0}, .milieu = {.012f, .29f, .02f}, .nom = "Bombe", .calibre = "", .icone = -1},
+	[HA_GRENADE] = {.famille = F_MACHETTE, .bout = {.012f, .30f, .04f}, .fil = {.012f, .27f, 0}, .milieu = {.012f, .29f, .02f}, .nom = "Grenade", .calibre = "", .icone = 15},
+	[HA_BOMBE] = {.famille = F_MACHETTE, .bout = {.012f, .30f, .04f}, .fil = {.012f, .27f, 0}, .milieu = {.012f, .29f, .02f}, .nom = "Bombe", .calibre = "", .icone = 16},
 };
 static const char *const FICHIER[NB_ARMES] = {"machette", "ak", "svd", "vss", "pompe", "scorpion", "pistolet"};      /* noms dans data/heros_armes.bin */
 
@@ -50,16 +50,17 @@ int he_armes_charger(const char *chemin, const char *ic) {
 static void poser(const float *m) {
 	ScePspFMatrix4 b; b.x.x = m[0] * ech; b.x.y = m[4] * ech; b.x.z = m[8] * ech; b.x.w = 0; b.y.x = m[1] * ech; b.y.y = m[5] * ech; b.y.z = m[9] * ech; b.y.w = 0; b.z.x = m[2] * ech; b.z.y = m[6] * ech; b.z.z = m[10] * ech; b.z.w = 0; b.w.x = m[3]; b.w.y = m[7]; b.w.z = m[11]; b.w.w = 1; sceGumMultMatrix(&b);
 }
-/* grenade (corps, bouchon, cuillère) et bombe (pain, sangle, boîtier) dans la main droite : des pavés arrondis, sans texture */
+int he_detonateur;
+/* grenade (corps, bouchon, cuillère), bombe (pain, sangle, boîtier) et détonateur (boîtier, bouton, antenne) dans la main droite : des pavés arrondis, sans texture */
 static void explosif(int i, const float *W) {
-	static const float FORMES[2][3][6] = {{{0, 0, 0, .031f, .042f, .031f}, {0, .047f, 0, .012f, .016f, .012f}, {.024f, .030f, 0, .004f, .032f, .010f}}, {{0, 0, .03f, .035f, .055f, .105f}, {0, 0, .03f, .037f, .057f, .012f}, {.041f, 0, .03f, .010f, .022f, .030f}}};
-	static const u32 TEINTES[2][3] = {{0xff3c5434, 0xff585c60, 0xff34444c}, {0xff7898a8, 0xff20262a, 0xff404448}}; enum { M = 8, N = 5 }; typedef struct { u32 c; float nx, ny, nz, x, y, z; } SommetF;
+	static const float FORMES[3][3][6] = {{{0, 0, 0, .031f, .042f, .031f}, {0, .047f, 0, .012f, .016f, .012f}, {.024f, .030f, 0, .004f, .032f, .010f}}, {{0, 0, .03f, .035f, .055f, .105f}, {0, 0, .03f, .037f, .057f, .012f}, {.041f, 0, .03f, .010f, .022f, .030f}}, {{0, .010f, 0, .017f, .050f, .024f}, {.002f, .034f, .018f, .010f, .012f, .010f}, {0, .095f, -.014f, .0025f, .048f, .0025f}}};
+	static const u32 TEINTES[3][3] = {{0xff3c5434, 0xff585c60, 0xff34444c}, {0xff3c5464, 0xff181c20, 0xff2c3034}, {0xff2a2e32, 0xff2020b0, 0xff505458}}; const int f0 = i == HA_BOMBE && he_detonateur ? 2 : i - HA_GRENADE; enum { M = 8, N = 5 }; typedef struct { u32 c; float nx, ny, nz, x, y, z; } SommetF;
 	sceGuDisable(GU_TEXTURE_2D); sceGumPushMatrix(); { ScePspFMatrix4 b; b.x.x = W[0]; b.x.y = W[4]; b.x.z = W[8]; b.x.w = 0; b.y.x = W[1]; b.y.y = W[5]; b.y.z = W[9]; b.y.w = 0; b.z.x = W[2]; b.z.y = W[6]; b.z.z = W[10]; b.z.w = 0; b.w.x = W[3]; b.w.y = W[7]; b.w.z = W[11]; b.w.w = 1; sceGumMultMatrix(&b); }
 	SommetF *v = sceGuGetMemory(3 * M * N * 6 * sizeof(SommetF)); int k = 0; const float e = i == HA_GRENADE ? 1 : .35f;      /* 1 : ellipsoïde ; plus petit : coins à peine arrondis */
 	for (int p = 0; p < 3; p++) for (int a = 0; a < M; a++) for (int b = 0; b < N; b++) for (int q = 0; q < 6; q++) {
-		static const u8 A[6] = {0, 1, 1, 0, 1, 0}, B[6] = {0, 0, 1, 0, 1, 1}; float t = (a + A[q] + .5f) * 2 * PI / M, u = -PI / 2 + (b + B[q]) * PI / N, x = cosf(u) * cosf(t), y = sinf(u), z = cosf(u) * sinf(t); const float *f = FORMES[i - HA_GRENADE][p]; float s = p ? .35f : e;
+		static const u8 A[6] = {0, 1, 1, 0, 1, 0}, B[6] = {0, 0, 1, 0, 1, 1}; float t = (a + A[q] + .5f) * 2 * PI / M, u = -PI / 2 + (b + B[q]) * PI / N, x = cosf(u) * cosf(t), y = sinf(u), z = cosf(u) * sinf(t); const float *f = FORMES[f0][p]; float s = p ? .35f : e;
 		#define ARRONDI(w) ((w) < 0 ? -powf(-(w), s) : powf((w), s))
-		v[k++] = (SommetF){TEINTES[i - HA_GRENADE][p], x, y, z, .020f + f[0] + ARRONDI(x) * f[3], .285f + f[1] + ARRONDI(y) * f[4], .012f + f[2] + ARRONDI(z) * f[5]};
+		v[k++] = (SommetF){TEINTES[f0][p], x, y, z, .020f + f[0] + ARRONDI(x) * f[3], .285f + f[1] + ARRONDI(y) * f[4], .012f + f[2] + ARRONDI(z) * f[5]};
 		#undef ARRONDI
 	}
 	sceGuDisable(GU_CULL_FACE); sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, k, 0, v); sceGuEnable(GU_CULL_FACE); sceGumPopMatrix(); sceGuEnable(GU_TEXTURE_2D);

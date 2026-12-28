@@ -108,7 +108,25 @@ for i in range(n):
         for j in range(np_): q = struct.unpack_from('<4H', G, p + 4); p += 12 + (q[0] * 14 + 3 & ~3) + (q[1] * 2 + 3 & ~3)
     L[nom] = G[a:p]
 assert p == len(G); choix = 'machette ak svd vss pompe scorpion pistolet'.split(); ecrire('heros_armes.bin', b'ARM1' + struct.pack('<If', len(choix), ECH) + b''.join(L[c] for c in choix))
-ecrire('heros_icones.bin', lire('icones.bin')); ecrire('heros_tirs.bin', lire('tirs.bin'))
+def icones(b):   # la grenade et la bombe du jeu, dessinées dans les cases 15 et 16 de la planche (85 x 42) ; mêmes gris que les autres
+    pal = np.frombuffer(b, np.uint8, 1024, 16).reshape(256, 4).astype(int); q = np.frombuffer(b, np.uint8, 65536, 1040).reshape(32, 16, 8, 16).transpose(0, 2, 1, 3).reshape(256, 256).copy(); S = 6
+    def dessin(formes, cap, pas):      # pavés arrondis (centre, demi-tailles, arrondi, gris), vus de trois quarts ; S x S points par pixel
+        L, H = 85 * S, 42 * S; G = np.zeros((H, L)); Z = np.full((H, L), -9.); s, c = np.sin(cap), np.cos(cap)
+        for x0, y0, z0, ax, ay, az, e, g, rayures in formes:
+            A = np.array([ax, ay, az])
+            if e == 1: u, v = np.meshgrid(np.linspace(-np.pi / 2, np.pi / 2, 700), np.linspace(0, 2 * np.pi, 1400)); n = np.stack([np.cos(u) * np.cos(v), np.sin(u), np.cos(u) * np.sin(v)], -1).reshape(-1, 3); P = n * A; n = n / A; v = v.ravel(); y = P[:, 1] / ay
+            else:      # les six faces d'un pavé, coins arrondis
+                w = np.linspace(-1, 1, 420); a, b = [x.ravel() for x in np.meshgrid(w, w)]; F = np.concatenate([np.insert(np.stack([a, b], -1), k, s0, 1) for k in range(3) for s0 in (-1, 1)]) * A; r = e * A.min(); I = np.clip(F, r - A, A - r); n = F - I; n /= np.linalg.norm(n, axis=1, keepdims=True); P = I + n * r; v = y = P[:, 0] * 0
+            n = n / np.linalg.norm(n, axis=-1, keepdims=True); X, Y, D = (x0 + P[:, 0]) * c - (z0 + P[:, 2]) * s, y0 + P[:, 1], (x0 + P[:, 0]) * s + (z0 + P[:, 2]) * c; lum = np.clip(-.42 * (n[:, 0] * c - n[:, 2] * s) + .62 * n[:, 1] + .55 * (n[:, 0] * s + n[:, 2] * c), 0, 1) * .62 + .40
+            if rayures: lum = lum * np.where((abs((y * 3.5) % 1 - .5) > .42) | (abs((v / np.pi * 5) % 1 - .5) > .43), .62, 1)
+            i, j = np.clip((H / 2 - Y * pas * S).astype(int), 0, H - 1).ravel(), np.clip((L / 2 + X * pas * S).astype(int), 0, L - 1).ravel(); o = np.argsort(D.ravel()); i, j, d, w = i[o], j[o], D.ravel()[o], (lum * g).ravel()[o]; k = d > Z[i, j]; i, j, d, w = i[k], j[k], d[k], w[k]; Z[i, j] = d; G[i, j] = w
+        m = (Z > -9).astype(float); r = lambda x: x.reshape(42, S, 85, S).mean((1, 3)); A = r(m); return r(G * m) / np.maximum(A, 1e-6), A
+    grenade = dessin([(0, -.012, 0, .031, .040, .031, 1, 205, 1), (0, .034, 0, .013, .012, .013, .4, 170, 0), (.018, .044, 0, .016, .004, .008, .4, 235, 0), (.034, .014, 0, .0035, .032, .008, .4, 235, 0), (-.022, .044, 0, .010, .010, .002, .7, 225, 0), (-.022, .044, .002, .0065, .0065, .002, .7, 40, 0)], .30, 330)
+    bombe = dessin([(-.050, -.006, 0, .023, .044, .022, .22, 225, 0), (0, -.006, 0, .023, .044, .022, .22, 225, 0), (.050, -.006, 0, .023, .044, .022, .22, 225, 0), (0, -.030, .001, .077, .006, .026, .2, 90, 0), (0, .020, .001, .077, .006, .026, .2, 90, 0), (0, -.004, .024, .030, .021, .010, .2, 120, 0), (-.004, .001, .034, .017, .009, .002, .2, 250, 0), (.020, -.013, .034, .004, .004, .002, .8, 235, 0), (.026, .038, .022, .0022, .024, .002, .5, 235, 0)], .22, 330)
+    for k, (g, a) in ((15, grenade), (16, bombe)):
+        c = np.concatenate([np.repeat(g[..., None], 3, -1), a[..., None] * 255], -1); d = (((c[..., None, :] - pal) * [.6, .6, .6, 1.4]) ** 2).sum(-1); d[a < .02] = (pal[:, 3] * 9.) ** 2 + 1; q[k // 3 * 42:k // 3 * 42 + 42, k % 3 * 85:k % 3 * 85 + 85] = d.argmin(-1)
+    return b[:1040] + q.reshape(32, 8, 16, 16).transpose(0, 2, 1, 3).tobytes()
+ecrire('heros_icones.bin', icones(lire('icones.bin'))); ecrire('heros_tirs.bin', lire('tirs.bin'))
 
 # ---- bruits : 65 dans le jeu, onze de la prairie à la suite (même ordre que dans src/son.h) ----
 def sons(b):

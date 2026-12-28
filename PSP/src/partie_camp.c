@@ -207,6 +207,24 @@ static int m15_k, m15_groupe; static float m15_sonne;
 static void grot(int k, float lat, float *x, float *z) { if (k < 1) k = 1; if (k > N_GROTTE - 2) k = N_GROTTE - 2; float dx = GROTTE[k + 1][0] - GROTTE[k - 1][0], dz = GROTTE[k + 1][1] - GROTTE[k - 1][1], l = sqrtf(dx * dx + dz * dz) + 1e-3f; *x = GROTTE[k][0] + dz / l * lat; *z = GROTTE[k][1] - dx / l * lat; }
 static float grot_cap(int k) { if (k > N_GROTTE - 2) k = N_GROTTE - 2; return angle_vers(GROTTE[k + 1][0] - GROTTE[k][0], GROTTE[k + 1][1] - GROTTE[k][1]); }
 static int grot_pres(float x, float z) { int b = 0; float bd = 1e9f; for (int i = 0; i < N_GROTTE; i++) { float dx = GROTTE[i][0] - x, dz = GROTTE[i][1] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = i; } } return b; }
+#ifndef PORTABLE
+/* 28/12 : vue par-dessus l'épaule : l'objectif reste dans le tube. Largeur et voûte : les formules de outils/plan_passage.py (demi_largeur) et decor_passage.py (profil), au plus étroit de leurs irrégularités */
+static float grot_doux(float t, float a, float b) { t = (t - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
+static float grot_large(float k, float x, float z) {
+	static const float S[2][3] = {{30, -50, 5.2f}, {-64, -72, 5.6f}}; float w = 2 + .32f * sinf(k * .37f) + .18f * sinf(k * .91f + 1), b = fminf(k, N_GROTTE - 1 - k);
+	for (int i = 0; i < 2; i++) w += (S[i][2] - 2) * (1 - grot_doux(hypotf(x - S[i][0], z - S[i][1]), 2, 11)); return w + .7f * (1 - grot_doux(b, 0, 5));
+}
+static void grotte_camera(float *x, float *y, float *z) {
+	int k = grot_pres(patrick->x, patrick->z); if (k <= 1 || k >= N_GROTTE - 2 || hypotf(GROTTE[k][0] - patrick->x, GROTTE[k][1] - patrick->z) > grot_large(k, patrick->x, patrick->z) + .5f) return;      /* il est dehors */
+	float m = 1e9f, cx = 0, cz = 0, nx = 0, nz = 0, q = 0; int i0 = k > 5 ? k - 5 : 0, i1 = k < N_GROTTE - 6 ? k + 5 : N_GROTTE - 1;
+	for (int i = i0; i < i1; i++) {      /* le point de l'axe le plus proche de l'objectif */
+		float ax = GROTTE[i][0], az = GROTTE[i][1], dx = GROTTE[i + 1][0] - ax, dz = GROTTE[i + 1][1] - az, l = dx * dx + dz * dz, t = ((*x - ax) * dx + (*z - az) * dz) / l; t = t < 0 ? 0 : t > 1 ? 1 : t; float px = ax + dx * t, pz = az + dz * t, e = hypotf(*x - px, *z - pz);
+		if (e < m) { m = e; cx = px; cz = pz; q = i + t; if (e > 1e-3f) { nx = (*x - px) / e; nz = (*z - pz) / e; } }
+	}
+	float w = grot_large(q, cx, cz), h = (2.75f + .45f * sinf(q * .53f) + .30f * (w - 2)) * .94f, y0 = monde_sol(cx, cz), hc = *y - y0; if (hc > h * .84f) { hc = h * .84f; *y = y0 + hc; }
+	float c = hc < .70f * h ? .95f : .95f - (hc - .70f * h) / (.25f * h) * .37f, large = w * c - .28f; if (large < .3f) large = .3f; if (m > large) { *x = cx + nx * large; *z = cz + nz * large; }
+}
+#endif
 static void grot_m23(int k, int n, int machettes, int alerte) { for (int i = 0; i < n; i++) { float x, z; grot(k + (i / 2) * 2, (i & 1 ? 0.8f : -0.8f) * (n > 1), &x, &z); Perso *q = k12_m23(x, z, grot_cap(k) + PI, alerte); if (!q) continue; if (i < machettes) { a_la_machette(q); q->pv = DIF->pv * 7 / 10; } else q->k_loin = 9; } }
 static void m15_pierres(int oui) { monde_boites_reset(); camp_pierres = oui; if (oui) { float x, z; grot(M15_BOUCHON, 0, &x, &z); monde_boite_ajouter(x, z, 3.0f, 0.9f, grot_cap(M15_BOUCHON), 3.2f); } static const AbriPlan s1[] = {{AB_CAISSES, 32.5f, -51.5f, 0.6f}, {AB_SACS, -61.5f, -71.0f, PI2}, {AB_CAISSES, -65.5f, -74.5f, PI2}, {AB_MUNITIONS, 29.5f, -47.2f, 0}}; ABRIS(s1); }
 static const Plan M15_A[] = {{R_M15_A1, 4.2f, p2_plan}, {R_M15_A2, 2.8f, p2_plan}, {R_M15_A3, 3.0f, p2_plan}};

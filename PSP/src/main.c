@@ -241,6 +241,11 @@ enum { he_ok = 0 };
 static int he_ok;        /* data/heros*.bin sont là */
 #endif
 static int vue_choix;    /* options : 0 à l'épaule, 1 en recul, 2 tout près, 3 première personne (comme avant) */
+#ifdef TEST_FICHIER   /* test : mission et étape lues dans ms0:/essai.txt (« mission=5 », « etape=2 ») : un seul programme pour tous les essais */
+static int essai(const char *nom, int d) { char l[64]; int n = strlen(nom); FILE *f = fopen("ms0:/essai.txt", "r"); if (f) { while (fgets(l, sizeof l, f)) if (!strncmp(l, nom, n) && l[n] == '=') d = atoi(l + n + 1); fclose(f); } return d; }
+#define TEST_MISSION essai("mission", 1)
+#define TEST_ETAPE essai("etape", 0)
+#endif
 static int he_actif(void), he_vise_lunette(void), he_couche(void), he_montre(void), he_dessine(void);
 static float he_cap_tir(void), he_cap_corps(void), he_yeux(void); static void he_neuf(void), he_habit(int soldat), he_canon(float *x, float *y, float *z), he_main(float *x, float *y, float *z), he_arrivee(const float *vers, float *ex, float *ey, float *ez), he_feu(float x, float y, float z, int sol), he_angles_tir(float *a, float *h);
 static void b_rail(void); static int b_tir_helico(float bx, float by, float bz); static int b_fig_balle(float ax, float az, float *bx, float *by, float *bz); static int b_fig_visibles(Perso **l, float ex, float ez, float dx, float dz); static void b_fig_souffle(float x, float z, int de_patrick); static void b_charger(void); static void b_rendre(void); static void b_faisceau(float ex, float ez, float dx, float dz);
@@ -867,7 +872,7 @@ static void exploser(float x, float y, float z) {
 }
 static void maj_armes(Perso *p, u32 appuye, float dt) {
 	if (chg_t > 0) { chg_t -= dt; if (chg_t < 0) chg_t = 0; }
-	if (armes_annonce > 0 && !cine_actif && (armes_annonce -= dt) < 5) { armes_annonce = 0; annoncer("Les FARDC t'ont donné leurs armes ! Gauche / Droite : changer d'arme", 6); }
+	if (armes_annonce > 0 && !cine_actif && (armes_annonce -= dt) < 5) { armes_annonce = 0; annoncer(he_ok ? "Les FARDC t'ont donné leurs armes ! Croix haut : changer, maintenir : choisir" : "Les FARDC t'ont donné leurs armes ! Gauche / Droite : changer d'arme", 6); }
 	if (coup_cd > 0) coup_cd -= dt;
 	if (arme == 1 && !he_actif() && chg_t <= 0 && coup_t <= 0 && coup_cd <= 0 && (appuye & PSP_CTRL_RTRIGGER)) { coup_t = 0.45f; coup_cd = 0.65f; coup_fait = 0; son_jouer(SON_SWISH, 0.7f, 0.1f); }
 	if (coup_t > 0) { float u = 1 - coup_t / 0.45f; coup_t -= dt; if (!coup_fait && u > 0.4f) { coup_fait = 1; frapper(p); } }
@@ -1445,6 +1450,9 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	/* ombres rondes sous les personnages (avant eux : mélangées sur le sol) */
 	Perso *vus[MAX_PERSOS + 32]; int nb_vus = nb_persos; for (int i = 0; i < nb_persos; i++) vus[i] = &persos[i];
 	nb_vus += ville_visibles(vus + nb_persos, ex, ez, dx, dz);   /* 24/12 : la foule */
+#ifndef PORTABLE
+	if (he_dessine()) { int n = 0; for (int i = 0; i < nb_vus; i++) if (!he_masque(vus[i])) vus[n++] = vus[i]; nb_vus = n; }   /* 28/12 : personne devant l'objectif */
+#endif
 	if (so_ok) for (int i = 0; i < nb_vus; i++) if (vus[i]->type == T_M23 || vus[i]->type == T_FARDC) soldat_rythme(vus[i], dt_image);
 	monde_ombres_debut();
 	for (int i = 0; i < nb_vus; i++) {
@@ -1461,7 +1469,7 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 	k12_ombres_engins(ex, ez); monde_abris_ombres(ex, ez);
 	monde_ombres_fin();
 #ifndef PORTABLE
-	if (he_dessine()) { acteurs_ombres(); monde_tex_oublier(); }   /* 28/12 : son ombre a sa silhouette */
+	if (he_dessine()) { acteurs_ombres(); sceGuDisable(GU_TEXTURE_2D); monde_tex_oublier(); }   /* 28/12 : son ombre a sa silhouette ; sans texture ensuite, sinon les vêtements unis du premier habitant dessiné sont noirs */
 #endif
 	/* personnages */
 	lumieres(); perso_tex_oublier(); perso_stat_tris = perso_stat_appels = 0;
@@ -1934,9 +1942,9 @@ static void hud_arme(int visee) {
 	port_posture(accroupi);
 	if (accroupi && !va_actif())
 #else
-	if (accroupi)
+	if (he_posture_nom())
 #endif
-	{ hud_rect(76, 250, 56, 14, 0x78000000); hud_texte(104, 251, he_couche() ? "Couché" : "Accroupi", 1, HUD_JAUNE, 1); }
+	{ hud_rect(76, 250, 56, 14, 0x78000000); hud_texte(104, 251, he_posture_nom(), 1, HUD_JAUNE, 1); }
 #ifdef PORTABLE
 	va_cercle();
 #endif
@@ -2795,6 +2803,9 @@ int main(void) {
 #endif
 
 					feu_maj(dt, patrick->x, patrick->z);
+#ifdef TEST_ARMES   /* test : toutes les armes, l'arme n en main */
+					{ static int fait; if (!fait && !cine_actif) { fait = 1; armer(30, 240, 4); armes_donner(0); armes_remplir(); arme = arme_voulue = TEST_ARMES; } }
+#endif
 #ifdef TEST_PX   /* test : après 1 s, Patrick est placé en (TEST_PX, TEST_PZ) regardant TEST_PA (radians) */
 					{ static float tp; static int fait; tp += dt; if (!fait && tp > 1.0f) { fait = 1; patrick->x = patrick->ox = TEST_PX; patrick->z = patrick->oz = TEST_PZ; patrick->y = monde_sol(TEST_PX, TEST_PZ); patrick->a = TEST_PA; } }
 #endif
@@ -2953,12 +2964,12 @@ int main(void) {
 			}
 			if (pr_active) { pr_image(1); monde_tex_oublier(); perso_tex_oublier(); }   /* lueur du soir et bords assombris, avant le HUD */
 #ifndef CAPTURE_SANS_HUD
+#ifndef PORTABLE
+			if (he_planche && scene == S_JEU) he_planche_ecran(); else   /* la planche des armes prend la place de l'affichage */
+#endif
 			if (en_ligne) ligne_hud(appuye_menu, visee);
 			else if (!balade && scene != S_LIGNE) dessiner_hud(visee);
 			else if (scene == S_JEU) balade_hud(temps_scene);
-#ifndef PORTABLE
-			if (he_planche && scene == S_JEU) he_planche_ecran();
-#endif
 #ifdef TEST_BALADE
 			{ static int im; if (++im % 30 == 0) { FILE *fs = fopen("ms0:/stats.txt", "a"); if (fs) { fprintf(fs, "decor %d tris %d appels, persos %d tris, ips %.1f\n", monde_stat_tris, monde_stat_appels, perso_stat_tris, ips_lisse); fclose(fs); } } }
 #endif

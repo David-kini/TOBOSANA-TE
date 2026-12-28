@@ -272,7 +272,7 @@ void acteurs_ombres(void) {
 		const Acteur *a = vus[i]; if (loin[i] > 22) break;
 		if (!fait) {
 			fait = 1; sceGuClearStencil(0); sceGuClear(GU_STENCIL_BUFFER_BIT); sceGuEnable(GU_STENCIL_TEST); sceGuStencilFunc(GU_EQUAL, 0, 0xff); sceGuStencilOp(GU_KEEP, GU_KEEP, GU_INCR);
-			sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING); sceGuEnable(GU_DEPTH_TEST); sceGuDepthMask(1); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+			sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING); sceGuEnable(GU_DEPTH_TEST); sceGuDepthMask(1); sceGuDisable(GU_CULL_FACE); sceGuDisable(GU_FOG); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); if (!pr_active) sceGuDepthOffset(160);      /* devant la route et les bosses du sol des villes */
 		}
 		float k = (.30f + .70f * a->sol) * borner((22 - loin[i]) / 6, 0, 1), sx = he_ombre_x, sz = he_ombre_z; sceGuColor((u32)(118 * k) << 24 | 0x100a0c);
 		float px = (terrain_y(a->pos.x + 1.5f, a->pos.z) - terrain_y(a->pos.x - .5f, a->pos.z)) / 2, pz = (terrain_y(a->pos.x, a->pos.z + 1) - terrain_y(a->pos.x, a->pos.z - 1)) / 2; px = borner(px, -.5f, .5f); pz = borner(pz, -.5f, .5f);      /* le bord d'un perron n'est pas une pente */
@@ -281,7 +281,7 @@ void acteurs_ombres(void) {
 		const Perso *q = &persos[a->perso]; sceGumPushMatrix(); sceGumScale(&(ScePspFVector3){ech, ech, ech}); for (int j = 0; j < q->nb; j++) { const Element *z = &elements[q->e[j]]; morceaux(z->m[2], z->nb[2], peaux[i]); } sceGumPopMatrix(); if (a->arme >= 0 && !a->vide) arme_dessiner(a->arme, 2, tenues[i][0], 0, 0, 0);
 	}
 	if (!fait) return;
-	sceGumLoadIdentity(); sceGumUpdateMatrix(); sceGuDisable(GU_STENCIL_TEST); sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_DEPTH_TEST); sceGuDepthMask(0); sceGuEnable(GU_CULL_FACE); sceGuEnable(GU_FOG); sceGuDisable(GU_BLEND); sceGuColor(0xffffffff);
+	sceGuDepthOffset(0); sceGumLoadIdentity(); sceGumUpdateMatrix(); sceGuDisable(GU_STENCIL_TEST); sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_DEPTH_TEST); sceGuDepthMask(0); sceGuEnable(GU_CULL_FACE); sceGuEnable(GU_FOG); sceGuDisable(GU_BLEND); sceGuColor(0xffffffff);
 }
 
 void acteurs_dessiner(void) {

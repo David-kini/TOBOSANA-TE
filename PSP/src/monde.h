@@ -51,6 +51,9 @@ void monde_ruine(float k);                       /* 0 = debout, 1 = tas de déco
 void monde_ruine_reset(void);                    /* remet la maison debout */
 void monde_plantes_ecarter(const float (*d)[3], int nd);   /* 28/12 : cache les plantes basses dans ces disques (x, z, rayon) le temps d'un plan filmé */
 void monde_plantes_remettre(void);
+void monde_feuilles_ecarter(const float (*s)[4], int ns);   /* 28/12 : cache les feuillages qui touchent ces sphères (x, y, z, rayon) : caméra par-dessus l'épaule ; monde_plantes_remettre() les remet */
+float monde_plein(const float *a, const float *b);   /* part libre du segment a-b avant le premier triangle plein du décor (linteau, plafond, toit) */
+int monde_pres_mur(float x, float z, float m);       /* mur ou maison à moins de m mètres */
 /* 24/12 : maisons où l'on entre (maisons.c). Repère de la maison : porte sur la face +z ; xd = centre de la porte, xf et xf2 = fenêtres de façade et du fond. */
 typedef struct { float cx, cz, c, s, hx, hz, h, y0, xd, xf, xf2; int habitee; } Maison;
 int monde_maisons_ouvrir(int n_max, const float (*exclus)[2], int nb_ex);   /* une fois, juste après monde_charger */

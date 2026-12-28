@@ -288,6 +288,75 @@ void monde_plantes_ecarter(const float (*d)[3], int nd) {
 	}
 	sceKernelDcacheWritebackAll();
 }
+/* 28/12 : caméra par-dessus l'épaule (heros.c) : une branche ou un buisson entre l'objectif et Patrick ne doit pas remplir l'écran. Les feuillages qui touchent une des sphères
+   (posées de l'objectif jusqu'à lui) se replient ; ils reviennent dès que la caméra s'éloigne. Même méthode que ci-dessus, avec la vraie distance au triangle */
+static float triangle_d2(const float *p, const float *a, const float *b, const float *c) {
+	const float ab[3] = {b[0] - a[0], b[1] - a[1], b[2] - a[2]}, ac[3] = {c[0] - a[0], c[1] - a[1], c[2] - a[2]}, ap[3] = {p[0] - a[0], p[1] - a[1], p[2] - a[2]};
+	#define PS(u, v) ((u)[0] * (v)[0] + (u)[1] * (v)[1] + (u)[2] * (v)[2])
+	const float d1 = PS(ab, ap), d2 = PS(ac, ap), aa = PS(ab, ab), cc = PS(ac, ac), bc = PS(ab, ac); float v, w, den = aa * cc - bc * bc;
+	v = den > 1e-9f ? (cc * d1 - bc * d2) / den : 0; w = den > 1e-9f ? (aa * d2 - bc * d1) / den : 0;
+	if (v < 0) { v = 0; w = cc > 0 ? d2 / cc : 0; } else if (w < 0) { w = 0; v = aa > 0 ? d1 / aa : 0; } else if (v + w > 1) { const float s = v + w; v /= s; w /= s; }
+	v = v < 0 ? 0 : v > 1 ? 1 : v; w = w < 0 ? 0 : w > 1 ? 1 : w; if (v + w > 1) { const float s = v + w; v /= s; w /= s; }
+	const float q[3] = {ap[0] - v * ab[0] - w * ac[0], ap[1] - v * ab[1] - w * ac[1], ap[2] - v * ab[2] - w * ac[2]}; return PS(q, q);
+	#undef PS
+}
+void monde_feuilles_ecarter(const float (*s)[4], int ns) {
+	enum { PORTEE = 3 };      /* un feuillage a son premier sommet à moins de 3 m de ce qu'il cache */
+	monde_plantes_remettre(); float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
+	for (int i = 0; i < ns; i++) { if (s[i][0] < x0) x0 = s[i][0]; if (s[i][0] > x1) x1 = s[i][0]; if (s[i][2] < z0) z0 = s[i][2]; if (s[i][2] > z1) z1 = s[i][2]; }
+	x0 -= PORTEE; x1 += PORTEE; z0 -= PORTEE; z1 += PORTEE; const int avant = nb_plis;
+	for (int m = 0; m < nm; m++) {
+		const Morceau *mo = &morceaux[m]; if (mo->cx + mo->r < x0 || mo->cx - mo->r > x1 || mo->cz + mo->r < z0 || mo->cz - mo->r > z1) continue;
+		const float k = mo->r / 32768; const int ix0 = (int)((x0 - mo->cx) / k), ix1 = (int)((x1 - mo->cx) / k), iz0 = (int)((z0 - mo->cz) / k), iz1 = (int)((z1 - mo->cz) / k);
+		for (int g = 0; g < mo->ng; g++) {
+			const Groupe *gr = &mo->g[g]; const int dr = gr->mat > 0 && gr->mat <= nb_tex ? tex[gr->mat - 1].drapeau : 0; if ((dr != 1 && dr != 3) || gr->lod == 2 || gr->lod == 5) continue;
+			for (int t = 0; t + 2 < gr->n; t += 3) {
+				SommetC16 *c = gr->c ? gr->c + t : 0; SommetT *v = gr->c ? 0 : gr->v + t; float p[3][3];
+				if (c) { if (c->x < ix0 || c->x > ix1 || c->z < iz0 || c->z > iz1) continue; for (int j = 0; j < 3; j++) { p[j][0] = mo->cx + c[j].x * k; p[j][1] = mo->cy + c[j].y * k; p[j][2] = mo->cz + c[j].z * k; } }
+				else { if (v->x < x0 || v->x > x1 || v->z < z0 || v->z > z1) continue; for (int j = 0; j < 3; j++) { p[j][0] = v[j].x; p[j][1] = v[j].y; p[j][2] = v[j].z; } }
+				int touche = 0; for (int i = 0; i < ns && !touche; i++) touche = triangle_d2(s[i], p[0], p[1], p[2]) < s[i][3] * s[i][3]; if (!touche) continue;
+				if (nb_plis == cap_plis) { int n2 = cap_plis ? cap_plis * 2 : 256; Pli *q = n2 > 4096 ? 0 : realloc(plis, n2 * sizeof *plis); if (!q) goto fini; plis = q; cap_plis = n2; }
+				Pli *q = &plis[nb_plis++]; q->compact = c != 0;
+				if (c) { q->v = c + 1; for (int j = 0; j < 2; j++) { q->p.s[j * 3] = c[j + 1].x; q->p.s[j * 3 + 1] = c[j + 1].y; q->p.s[j * 3 + 2] = c[j + 1].z; c[j + 1].x = c->x; c[j + 1].y = c->y; c[j + 1].z = c->z; } }
+				else { q->v = v + 1; for (int j = 0; j < 2; j++) { q->p.f[j * 3] = v[j + 1].x; q->p.f[j * 3 + 1] = v[j + 1].y; q->p.f[j * 3 + 2] = v[j + 1].z; v[j + 1].x = v->x; v[j + 1].y = v->y; v[j + 1].z = v->z; } }
+			}
+		}
+	}
+fini:
+	if (nb_plis > avant) sceKernelDcacheWritebackAll();
+}
+/* 28/12 : part libre du segment a-b avant le premier triangle plein du décor (linteau, plafond, toit, auvent : ce que les boîtes de collision ne disent pas), pour la caméra */
+float monde_plein(const float *a, const float *b) {
+	const float d[3] = {b[0] - a[0], b[1] - a[1], b[2] - a[2]}; float u = 1, lo[3], hi[3]; for (int j = 0; j < 3; j++) { lo[j] = fminf(a[j], b[j]); hi[j] = fmaxf(a[j], b[j]); }
+	for (int m = 0; m < nm; m++) {
+		const Morceau *mo = &morceaux[m]; if (mo->cx + mo->r < lo[0] || mo->cx - mo->r > hi[0] || mo->cz + mo->r < lo[2] || mo->cz - mo->r > hi[2] || mo->r <= 0) continue;
+		const float k = mo->r / 32768; const int x0 = (int)((lo[0] - mo->cx) / k), x1 = (int)((hi[0] - mo->cx) / k), y0 = (int)((lo[1] - mo->cy) / k), y1 = (int)((hi[1] - mo->cy) / k), z0 = (int)((lo[2] - mo->cz) / k), z1 = (int)((hi[2] - mo->cz) / k);
+		for (int g = 0; g < mo->ng; g++) {
+			const Groupe *gr = &mo->g[g]; if ((gr->mat > 0 && gr->mat <= nb_tex && tex[gr->mat - 1].drapeau) || gr->lod == 2 || gr->lod == 5) continue;
+			for (int t = 0; t + 2 < gr->n; t += 3) {
+				float p[3][3];
+				if (gr->c) {
+					const SommetC16 *c = gr->c + t; if ((c[0].y < y0 && c[1].y < y0 && c[2].y < y0) || (c[0].x < x0 && c[1].x < x0 && c[2].x < x0) || (c[0].x > x1 && c[1].x > x1 && c[2].x > x1) || (c[0].z < z0 && c[1].z < z0 && c[2].z < z0) || (c[0].z > z1 && c[1].z > z1 && c[2].z > z1) || (c[0].y > y1 && c[1].y > y1 && c[2].y > y1)) continue;
+					for (int j = 0; j < 3; j++) { p[j][0] = mo->cx + c[j].x * k; p[j][1] = mo->cy + c[j].y * k; p[j][2] = mo->cz + c[j].z * k; }
+				} else {
+					const SommetT *v = gr->v + t; if ((v[0].y < lo[1] && v[1].y < lo[1] && v[2].y < lo[1]) || (v[0].x < lo[0] && v[1].x < lo[0] && v[2].x < lo[0]) || (v[0].x > hi[0] && v[1].x > hi[0] && v[2].x > hi[0]) || (v[0].z < lo[2] && v[1].z < lo[2] && v[2].z < lo[2]) || (v[0].z > hi[2] && v[1].z > hi[2] && v[2].z > hi[2]) || (v[0].y > hi[1] && v[1].y > hi[1] && v[2].y > hi[1])) continue;
+					for (int j = 0; j < 3; j++) { p[j][0] = v[j].x; p[j][1] = v[j].y; p[j][2] = v[j].z; }
+				}
+				/* segment contre triangle (Möller-Trumbore), des deux côtés */
+				const float e[3] = {p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]}, f[3] = {p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]}, h[3] = {d[1] * f[2] - d[2] * f[1], d[2] * f[0] - d[0] * f[2], d[0] * f[1] - d[1] * f[0]};
+				const float det = e[0] * h[0] + e[1] * h[1] + e[2] * h[2]; if (fabsf(det) < 1e-7f) continue; const float n = 1 / det, s[3] = {a[0] - p[0][0], a[1] - p[0][1], a[2] - p[0][2]}, v = (s[0] * h[0] + s[1] * h[1] + s[2] * h[2]) * n; if (v < 0 || v > 1) continue;
+				const float q[3] = {s[1] * e[2] - s[2] * e[1], s[2] * e[0] - s[0] * e[2], s[0] * e[1] - s[1] * e[0]}, w = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) * n; if (w < 0 || v + w > 1) continue;
+				const float r = (f[0] * q[0] + f[1] * q[1] + f[2] * q[2]) * n; if (r > 0 && r < u) u = r;
+			}
+		}
+	}
+	return u;
+}
+/* une boîte de plus de 2 m de haut (mur, maison) à moins de m mètres de ce point ? */
+int monde_pres_mur(float x, float z, float m) {
+	for (int k = 0; k < nb_boites; k++) { const Boite *b = &boites[k]; const float ex = x - b->cx, ez = z - b->cz; if (b->h > 2 && fabsf(ex * b->c - ez * b->s) < b->hx + m && fabsf(ex * b->s + ez * b->c) < b->hz + m) return 1; }
+	return 0;
+}
 static void maisons_oublier(void);
 void monde_liberer(void) {
 	if (!morceaux) return;
