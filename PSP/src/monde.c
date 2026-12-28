@@ -52,6 +52,10 @@ static void choisir_tex(int mat) {
 }
 void monde_tex_oublier(void) { tex_actuelle = -1; }
 float monde_tan_h = 0.95f;   /* tangente du demi-champ horizontal (mise à jour par la caméra) */
+/* 27/12 : détail automatique. Grande foule + décor chargé (plus de 130 000 triangles) : les petites herbes et les modèles fins s'arrêtent plus près, peu à peu ; tout revient quand l'image s'allège */
+extern int perso_stat_tris; static float detail = 1;
+float monde_detail(void) { return detail; }
+static void regler_detail(void) { int t = perso_stat_tris + monde_stat_tris; if (t > 130000 && detail > 0.45f) detail -= 0.01f; else if (t < 108000 && detail < 1) detail += 0.005f; }
 #define LOD_PRES 48.0f        /* groupes « près seulement » (touffes, petits bouquets) dessinés à moins de 48 m */
 
 /* couleur du sol en (x, z), interpolée dans la grille du morceau */
@@ -329,7 +333,7 @@ static void dessiner_ombres_sol(int nb) {
 			int n1 = 0; const u16 *ix; const SommetT *sv;
 			if (j < nb) {
 				if ((vus[j] % nmc >= nmc / 2) != qi || (vus[j] / nmc >= nmc / 2) != qj) continue;
-				Morceau *m = &morceaux[vus[j]]; int pres = vus_d2[j] < (20 + m->r) * (20 + m->r);
+				Morceau *m = &morceaux[vus[j]]; int pres = vus_d2[j] < (20 + m->r) * (20 + m->r); if (detail < 0.99f && vus_d2[j] > (60 + 450 * (detail - 0.45f) + m->r) * (60 + 450 * (detail - 0.45f) + m->r)) continue;
 				n1 = pres ? m->part[0] + m->part[1] : m->part[2] + m->part[3]; ix = m->si + (pres ? 0 : m->part[0] + m->part[1]); sv = m->sv;
 			} else {
 				if (!pres_v || pres_x + 8 <= (qi - 1) * t || pres_x >= qi * t || pres_z + 8 <= (qj - 1) * t || pres_z >= qj * t) continue;
@@ -368,7 +372,7 @@ static void dessiner_poses(int nb) {
 }
 int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 	int nb = 0; tex_actuelle = -1;
-	monde_stat_tris = monde_stat_appels = monde_stat_tex = 0;
+	regler_detail(); monde_stat_tris = monde_stat_appels = monde_stat_tex = 0;
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumUpdateMatrix();
 	float k = monde_tan_h * 1.08f + 0.05f, kr = sqrtf(1 + k * k);
 	for (int i = 0; i < nm && nb < MAX_VUS; i++) {
@@ -404,13 +408,14 @@ int monde_dessiner(float px, float pz, float dx, float dz, float vue) {
 			int pris = 0;
 			for (int j = 0; j < nb; j++) {
 				Morceau *m = &morceaux[vus[j]];
-				if (mat && tex[mat - 1].court && vus_d2[j] > (100 + m->r) * (100 + m->r)) continue;   /* 27/12 : petites plantes, fruits, cadres de fenêtres : invisibles de si loin */
-				float lp = LOD_PRES + m->r; int pres = vus_d2[j] < lp * lp, pose = 0;
+				if (mat && tex[mat - 1].court && vus_d2[j] > (100 * detail + m->r) * (100 * detail + m->r)) continue;   /* 27/12 : petites plantes, fruits, cadres de fenêtres : invisibles de si loin */
+				if (detail < 0.99f && vus_d2[j] > (120 + 400 * (detail - 0.45f) + m->r) * (120 + 400 * (detail - 0.45f) + m->r)) continue;
+				float lp = LOD_PRES * detail + m->r; int pres = vus_d2[j] < lp * lp, pose = 0;
 				for (int g = 0; g < m->ng; g++) {
 					Groupe *gr = &m->g[g];
 					if (gr->mat != mat) continue;
 					if (gr->lod) {   /* 1 : < 48 m ; 2 : >= 48 m ; 3 : < 20 m ; 4 : 20 à 48 m ; 5 : >= 20 m (distance au morceau) */
-						int tres = vus_d2[j] < (20 + m->r) * (20 + m->r);
+						int tres = vus_d2[j] < (20 * detail + m->r) * (20 * detail + m->r);
 						if (gr->lod == 1 && !pres) continue;
 						if (gr->lod == 2 && pres) continue;
 						if (gr->lod == 3 && !tres) continue;
