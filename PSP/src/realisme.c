@@ -11,7 +11,7 @@
 #include "graphismes.h"
 #include "realisme.h"
 
-int rl_actif = 1; unsigned rl_us;
+int rl_actif = 1;
 static unsigned r1, r2, r3;   /* mémoire vidéo : 256x128 en 16 bits (demi-image), deux fois 128x68 en 32 bits */
 void rl_reserver(void) {
 	r1 = r2 = r3 = 0; if (pr_active) return;
@@ -24,7 +24,7 @@ static int permis(void) { return rl_actif && gfx->realisme && r1 && climat && !p
 /* ---------------------------------------------------------------- au chargement */
 /* La lumière vient d'en haut à gauche de la texture. Chaque point est remplacé par la couleur de la palette la plus proche de sa version éclaircie ou assombrie. */
 void rl_relief(u8 *px, int l, int h, const u32 *clut, int force) {   /* force : écart de lumière entre deux crans, sur 256 */
-	enum { N = 9 }; static u8 table[N][256]; u8 lu[256]; if (!rl_actif) return; unsigned t0 = sceKernelGetSystemTimeLow();
+	enum { N = 9 }; static u8 table[N][256]; u8 lu[256]; if (!rl_actif) return;
 	u8 *src = malloc(l * h); if (!src) return; memcpy(src, px, l * h);
 	for (int i = 0; i < 256; i++) { u32 c = clut[i]; lu[i] = ((c & 255) * 5 + (c >> 8 & 255) * 9 + (c >> 16 & 255) * 2) >> 4; }
 	/* palette rangée par clarté : on ne cherche qu'autour de la clarté voulue */
@@ -42,7 +42,7 @@ void rl_relief(u8 *px, int l, int h, const u32 *clut, int force) {   /* force : 
 		for (int x = 0; x < l; x++) { int g = (x + l - 1) & (l - 1), d = (x + 1) & (l - 1), e = (lu[p[d]] - lu[p[g]]) + (lu[bp[x]] - lu[hp[x]]) * 2;   /* pente : ce qui monte vers le bas et la droite fait face à la lumière */
 			int n = N / 2 + (e >= 0 ? (e + 9) / 18 : -((9 - e) / 18)); px[y * l + x] = table[n < 0 ? 0 : n >= N ? N - 1 : n][p[x]]; }
 	}
-	free(src); rl_us += sceKernelGetSystemTimeLow() - t0;
+	free(src);
 }
 static float hache(int x, int z) { u32 h = (u32)x * 374761393u + (u32)z * 668265263u; h = (h ^ h >> 13) * 1274126177u; return ((h ^ h >> 16) & 0xffff) * (1.0f / 65535); }
 static float bruit(float x, float z) {
@@ -142,44 +142,52 @@ static void faire_filets(void) {
 	free(b); for (int i = 0; i < 256; i++) filets_clut[i] = (u32)i << 24 | 0xffffff;
 	sceKernelDcacheWritebackRange(s, 64 * 64); sceKernelDcacheWritebackRange(filets_clut, sizeof filets_clut); filets = s;
 }
-#define SEC 26
+#define SEC 20
 static const float ANNEAU[] = {0, 1.2f, 2.2f, 3.4f, 5, 7, 9.5f, 12.5f, 16, 21, 28, 38, 54, 80, 130, 240, 560};
 #define NAN_ ((int)(sizeof ANNEAU / sizeof *ANNEAU))
-static void grille(int fmt, int taille, const void *v, int de, int a) {   /* triangles de l'anneau « de » à l'anneau « a » */
+static void grille(int fmt, const void *v, int de, int a) {   /* triangles de l'anneau « de » à l'anneau « a » */
 	u16 *ix = sceGuGetMemory((a - de) * SEC * 6 * 2); int k = 0;
 	for (int j = de; j < a; j++) for (int i = 0; i < SEC; i++) { u16 p = j * (SEC + 1) + i, q = p + SEC + 1; ix[k++] = p; ix[k++] = q; ix[k++] = p + 1; ix[k++] = p + 1; ix[k++] = q; ix[k++] = q + 1; }
-	(void)taille; sceGuDrawArray(GU_TRIANGLES, fmt | GU_INDEX_16BIT, k, ix, v);
+	sceGuDrawArray(GU_TRIANGLES, fmt | GU_INDEX_16BIT, k, ix, v);
 }
+static float tsin[512];   /* sinus par table : la fonction de la bibliothèque coûte trop cher pour des centaines de points d'eau par image */
+static inline float si(float x) { return tsin[(int)(x * 81.4873f + 40960) & 511]; }
+static inline float co(float x) { return tsin[(int)(x * 81.4873f + 41088) & 511]; }
 void rl_lac(float t, float niveau, float bord_z, float clair) {
-	faire_filets(); enum { NV = NAN_ * (SEC + 1) }; float so[3]; int plein = rl_soleil(so) && clair > .9f; t = fmodf(t, 3600);
+	faire_filets(); if (tsin[128] == 0) for (int i = 0; i < 512; i++) tsin[i] = sinf(i * 2 * PI / 512);
+	enum { NV = NAN_ * (SEC + 1) }; float so[3], sa[SEC + 1], ca[SEC + 1], eclat[SEC + 1]; int plein = rl_soleil(so) && clair > .9f; t = fmodf(t, 3600);
+	const float oeil = fmaxf(cam.pos.y - niveau, .1f), ouv = atanf(cam.th) * 1.15f + .12f + .9f * fabsf(cam.av.y), az = atan2f(so[0], so[2]); float nord = -1;
+	for (int i = 0; i <= SEC; i++) { float a = cam.cap - ouv + 2 * ouv * i / SEC, e = borner(cosf(a - az), 0, 1); sa[i] = sinf(a); ca[i] = cosf(a); eclat[i] = plein ? .10f + .55f * e * e : .07f; if (ca[i] > nord) nord = ca[i]; }
+	/* la nappe commence à bord_z : rien à faire si l'on regarde de l'autre côté, et pas d'anneaux avant elle */
+	const float loin = bord_z - cam.pos.z; int j0 = 0; if (loin > 0) { if (nord < .02f || loin > 560 * nord) return; while (j0 < NAN_ - 2 && ANNEAU[j0 + 1] * nord < loin) j0++; }
+	const u32 ho = climat_abgr(climat->horizon), mi = climat_abgr(climat->milieu), teinte = meler(0xffffffff, meler(ho, mi, .5f), .18f) & 0xffffff, eclair = climat_abgr(plein ? 0xfff0d0 : climat->horizon) & 0xffffff; const float dz_ = monde_demi;
 	C2 *f = sceGuGetMemory(NV * sizeof(C2)); VR *r = sceGuGetMemory(NV * sizeof(VR)); VT *g = sceGuGetMemory(NV * sizeof(VT)), *q = sceGuGetMemory(NV * sizeof(VT));
-	const u32 ho = climat_abgr(climat->horizon), mi = climat_abgr(climat->milieu); const float oeil = fmaxf(cam.pos.y - niveau, .1f), ouv = atanf(cam.th) * 1.15f + .12f + .9f * fabsf(cam.av.y);
-	const float az = atan2f(so[0], so[2]);
-	for (int j = 0, n = 0; j < NAN_; j++) for (int i = 0; i <= SEC; i++, n++) {
-		float a = cam.cap - ouv + 2 * ouv * i / SEC, d = ANNEAU[j], sa = sinf(a), ca = cosf(a), x = cam.pos.x + sa * d, z = cam.pos.z + ca * d; if (z < bord_z) z = bord_z;
-		float dx = x - cam.pos.x, dz = z - cam.pos.z, l = sqrtf(dx * dx + dz * dz + oeil * oeil), F = fresnel(oeil / l), prof = niveau - monde_sol(x, z), vu = borner(prof / 1.5f, 0, 1);
-		if (fabsf(x) > monde_demi || fabsf(z) > monde_demi) vu = 1;
-		float p1 = x * .83f + z * .41f + t * 1.7f, p2 = x * -.37f + z * 1.13f + t * 1.35f, w = sinf(p1) + cosf(p2), rx = cosf(p1 * 1.9f) + .6f * sinf(p2 * 2.3f), rz = sinf(p2 * 1.7f) + .6f * cosf(p1 * 2.1f), y = niveau + w * .012f;
-		u32 fond = ABGR(255, (int)((52 + 26 * (1 - vu)) * (clair * .75f + .25f)), (int)((64 + 34 * (1 - vu)) * clair), (int)((34 + 44 * (1 - vu)) * clair));   /* bleu-vert sombre au large, plus clair là où l'on voit le fond */
-		f[n] = (C2){(fond & 0xffffff) | (u32)(255 * (.42f + .54f * vu) * borner(prof / .12f + .25f, 0, 1)) << 24, x, y, z};
-		float am = .040f * borner(1 - d / 70, .12f, 1), alp = borner(F * 1.15f + .10f, 0, .92f) * borner(prof / .15f + .3f, 0, 1);
-		r[n] = (VR){(u32)(255 * alp) << 24 | (meler(0xffffffff, meler(ho, mi, .5f), .18f) & 0xffffff), dx + rx * am * l, oeil + fabsf(rz) * am * l, dz + rz * am * l, x, y, z};
+	const float cr = clair * .75f + .25f; int caust = 0;
+	for (int j = j0; j < NAN_; j++) { int n = j * (SEC + 1); const float d = ANNEAU[j], am = .040f * borner(1 - d / 70, .12f, 1), kd = borner(1.1f - d / 46, 0, 1), kc = plein ? .34f * borner(1.1f - d / 24, 0, 1) : 0;
+	for (int i = 0; i <= SEC; i++, n++) {
+		float x = cam.pos.x + sa[i] * d, z = cam.pos.z + ca[i] * d; if (z < bord_z) z = bord_z;
+		float dx = x - cam.pos.x, dz = z - cam.pos.z, l = sqrtf(dx * dx + dz * dz + oeil * oeil), F = fresnel(oeil / l), prof = d > 60 || fabsf(x) > dz_ || fabsf(z) > dz_ ? 9 : niveau - monde_sol(x, z), vu = borner(prof / 1.5f, 0, 1);
+		float p1 = x * .83f + z * .41f + t * 1.7f, p2 = x * -.37f + z * 1.13f + t * 1.35f, y = niveau;
+		u32 fond = ABGR(0, (int)((52 + 26 * (1 - vu)) * cr), (int)((64 + 34 * (1 - vu)) * clair), (int)((34 + 44 * (1 - vu)) * clair));   /* bleu-vert sombre au large, plus clair là où l'on voit le fond */
+		float rx = 0, rz = 0; if (kd > 0 || d < 70) { rx = co(p1 * 1.9f) + .6f * si(p2 * 2.3f); rz = si(p2 * 1.7f) + .6f * co(p1 * 2.1f); y += (si(p1) + co(p2)) * .012f; }
+		f[n] = (C2){fond | (u32)(255 * (.42f + .54f * vu) * borner(prof / .12f + .25f, 0, 1)) << 24, x, y, z};
+		float alp = borner(F * 1.15f + .10f, 0, .92f) * borner(prof / .15f + .3f, 0, 1);
+		r[n] = (VR){(u32)(255 * alp) << 24 | teinte, dx + rx * am * l, oeil + fabsf(rz) * am * l, dz + rz * am * l, x, y, z};
 		/* rides brillantes, surtout vers le soleil ; filets de lumière là où l'eau est peu profonde */
-		float ec = cosf(a - az), br = (plein ? .10f + .55f * borner(ec, 0, 1) * borner(ec, 0, 1) : .07f) * borner(1.1f - d / 46, 0, 1) * (.35f + .65f * F * 2);
-		g[n] = (VT){x * .16f + t * .03f + .04f * sinf(z * .7f + t), z * .22f - t * .05f, (u32)(255 * borner(br, 0, .7f)) << 24 | (climat_abgr(plein ? 0xfff0d0 : climat->horizon) & 0xffffff), x, y, z};
-		float cau = plein ? .34f * borner(prof / .15f, 0, 1) * borner(1 - prof / 1.1f, 0, 1) * borner(1.1f - d / 24, 0, 1) * (1 - F) : 0;
-		q[n] = (VT){x * .47f - t * .05f + .09f * sinf(t * 1.1f + z * 1.7f), z * .47f + t * .04f + .09f * sinf(t * .9f + x * 1.5f), (u32)(255 * cau) << 24 | 0xc0f0ff, x, y, z};
-	}
+		if (j <= 12) { float br = eclat[i] * kd * (.35f + 1.3f * F); g[n] = (VT){x * .16f + t * .03f + .04f * si(z * .7f + t), z * .22f - t * .05f, (u32)(255 * borner(br, 0, .7f)) << 24 | eclair, x, y, z}; }
+		if (j <= 10) { float cau = kc * borner(prof / .15f, 0, 1) * borner(1 - prof / 1.1f, 0, 1) * (1 - F); if (cau > .01f) caust = 1; q[n] = (VT){x * .47f - t * .05f + .09f * si(t * 1.1f + z * 1.7f), z * .47f + t * .04f + .09f * si(t * .9f + x * 1.5f), (u32)(255 * cau) << 24 | 0xc0f0ff, x, y, z}; }
+	} }
 	sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity(); sceGumUpdateMatrix(); sceGuDisable(GU_LIGHTING);
 	int reflet = rl_reflet_debut(1);   /* saisie AVANT de peindre l'eau */
 	sceGuDisable(GU_TEXTURE_2D); sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0); sceGuDisable(GU_CULL_FACE); sceGuEnable(GU_FOG); sceGuDepthMask(0);
-	const int F_ = GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D; grille(F_, 0, f, 0, NAN_ - 1);
+	grille(GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, f, j0, NAN_ - 1);
 	sceGuDepthMask(1); sceGuDepthOffset(8);
 	sceGuEnable(GU_TEXTURE_2D);
 	if (filets) for (int p = 0; p < 2; p++) {   /* 0 : caustiques sous le reflet ; 1 : rides par-dessus */
-		if (p && reflet) { rl_reflet_debut(0); sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB); matrice_normale(); grille(F_VR, 0, r, 0, NAN_ - 1); sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0); sceGuTexProjMapMode(GU_UV); }
+		if (p && reflet) { rl_reflet_debut(0); matrice_normale(); grille(F_VR, r, j0, NAN_ - 1); sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0); sceGuTexProjMapMode(GU_UV); }
+		int fin = p ? 12 : 10; if (j0 >= fin || (!p && !caust)) continue;
 		sceGuClutMode(GU_PSM_8888, 0, 0xff, 0); sceGuClutLoad(32, filets_clut); sceGuTexMode(GU_PSM_T8, 0, 0, 1); sceGuTexImage(0, 64, 64, 64, p && rides ? rides : filets); sceGuTexFlush(); sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexFilter(GU_LINEAR, GU_LINEAR); sceGuTexWrap(GU_REPEAT, GU_REPEAT);
-		sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffff); sceGuDisable(GU_FOG); if (p || plein) grille(F_VT, 0, p ? g : q, 0, p ? 12 : 10); sceGuEnable(GU_FOG);
+		sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xffffff); sceGuDisable(GU_FOG); grille(F_VT, p ? g : q, j0, fin); sceGuEnable(GU_FOG);
 	}
 	sceGuDepthOffset(0); rl_reflet_fin();
 }

@@ -173,9 +173,6 @@ int monde_charger(const char *chemin) {
 		free(tmp);
 		if (t->vram) monde_tex_vram += total; else { monde_tex_ram += total; sceKernelDcacheWritebackAll(); }
 	}
-#ifdef TEST_MEM
-	extern unsigned rl_us; { FILE *g = fopen("ms0:/rl.txt", "a"); if (g) { fprintf(g, "relief %u ms\n", rl_us / 1000); fclose(g); } } unsigned rl_t0 = sceKernelGetSystemTimeLow(), rl_s = 0;
-#endif
 	morceaux = calloc(nm, sizeof(Morceau));
 	for (int i = 0; i < nm; i++) {
 		Morceau *m = &morceaux[i];
@@ -184,13 +181,7 @@ int monde_charger(const char *chemin) {
 		m->nsv = a[0]; m->nsi = a[1]; m->ng = u;
 		if (v4) fread(m->part, 2, 4, f);
 		m->sv = memalign(16, sizeof(SommetT) * m->nsv); fread(m->sv, sizeof(SommetT), m->nsv, f);
-#ifdef TEST_MEM
-		rl_t0 = sceKernelGetSystemTimeLow();
-#endif
 		for (int k = 0; k < m->nsv; k++) m->sv[k].c = rl_bruit_sol(m->sv[k].c, m->sv[k].x, m->sv[k].z);
-#ifdef TEST_MEM
-		rl_s += sceKernelGetSystemTimeLow() - rl_t0; if (i == nm - 1) { FILE *g = fopen("ms0:/rl.txt", "a"); if (g) { fprintf(g, "bruit %u ms\n", rl_s / 1000); fclose(g); } }
-#endif
 		m->si = memalign(16, 2 * m->nsi + 2); fread(m->si, 2, m->nsi, f);
 		if (m->nsi & 1) fseek(f, 2, SEEK_CUR);
 		m->g = calloc(m->ng ? m->ng : 1, sizeof(Groupe));

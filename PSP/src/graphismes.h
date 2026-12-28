@@ -1,6 +1,6 @@
 /* 28/12, demande de dev : réglage « Graphismes » des options (faible, normal, élevé), pour alléger le jeu sur les téléphones moins puissants.
    Dans PPSSPP, l'horloge du jeu ralentit avec le téléphone : les réglages automatiques (foule, herbe, détail) ne voient pas un téléphone lent. Ce choix-ci est donc fait par le joueur.
-   « Normal » est exactement l'image d'avant ce réglage. Rien ici ne change les règles du jeu : ennemis, balles, portées et collisions sont les mêmes partout. */
+   « Normal » était l'image d'avant ce réglage ; depuis le 28/12 au soir, il a aussi les effets de realisme.c (comme « élevé »). Rien ici ne change les règles du jeu : ennemis, balles, portées et collisions sont les mêmes partout. */
 #ifndef GRAPHISMES_H
 #define GRAPHISMES_H
 enum { GFX_FAIBLE, GFX_NORMAL, GFX_ELEVE, GFX_NB };
