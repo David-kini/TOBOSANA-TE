@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><style>
+@font-face{font-family:Osw;src:url(Oswald-Variable.ttf);font-weight:200 700}
+@font-face{font-family:Bar;src:url(Barlow-Medium.ttf);font-weight:500}
+@font-face{font-family:Bar;src:url(Barlow-SemiBold.ttf);font-weight:600}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1080px;background:#15110e;color:#f4e9d8;font:500 33px/1.28 Bar}
+header{padding:44px 44px 30px}
+h1{font:700 72px/1 Osw;text-transform:uppercase;letter-spacing:.5px}
+header p{color:#b9a992;margin-top:12px;font-size:32px}
+.jeu{position:relative;width:1080px;height:612px}
+.jeu img{width:1080px;height:612px;display:block}
+.n{position:absolute;width:50px;height:50px;border-radius:50%;background:#e0602f;color:#fff;font:700 30px/50px Osw;text-align:center;transform:translate(-50%,-50%);box-shadow:0 0 0 4px #15110e}
+.leg{display:grid;grid-template-columns:1fr 1fr;gap:16px 34px;padding:34px 44px 10px}
+.leg div{display:flex;gap:16px;align-items:flex-start}
+.leg i{flex:none;width:44px;height:44px;border-radius:50%;background:#e0602f;color:#fff;font:700 27px/44px Osw;text-align:center;font-style:normal}
+.leg span{padding-top:2px}
+h2{font:700 50px/1.1 Osw;text-transform:uppercase;padding:44px 44px 22px;color:#ff8a57}
+.pb{padding:0 44px 34px}
+.pb figure{margin-bottom:34px}
+.pb img{width:992px;display:block;border:3px solid #3a3029}
+.pb figcaption{padding-top:14px;font-size:34px}
+.pb b{font-weight:600;color:#ffcf7a}
+</style>
+<header><h1>Le HUD actuel</h1><p>Capture du jeu, version du 28 décembre, Kivunda</p></header>
+<div class="jeu"><img src="principale.png">
+<b class="n" style="left:366px;top:38px">1</b>
+<b class="n" style="left:742px;top:86px">2</b>
+<b class="n" style="left:374px;top:140px">3</b>
+<b class="n" style="left:812px;top:46px">4</b>
+<b class="n" style="left:600px;top:262px">5</b>
+<b class="n" style="left:856px;top:446px">6</b>
+<b class="n" style="left:200px;top:520px">7</b>
+<b class="n" style="left:892px;top:488px">8</b>
+<b class="n" style="left:734px;top:552px">9</b></div>
+<div class="leg">
+<div><i>1</i><span>Santé</span></div><div><i>2</i><span>Objectif, points de contrôle</span></div>
+<div><i>3</i><span>Habitants perdus, vague</span></div><div><i>4</i><span>Ennemis restants</span></div>
+<div><i>5</i><span>Viseur</span></div><div><i>6</i><span>Dialogues</span></div>
+<div><i>7</i><span>Radar</span></div><div><i>8</i><span>Grenades</span></div>
+<div><i>9</i><span>Arme, chargeur, réserve</span></div></div>
+<h2>Ce qui ne va pas</h2>
+<div class="pb">
+<figure><img src="z_arme.png"><figcaption>Le <b>30</b> touche la rangée de balles, l'arme est faite de rectangles, et la case des grenades est presque vide.</figcaption></figure>
+<figure><img src="z_texte.png"><figcaption><b>HABITANTS PERDUS</b> ne se lit pas sur un fond clair, et les mots sont collés.</figcaption></figure>
+<figure><img src="z_dist3.png"><figcaption>La même distance est écrite <b>trois fois</b>, dont une dans le viseur.</figcaption></figure>
+<figure><img src="z_pile2.png"><figcaption>Au camp, <b>quatre cases empilées</b> cachent le coin gauche.</figcaption></figure>
+<figure style="margin-bottom:10px"><figcaption style="padding-top:0">Et <b>rien ne montre d'où vient le tir</b> quand Patrick est touché.</figcaption></figure>
+</div></html>

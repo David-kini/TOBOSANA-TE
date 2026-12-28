@@ -1,0 +1,2 @@
+const {ouvrir}=require('./essai.js');(async()=>{for(const [nom,W,H] of [['portrait',412,860],['paysage',892,412],['petit',360,640],['tablette',820,1180]]){const o=await ouvrir(W,H,{touch:1,dsf:1.5});await o.p.screenshot({path:'t_'+nom+'.png'});const d=await o.p.evaluate(()=>[document.documentElement.scrollWidth,innerWidth,document.documentElement.scrollHeight,innerHeight]);console.log(nom,d);await o.b.close();}
+})();

@@ -1,0 +1,2 @@
+const {chromium}=require('playwright'); const fs=require('fs'); (async()=>{ const L=JSON.parse(fs.readFileSync('liste.json')); const b=await chromium.launch(); const p=await b.newPage({viewport:{width:480,height:900},deviceScaleFactor:8}); await p.goto('file:///tmp/w/jeuhud/icones.html');
+ for(const [n,x,y,w,h] of L) await p.screenshot({path:process.argv[2]+'/'+n+'.png',clip:{x,y,width:w,height:h},omitBackground:true}); await b.close(); console.log('ok',L.length); })();

@@ -1,0 +1,12 @@
+const {ouvrir}=require('./essai.js');(async()=>{const{b,p}=await ouvrir(1280,580);const S=[];let n=0;
+const im=async(nom)=>{const f='s_'+String(n++).padStart(2,'0')+'_'+nom+'.png';await p.screenshot({path:f});const g=await p.evaluate(()=>C.g.mot);console.log(f,'|',g);};
+const B=t=>p.locator('button',{hasText:t}).last();const w=ms=>p.waitForTimeout(ms);
+await B('Viser').click();await w(300);await im('visee');await B('Viser').click();
+await B('Changer').click();await w(300);await im('ruban_pompe');await B('Changer').click();await w(300);await im('ruban_svd');await w(1600);await B('Viser').click();await w(200);await im('lunette_svd');
+await B('Tirer').click();await w(250);await im('lunette_tir');await w(400);await im('apres_lunette');await w(3000);
+await B('Changer').click();await w(150);await B('Viser').click();await w(200);await im('lunette_vss');await B('Viser').click();
+await B('Changer').click();await w(1900);await im('machette');await B('Tirer').click();await w(140);await im('machette_coup');await w(400);
+await B('Changer').click();await w(1900);await B('Viser').click();await w(300);await im('pistolet_visee');await B('Changer').click();await w(1900);await B('Viser').click();await w(300);await im('scorpion_visee');await B('Changer').click();await w(1900);
+await B('accroupir').click();await w(200);await im('accroupi');await B('coucher').click();await w(200);await im('couche');await B('relever').click();
+await p.evaluate(()=>{C.g.mun[3].bal=9});await B('Tirer').click();await w(100);await im('presque_vide');await B('Recharger').click();await w(900);await im('recharge');await w(1400);await im('recharge_finie');
+await B('Être').click();await w(120);await im('touche_droite');await w(500);await im('touche_droite2');await w(1300);await B('Être').click();await w(150);await im('touche_dos');await w(1500);await B('Être').click();await w(200);await im('machette_leve');await w(200);await im('machette_frappe');await w(1400);await im('vie_basse');await B('Être').click();await w(300);await im('tombe');await b.close();})();
