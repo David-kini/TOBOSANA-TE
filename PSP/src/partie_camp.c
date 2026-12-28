@@ -525,13 +525,9 @@ static void m17_maj(float dt) {
 #endif
 enum { PN, PE, PS, PO };
 static float m18_cd[4], m18_pause; static int m18_mort, m18_armee; static Engin *m18_char[2], *m18_cam; static float m18_obus;
-static void portes_hud(void) {   /* une ligne par porte : sa barre, et le temps qui lui reste à tenir */
-	if (!portes_hud_on || cine_actif) return; char b[24]; int y = 61, bl = (int)(temps_scene * 3) & 1;
-	for (int g = 0; g < 4; g++, y += 13) {
-		int a = portes[g].actif; float e = portes[g].etat; u32 c = a && e < 35 ? (bl ? 0xff4c54ff : 0xff9094ff) : a ? 0xff58b0d8 : 0xff788088;
-		hud_rect(9, y, a ? 148 : 118, 12, a ? 0x90000000 : 0x58000000); hud_texte(15, y - 1, PORTE_NOM[g], 1, a ? 0xffffffff : 0xffa0a0a0, 0); hud_rect(62, y + 4, 58, 5, 0x90202020); hud_rect(62, y + 4, (int)(e * 0.58f), 5, c);
-		if (a) { int s = (int)portes[g].t + 1; sprintf(b, "%d:%02d", s / 60, s % 60); hud_texte(152, y - 1, b, 1, s <= 10 ? 0xff80d0a0 : 0xffffffff, 2); }
-	}
+static void portes_hud(void) {   /* le plan des quatre portes : l'état de chacune, et le temps qui reste à tenir */
+	if (!portes_hud_on || cine_actif) return; float e[4], t[4]; int a[4]; for (int g = 0; g < 4; g++) { e[g] = portes[g].etat; t[g] = portes[g].t; a[g] = portes[g].actif; }
+	const float x = patrick->x / 55, z = -patrick->z / 45; hf_portes(e, a, t, x < -1 ? -1 : x > 1 ? 1 : x, z < -1 ? -1 : z > 1 ? 1 : z, hud_forme);
 }
 static int porte_assaillants(int g) { int n = 0; for (int i = 0; i < nb_persos; i++) { Perso *q = &persos[i]; if (q->type == T_M23 && q->etat != E_MORT && q->x < 4000 && q->k_assaut == 2 + g) n++; } return n; }
 static void porte_assaut(int g, int n) {   /* des combattants sortent de la route et courent à la porte ; un sur quatre reste en arrière et tire */
