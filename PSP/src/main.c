@@ -1451,12 +1451,13 @@ static void dessiner_3d(float ex, float ey, float ez, float cx, float cy, float 
 		/* LOD : au-delà de 14 m, version allégée (même squelette, mêmes animations) ; pas de mélange au-delà de 30 m */
 		float d2 = qx * qx + qz * qz;
 		const Modele *mo = (d2 > LOD_PERSO * LOD_PERSO && p->m->loin) ? p->m->loin : (d2 < LOD_PROCHE * LOD_PROCHE && p->m->proche) ? p->m->proche : p->m;
+		float md = monde_detail(); if (p->m->rang && md < 0.7f) md = 0.7f; md *= md;   /* image très chargée : versions légères plus tôt ; les nouveaux soldats, déjà légers, gardent leur forme jusqu'à 21 m */
 		if (p->m->proche && p->m->proche->moyen) {   /* v1.0 : même modèle à toutes les distances (pas de saut d'apparence à 9 m ni à 16 m) */
 			const Modele *q = p->m->proche;
 			float lk = p->taille > 0 ? 0.45f : 1;   /* 24/12 : la foule s'allège plus tôt */
-			mo = d2 < LOD_PROCHE * LOD_PROCHE * lk && !(groupe_serre && cine_actif) ? q : (d2 < LOD_PERSO * LOD_PERSO * lk || !q->moyen->loin) ? q->moyen : q->moyen->loin;
+			mo = d2 < LOD_PROCHE * LOD_PROCHE * lk && !(groupe_serre && cine_actif) ? q : (d2 < LOD_PERSO * LOD_PERSO * lk * md || !q->moyen->loin) ? q->moyen : q->moyen->loin;
 		}
-		{ float z = fov / FOV_NORMAL; if (d2 * z * z > LOD_SILHOUETTE * LOD_SILHOUETTE * (k12_helico ? 0.36f : 1) && mo->loin) mo = mo->loin; }   /* 27/12 : silhouette (environ 700 triangles) ; la lunette rapproche, elle garde la version précédente */
+		{ float z = fov / FOV_NORMAL; if (d2 * z * z > LOD_SILHOUETTE * LOD_SILHOUETTE * (k12_helico ? 0.36f : 1) * md && mo->loin) mo = mo->loin; }   /* 27/12 : silhouette (environ 700 triangles) ; la lunette rapproche, elle garde la version précédente */
 		/* v1.1 : au-delà de 18 m, les personnages sont plus lumineux (ils se détachaient mal du décor, surtout sous le ciel couvert) */
 		sceGuAmbient(balade ? 0xff808088 : climat ? climat_ambiante(d2, 0) : d2 > 18 * 18 ? (d2 > 30 * 30 ? 0xffd0d0d0 : 0xffc0c0c0) : 0xff9a9a9a);
 		if (p->taille > 0) {   /* habitants de la foule : vêtements de teintes légèrement différentes */
